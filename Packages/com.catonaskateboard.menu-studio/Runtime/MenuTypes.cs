@@ -2,6 +2,8 @@ namespace CatOnASkateboard.MenuStudio
 {
     /// <summary>Selects the menu structure created in a scene.</summary>
     public enum MenuKind { Main, Pause }
+    /// <summary>Identifies selection and confirmed-action audio independently of visual states.</summary>
+    public enum MenuAudioCue { Focus, Confirm }
     /// <summary>Identifies preauthored panels within a menu host.</summary>
     public enum MenuPageKind { Home, Settings, Credits, Confirmation }
     /// <summary>Identifies portable commands emitted by menu controls.</summary>

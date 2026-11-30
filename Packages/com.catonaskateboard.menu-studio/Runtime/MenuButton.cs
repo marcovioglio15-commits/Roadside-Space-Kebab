@@ -32,7 +32,7 @@ namespace CatOnASkateboard.MenuStudio
         private MenuImageContent content;
         private Sprite originalSprite;
         private Font originalFont;
-        private MenuVisualPhase previousPhase;
+        private readonly MenuAudioFeedback feedback = new MenuAudioFeedback();
         #endregion
 
         #region Methods
@@ -56,8 +56,17 @@ namespace CatOnASkateboard.MenuStudio
         private void Execute()
         {
             // Settings buttons use their own persistent callbacks and skip host commands.
+            feedback.Confirm(Host, style?.PressCue);
             if (InvokeCommand && Host != null)
                 Host.Execute(Command);
+        }
+
+        /// <summary>Clears pointer ownership when a menu page is hidden.</summary>
+        protected override void OnDisable()
+        {
+            // Keep the normal uGUI cleanup responsible for selectable state.
+            feedback.Reset();
+            base.OnDisable();
         }
         #endregion
 
@@ -88,13 +97,6 @@ namespace CatOnASkateboard.MenuStudio
             };
             ApplyGraphics(state, phase);
             MotionPlayer?.Play(style, state, phase, instant);
-            if (!instant && phase != previousPhase && Host != null)
-            {
-                string cue = phase == MenuVisualPhase.Hover ? style.HoverCue : phase == MenuVisualPhase.Pressed ? style.PressCue : string.Empty;
-                if (!string.IsNullOrEmpty(cue))
-                    Host.AudioCue.Invoke(cue);
-            }
-            previousPhase = phase;
         }
 
         /// <summary>Optionally transfers navigation focus to the hovered button.</summary>
@@ -103,8 +105,49 @@ namespace CatOnASkateboard.MenuStudio
         {
             // Selection follows hover only when the profile explicitly permits it.
             base.OnPointerEnter(eventData);
+            if (IsActive() && IsInteractable())
+                feedback.Enter(Host, style?.HoverCue);
             if (Preset != null && Preset.Navigation.FollowPointer && IsInteractable() && EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(gameObject);
+        }
+
+        /// <summary>Releases hover ownership for later controller selection.</summary>
+        /// <param name="eventData">Pointer exit event.</param>
+        public override void OnPointerExit(PointerEventData eventData)
+        {
+            // Selection can remain on this button after the pointer leaves.
+            feedback.Exit();
+            base.OnPointerExit(eventData);
+        }
+
+        /// <summary>Provides controller or keyboard selection feedback.</summary>
+        /// <param name="eventData">Navigation selection event.</param>
+        public override void OnSelect(BaseEventData eventData)
+        {
+            // Visual transitions remain independent of audio event delivery.
+            base.OnSelect(eventData);
+            if (IsActive() && IsInteractable())
+                feedback.Select(Host, style?.HoverCue);
+        }
+
+        /// <summary>Confirms only a valid left click, before persistent callbacks execute.</summary>
+        /// <param name="eventData">Pointer click event.</param>
+        public override void OnPointerClick(PointerEventData eventData)
+        {
+            // Mouse-down only updates the visual state and never plays confirmation.
+            if (eventData.button == PointerEventData.InputButton.Left && IsActive() && IsInteractable())
+                feedback.Confirm(Host, style?.PressCue);
+            base.OnPointerClick(eventData);
+        }
+
+        /// <summary>Confirms a selected controller or keyboard action.</summary>
+        /// <param name="eventData">Submit event from the active input module.</param>
+        public override void OnSubmit(BaseEventData eventData)
+        {
+            // Persistent onClick callbacks may deactivate this control immediately.
+            if (IsActive() && IsInteractable())
+                feedback.Confirm(Host, style?.PressCue);
+            base.OnSubmit(eventData);
         }
         #endregion
 

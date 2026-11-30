@@ -24,14 +24,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Modification Audio")]
         [Tooltip("Play frying audio only while a modification is actively applying its effects. Waiting, interruptions and completed effects stay silent.")]
         public bool FryingSound;
+        [Tooltip("Loop sfx_ovenON while any modification is actively progressing. Preparation, interruptions and return motion stay silent.")]
+        public bool OvenSound;
 
         #endregion
 
         #region Properties
 
         /// <summary>Whether a timed visual modification provides an active interval for frying audio.</summary>
-        public bool SupportsFrying => Modifications != null && Array.Exists(Modifications,
-            definition => definition != null && definition.Settings != null && definition.Settings.Duration > 0f && !definition.Settings.IdentityOnly);
+        public bool SupportsFrying => HasTimedRule(true);
+        /// <summary>Whether any modification provides an active interval for oven audio.</summary>
+        public bool SupportsOven => HasTimedRule(false);
 
         /// <summary>Whether any rule requests the interaction's local Button binding.</summary>
         public bool RequiresInput => Modifications != null && Array.Exists(Modifications,
@@ -62,6 +65,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
 
         #region Methods
+        #region Audio
+
+        /// <summary>Checks timing once when the tool decides whether a process sound is useful.</summary>
+        /// <param name="appearanceOnly">Whether flag-only rules are excluded.</param>
+        /// <returns>True when a matching timed modification exists.</returns>
+        private bool HasTimedRule(bool appearanceOnly)
+        {
+            // Instantaneous rules have no progress interval for process audio.
+            if (Modifications != null)
+                foreach (ContactModificationDefinition definition in Modifications)
+                    if (definition?.Settings is ContactModificationRule rule && rule.Duration > 0f && (!appearanceOnly || !rule.IdentityOnly))
+                        return true;
+            return false;
+        }
+
+        #endregion
         #region Validation
 
         /// <summary>Checks every authored modification without changing its flags, timing or effects.</summary>

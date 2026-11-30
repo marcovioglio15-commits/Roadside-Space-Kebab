@@ -20,14 +20,14 @@ MonoBehaviour:
   IsWeapon: 1
   InteractOnBulletImpact: 1
   Weapon:
-    PlayShootSound: 1
-    PlayReloadSound: 1
-    DelayCursorImpact: 0
-    CursorTravelMultiplier: 1
     Mode: 1
     IgnoreInteractionRange: 1
     ShotsPerUse: 1
     ShotInterval: 0.08
+    PlayShootSound: 1
+    PlayReloadSound: 1
+    DelayCursorImpact: 0
+    CursorTravelMultiplier: 1
     MuzzleEffect:
       Prefab: {fileID: 0}
       Path: 

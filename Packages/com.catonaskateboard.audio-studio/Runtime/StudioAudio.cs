@@ -7,6 +7,7 @@ namespace CatOnASkateboard.AudioStudio
     {
         /// <summary>Includes queued, paused and currently audible playback.</summary>
         bool IsPlaying { get; }
+
         /// <summary>Updates the local numeric parameter selected when this voice was created.</summary>
         /// <param name="value">Finite parameter value retained even while event banks are still loading.</param>
         /// <returns>True when the voice accepts the requested value.</returns>

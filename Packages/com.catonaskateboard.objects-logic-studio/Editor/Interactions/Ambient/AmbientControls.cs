@@ -46,10 +46,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private static void Radio(SerializedProperty settings, ObjectStudioSections sections)
         {
             TransferInteractionControls.Target(settings.FindPropertyRelative("Target"), sections);
-            if (!sections.Draw("Radio channels", "Choose the music channels and starting channel.", settings, "SeparateBackgroundMusic", "Parameter", "Channels", "InitialChannel"))
+            if (!sections.Draw("Radio channels", "Choose the music channels and starting channel.", settings, "SeparateBackgroundMusic", "SpatialBlend", "ChannelSound", "Parameter", "Channels", "InitialChannel"))
                 return;
             using StudioIndentScope sectionContent3 = new StudioIndentScope();
             HoverControls.Field(settings, "SeparateBackgroundMusic");
+            HoverControls.Field(settings, "SpatialBlend");
+            HoverControls.Field(settings, "ChannelSound");
             HoverControls.Field(settings, "Parameter");
             SerializedProperty channels = settings.FindPropertyRelative("Channels");
             SerializedProperty initial = settings.FindPropertyRelative("InitialChannel");
@@ -75,7 +77,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private static void Menu(SerializedProperty property, Rect rect)
         {
             // Duplicate keys across presets appear once; the runtime scene chooses its preset.
-            SortedSet<string> keys = new SortedSet<string> { "amb_neonsign", "amb_traffic" };
+            SortedSet<string> keys = new SortedSet<string> { "amb_aircon", "amb_generator", "amb_neonsign", "amb_traffic" };
             foreach (string guid in AssetDatabase.FindAssets("t:AudioPreset"))
             {
                 AudioPreset preset = AssetDatabase.LoadAssetAtPath<AudioPreset>(AssetDatabase.GUIDToAssetPath(guid));

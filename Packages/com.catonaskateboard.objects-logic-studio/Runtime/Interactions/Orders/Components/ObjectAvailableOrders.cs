@@ -21,6 +21,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool presentationHeld;
         private bool drawn;
         private bool presentationCompleted;
+        private bool orderSoundPlayed;
         private ObjectContactModifier contact;
         private int generation = -1;
         private int consumptionRevision = -1;
@@ -98,6 +99,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Queued orders and additional rows never restart the same spawn's stopwatch.
             timer.Begin(this);
+        }
+
+        /// <summary>Reserves the single board announcement shared by this customer's current tickets.</summary>
+        /// <returns>True for the first audible slot activation of this order group.</returns>
+        internal bool TryAnnounceOrder()
+        {
+            // Delayed reveals and replacement boards retain the same announcement boundary.
+            if (orderSoundPlayed)
+                return false;
+            orderSoundPlayed = true;
+            return true;
         }
 
         /// <summary>Queues one ticket per selected unit while retaining the spawn's fixed selection.</summary>
@@ -192,6 +204,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             registered = false;
             drawn = false;
             presentationCompleted = false;
+            orderSoundPlayed = false;
             UnexpectedConsumption = false;
             AllCompleted = false;
             consumptionRevision = -1;

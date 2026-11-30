@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace RoadsideSpaceKebab.UI
 {
-    /// <summary>Connects Menu Studio volume and cue events to the project's existing FMOD buses.</summary>
+    /// <summary>Connects menu music, UI feedback and volume preferences to the Audio Studio catalog.</summary>
     [RequireComponent(typeof(MenuHost))]
     public sealed class MenuAudioRouting : MonoBehaviour
     {
         #region Fields
 
         [Header("Audio Configuration")]
-        [Tooltip("Audio Studio preset supplying FMOD bus paths, baseline gains and optional menu cue keys.")]
+        [Tooltip("Audio Studio preset supplying menu music, UI feedback and FMOD bus routing.")]
         [SerializeField]
         private AudioPreset preset;
         private MenuHost host;
@@ -23,6 +23,8 @@ namespace RoadsideSpaceKebab.UI
         private float musicVolume = 1f;
         private float sfxVolume = 1f;
         private bool ready;
+        private IAudioVoice title;
+        private Coroutine titleRoutine;
 
         #endregion
 
@@ -41,6 +43,16 @@ namespace RoadsideSpaceKebab.UI
                 host.Settings.SfxApplied.AddListener(Sfx);
             }
             host.AudioCue.AddListener(Cue);
+            host.FeedbackRequested += Feedback;
+            host.VisibilityChanged.AddListener(Visibility);
+        }
+
+        /// <summary>Restores music when the existing main-menu host is enabled again.</summary>
+        private void OnEnable()
+        {
+            // Startup resolves buses before any recurring music maintenance begins.
+            if (ready)
+                Visibility(host.Visible);
         }
 
         /// <summary>Waits for the project's bank loading before resolving each configured bus once.</summary>
@@ -63,6 +75,15 @@ namespace RoadsideSpaceKebab.UI
             Master(masterVolume);
             Music(musicVolume);
             Sfx(sfxVolume);
+            if (isActiveAndEnabled)
+                Visibility(host.Visible);
+        }
+
+        /// <summary>Ends only the music owned by this menu when its hierarchy closes.</summary>
+        private void OnDisable()
+        {
+            // UI one-shots belong to the scene backend and can finish after a page closes.
+            StopTitle();
         }
 
         /// <summary>Removes callbacks before the menu hierarchy is released.</summary>
@@ -78,12 +99,14 @@ namespace RoadsideSpaceKebab.UI
                 host.Settings.SfxApplied.RemoveListener(Sfx);
             }
             host.AudioCue.RemoveListener(Cue);
+            host.FeedbackRequested -= Feedback;
+            host.VisibilityChanged.RemoveListener(Visibility);
         }
 
         #endregion
         #region Routing
 
-        /// <summary>Resolves an authored bus and reports missing bank routing without substituting another bus.</summary>
+        /// <summary>Resolves a configured bus and reports missing bank routing.</summary>
         /// <param name="path">FMOD bus path from Audio Studio.</param>
         /// <returns>A valid bus handle or an empty handle after a warning.</returns>
         private FMOD.Studio.Bus Resolve(string path)
@@ -119,25 +142,76 @@ namespace RoadsideSpaceKebab.UI
         /// <param name="value">Normalized user volume.</param>
         private void Sfx(float value)
         {
-            // Retain the baseline gain authored in Audio Studio.
+            // Retain the baseline gain set in Audio Studio.
             sfxVolume = value;
             if (ready && sfx.isValid())
                 sfx.setVolume(value * preset.Routing.SfxVolume);
         }
 
         /// <summary>Plays a configured menu cue using the Audio Studio event catalog.</summary>
-        /// <param name="key">Authored hover or press cue key.</param>
+        /// <param name="key">Catalog key requested by a UI control.</param>
         private void Cue(string key)
         {
             // Empty or unassigned cues intentionally remain silent.
-            if (!ready || string.IsNullOrEmpty(key) || !preset.Playback.Enabled)
+            if (!isActiveAndEnabled || preset == null || string.IsNullOrEmpty(key) || !preset.Playback.Enabled)
                 return;
-            foreach (AudioBinding binding in preset.Events)
-                if (binding.Key == key && !string.IsNullOrEmpty(binding.EventPath))
-                {
-                    FMODUnity.RuntimeManager.PlayOneShot(binding.EventPath);
-                    return;
-                }
+            StudioAudio.Play(key, null);
+        }
+
+        /// <summary>Resolves the default selection or confirmation trigger from Audio Studio.</summary>
+        /// <param name="cue">UI interaction that just occurred.</param>
+        private void Feedback(MenuAudioCue cue)
+        {
+            // Explicit style keys continue through AudioCue; empty keys use these shared settings.
+            if (preset == null || preset.Menu == null)
+                return;
+            switch (cue)
+            {
+                case MenuAudioCue.Focus when preset.Menu.Hover: Cue(preset.Menu.HoverEvent); break;
+                case MenuAudioCue.Confirm when preset.Menu.Confirm: Cue(preset.Menu.ConfirmEvent); break;
+            }
+        }
+
+        #endregion
+        #region Main Menu Music
+
+        /// <summary>Starts music only while the main-menu host remains visible.</summary>
+        /// <param name="visible">Current host visibility.</param>
+        private void Visibility(bool visible)
+        {
+            // Pause hosts retain gameplay music policy and only provide UI feedback.
+            if (!ready || !visible || !isActiveAndEnabled || host.Kind != MenuKind.Main
+                || preset.Menu == null || !preset.Menu.Music || string.IsNullOrEmpty(preset.Menu.MusicEvent))
+                StopTitle();
+            else if (titleRoutine == null)
+                titleRoutine = StartCoroutine(MaintainTitle());
+        }
+
+        /// <summary>Repeats finite menu tracks at their playback boundary while the menu is visible.</summary>
+        /// <returns>A routine scoped to active main-menu music.</returns>
+        private IEnumerator MaintainTitle()
+        {
+            // Sustained FMOD events keep their instance; finite tracks can repeat naturally.
+            while (preset.Playback.Enabled && preset.Menu.Music)
+            {
+                if (title == null || !title.IsPlaying)
+                    title = StudioAudio.Play(preset.Menu.MusicEvent, null);
+                yield return null;
+            }
+            title?.Stop();
+            title = null;
+            titleRoutine = null;
+        }
+
+        /// <summary>Releases the main-menu track independently of shared bus resources.</summary>
+        private void StopTitle()
+        {
+            // Stop both the recurring request and any queued or playing instance.
+            if (titleRoutine != null)
+                StopCoroutine(titleRoutine);
+            titleRoutine = null;
+            title?.Stop();
+            title = null;
         }
 
         #endregion

@@ -52,6 +52,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly List<int> eligible = new List<int>();
         private readonly HashSet<DialogueTriggerPreset> consumptionMatches = new HashSet<DialogueTriggerPreset>();
         private readonly DialogueAudioRun audio = new DialogueAudioRun();
+        private readonly DialoguePolicyCache policies = new DialoguePolicyCache();
         internal readonly DialogueSightGeometry SightGeometry = new DialogueSightGeometry();
         private ObjectAvailableOrders orders;
         private ObjectContactModifier contact;
@@ -153,6 +154,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             SightGeometry.Bind(transform);
             PrepareSpawn();
             Ready = TryValidate(out string warning);
+            policies.Configure(Ready ? content : null, settings);
             session = Ready ? new DialogueSession(content, Item.ConsumptionRevision, contact != null ? contact.ContactRevision : -1) : null;
             if (!Ready)
                 Debug.LogWarning("Dialogue '" + InteractionName + "': " + warning, this);
@@ -197,6 +199,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 armed = true;
             }
             Ready = TryValidate(out string warning);
+            // Runtime refresh also rebuilds branch policies without discarding the current page.
+            policies.Configure(Ready ? content : null, settings);
+            SetPresentation(policies.Resolve(session?.RequestBlock));
             if (!Ready)
                 Debug.LogWarning(warning, this);
             receiptRevision = -1;
@@ -308,7 +313,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (routed && !SelectRoute(block, distance, buttons, input, observer, visibility))
                 return false;
             block = session.RequestBlock;
-            SetPresentation(block.OverridePolicy ? block.Policy : settings);
+            SetPresentation(policies.Resolve(block));
             // Child blocks keep independent sequence cursors while the router owns their activation event.
             for (int index = 0; index < block.Entries.Length; index++)
                 if ((!retained || session.Row == null || block.Entries[index] == session.Row)
@@ -336,7 +341,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (DialogueRow route in router.Entries)
             {
                 DialogueNode target = session.Find(route.Next);
-                DialoguePolicy policy = target.OverridePolicy ? target.Policy : settings;
+                DialoguePolicy policy = policies.Resolve(target);
                 session.Route = target;
                 if (selected != null && selected.Priority >= policy.Priority || !Matches(route, policy, distance, buttons, input, true))
                     continue;

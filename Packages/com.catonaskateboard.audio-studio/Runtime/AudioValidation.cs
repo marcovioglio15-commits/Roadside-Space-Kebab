@@ -57,6 +57,12 @@ namespace CatOnASkateboard.AudioStudio
                         messages.Add(binding.Key + ": parameter values must be finite.");
                 }
             }
+            if (preset.Menu != null)
+            {
+                MenuEvent(preset.Menu.Music, preset.Menu.MusicEvent, "Menu music", keys, messages);
+                MenuEvent(preset.Menu.Hover, preset.Menu.HoverEvent, "UI hover", keys, messages);
+                MenuEvent(preset.Menu.Confirm, preset.Menu.ConfirmEvent, "UI confirmation", keys, messages);
+            }
             keys.Clear();
             foreach (AudioMusic music in preset.Music)
             {
@@ -77,6 +83,19 @@ namespace CatOnASkateboard.AudioStudio
             // NaN and infinity must not slip through ordinary range comparisons.
             if (!float.IsFinite(value) || value < 0f)
                 messages.Add(label + " must be finite and nonnegative.");
+        }
+
+        /// <summary>Reports enabled menu triggers that cannot resolve a catalog key.</summary>
+        /// <param name="enabled">Whether the trigger is active.</param>
+        /// <param name="key">Requested event key.</param>
+        /// <param name="label">Trigger label for the warning.</param>
+        /// <param name="keys">Known event keys.</param>
+        /// <param name="messages">Destination warnings.</param>
+        private static void MenuEvent(bool enabled, string key, string label, HashSet<string> keys, List<string> messages)
+        {
+            // Disabled optional triggers do not require an event assignment.
+            if (enabled && (string.IsNullOrWhiteSpace(key) || !keys.Contains(key)))
+                messages.Add(label + ": choose an existing event key.");
         }
 
         /// <summary>Validates an attenuation interval.</summary>

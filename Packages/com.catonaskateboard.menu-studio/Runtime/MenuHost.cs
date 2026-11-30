@@ -29,12 +29,15 @@ namespace CatOnASkateboard.MenuStudio
         public UnityEvent<bool> VisibilityChanged = new UnityEvent<bool>();
         [Tooltip("Optional audio cue keys. Connect a project-specific audio adapter here.")]
         public UnityEvent<string> AudioCue = new UnityEvent<string>();
+        [field: Tooltip("Selection and confirmation requests resolved by the project's audio adapter.")]
+        public event Action<MenuAudioCue> FeedbackRequested;
         private MenuPageKind current;
         private GameObject previousSelection;
         private GameObject homeSelection;
         private bool visible;
         private bool transitioning;
         private int lastNavigationFrame = -1;
+        private int lastConfirmationFrame = -1;
         #endregion
 
         #region Properties
@@ -69,6 +72,22 @@ namespace CatOnASkateboard.MenuStudio
         #endregion
 
         #region Commands
+        /// <summary>Routes control feedback before navigation can hide the source control.</summary>
+        /// <param name="cue">Selection or confirmed-action trigger.</param>
+        /// <param name="overrideKey">Optional style-specific event key.</param>
+        public void RequestAudioCue(MenuAudioCue cue, string overrideKey = null)
+        {
+            // Restoring page selection after a click must not add a second hover sound.
+            if (cue == MenuAudioCue.Focus && lastConfirmationFrame == Time.frameCount)
+                return;
+            if (cue == MenuAudioCue.Confirm)
+                lastConfirmationFrame = Time.frameCount;
+            if (string.IsNullOrEmpty(overrideKey))
+                FeedbackRequested?.Invoke(cue);
+            else
+                AudioCue.Invoke(overrideKey);
+        }
+
         /// <summary>Executes a portable menu command against existing panels and scene paths.</summary>
         /// <param name="command">Action selected by a generated button or project code.</param>
         public void Execute(MenuCommand command)

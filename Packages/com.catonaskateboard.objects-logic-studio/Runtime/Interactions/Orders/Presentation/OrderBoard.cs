@@ -1,4 +1,5 @@
 using System;
+using CatOnASkateboard.AudioStudio;
 using TMPro;
 using UnityEngine;
 
@@ -37,6 +38,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Show each assigned scene object only while its text slot has an order.")]
         [SerializeField]
         private bool showSlotObjects;
+        [Tooltip("Play sfx_neworder when the first slot object for a customer's order becomes visible. Additional slots and redraws stay silent.")]
+        [SerializeField]
+        private bool newOrderSound = true;
         [Tooltip("Optional scene objects in text-slot order. Each assigned object is shown and tinted independently.")]
         [SerializeField]
         private GameObject[] slotObjects = Array.Empty<GameObject>();
@@ -221,8 +225,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!OwnsSlot(ticket) || reveal.IsPending(ticket.Slot))
                 return;
             int index = ticket.Slot;
-            if (index < objectViews.Length)
-                objectViews[index]?.Show(Tint(ticket));
+            if (index < objectViews.Length && objectViews[index] != null && objectViews[index].Show(Tint(ticket))
+                && newOrderSound && ticket.Owner.TryAnnounceOrder())
+                StudioAudio.Play("sfx_neworder", transform);
             slots[index].text = OrderTextParagraphs.PlainText(ticket.Candidate.MainText);
             slots[index].fontStyle = styles[index];
             // The active spawn catalog also covers occurrence-specific catalog overrides.

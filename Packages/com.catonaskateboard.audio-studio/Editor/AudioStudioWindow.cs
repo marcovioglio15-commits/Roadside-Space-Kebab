@@ -12,7 +12,7 @@ namespace CatOnASkateboard.AudioStudio.Editor
     public sealed class AudioStudioWindow : StudioWindow
     {
         #region Fields
-        private static readonly string[] sections = { "Setup", "Catalog", "Events", "Playback", "Routing", "Music", "Limits", "Validation" };
+        private static readonly string[] sections = { "Setup", "Catalog", "Events", "Playback", "Routing", "Music", "Limits", "Validation", "Menu" };
         private readonly List<FmodCatalogEntry> catalog = new List<FmodCatalogEntry>();
         private readonly List<FmodCatalogEntry> filtered = new List<FmodCatalogEntry>();
         private readonly Dictionary<string, float> previewParameters = new Dictionary<string, float>();
@@ -23,6 +23,7 @@ namespace CatOnASkateboard.AudioStudio.Editor
         private int musicIndex;
         private float previewVolume = 0.7f;
         private Vector2 catalogScroll;
+        private ScriptableObject selectedSource;
         #endregion
 
         #region Properties
@@ -41,11 +42,21 @@ namespace CatOnASkateboard.AudioStudio.Editor
             GetWindow<AudioStudioWindow>("Audio Studio");
         }
 
+        /// <summary>Restores the last source and lets the shared session recover its pending draft.</summary>
+        protected override void OnEnable()
+        {
+            // The base session owns recovery; selection memory never overwrites its draft.
+            base.OnEnable();
+            if (Source == null && AudioStudioSelection.Load() is AudioPreset previous)
+                SelectPreset(previous);
+        }
+
         /// <summary>Releases editor preview audio before script reload or closure.</summary>
         protected override void OnDisable()
         {
             // Native FMOD instances must not survive this workspace's audition session.
             FmodEditorBridge.Stop();
+            AudioStudioSelection.Save(Source as AudioPreset);
             base.OnDisable();
         }
         #endregion
@@ -55,6 +66,17 @@ namespace CatOnASkateboard.AudioStudio.Editor
         /// <param name="data">Serialized audio preset proposal.</param>
         protected override void DrawTab(SerializedObject data)
         {
+            // Catalog and audition state belong to one source connection.
+            if (selectedSource != Source)
+            {
+                selectedSource = Source;
+                AudioStudioSelection.Save(Source as AudioPreset);
+                FmodEditorBridge.Stop();
+                catalog.Clear();
+                filtered.Clear();
+                previewParameters.Clear();
+                selected = null;
+            }
             // The shared workspace owns Apply, Discard and source conflict detection.
             switch (Tab)
             {
@@ -70,6 +92,7 @@ namespace CatOnASkateboard.AudioStudio.Editor
                     Validate(diagnostics);
                     EditorGUILayout.LabelField(diagnostics.Count == 0 ? "No configuration warnings." : string.Join("\n", diagnostics), EditorStyles.wordWrappedLabel);
                     break;
+                case 8: AudioMenuControls.Draw(data.FindProperty("Menu"), Preset.Events); break;
             }
         }
 
@@ -281,7 +304,7 @@ namespace CatOnASkateboard.AudioStudio.Editor
                         if (binding.FindPropertyRelative("OverrideDistances").boolValue)
                             StudioFields.Draw(binding, "MinimumDistance", "MaximumDistance");
                     }
-                    StudioFields.Draw(binding, "SingleInstance");
+                    StudioFields.Draw(binding, "SingleInstance", "PauseWithGameplay", "FinishOnSceneExit");
                     FmodParameterControls.Draw(binding, catalog);
                 }
                 StudioFields.Draw(binding, "LimitRate");

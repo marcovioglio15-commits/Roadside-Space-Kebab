@@ -39,10 +39,15 @@ namespace CatOnASkateboard.AudioStudio
         public float MaximumDistance = 45f;
         [Tooltip("Request at most one simultaneous voice for this key on each emitter. Scene-wide playback has its own shared slot.")]
         public bool SingleInstance = false;
+        [Tooltip("Pause with gameplay time. Disable for menu music and UI feedback that must play while a pause menu is open.")]
+        public bool PauseWithGameplay = true;
+        [Tooltip("Let a finite event finish after its scene closes. Useful for UI confirmation during scene changes. Looping events still stop.")]
+        public bool FinishOnSceneExit;
         [Header("Rate Limit")]
         [Tooltip("Enable a per-key repetition cap.")]
         public bool LimitRate = false;
         [Tooltip("Maximum plays inside the configured window.")]
+        [Range(1, 128)]
         public int MaxPlays = 8;
         [Tooltip("Rate-limit interval in seconds.")]
         [Range(0.01f, 10f)]

@@ -145,6 +145,8 @@ MonoBehaviour:
     Unlimited: 1
     Stock: 1
     DestroyWhenEmpty: 0
+    DispenseSound: 1
+    IndirectDispenseSound: 1
     Mode: 0
     SeparateToolOutput: 1
     ToolMode: 2

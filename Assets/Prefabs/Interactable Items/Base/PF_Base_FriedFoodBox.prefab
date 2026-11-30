@@ -191,6 +191,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 2
   drawGizmos: 1
 --- !u!114 &9009424327009759537
 MonoBehaviour:

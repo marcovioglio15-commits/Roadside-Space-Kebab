@@ -4,8 +4,10 @@ using System.Linq;
 using CatOnASkateboard.AudioStudio;
 using CatOnASkateboard.AudioStudio.Editor;
 using CatOnASkateboard.ObjectsLogicStudio;
+using CatOnASkateboard.MenuStudio;
 using CatOnASkateboard.PlayerStudio;
 using RoadsideSpaceKebab.Audio;
+using RoadsideSpaceKebab.UI;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -23,6 +25,53 @@ namespace RoadsideSpaceKebab.Editor
         #endregion
 
         #region Methods
+        #region Menu Setup
+
+        /// <summary>Prepares the selected menu's existing hierarchy for Audio Studio playback.</summary>
+        /// <param name="command">Inspector context containing the menu host.</param>
+        [MenuItem("CONTEXT/MenuHost/Connect Audio Studio")]
+        private static void ConnectMenu(UnityEditor.MenuCommand command)
+        {
+            // Component creation is an explicit editor operation and cannot run during Play.
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Connect menu audio outside Play Mode.");
+                return;
+            }
+            ConfigureMenu(command.context as MenuHost);
+        }
+
+        /// <summary>Connects an existing menu without creating UI or introducing a second gameplay backend.</summary>
+        /// <param name="host">Main or pause host being prepared in the editor.</param>
+        public static void ConfigureMenu(MenuHost host)
+        {
+            // Main menus need their own catalog; pause menus use the player's existing adapter.
+            if (host == null || Preset == null)
+                throw new InvalidOperationException("Select a menu host and an Audio Preset before connecting audio.");
+            MenuAudioRouting routing = host.GetComponent<MenuAudioRouting>();
+            if (routing == null)
+                routing = Undo.AddComponent<MenuAudioRouting>(host.gameObject);
+            using (SerializedObject data = new SerializedObject(routing))
+            {
+                data.FindProperty("preset").objectReferenceValue = Preset;
+                data.ApplyModifiedProperties();
+            }
+            if (host.Kind != MenuKind.Main)
+                return;
+            GameplayAudio audio = host.GetComponent<GameplayAudio>();
+            if (audio == null)
+                audio = Undo.AddComponent<GameplayAudio>(host.gameObject);
+            using (SerializedObject data = new SerializedObject(audio))
+            {
+                data.FindProperty("preset").objectReferenceValue = Preset;
+                data.FindProperty("music").stringValue = string.Empty;
+                data.ApplyModifiedProperties();
+            }
+            PrefabUtility.RecordPrefabInstancePropertyModifications(routing);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(audio);
+        }
+
+        #endregion
 
         #region Player Setup
 

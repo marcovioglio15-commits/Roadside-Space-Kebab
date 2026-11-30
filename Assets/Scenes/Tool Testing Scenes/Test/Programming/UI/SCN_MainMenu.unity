@@ -883,29 +883,8 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5522194440076522276, guid: 2e5dea47dcd9a544ebb97a293f4fbc6f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 652252573}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 8880266227315957116, guid: 2e5dea47dcd9a544ebb97a293f4fbc6f, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6909281971860673105}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2e5dea47dcd9a544ebb97a293f4fbc6f, type: 3}
---- !u!1 &6909281971860673104 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8880266227315957116, guid: 2e5dea47dcd9a544ebb97a293f4fbc6f, type: 3}
-  m_PrefabInstance: {fileID: 6909281971860673103}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &6909281971860673105
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6909281971860673104}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 820c17366c426ac4e946a4bad755b70a, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::RoadsideSpaceKebab.UI.MenuAudioRouting
-  preset: {fileID: 11400000, guid: fa213195c9cfa734a848a2f18b7f6e1e, type: 2}
 --- !u!224 &6909281971860673106 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5522194440076522276, guid: 2e5dea47dcd9a544ebb97a293f4fbc6f, type: 3}

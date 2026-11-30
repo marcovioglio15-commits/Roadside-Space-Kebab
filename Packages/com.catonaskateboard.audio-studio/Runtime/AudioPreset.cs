@@ -21,6 +21,9 @@ namespace CatOnASkateboard.AudioStudio
         public AudioPlayback Playback = new AudioPlayback();
         [Tooltip("Bus paths and mix defaults.")]
         public AudioRouting Routing = new AudioRouting();
+        [Header("Menu")]
+        [Tooltip("Main-menu music and pointer or controller feedback from the event catalog.")]
+        public MenuAudioSettings Menu = new MenuAudioSettings();
         [Header("Music")]
         [Tooltip("Crossfade duration for future music transitions, in real seconds.")]
         [Range(0.01f, 10f)]

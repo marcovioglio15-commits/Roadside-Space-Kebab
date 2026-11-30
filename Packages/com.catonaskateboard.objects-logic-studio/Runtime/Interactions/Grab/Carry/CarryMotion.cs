@@ -31,6 +31,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Estimated mass-times-stopped-speed impulse for a newly entered carry contact.</summary>
         internal float ImpactImpulse { get; private set; }
+        /// <summary>Counterpart of the newly entered sweep contact, retained for collision audio.</summary>
+        internal Collider ImpactCollider { get; private set; }
 
         #endregion
 
@@ -56,6 +58,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (resetImpact)
                 blocked = false;
             ImpactImpulse = 0f;
+            ImpactCollider = null;
             recoveryVelocity = Vector3.zero;
             shapes = new CarryShape[colliders.Length];
             for (int index = 0; index < colliders.Length; index++)
@@ -80,6 +83,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // Synchronize scripted obstacles once for the held item before running its virtual-pose queries.
             Physics.SyncTransforms();
             ImpactImpulse = 0f;
+            ImpactCollider = null;
             if (instant)
             {
                 // Instant pickup skips obstacles around the original item, while the destination must still be clear.
@@ -114,7 +118,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 float distance = remaining.magnitude;
                 float travel = Sweep(pose, remaining / distance, distance, settings.CollisionPadding,
-                    out Vector3 normal, out Vector3 point);
+                    out Vector3 normal, out Vector3 point, out Collider obstacle);
                 pose.position += remaining * (travel / distance);
                 budget = Mathf.Max(0f, budget - travel);
                 if (travel >= distance)
@@ -123,7 +127,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (pass == 0)
                 {
                     if (!instant && deltaTime > 0f && (!blocked || Vector3.Dot(normal, blockedNormal) < 0.95f))
+                    {
                         ImpactImpulse = body.mass * Mathf.Max(0f, -Vector3.Dot(remaining, normal)) / deltaTime;
+                        ImpactCollider = obstacle;
+                    }
                     blocked = true;
                     blockedNormal = normal;
                     blockedPosition = pose.position;
@@ -176,12 +183,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="padding">Clearance kept before contact.</param>
         /// <param name="normal">Receives the nearest blocking surface normal.</param>
         /// <param name="point">Receives the world contact point used for bounded impact rotation.</param>
+        /// <param name="obstacle">Receives the nearest blocking collider for impact filtering.</param>
         /// <returns>Allowed travel distance.</returns>
-        private float Sweep(Pose pose, Vector3 direction, float distance, float padding, out Vector3 normal, out Vector3 point)
+        private float Sweep(Pose pose, Vector3 direction, float distance, float padding, out Vector3 normal, out Vector3 point, out Collider obstacle)
         {
             // Full buffers stop travel conservatively instead of discarding an unknown nearer obstacle.
             normal = -direction;
             point = pose.position;
+            obstacle = null;
             float allowed = distance;
             foreach (CarryShape shape in shapes)
             {
@@ -200,6 +209,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         allowed = travel;
                         normal = hits[index].normal;
                         point = hits[index].distance > 0f ? hits[index].point : pose.position;
+                        obstacle = hits[index].collider;
                     }
             }
             return allowed;

@@ -102,14 +102,14 @@ MonoBehaviour:
   action: {fileID: 0}
   settings:
     Modifications:
-    - {fileID: 11400000, guid: e7c78d2a700142718e559cead496d816, type: 2}
-    - {fileID: 11400000, guid: 7e3f727cfc4f4179a5a520801735af44, type: 2}
+    - {fileID: 11400000, guid: 993b8a0637d3cf449a88e4b2d1f7d454, type: 2}
+    - {fileID: 11400000, guid: 35b767e3c4a670543bdfb38691868c48, type: 2}
     - {fileID: 11400000, guid: 5d92d43b7a6cd9b4aadf4771843a1863, type: 2}
     - {fileID: 11400000, guid: 24c74934172104c4d9b2c9156f504c50, type: 2}
-    - {fileID: 11400000, guid: 6763c67936ae2294e9ce3fe604948064, type: 2}
-    - {fileID: 11400000, guid: dbff11e02218e5d46bd26ebe3ae97bfa, type: 2}
-    - {fileID: 11400000, guid: 83414fbcb3326904c917f60334fdfbfc, type: 2}
-    - {fileID: 11400000, guid: 3b4caac3d65454941bf695e65217a5bb, type: 2}
+    - {fileID: 11400000, guid: 6c5757af0d49a0042bcf182224102302, type: 2}
+    - {fileID: 11400000, guid: b09771fbb5037504b99b122e3bc5205f, type: 2}
+    - {fileID: 11400000, guid: 61ee9bcaa828c3d489dc18af7699fb68, type: 2}
+    - {fileID: 11400000, guid: 4ef6902dd68d04541b30405abed5537f, type: 2}
     Target:
       Distance: 3
       Mode: 0
@@ -149,6 +149,7 @@ MonoBehaviour:
       OnDespawn: 0
       CompletionSources: []
     FryingSound: 0
+    OvenSound: 1
 --- !u!114 &7886962716839478431
 MonoBehaviour:
   m_ObjectHideFlags: 0

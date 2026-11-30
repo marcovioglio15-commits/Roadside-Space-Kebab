@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   Settings:
     Name: Cook and load Pizza Margherita
+    CookedSound: 1
     Preparation:
       Snap: 0
       SnapSpace: 0

@@ -160,6 +160,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             if (prepare && feature is ObjectOutline outline)
                 OutlineAuthoring.Rebuild(outline);
+            if (feature is ObjectDegradation degradation)
+                DegradationAudioAuthoring.Bind(degradation);
             if (prepare && feature is ObjectElasticDeformation or ObjectSpraySauce)
                 ElasticAuthoring.Prepare(target);
             EditorUtility.SetDirty(feature);

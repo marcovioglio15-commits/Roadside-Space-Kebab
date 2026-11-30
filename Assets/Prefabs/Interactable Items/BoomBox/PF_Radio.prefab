@@ -196,6 +196,8 @@ MonoBehaviour:
     Radius: 20
     Radio:
       SeparateBackgroundMusic: 0
+      SpatialBlend: 0.7
+      ChannelSound: 1
       Parameter: Channels
       InitialChannel: 3
       Channels:

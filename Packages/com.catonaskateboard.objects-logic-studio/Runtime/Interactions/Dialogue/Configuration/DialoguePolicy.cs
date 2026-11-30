@@ -49,25 +49,51 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Methods
 
+        #region Composition
+
+        /// <summary>Copies policy values while sharing nested settings that playback only reads.</summary>
+        /// <returns>A separate policy without allocating unused default audio or box settings.</returns>
+        internal DialoguePolicy Copy()
+        {
+            // Branch composition replaces selected fields without changing either source configuration.
+            return (DialoguePolicy)MemberwiseClone();
+        }
+
+        #endregion
         #region Validation
 
         /// <summary>Checks active presentation settings without modifying invalid proposals.</summary>
         /// <param name="warning">Receives an invalid range, input priority, sound or transition.</param>
+        /// <param name="sections">Active settings sections. Hidden inherited values are not validated as overrides.</param>
         /// <returns>True when this dialogue policy can be used.</returns>
-        public bool TryValidatePolicy(out string warning)
+        public bool TryValidatePolicy(out string warning, DialoguePolicySection sections = DialoguePolicySection.All)
         {
-            // Branches use the same constraints as the interaction's default presentation.
-            warning = "Dialogue needs valid audio, positive range and Exit Distance at least as large as Distance.";
-            if (Audio == null || !Audio.IsValid() || !InteractionValues.Positive(Distance) || !InteractionValues.Positive(ExitDistance)
-                || ExitDistance < Distance || Interruption is not (DialogueInterruption.Resume or DialogueInterruption.Restart or DialogueInterruption.RestartTree))
+            // Reject unsupported bits rather than silently replacing the saved selection.
+            warning = "Choose supported dialogue override sections.";
+            if ((sections & ~DialoguePolicySection.All) != 0)
                 return false;
-            if (Box == null || !Box.TryValidate(out warning))
+            // Range and input arbitration share one dropdown and must remain internally consistent.
+            warning = "Dialogue needs positive range and Exit Distance at least as large as Distance.";
+            if ((sections & DialoguePolicySection.Range) != 0
+                && (!InteractionValues.Positive(Distance) || !InteractionValues.Positive(ExitDistance) || ExitDistance < Distance))
                 return false;
-            if (PreferSingleActions && (int)PreferredActions != -1 && (PreferredActions & ~DialogueActionPriority.All) != 0)
+            if ((sections & DialoguePolicySection.Range) != 0 && PreferSingleActions
+                && (int)PreferredActions != -1 && (PreferredActions & ~DialogueActionPriority.All) != 0)
             {
                 warning = "Choose supported single action priorities.";
                 return false;
             }
+            // Only enabled replay, audio and box overrides can block applying this branch.
+            warning = "Choose a supported dialogue interruption policy.";
+            if ((sections & DialoguePolicySection.Replay) != 0
+                && Interruption is not (DialogueInterruption.Resume or DialogueInterruption.Restart or DialogueInterruption.RestartTree))
+                return false;
+            warning = "Configure valid dialogue audio.";
+            if ((sections & DialoguePolicySection.Audio) != 0 && (Audio == null || !Audio.IsValid()))
+                return false;
+            warning = "Configure the dialogue box.";
+            if ((sections & DialoguePolicySection.Box) != 0 && (Box == null || !Box.TryValidate(out warning)))
+                return false;
             warning = string.Empty;
             return true;
         }

@@ -154,6 +154,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             if (settings.boxedValue is ContactModificationSettings { SupportsFrying: true })
                 HoverControls.Field(settings, "FryingSound");
+            if (settings.boxedValue is ContactModificationSettings { SupportsOven: true })
+                HoverControls.Field(settings, "OvenSound");
             if (settings.boxedValue is ContactModificationSettings { ConsumesAny: true })
             {
                 if (sections.Draw("Consumption", "Choose when contact items are consumed.", settings, "ConsumeOn"))
@@ -176,6 +178,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal static void DrawContactRule(SerializedProperty settings, ObjectStudioSections sections)
         {
             Field(settings, "Name");
+            Field(settings, "CookedSound");
             // Flag selection follows the project's current catalog.
             if (sections.Draw("Contact Detection", "Require continuous contact with another flagged Object Item.", settings,
                 "Flags", "ContactDuration", "ContactTolerance", "QueryInterval", "IncludeTriggers", "IgnoreBlackHole", "IgnoreGravityGenerator", "GravityReleaseGrace"))
@@ -301,13 +304,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="settings">Serialized dialogue settings.</param>
         /// <param name="sections">Retained foldout visibility.</param>
         /// <param name="includeTree">Whether to include the interaction's tree and spawn selection.</param>
-        internal static void DrawDialogue(SerializedProperty settings, ObjectStudioSections sections, bool includeTree = true)
+        /// <param name="overrides">Optional branch mask adding one override tick to each settings dropdown.</param>
+        internal static void DrawDialogue(SerializedProperty settings, ObjectStudioSections sections, bool includeTree = true, SerializedProperty overrides = null)
         {
             // The full sheet owns entry triggers; local fields control presentation and arbitration.
             if (includeTree && sections.Draw("Dialogue Tree", "Complete conversation sheet and spawn variants.", settings, "Tree", "UseSpawnTrees", "SpawnTrees"))
                 using (new StudioIndentScope())
                     DialogueTreeControls.Draw(settings);
-            if (sections.Draw("Dialogue Range", "Default range and shared-input priority.", settings, "Distance", "ExitDistance", "Priority", "PreferSingleActions", "PreferredActions"))
+            if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Range,
+                "Dialogue Range", "Default range and shared-input priority.", "Distance", "ExitDistance", "Priority", "PreferSingleActions", "PreferredActions"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "Distance");
@@ -317,7 +322,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (settings.FindPropertyRelative("PreferSingleActions").boolValue)
                         Field(settings, "PreferredActions");
                 }
-            if (sections.Draw("Dialogue Cursor", "Free-cursor requirements for showing and advancing pages.", settings, "RequireSightToStart", "RequireSightToContinue", "HideWhenSightLost", "ObstacleMask"))
+            if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Cursor,
+                "Dialogue Cursor", "Free-cursor requirements for showing and advancing pages.", "RequireSightToStart", "RequireSightToContinue", "HideWhenSightLost", "ObstacleMask"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "RequireSightToStart");
@@ -327,21 +333,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         || settings.FindPropertyRelative("HideWhenSightLost").boolValue)
                         Field(settings, "ObstacleMask");
                 }
-            if (sections.Draw("Dialogue Replay", "Progress retained after interruption or completion.", settings, "Interruption", "ReplayOnReturn", "ReplayOnInput"))
+            if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Replay,
+                "Dialogue Replay", "Progress retained after interruption or completion.", "Interruption", "ReplayOnReturn", "ReplayOnInput"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "Interruption");
                     Field(settings, "ReplayOnReturn");
                     Field(settings, "ReplayOnInput");
                 }
-            if (sections.Draw("Dialogue Box", "Box transitions shared by every entry in this dialogue.", settings, "Box"))
+            if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Box,
+                "Dialogue Box", "Box transitions shared by every entry in this dialogue.", "Box"))
                 using (new StudioIndentScope())
                 {
                     Field(settings.FindPropertyRelative("Box"), "FadeIn");
                     Field(settings.FindPropertyRelative("Box"), "FadeOut");
                     Field(settings.FindPropertyRelative("Box"), "SpeakerPosition");
                 }
-            if (sections.Draw("Dialogue Audio", "Optional voice and completion sound.", settings, "Audio"))
+            if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Audio,
+                "Dialogue Audio", "Optional voice and completion sound.", "Audio"))
                 using (new StudioIndentScope())
                 {
                     SerializedProperty audio = settings.FindPropertyRelative("Audio");

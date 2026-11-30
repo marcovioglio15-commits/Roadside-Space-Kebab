@@ -124,6 +124,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             nextImpact = 0f;
         }
 
+        /// <summary>Arms collision audio for an output already carried through a successful Slice replacement.</summary>
+        internal void RecordCarryTransfer()
+        {
+            // The carrier performs the pickup; each released piece retains that pickup history without another cue.
+            grabbedOnce = true;
+        }
+
         /// <summary>Plays physical impacts only after pickup has armed the item and it is released.</summary>
         /// <param name="collision">Contact manifold supplied by Unity physics.</param>
         private void OnCollisionEnter(Collision collision)
@@ -134,13 +141,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!grabbedOnce || IsHeld || Item != null && (Item.IsConsumed || Item.IsReserved)
                 || drop == null && throwing == null || !settings.CollisionAudio.Enabled || Time.time < nextImpact)
                 return;
-            float speed = 0f;
-            for (int index = 0; index < collision.contactCount; index++)
-                speed = Mathf.Max(speed, Mathf.Abs(Vector3.Dot(collision.relativeVelocity, collision.GetContact(index).normal)));
-            if (speed < settings.CollisionAudio.MinimumSpeed)
+            if (InteractionValues.ClosingSpeed(collision) < settings.CollisionAudio.MinimumSpeed)
                 return;
             nextImpact = Time.time + settings.CollisionAudio.Cooldown;
-            StudioAudio.Play("sfx_ingredientcollision", transform);
+            StudioAudio.Play("sfx_ingredientcollision", transform, "Ingredient", settings.CollisionIngredient switch
+            {
+                CollisionSoundIngredient.Bread => "Bread",
+                CollisionSoundIngredient.Crunchy => "Crunchy",
+                CollisionSoundIngredient.Full => "Full",
+                _ => string.Empty
+            });
         }
 
         /// <summary>Keeps loose objects yielding during the short solver-driven pickup.</summary>
@@ -480,7 +490,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Signal(InteractionMoment.Completed);
             }
             if (settings.WorldCollisions && degradation != null && motion.ImpactImpulse > 0f)
-                degradation.RegisterImpact(motion.ImpactImpulse);
+                degradation.RegisterCollision(motion.ImpactImpulse, motion.ImpactCollider, motion.ImpactImpulse / body.mass);
         }
 
         /// <summary>Finishes only after the solver reaches the carry anchor, cancelling an obstructed pickup on deadline.</summary>

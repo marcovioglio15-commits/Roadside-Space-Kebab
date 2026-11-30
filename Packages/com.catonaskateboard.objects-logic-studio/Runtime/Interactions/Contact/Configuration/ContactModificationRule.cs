@@ -105,6 +105,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Modification")]
         [Tooltip("Name identifying this independent flag-filtered modification in the interaction.")]
         public string Name = "Modification";
+        [Tooltip("Play sfx_foodcooked after this modification commits successfully. Interrupted or failed attempts stay silent.")]
+        public bool CookedSound;
         [Tooltip("Optional snap, confirmation and owner or counterpart transform animation before effects begin.")]
         public ContactPreparationSettings Preparation = new ContactPreparationSettings();
         [Header("Contact")]

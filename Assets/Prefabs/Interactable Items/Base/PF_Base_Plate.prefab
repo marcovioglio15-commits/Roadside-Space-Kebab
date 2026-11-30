@@ -184,6 +184,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 2
   drawGizmos: 1
 --- !u!114 &2540012526431438668
 MonoBehaviour:
@@ -364,6 +365,7 @@ MonoBehaviour:
       backgroundColor: {r: 0.04, g: 0.06, b: 0.08, a: 0.88}
       backgroundSprite: {fileID: 0}
       backgroundType: 0
+  interactionText: []
   drawGizmos: 1
 --- !u!114 &3957739120197029533
 MonoBehaviour:
@@ -457,10 +459,18 @@ MonoBehaviour:
       ChangeFlag: 0
       Flag: {fileID: 0}
       Operation: 0
+    CollisionAudio:
+      Enabled: 1
+      WithoutDegradation: 1
+      FilterTargets: 1
+      Targets: 15
+      MinimumSpeed: 0.1
+      Cooldown: 0.1
     DestroyAtEnd: 1
     BreakSound: 1
-    BreakMaterial: 0
+    BreakMaterial: 1
     Fragments: []
+  prefabId: 67ee32ef0cc08af43ac248b2d6d81c42
 --- !u!114 &7423946850279524099
 MonoBehaviour:
   m_ObjectHideFlags: 0

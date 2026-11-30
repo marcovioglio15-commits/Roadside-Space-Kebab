@@ -16,6 +16,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Time or impact stages, carry policy and optional final fragments.")]
         [SerializeField]
         private DegradationSettings settings = new DegradationSettings();
+        [Tooltip("Prefab asset ID saved by the tool. Remains stable when Unity clones or renames this object.")]
+        [SerializeField]
+        [HideInInspector]
+        private string prefabId = string.Empty;
         private ItemAppearanceChanges[] appearances;
         private ObjectGrab grab;
         private float elapsed;
@@ -32,6 +36,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public DegradationSettings Settings => settings;
         /// <summary>Number of stages already entered by this instance.</summary>
         public int CompletedSteps { get; private set; }
+        /// <summary>Persistent asset ID retained by every clone of this prefab.</summary>
+        internal string PrefabId => prefabId;
+        /// <summary>Per-instance collision cooldown shared with the other side of a dish contact.</summary>
+        internal DegradationCollisionAudio CollisionAudio { get; } = new DegradationCollisionAudio();
         /// <summary>Passive category used by presets and availability conditions.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.ObjectDegradation;
 
@@ -95,6 +103,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             CompletedSteps = impacts = 0;
             elapsed = 0f;
             lastImpact = float.NegativeInfinity;
+            CollisionAudio.Reset();
             ready = firstGrab = started = false;
             if (isActiveAndEnabled)
                 OnEnable();
@@ -141,7 +150,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="collision">Unity collision event carrying its resolved impulse.</param>
         private void OnCollisionEnter(Collision collision)
         {
-            RegisterImpact(collision.impulse.magnitude);
+            RegisterCollision(collision.impulse.magnitude, collision.collider,
+                settings.CollisionAudio is { Enabled: true } ? InteractionValues.ClosingSpeed(collision) : 0f);
+        }
+
+        /// <summary>Applies collision damage before deciding whether a non-final clash may play.</summary>
+        /// <param name="impulse">Resolved or estimated impact impulse.</param>
+        /// <param name="collider">Physical or swept counterpart.</param>
+        /// <param name="speed">Closing speed used by collision audio.</param>
+        internal void RegisterCollision(float impulse, Collider collider, float speed)
+        {
+            bool progressed = RegisterImpact(impulse);
+            // Reaching the final step suppresses the clash even when the object is retained.
+            if (ready && Time.timeScale > 0f && CompletedSteps < settings.Steps.Length && Available(InteractionChannels.Passive)
+                && Item != null && !Item.IsReserved && !Item.IsConsumed)
+                CollisionAudio.Play(this, collider, speed, progressed);
         }
 
         /// <summary>Lets a simulated hit spend its impulse across successive impact stages.</summary>
@@ -151,13 +174,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Shares impact thresholds between physical collisions, carry sweeps and weapon impulses.</summary>
         /// <param name="impulse">Solver impulse, or the equivalent impulse from a simulated hit.</param>
         /// <param name="simulatedImpact">Whether the hit uses the weapon's impulse budget and carry exception.</param>
-        internal void RegisterImpact(float impulse, bool simulatedImpact = false)
+        /// <returns>True when this hit counted toward degradation.</returns>
+        internal bool RegisterImpact(float impulse, bool simulatedImpact = false)
         {
             // Compound contacts at the same time count once; sustained pressure is not a fresh carry impact.
             if (settings.Mode != DegradationMode.Impacts || Time.timeScale <= 0f || !CanProgress(simulatedImpact)
                 || !float.IsFinite(impulse) || impulse < settings.MinimumImpulse
                 || Time.time <= lastImpact || Time.time - lastImpact < settings.ImpactInterval)
-                return;
+                return false;
             lastImpact = Time.time;
             // Consume the budget per stage, even when a single hit exceeds an integer impact count.
             double budget = simulatedImpact ? (double)impulse / settings.MinimumImpulse : 1d;
@@ -167,14 +191,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (budget < remaining)
                 {
                     impacts += (int)budget;
-                    return;
+                    return true;
                 }
                 budget -= remaining;
                 impacts = 0;
                 if (!Advance())
-                    return;
+                    return false;
             }
             while (budget >= 1d && CanProgress(simulatedImpact));
+            return true;
         }
 
         /// <summary>Commits one appearance and identity change before publishing sequence completion.</summary>

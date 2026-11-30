@@ -35,7 +35,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (property.name switch
                         {
                             "orderNames" => matching,
-                            "slotObjects" or "tintByState" or "staggerSlotObjects" => objects,
+                            "slotObjects" or "tintByState" or "staggerSlotObjects" or "newOrderSound" => objects,
                             "slotObjectDelay" => stagger,
                             "pendingTint" or "completedTint" or "incorrectTint" => tint,
                             _ => true
