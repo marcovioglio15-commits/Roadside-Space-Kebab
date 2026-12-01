@@ -128,6 +128,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
@@ -173,6 +175,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -219,6 +223,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -265,6 +271,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
@@ -312,6 +320,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags: []
@@ -346,7 +356,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -356,6 +366,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -392,7 +404,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -402,6 +414,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -438,7 +452,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -449,6 +463,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
@@ -484,7 +500,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -494,6 +510,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -530,7 +548,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -541,12 +559,62 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
     - Name: WrapKebabNoOnionWithFries
       Text: '- Onion;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+    - Name: WrapKebabNoYogurt
+      Text: '- Yogurt'
       TextStyle:
         Enabled: 0
         Font: {fileID: 0}
@@ -587,10 +655,492 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoSpicy
+      Text: '- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.2
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoTomatoNoYogurt
+      Text: '- Tomato;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoTomatoNoSpicy
+      Text: '- Tomato;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoLettuceNoYogurt
+      Text: '- Lettuce;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoLettuceNoSpicy
+      Text: '- Lettuce;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoOnionNoYogurt
+      Text: '- Onion;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoOnionNoSpicy
+      Text: '- Onion;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoYogurtNoSpicy
+      Text: '- Yogurt;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapKebabNoYogurtWithFries
+      Text: '- Yogurt;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+    - Name: WrapKebabNoSpicyWithFries
+      Text: '- Spicy;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
     Combos:
       Enabled: 0
       MaximumVariants: 2
@@ -689,6 +1239,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
@@ -734,6 +1286,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -780,6 +1334,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -826,6 +1382,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
@@ -873,6 +1431,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags: []
@@ -907,7 +1467,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -917,6 +1477,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -953,7 +1515,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -963,6 +1525,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -999,7 +1563,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1010,6 +1574,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
@@ -1045,7 +1611,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1055,6 +1621,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -1091,7 +1659,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1102,12 +1670,62 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
     - Name: PaninoKebabNoOnionWithFries
       Text: '- Onion;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+    - Name: PaninoKebabNoYogurt
+      Text: '- Yogurt'
       TextStyle:
         Enabled: 0
         Font: {fileID: 0}
@@ -1148,10 +1766,492 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoSpicy
+      Text: '- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.2
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoTomatoNoYogurt
+      Text: '- Tomato;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoTomatoNoSpicy
+      Text: '- Tomato;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoLettuceNoYogurt
+      Text: '- Lettuce;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoLettuceNoSpicy
+      Text: '- Lettuce;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoOnionNoYogurt
+      Text: '- Onion;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoOnionNoSpicy
+      Text: '- Onion;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoYogurtNoSpicy
+      Text: '- Yogurt;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoKebabNoYogurtWithFries
+      Text: '- Yogurt;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+    - Name: PaninoKebabNoSpicyWithFries
+      Text: '- Spicy;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
     Combos:
       Enabled: 0
       MaximumVariants: 2
@@ -1250,6 +2350,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
@@ -1295,6 +2397,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -1341,6 +2445,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -1387,6 +2493,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
@@ -1434,6 +2542,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags: []
@@ -1468,7 +2578,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1478,6 +2588,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -1514,7 +2626,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1524,6 +2636,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -1560,7 +2674,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1571,6 +2685,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
@@ -1606,7 +2722,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1616,6 +2732,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -1652,7 +2770,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -1663,12 +2781,62 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
     - Name: WrapFalafelNoOnionWithFries
       Text: '- Onion;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+    - Name: WrapFalafelNoYogurt
+      Text: '- Yogurt'
       TextStyle:
         Enabled: 0
         Font: {fileID: 0}
@@ -1709,10 +2877,492 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoSpicy
+      Text: '- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.2
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoTomatoNoYogurt
+      Text: '- Tomato;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoTomatoNoSpicy
+      Text: '- Tomato;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoLettuceNoYogurt
+      Text: '- Lettuce;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoLettuceNoSpicy
+      Text: '- Lettuce;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoOnionNoYogurt
+      Text: '- Onion;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoOnionNoSpicy
+      Text: '- Onion;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoYogurtNoSpicy
+      Text: '- Yogurt;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: WrapFalafelNoYogurtWithFries
+      Text: '- Yogurt;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+    - Name: WrapFalafelNoSpicyWithFries
+      Text: '- Spicy;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
     Combos:
       Enabled: 0
       MaximumVariants: 2
@@ -1811,6 +3461,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
@@ -1856,6 +3508,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -1902,6 +3556,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -1948,6 +3604,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
@@ -1995,6 +3653,8 @@ MonoBehaviour:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags: []
@@ -2029,7 +3689,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2039,6 +3699,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -2075,7 +3737,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2085,6 +3747,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
@@ -2121,7 +3785,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2132,6 +3796,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
@@ -2167,7 +3833,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2177,6 +3843,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -2213,7 +3881,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2224,12 +3892,62 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
     - Name: PaninoFalafelNoOnionWithFries
       Text: '- Onion;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+    - Name: PaninoFalafelNoYogurt
+      Text: '- Yogurt'
       TextStyle:
         Enabled: 0
         Font: {fileID: 0}
@@ -2270,10 +3988,492 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoSpicy
+      Text: '- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.2
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoTomatoNoYogurt
+      Text: '- Tomato;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoTomatoNoSpicy
+      Text: '- Tomato;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoLettuceNoYogurt
+      Text: '- Lettuce;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoLettuceNoSpicy
+      Text: '- Lettuce;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoOnionNoYogurt
+      Text: '- Onion;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoOnionNoSpicy
+      Text: '- Onion;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoYogurtNoSpicy
+      Text: '- Yogurt;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PaninoFalafelNoYogurtWithFries
+      Text: '- Yogurt;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+    - Name: PaninoFalafelNoSpicyWithFries
+      Text: '- Spicy;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
     Combos:
       Enabled: 0
       MaximumVariants: 2
@@ -2653,6 +4853,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
@@ -2697,6 +4899,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -2742,6 +4946,8 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
@@ -2788,6 +4994,8 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags: []
@@ -2822,7 +5030,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2830,7 +5038,9 @@ MonoBehaviour:
       MinimumDraws: 0
       RequiredDrawRange: {x: 0, y: 1}
       MaximumDraws: 1
-      Flags: []
+      Flags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
@@ -2867,7 +5077,7 @@ MonoBehaviour:
         BottomLeft: {r: 1, g: 1, b: 1, a: 1}
         BottomRight: {r: 1, g: 1, b: 1, a: 1}
       AppendToBaseText: 1
-      Weight: 0.2
+      Weight: 0.1
       UseQuantity: 0
       Quantity: 1
       UseDrawLimits: 0
@@ -2877,12 +5087,61 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
     - Name: PizzaKebabNoOnionWithFries
       Text: '- Onion;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+    - Name: PizzaKebabNoYogurt
+      Text: '- Yogurt'
       TextStyle:
         Enabled: 0
         Font: {fileID: 0}
@@ -2922,10 +5181,388 @@ MonoBehaviour:
       MaximumDraws: 1
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoSpicy
+      Text: '- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.2
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoLettuceNoYogurt
+      Text: '- Lettuce;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoLettuceNoSpicy
+      Text: '- Lettuce;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoOnionNoYogurt
+      Text: '- Onion;- Yogurt'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
       RequireAllFlags: 1
       ExcludedFlags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoOnionNoSpicy
+      Text: '- Onion;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoYogurtNoSpicy
+      Text: '- Yogurt;- Spicy'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+    - Name: PizzaKebabNoYogurtWithFries
+      Text: '- Yogurt;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+    - Name: PizzaKebabNoSpicyWithFries
+      Text: '- Spicy;+ Fries'
+      TextStyle:
+        Enabled: 0
+        Font: {fileID: 0}
+        Material: {fileID: 0}
+        Color: {r: 1, g: 1, b: 1, a: 1}
+        Style: 0
+        Weight: 400
+        Size: 3
+        AutoSize: 0
+        MinimumSize: 1
+        MaximumSize: 3
+        Alignment: 257
+        Wrapping: 1
+        Overflow: 0
+        RichText: 1
+        CharacterSpacing: 0
+        WordSpacing: 0
+        LineSpacing: 0
+        ParagraphSpacing: 0
+        Indent: 0
+        SpaceBefore: 0
+        SpaceAfter: 0
+        Margins: {x: 0, y: 0, z: 0, w: 0}
+        UseGradient: 0
+        TopLeft: {r: 1, g: 1, b: 1, a: 1}
+        TopRight: {r: 1, g: 1, b: 1, a: 1}
+        BottomLeft: {r: 1, g: 1, b: 1, a: 1}
+        BottomRight: {r: 1, g: 1, b: 1, a: 1}
+      AppendToBaseText: 1
+      Weight: 0.1
+      UseQuantity: 0
+      Quantity: 1
+      UseDrawLimits: 0
+      RandomRequiredDraws: 0
+      MinimumDraws: 0
+      RequiredDrawRange: {x: 0, y: 1}
+      MaximumDraws: 1
+      Flags:
+      - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
+      - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
+      - {fileID: 11400000, guid: 8aa239e7dbd103549ac6bdb7de0d18b4, type: 2}
+      - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+      RequireAllFlags: 1
+      ExcludedFlags:
+      - {fileID: 11400000, guid: b3f057dbb8c90494aae9b5f6b222035f, type: 2}
     Combos:
       Enabled: 0
       MaximumVariants: 2

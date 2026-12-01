@@ -449,7 +449,7 @@ MonoBehaviour:
       Count: 1
       Optional: 0
     - Flags:
-      - {fileID: 11400000, guid: fcf35914e2cc9284880bc93ea1746227, type: 2}
+      - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
       Count: 1
       Optional: 0
     - Flags:
@@ -489,7 +489,7 @@ MonoBehaviour:
     - Name: Magnet 2
       AnyIngredient: 0
       Flags:
-      - {fileID: 11400000, guid: fcf35914e2cc9284880bc93ea1746227, type: 2}
+      - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
       Order: 0
       Position: {x: 0, y: -0.16, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
