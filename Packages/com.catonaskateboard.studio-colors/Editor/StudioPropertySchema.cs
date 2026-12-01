@@ -12,8 +12,8 @@ namespace CatOnASkateboard.StudioColors.Editor
     {
         #region State
 
-        private static readonly Dictionary<(Type Owner, string Path), (Type Type, RangeAttribute Range, string Header, float Space)> fields =
-            new Dictionary<(Type Owner, string Path), (Type Type, RangeAttribute Range, string Header, float Space)>();
+        private static readonly Dictionary<(Type Owner, string Path), (Type Type, RangeAttribute Range, string Header, float Space, int TextLines)> fields =
+            new Dictionary<(Type Owner, string Path), (Type Type, RangeAttribute Range, string Header, float Space, int TextLines)>();
 
         #endregion
         #region Methods
@@ -49,14 +49,22 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <returns>The optional header and extra vertical spacing.</returns>
         internal static (string Header, float Space) Decorations(SerializedProperty property)
         {
-            (Type Type, RangeAttribute Range, string Header, float Space) schema = Schema(property);
+            (Type Type, RangeAttribute Range, string Header, float Space, int TextLines) schema = Schema(property);
             return (schema.Header, schema.Space);
+        }
+
+        /// <summary>Reads the minimum line count declared for a multiline text control.</summary>
+        /// <param name="property">Serialized string being drawn.</param>
+        /// <returns>Minimum lines, or zero when the field uses single-line input.</returns>
+        internal static int TextLines(SerializedProperty property)
+        {
+            return Schema(property).TextLines;
         }
 
         /// <summary>Caches field metadata exclusively in the editor; runtime settings remain reflection-free.</summary>
         /// <param name="property">Serialized path whose declaration is needed.</param>
         /// <returns>The managed type and optional slider interval.</returns>
-        private static (Type Type, RangeAttribute Range, string Header, float Space) Schema(SerializedProperty property)
+        private static (Type Type, RangeAttribute Range, string Header, float Space, int TextLines) Schema(SerializedProperty property)
         {
             return Schema(property.serializedObject.targetObject.GetType(), property.propertyPath);
         }
@@ -65,10 +73,10 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <param name="owner">Type at the root of the path.</param>
         /// <param name="path">Nested field and optional array-element path.</param>
         /// <returns>The cached field type and range.</returns>
-        private static (Type Type, RangeAttribute Range, string Header, float Space) Schema(Type owner, string path)
+        private static (Type Type, RangeAttribute Range, string Header, float Space, int TextLines) Schema(Type owner, string path)
         {
             // Resolve each owner/path once, including fields inherited from a base class.
-            if (fields.TryGetValue((owner, path), out (Type Type, RangeAttribute Range, string Header, float Space) cached))
+            if (fields.TryGetValue((owner, path), out (Type Type, RangeAttribute Range, string Header, float Space, int TextLines) cached))
                 return cached;
             Type current = owner;
             FieldInfo field = null;
@@ -87,7 +95,9 @@ namespace CatOnASkateboard.StudioColors.Editor
                 current = field?.FieldType;
             }
             return fields[(owner, path)] = (current, field?.GetCustomAttribute<RangeAttribute>(),
-                field?.GetCustomAttribute<HeaderAttribute>()?.header, field?.GetCustomAttribute<SpaceAttribute>()?.height ?? 0f);
+                field?.GetCustomAttribute<HeaderAttribute>()?.header, field?.GetCustomAttribute<SpaceAttribute>()?.height ?? 0f,
+                current == typeof(string) ? field?.GetCustomAttribute<TextAreaAttribute>()?.minLines
+                    ?? field?.GetCustomAttribute<MultilineAttribute>()?.lines ?? 0 : 0);
         }
 
         #endregion

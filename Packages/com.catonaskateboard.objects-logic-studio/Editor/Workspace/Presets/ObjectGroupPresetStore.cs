@@ -38,8 +38,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="group">Group opened in the destination.</param>
         /// <param name="resolve">Optional portable import-slot resolver.</param>
         /// <param name="allowMissing">Allows an isolated preview to collect missing links.</param>
+        /// <param name="recordUndo">Tracks edits to a live interaction draft.</param>
         internal static void Import(ObjectGroupPreset preset, ObjectWorkspace state, ObjectGroupInfo group,
-            Func<ObjectPresetLink, UnityEngine.Object> resolve = null, bool allowMissing = false)
+            Func<ObjectPresetLink, UnityEngine.Object> resolve = null, bool allowMissing = false, bool recordUndo = true)
         {
             if (preset == null || preset.Group.Key != group.Key || preset.Values.Length != preset.Group.Paths.Length)
                 throw new InvalidOperationException("Choose a preset for this settings group.");
@@ -52,7 +53,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 if (Array.IndexOf(group.Paths, path) >= 0)
                     preset.Values[index].Apply(data.FindProperty(path), root, resolve, allowMissing);
             }
-            data.ApplyModifiedProperties();
+            if (recordUndo)
+                data.ApplyModifiedProperties();
+            else
+                data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Returns a stable group-value stamp for conflict and preset comparison.</summary>

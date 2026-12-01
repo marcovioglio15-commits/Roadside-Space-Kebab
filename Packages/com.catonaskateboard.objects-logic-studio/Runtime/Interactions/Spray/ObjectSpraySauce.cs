@@ -26,7 +26,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private uint latestGeneration;
         private float flowSpeed;
         private float flowRadius;
-        private Color flowColor;
+        private SprayColorBlend flowColors;
         private float used;
         private float pending;
         private float nextDeposit;
@@ -114,11 +114,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Rebuilds collision exclusions and colour sources after assembly changes.</summary>
         internal void RefreshGeometry()
         {
+            // Update the palette for future samples after an active source changes shape or materials.
             sourceColliders = GetComponentsInChildren<Collider>(true);
             palette ??= new SurfacePalette(Item);
             palette.RefreshGeometry();
-            if (IsEmitting)
-                palette.Refresh(settings.Trail);
+            if (active)
+                RefreshPalette();
+        }
+
+        /// <summary>Resolves the palette at a burst or geometry change so emission can reuse the mix.</summary>
+        private void RefreshPalette()
+        {
+            palette.Refresh(settings.Trail);
+            flowColors = palette.ResolveSprayBlend(settings.Trail.ColorBlend);
         }
         #endregion
         #region Emission
@@ -150,11 +158,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             burstRemaining = settings.BurstDuration;
             pending = 0f;
             latest = null;
-            palette.Refresh(settings.Trail);
-            // A coherent burst shares a speed, width and colour instead of randomizing its entire shape at every sample.
+            RefreshPalette();
+            // A coherent burst shares a base speed and width across its physical samples.
             flowSpeed = Random.Range(settings.Speed.x, settings.Speed.y);
             flowRadius = Random.Range(settings.Radius.x, settings.Radius.y);
-            flowColor = palette.Sample();
             playerColliders = Item.IsCarried && HoverObserver.ActivePlayer != null
                 ? HoverObserver.ActivePlayer.GetComponentsInChildren<Collider>(true) : null;
             PrepareSqueeze(false);
@@ -291,10 +298,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #endregion
         #region Liquid Samples
-        /// <summary>Emits regularly spaced samples with small variations around this burst's pressure.</summary>
+        /// <summary>Emits regularly spaced samples with the burst mix and physical variation.</summary>
         /// <param name="age">Fraction of the current physics step already elapsed since this sample was due.</param>
         private void Emit(float age)
         {
+            // Cohesion varies launch direction, speed and radius around the current outlet.
             Vector3 position = Outlet;
             Quaternion rotation = Quaternion.Euler(settings.Nozzle.Rotation);
             float variation = 1f - settings.Cohesion;
@@ -305,7 +313,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Vector3 velocity = direction * speed
                 + (body != null ? body.GetPointVelocity(position) * settings.InheritVelocity : Vector3.zero);
             float radius = Mathf.Lerp(flowRadius, Random.Range(settings.Radius.x, settings.Radius.y), variation);
-            latest = LiquidPool.Emit(this, position, velocity, Color.Lerp(flowColor, palette.Sample(), variation), radius, age,
+            // Keep the palette independent of the jet shape and snapshot it for impact.
+            latest = LiquidPool.Emit(this, position, velocity, in flowColors, radius, age,
                 latest != null && latest.Generation == latestGeneration && latest.gameObject.activeSelf && latest.Source == this ? latest : null);
             latestGeneration = latest != null ? latest.Generation : 0;
         }
@@ -315,14 +324,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="normal">Outward receiver normal.</param>
         /// <param name="velocity">Incoming liquid motion.</param>
         /// <param name="item">Receiving item resolved once by the physical sample.</param>
-        internal void Hit(Collider receiver, Vector3 point, Vector3 normal, Vector3 velocity, ObjectItem item)
+        /// <param name="colors">Palette retained when the impacting sample was emitted.</param>
+        internal void Hit(Collider receiver, Vector3 point, Vector3 normal, Vector3 velocity, ObjectItem item, in SprayColorBlend colors)
         {
+            // Pick the deposit timing from the receiving rule and use the incoming sample's colour mix.
             SpraySurfaceRule rule = exposure.Hit(this, item);
             bool customTrail = rule != null && rule.TrailMode != SprayTrailMode.Normal;
             if ((settings.LeaveTrail || customTrail) && (receiver != depositReceiver || Time.time >= nextDeposit))
             {
                 if (!SurfaceMarkPool.Deposit(receiver, point, normal, velocity, settings.Trail, palette,
-                    new SurfaceMarkTiming(settings.Trail, customTrail ? rule : null)))
+                    new SurfaceMarkTiming(settings.Trail, customTrail ? rule : null), colors))
                     return;
                 depositReceiver = receiver;
                 nextDeposit = Time.time + settings.DepositInterval;

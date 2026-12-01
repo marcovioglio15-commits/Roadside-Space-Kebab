@@ -17,7 +17,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public AmbientMode Mode;
         [Tooltip("Ambient event key selected from the project's Audio Studio catalog.")]
         public string Event = "amb_neonsign";
-        [Tooltip("Maximum listening distance in metres. The event follows this object.")]
+        [Tooltip("Distance in metres where playback becomes silent. Sound fades with distance, including the centered radio mix.")]
         [Range(0.1f, 50f)]
         public float Radius = 6f;
         [Tooltip("Channel values, initial station and targeting used only in Radio mode.")]

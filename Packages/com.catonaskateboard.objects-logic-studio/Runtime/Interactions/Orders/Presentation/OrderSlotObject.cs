@@ -100,13 +100,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Shows the assigned object and applies the current delivery color.</summary>
         /// <param name="tint">Color multiplied by the original material color.</param>
-        internal void Show(Color tint)
+        /// <returns>True only when this call activates a visible slot object.</returns>
+        internal bool Show(Color tint)
         {
             if (target == null)
-                return;
+                return false;
             ApplyTint(tint);
-            if (!target.activeSelf)
-                target.SetActive(true);
+            if (target.activeSelf)
+                return false;
+            target.SetActive(true);
+            return target.activeInHierarchy;
         }
 
         /// <summary>Updates a visible post-it without rebuilding its order text or changing its visibility.</summary>

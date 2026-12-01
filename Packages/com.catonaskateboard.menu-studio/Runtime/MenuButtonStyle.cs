@@ -56,9 +56,9 @@ namespace CatOnASkateboard.MenuStudio
         [Tooltip("Non-interactable button appearance.")]
         public MenuVisualState Disabled = new MenuVisualState { GraphicColor = new Color(0.1f, 0.12f, 0.15f, 0.45f), TextColor = new Color(1f, 1f, 1f, 0.45f) };
         [Header("Audio Signals")]
-        [Tooltip("Optional project-owned audio key emitted on hover; no audio backend is included.")]
+        [Tooltip("Optional event key for mouse hover or navigation selection. Empty uses Audio Studio's UI hover setting.")]
         public string HoverCue = "";
-        [Tooltip("Optional project-owned audio key emitted on press.")]
+        [Tooltip("Optional event key for a confirmed action. Empty uses Audio Studio's UI confirmation setting.")]
         public string PressCue = "";
         #endregion
     }

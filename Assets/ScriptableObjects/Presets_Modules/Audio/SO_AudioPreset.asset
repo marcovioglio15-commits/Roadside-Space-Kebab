@@ -32,6 +32,13 @@ MonoBehaviour:
     MusicBus: bus:/Music
     SfxVolume: 1
     MusicVolume: 1
+  Menu:
+    Music: 1
+    MusicEvent: mus_title
+    Hover: 1
+    HoverEvent: ui_hover
+    Confirm: 1
+    ConfirmEvent: ui_select
   MusicCrossfadeSeconds: 1.5
   Music: []
   Events:
@@ -418,6 +425,192 @@ MonoBehaviour:
     MinimumDistance: 8
     MaximumDistance: 45
     SingleInstance: 0
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: sfx_dishclash
+    DisplayName: sfx_dishclash
+    Description: Non-final plate collisions.
+    EventPath: event:/SFX/sfx_dishclash
+    EventGuid: '{5fec343a-1100-4bb6-973f-1d0c276468b3}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 1
+    MaximumDistance: 20
+    SingleInstance: 0
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: sfx_neworder
+    DisplayName: sfx_neworder
+    Description: First visible slot of a customer order.
+    EventPath: event:/SFX/sfx_neworder
+    EventGuid: '{4f4e79ab-c2c7-40f0-b6f9-9016487946c6}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 1
+    MaximumDistance: 20
+    SingleInstance: 0
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: amb_aircon
+    DisplayName: amb_aircon
+    Description: Local air-conditioning ambience.
+    EventPath: event:/SFX/AMB/amb_aircon
+    EventGuid: '{00626019-47c8-4ac5-9f13-1747925f43e8}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 1
+    MaximumDistance: 20
+    SingleInstance: 0
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: amb_generator
+    DisplayName: amb_generator
+    Description:
+    EventPath: event:/SFX/AMB/amb_generator
+    EventGuid: '{0b152178-1a8e-44d1-a9ae-274c15d7b365}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 1
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 1
+    PauseWithGameplay: 1
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: sfx_foodcooked
+    DisplayName: sfx_foodcooked
+    Description:
+    EventPath: event:/SFX/sfx_foodcooked
+    EventGuid: '{45627ffa-ba01-4b1f-a1a7-3f9ca54c3d1b}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 1
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 0
+    PauseWithGameplay: 1
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: sfx_ovenON
+    DisplayName: sfx_ovenON
+    Description:
+    EventPath: event:/SFX/sfx_ovenON
+    EventGuid: '{48e1baf6-df74-4301-bcac-3e28da446bc9}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 1
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 1
+    PauseWithGameplay: 1
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: ui_select
+    DisplayName: ui_select
+    Description:
+    EventPath: event:/UI/ui_select
+    EventGuid: '{7538cd7a-c026-405a-8bc8-7e9c6eff1915}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 0
+    PauseWithGameplay: 0
+    FinishOnSceneExit: 1
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: mus_title
+    DisplayName: mus_title
+    Description:
+    EventPath: event:/MUS/mus_title
+    EventGuid: '{7e39dd02-5e1b-4427-8334-f8653c2222d8}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 1
+    PauseWithGameplay: 0
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: sfx_radiobutton
+    DisplayName: sfx_radiobutton
+    Description:
+    EventPath: event:/SFX/sfx_radiobutton
+    EventGuid: '{9609a1cc-7428-46f3-9da9-b5c41ba91daf}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 1
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 0
+    PauseWithGameplay: 1
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: ui_hover
+    DisplayName: ui_hover
+    Description:
+    EventPath: event:/UI/ui_hover
+    EventGuid: '{9e9419fd-2adf-41f1-af0c-0ca6170afb3e}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 0
+    PauseWithGameplay: 0
+    FinishOnSceneExit: 1
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
+  - Key: sfx_ingredientbox
+    DisplayName: sfx_ingredientbox
+    Description:
+    EventPath: event:/SFX/ITEMS/sfx_ingredientbox
+    EventGuid: '{c77787ac-efec-43b4-a581-a610bf7dd203}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 1
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 0
+    PauseWithGameplay: 1
     LimitRate: 0
     MaxPlays: 8
     WindowSeconds: 0.25

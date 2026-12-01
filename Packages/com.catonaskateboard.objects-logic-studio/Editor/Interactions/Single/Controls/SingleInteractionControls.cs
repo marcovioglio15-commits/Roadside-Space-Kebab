@@ -97,7 +97,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (sections.Draw("Item Value", "Configure recipe and consumption units represented by one object.", grab, "Units"))
                 using (new StudioIndentScope())
                     Field(grab, "Units");
-            if (sections.Draw("Item Audio", "Pickup and collision sounds after the first grab.", grab, "PickupSound", "CollisionAudio"))
+            if (sections.Draw("Item Audio", "Pickup and collision sounds after the first grab.", grab, "PickupSound", "CollisionAudio", "CollisionIngredient"))
                 using (new StudioIndentScope())
                 {
                     Field(grab, "PickupSound");
@@ -105,6 +105,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Field(audio, "Enabled");
                     if (audio.FindPropertyRelative("Enabled").boolValue)
                     {
+                        Field(grab, "CollisionIngredient");
                         Field(audio, "MinimumSpeed");
                         Field(audio, "Cooldown");
                     }

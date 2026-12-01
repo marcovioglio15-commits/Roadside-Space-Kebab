@@ -64,6 +64,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal bool IsPaused => paused;
         /// <summary>Whether the effect is actively advancing rather than preparing, retaining or returning.</summary>
         internal bool IsAudible => parallel is { Audible: true } || running && effectsStarted && !paused && !IsLocked && ToolAllowed;
+        /// <summary>Active appearance or flag-only progress, excluding retained and return states.</summary>
+        internal bool IsProcessing => IsAudible || settings.IdentityOnly && identityRun.IsProcessing && !IsLocked && ToolAllowed;
 
         #endregion
 

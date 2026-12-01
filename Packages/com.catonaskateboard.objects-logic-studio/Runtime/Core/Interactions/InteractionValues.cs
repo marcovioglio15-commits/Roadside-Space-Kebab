@@ -7,6 +7,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region Methods
 
+        #region Collisions
+
+        /// <summary>Measures contact closing speed without counting tangential sliding as a new impact.</summary>
+        /// <param name="collision">Physics contact manifold.</param>
+        /// <returns>The largest absolute normal speed in metres per second.</returns>
+        internal static float ClosingSpeed(Collision collision)
+        {
+            float speed = 0f;
+            // Compound contacts share their strongest normal component.
+            for (int index = 0; index < collision.contactCount; index++)
+                speed = Mathf.Max(speed, Mathf.Abs(Vector3.Dot(collision.relativeVelocity, collision.GetContact(index).normal)));
+            return speed;
+        }
+
+        #endregion
+
         #region Validation
 
         /// <summary>Checks a scalar before it reaches a physics operation.</summary>

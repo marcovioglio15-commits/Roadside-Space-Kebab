@@ -187,6 +187,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 2
   drawGizmos: 1
 --- !u!114 &-1297287737286353324
 MonoBehaviour:
@@ -374,8 +375,8 @@ MonoBehaviour:
       Name: Box Pizza Rossa
       Occurrence: 0
       Step:
-        Block:
-        Entry:
+        Block: 
+        Entry: 
     Condition: 1
     Text: Pizza Rossa (Delivery)
   - Source:
@@ -384,8 +385,8 @@ MonoBehaviour:
       Name: Box Pizza Margherita
       Occurrence: 0
       Step:
-        Block:
-        Entry:
+        Block: 
+        Entry: 
     Condition: 1
     Text: Pizza Margherita (Delivery)
   drawGizmos: 1
@@ -480,7 +481,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 89758c4d4eb24359b9fa12c3ef130a73, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectContainer
   interactionName: Box Pizza Rossa
   toolRequirement:
@@ -577,7 +578,7 @@ MonoBehaviour:
       ReturnToStart: 1
       ReturnDuration: 0.35
       ObstacleMargin: 1.2
-      VisualPath:
+      VisualPath: 
     FillSteps:
     - Count: 1
       Mode: 0
@@ -586,7 +587,7 @@ MonoBehaviour:
         Magnets: []
       Appearance:
         Meshes:
-        - Path:
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: 2603588498265785519, guid: 9e57e4c2fde7c3345b2be6295a0e90fe, type: 3}
           UpdateCollider: 0
@@ -610,7 +611,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 89758c4d4eb24359b9fa12c3ef130a73, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectContainer
   interactionName: Box Pizza Margherita
   toolRequirement:
@@ -707,7 +708,7 @@ MonoBehaviour:
       ReturnToStart: 1
       ReturnDuration: 0.35
       ObstacleMargin: 1.2
-      VisualPath:
+      VisualPath: 
     FillSteps:
     - Count: 1
       Mode: 0
@@ -716,7 +717,7 @@ MonoBehaviour:
         Magnets: []
       Appearance:
         Meshes:
-        - Path:
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: 2603588498265785519, guid: 9e57e4c2fde7c3345b2be6295a0e90fe, type: 3}
           UpdateCollider: 0
@@ -740,7 +741,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 994c55d568d64030bf050b32ec59ecf9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectInteractionUnlock
   interactionName: Lock Box Pizza Rossa
   toolRequirement:
@@ -777,8 +778,8 @@ MonoBehaviour:
       Source: {fileID: 5176723442728227944}
       Moment: 0
       Step:
-        Block:
-        Entry:
+        Block: 
+        Entry: 
       Action: {fileID: 0}
       Distance: 3
       Count: 1
@@ -794,7 +795,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 994c55d568d64030bf050b32ec59ecf9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectInteractionUnlock
   interactionName: Lock Box Pizza Margherita
   toolRequirement:
@@ -831,8 +832,8 @@ MonoBehaviour:
       Source: {fileID: 4075011540961968110}
       Moment: 0
       Step:
-        Block:
-        Entry:
+        Block: 
+        Entry: 
       Action: {fileID: 0}
       Distance: 3
       Count: 1

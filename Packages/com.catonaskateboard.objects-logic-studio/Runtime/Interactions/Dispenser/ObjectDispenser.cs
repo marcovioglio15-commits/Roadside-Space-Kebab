@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CatOnASkateboard.AudioStudio;
 using CatOnASkateboard.PlayerStudio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -23,6 +24,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         private int dispensed;
         private int withdrawals;
+        private int soundFrame = -1;
         private bool transferring;
         private ObjectContainer scoopOwner;
         private ObjectItem scoopOutput;
@@ -91,6 +93,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 dispenser.scoopAnchor = default;
                 dispenser.dispensed = 0;
                 dispenser.withdrawals = 0;
+                dispenser.soundFrame = -1;
                 dispenser.transferring = false;
                 dispenser.scoopOwner = null;
                 dispenser.scoopOutput = null;
@@ -460,7 +463,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return 0;
             int limit = receiver.ScoopSpace;
             if (settings.ScoopOnly)
-                return display?.Take(output, receiver, Mathf.Min(limit, settings.ScoopDisplay.ScoopLimit)) ?? 0;
+            {
+                int count = display?.Take(output, receiver, Mathf.Min(limit, settings.ScoopDisplay.ScoopLimit)) ?? 0;
+                if (count > 0)
+                    PlayDispenseSound();
+                return count;
+            }
 
             // Stored outputs keep their stack order. Stop at an incompatible original.
             int taken = 0;
@@ -510,8 +518,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Supply and fill steps change before completion listeners inspect the dispenser.
             withdrawals += amount;
+            PlayDispenseSound();
             RefreshFill();
             destructionPending = settings.DestroyWhenEmpty && !settings.Unlimited && RemainingCount == 0;
+        }
+
+        /// <summary>Announces successful output without stacking cues from a batch in the same frame.</summary>
+        private void PlayDispenseSound()
+        {
+            // A captured projectile remains identifiable until its withdrawal transaction completes.
+            if (!settings.DispenseSound || !settings.IndirectDispenseSound && InteractionProjectileInput.Active || soundFrame == Time.frameCount)
+                return;
+            soundFrame = Time.frameCount;
+            StudioAudio.Play("sfx_ingredientbox", transform);
         }
 
         /// <summary>Removes exhausted finite supply after movement and reservations release it.</summary>

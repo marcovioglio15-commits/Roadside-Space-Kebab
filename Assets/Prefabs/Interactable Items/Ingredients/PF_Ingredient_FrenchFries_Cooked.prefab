@@ -183,6 +183,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 2
   drawGizmos: 1
 --- !u!114 &715079262826650131
 MonoBehaviour:
@@ -363,6 +364,7 @@ MonoBehaviour:
       backgroundColor: {r: 0.04, g: 0.06, b: 0.08, a: 0.88}
       backgroundSprite: {fileID: 0}
       backgroundType: 0
+  interactionText: []
   drawGizmos: 1
 --- !u!114 &8188905911663892661
 MonoBehaviour:

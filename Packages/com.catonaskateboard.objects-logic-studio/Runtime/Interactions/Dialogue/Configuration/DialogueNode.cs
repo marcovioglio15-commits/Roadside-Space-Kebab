@@ -51,8 +51,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool End;
         [Tooltip("Choose a conversation branch using triggers without showing a page in this block.")]
         public bool Routing;
-        [Tooltip("Optional override. Disabled blocks inherit the dialogue interaction's settings. New blocks start disabled.")]
-        public bool OverridePolicy;
+        [Tooltip("Settings sections replaced by this block. Unchecked sections inherit the dialogue interaction's values.")]
+        public DialoguePolicySection Overrides;
         [Tooltip("Presentation and input policy used while this branch is requested or speaking.")]
         public DialoguePolicy Policy = new DialoguePolicy();
         [Tooltip("Choose the first matching row, cycle eligible rows, or select randomly.")]

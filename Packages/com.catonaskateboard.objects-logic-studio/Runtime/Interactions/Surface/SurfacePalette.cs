@@ -69,9 +69,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 colors.AddRange(settings.Colors);
         }
 
-        /// <summary>Chooses one palette sample for a patch or physical droplet.</summary>
+        /// <summary>Chooses one palette sample for a dirt patch.</summary>
         /// <returns>A sampled colour, or white before the first refresh.</returns>
         internal Color Sample() => colors.Count > 0 ? colors[Random.Range(0, colors.Count)] : Color.white;
+
+        /// <summary>Resolves an ordered spray palette once so each burst uses the same mix.</summary>
+        /// <param name="amount">Weight of the secondary colour.</param>
+        /// <returns>The first colour and the average of all remaining colours in render space.</returns>
+        internal SprayColorBlend ResolveSprayBlend(float amount)
+        {
+            // Handle an empty or single-colour palette without introducing a second tint.
+            if (colors.Count == 0)
+                return new SprayColorBlend(Color.white, Color.white, amount);
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            Color primary = linear ? colors[0].linear : colors[0];
+            if (colors.Count == 1)
+                return new SprayColorBlend(primary, primary, amount);
+
+            // Mix the remaining colours in the same space used for mesh and deposit rendering.
+            Color secondary = Color.clear;
+            for (int index = 1; index < colors.Count; index++)
+                secondary += linear ? colors[index].linear : colors[index];
+            return new SprayColorBlend(primary, secondary / (colors.Count - 1), amount);
+        }
 
         /// <summary>Reads a tiny texture representation once, supporting non-readable imported source textures.</summary>
         /// <param name="texture">Shared material texture.</param>

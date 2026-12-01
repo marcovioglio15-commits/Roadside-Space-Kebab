@@ -76,6 +76,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public float ImpactInterval = 0.1f;
         [Tooltip("Stages entered in array order, each with its own time or impact requirement.")]
         public DegradationStep[] Steps = Array.Empty<DegradationStep>();
+        [Header("Collision Audio")]
+        [Tooltip("Optional dish clashes before the final step, including contacts that cause no degradation.")]
+        public DegradationCollisionAudioSettings CollisionAudio = new DegradationCollisionAudioSettings();
         [Header("Final Stage")]
         [Tooltip("Destroy the object after entering its final stage and publishing completion.")]
         public bool DestroyAtEnd;
@@ -102,6 +105,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             warning = "Impact degradation needs a positive finite impulse and a non-negative finite interval.";
             if (Mode == DegradationMode.Impacts && (!InteractionValues.Positive(MinimumImpulse) || !float.IsFinite(ImpactInterval) || ImpactInterval < 0f))
+                return false;
+            warning = "Configure degradation collision audio.";
+            if (CollisionAudio == null || !CollisionAudio.TryValidate(out warning))
                 return false;
             foreach (DegradationStep step in Steps)
             {

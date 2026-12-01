@@ -32,6 +32,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || voice != null && voice.IsPlaying || Time.unscaledTime < retry)
                 return;
             voice = StudioAudio.Play("mus_radio", owner.transform, settings.Parameter, settings.Channels[channel].Value, radius);
+            if (voice is ISpatialAudioVoice spatial)
+                spatial.SetSpatialBlend(settings.SpatialBlend);
             retry = Time.unscaledTime + (voice == null ? 1f : 0f);
         }
 
@@ -41,6 +43,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="radius">Emitter attenuation distance.</param>
         internal void Cycle(ObjectAmbient owner, RadioSettings settings, float radius)
         {
+            int previous = channel < 0 ? settings.InitialChannel : channel;
             channel = ((channel < 0 ? settings.InitialChannel : channel) + 1) % settings.Channels.Length;
             if (settings.Channels[channel].Value <= 0f)
             {
@@ -54,6 +57,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             retry = 0f;
             Tick(owner, settings, radius);
+            if (settings.ChannelSound && channel != previous && settings.Channels[channel].Value != settings.Channels[previous].Value)
+                StudioAudio.Play("sfx_radiobutton", owner.transform);
         }
 
         /// <summary>Stops this emitter and releases music ownership while optionally resetting the next session's channel.</summary>

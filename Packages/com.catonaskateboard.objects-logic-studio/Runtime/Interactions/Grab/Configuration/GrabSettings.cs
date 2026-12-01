@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
+    /// <summary>Selects the Ingredient label used by a released object's collision event.</summary>
+    public enum CollisionSoundIngredient { Bread, Crunchy, Full }
+
     /// <summary>Selects the reference frame used by the held object's offset and rotation.</summary>
     public enum CarrySpace { Camera, Player }
 
@@ -86,6 +89,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool PickupSound = true;
         [Tooltip("Collision sound thresholds after the first grab and subsequent release. Requires Drop or Throw.")]
         public ImpactAudioSettings CollisionAudio = new ImpactAudioSettings();
+        [Tooltip("Ingredient label in sfx_ingredientcollision for this object. Crunchy preserves the event's default sound.")]
+        public CollisionSoundIngredient CollisionIngredient = CollisionSoundIngredient.Crunchy;
 
         #endregion
 
@@ -100,9 +105,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Check only settings used by the selected modes.
             warning = string.Empty;
-            if (CollisionAudio == null || !CollisionAudio.IsValid())
+            if (CollisionAudio == null || !CollisionAudio.IsValid() || CollisionAudio.Enabled
+                && CollisionIngredient is < CollisionSoundIngredient.Bread or > CollisionSoundIngredient.Full)
             {
-                warning = "Collision audio needs finite nonnegative thresholds.";
+                warning = "Collision audio needs a supported ingredient and finite nonnegative thresholds.";
                 return false;
             }
             if (Units <= 0)

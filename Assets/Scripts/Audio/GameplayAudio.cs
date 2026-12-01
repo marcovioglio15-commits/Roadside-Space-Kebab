@@ -112,7 +112,7 @@ namespace RoadsideSpaceKebab.Audio
         {
             // Explicit cleanup supports repeated Play sessions with disabled domain reload.
             foreach (GameplayVoice voice in voices)
-                voice.Stop();
+                voice.EndScene(this);
             voices.Clear();
             musicVoice = null;
             nextMusic = 0f;
@@ -204,11 +204,12 @@ namespace RoadsideSpaceKebab.Audio
                 times = new Queue<float>();
                 history.Add(binding.Key, times);
             }
-            while (times.Count > 0 && Time.time - times.Peek() >= binding.WindowSeconds)
+            float time = binding.PauseWithGameplay ? Time.time : Time.unscaledTime;
+            while (times.Count > 0 && time - times.Peek() >= binding.WindowSeconds)
                 times.Dequeue();
             if (times.Count >= binding.MaxPlays)
                 return false;
-            times.Enqueue(Time.time);
+            times.Enqueue(time);
             return true;
         }
 

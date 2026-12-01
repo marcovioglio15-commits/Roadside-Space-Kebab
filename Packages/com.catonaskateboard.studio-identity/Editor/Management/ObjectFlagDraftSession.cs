@@ -278,10 +278,39 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         /// <param name="cleanMissing">Whether unresolved scalar metadata must be cleared too.</param>
         internal void SetSelection(ObjectFlagField field, ObjectFlag[] values, bool cleanMissing = false)
         {
-            if (!field.IsFlag)
-                throw new InvalidOperationException("Only identity flag fields can be edited here.");
-            RequireWritable(field.AssetPath);
-            Undo.RecordObject(this, "Edit identity flag selection");
+            SetSelections(new[] { (field, values, cleanMissing) }, "Edit identity flag selection");
+        }
+
+        /// <summary>Stages a set of flag edits in one Undo step after checking every destination.</summary>
+        /// <param name="changes">Stable fields, replacement values and missing-reference cleanup requests.</param>
+        /// <param name="label">Name of the draft Undo operation.</param>
+        internal void SetSelections(IReadOnlyList<(ObjectFlagField Field, ObjectFlag[] Values, bool CleanMissing)> changes, string label)
+        {
+            // Check every distinct asset before modifying the shared draft.
+            if (changes.Count == 0)
+                return;
+            HashSet<string> checkedPaths = new HashSet<string>();
+            foreach ((ObjectFlagField field, ObjectFlag[] _, bool _) in changes)
+            {
+                if (!field.IsFlag)
+                    throw new InvalidOperationException("Only identity flag fields can be edited here.");
+                if (checkedPaths.Add(field.AssetPath))
+                    RequireWritable(field.AssetPath);
+            }
+            Undo.RecordObject(this, label);
+            // Keep the first scan baseline when later operations edit the same field.
+            foreach ((ObjectFlagField field, ObjectFlag[] values, bool cleanMissing) in changes)
+                StoreSelection(field, values, cleanMissing);
+            Notify();
+        }
+
+        /// <summary>Updates one proposal after validation and Undo registration.</summary>
+        /// <param name="field">Stable source location.</param>
+        /// <param name="values">Replacement membership.</param>
+        /// <param name="cleanMissing">Whether broken scalar metadata needs clearing.</param>
+        private void StoreSelection(ObjectFlagField field, ObjectFlag[] values, bool cleanMissing)
+        {
+            // A later edit must keep the original fingerprint for Apply's conflict check.
             if (!selectionIndex.TryGetValue(field.Key, out ObjectFlagSelectionDraft entry))
             {
                 entry = new ObjectFlagSelectionDraft { Field = field, Baseline = field.ContentHash };
@@ -290,18 +319,15 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             }
             entry.Values = field.Multiple ? values : new[] { values.FirstOrDefault() };
             entry.CleanMissing |= cleanMissing;
-            Notify();
         }
 
         /// <summary>Stages only missing flag references; unrelated project references are never changed.</summary>
         /// <param name="fields">Validation results selected for cleanup.</param>
         internal void Clean(IEnumerable<ObjectFlagField> fields)
         {
-            ObjectFlagField[] targets = fields.Where(field => field.IsFlag && Missing(field) > 0).ToArray();
-            foreach (ObjectFlagField field in targets)
-                RequireWritable(field.AssetPath);
-            foreach (ObjectFlagField field in targets)
-                SetSelection(field, Values(field).Where(flag => flag != null).ToArray(), true);
+            // Stage all matching cleanup in one Undo operation.
+            SetSelections(fields.Where(field => field.IsFlag && Missing(field) > 0)
+                .Select(field => (field, Values(field).Where(flag => flag != null).ToArray(), true)).ToArray(), "Clean missing identity flags");
         }
 
         /// <summary>Reviews actual project uses and stages their cleanup together with flag deletion.</summary>

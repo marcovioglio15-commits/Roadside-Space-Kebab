@@ -31,11 +31,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             HoverControls.Field(property, "Routing", "Routing Block");
             if (!property.FindPropertyRelative("Routing").boolValue)
-            {
-                HoverControls.Field(property, "OverridePolicy", "Override Dialogue Settings");
-                if (property.FindPropertyRelative("OverridePolicy").boolValue)
-                    ExtendedInteractionControls.DrawDialogue(property.FindPropertyRelative("Policy"), policySections, false);
-            }
+                ExtendedInteractionControls.DrawDialogue(property.FindPropertyRelative("Policy"), policySections, false,
+                    property.FindPropertyRelative("Overrides"));
             HoverControls.Field(property, "Selection");
             SerializedProperty entries = property.FindPropertyRelative("Entries");
             EditorGUILayout.LabelField("Entries", EditorStyles.boldLabel);

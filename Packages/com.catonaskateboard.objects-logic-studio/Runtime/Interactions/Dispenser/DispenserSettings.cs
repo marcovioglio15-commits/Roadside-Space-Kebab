@@ -35,6 +35,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public int Stock = 1;
         [Tooltip("Destroy this object after its final finite portion. Animated scoops finish before the dispenser disappears.")]
         public bool DestroyWhenEmpty;
+        [Header("Audio")]
+        [Tooltip("Play sfx_ingredientbox after a successful withdrawal. Outputs released together in one frame share one cue.")]
+        public bool DispenseSound;
+        [Tooltip("Also play the dispense sound when a weapon projectile triggers the withdrawal.")]
+        public bool IndirectDispenseSound = true;
         [Header("Output")]
         [Tooltip("Output for the targeting action. To Hand carries an item. Single and Continuous Output release items. Scoop Only fills held containers.")]
         public DispenseMode Mode;

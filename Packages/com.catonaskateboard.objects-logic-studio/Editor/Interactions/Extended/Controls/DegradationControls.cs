@@ -58,6 +58,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         ExtendedInteractionControls.Flag(step.FindPropertyRelative("Flag"));
                 }
             }
+            if (sections.Draw("Degradation collision audio", "Dish clashes before the final step.", settings, "CollisionAudio"))
+            {
+                using StudioIndentScope audioContent = new StudioIndentScope();
+                SerializedProperty audio = settings.FindPropertyRelative("CollisionAudio");
+                HoverControls.Field(audio, "Enabled", "Dish Clash");
+                if (audio.FindPropertyRelative("Enabled").boolValue)
+                {
+                    HoverControls.Field(audio, "WithoutDegradation");
+                    HoverControls.Field(audio, "MinimumSpeed");
+                    HoverControls.Field(audio, "Cooldown");
+                    HoverControls.Field(audio, "FilterTargets");
+                    if (audio.FindPropertyRelative("FilterTargets").boolValue)
+                    {
+                        SerializedProperty targets = audio.FindPropertyRelative("Targets");
+                        if (ObjectGroupScope.Allows(targets))
+                            targets.intValue = (int)(DegradationCollisionTargets)StudioFieldGUI.EnumFlagsField(StudioFieldMenu.Value(targets,
+                                new GUIContent(targets.displayName, targets.tooltip)), (DegradationCollisionTargets)targets.intValue);
+                    }
+                }
+            }
             if (sections.Draw("Degradation ending", "Choose what happens after the last stage.", settings, "DestroyAtEnd", "Fragments", "BreakSound", "BreakMaterial"))
             {
                 using StudioIndentScope sectionContent3 = new StudioIndentScope();

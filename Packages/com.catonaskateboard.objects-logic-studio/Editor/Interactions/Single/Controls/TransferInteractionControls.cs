@@ -31,9 +31,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             // Linked storage restores original instances and has no separate prefab stock.
             Target(settings.FindPropertyRelative("Target"), sections);
             bool scoopOnly = settings.FindPropertyRelative("Mode").enumValueIndex == (int)DispenseMode.ScoopOnly;
-            if (sections.Draw("Dispenser Supply", "Choose a prefab or linked storage.", settings, "UseContainer", "Prefab", "Unlimited", "Stock", "DestroyWhenEmpty"))
+            if (sections.Draw("Dispenser Supply", "Choose a prefab or linked storage.", settings, "UseContainer", "Prefab", "Unlimited", "Stock", "DestroyWhenEmpty", "DispenseSound", "IndirectDispenseSound"))
                 using (new StudioIndentScope())
                 {
+                    HoverControls.Field(settings, "DispenseSound");
+                    if (!scoopOnly && settings.FindPropertyRelative("DispenseSound").boolValue && SupportsIndirectSound(requirement))
+                        HoverControls.Field(settings, "IndirectDispenseSound");
                     if (!scoopOnly)
                         HoverControls.Field(settings, "UseContainer");
                     if (scoopOnly || !settings.FindPropertyRelative("UseContainer").boolValue)
@@ -61,6 +64,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (settings.FindPropertyRelative("UseContainer").boolValue || !settings.FindPropertyRelative("Unlimited").boolValue
                 || settings.FindPropertyRelative("StepCounter").enumValueIndex == (int)DispenseStepCounter.Dispensed)
                 InventoryFillControls.Draw(settings.FindPropertyRelative("FillSteps"), sections, "Dispense Steps");
+        }
+
+        /// <summary>Checks whether the current tool restriction permits projectile-triggered withdrawals.</summary>
+        /// <param name="requirement">Pending tool restriction.</param>
+        /// <returns>True when at least one weapon route can reach this dispenser.</returns>
+        private static bool SupportsIndirectSound(SerializedProperty requirement)
+        {
+            // Scoop Only has no direct projectile route; other modes follow the allowed tools.
+            if (requirement.boxedValue is not InteractionToolRequirement configuration)
+                return false;
+            return configuration.Mode switch
+            {
+                InteractionToolMode.All => true,
+                InteractionToolMode.Specific => configuration.Tool != null && configuration.Tool.UsesImpactInteractions,
+                InteractionToolMode.Selection => configuration.Tools != null && System.Array.Exists(configuration.Tools, tool => tool != null && tool.UsesImpactInteractions),
+                _ => false
+            };
         }
 
         /// <summary>Shows shared placement and timing only when at least one route uses them.</summary>

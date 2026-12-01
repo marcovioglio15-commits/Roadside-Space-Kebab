@@ -72,7 +72,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (deposits)
                         Fields(settings, "DepositInterval");
                 }
-            Trail(settings.FindPropertyRelative("Trail"), sections, deposits);
+            Trail(settings.FindPropertyRelative("Trail"), sections, deposits, spray: true);
             Rules(settings, sections);
         }
 

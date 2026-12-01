@@ -387,6 +387,14 @@ namespace CatOnASkateboard.StudioColors.Editor
             return StudioPropertySchema.Range(property);
         }
 
+        /// <summary>Reads the multiline layout declared for a serialized string.</summary>
+        /// <param name="property">Serialized string field.</param>
+        /// <returns>Minimum text lines, or zero for single-line input.</returns>
+        public static int TextLinesFor(SerializedProperty property)
+        {
+            return StudioPropertySchema.TextLines(property);
+        }
+
         #endregion
         #endregion
     }

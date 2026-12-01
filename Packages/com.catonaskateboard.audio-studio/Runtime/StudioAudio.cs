@@ -7,6 +7,7 @@ namespace CatOnASkateboard.AudioStudio
     {
         /// <summary>Includes queued, paused and currently audible playback.</summary>
         bool IsPlaying { get; }
+
         /// <summary>Updates the local numeric parameter selected when this voice was created.</summary>
         /// <param name="value">Finite parameter value retained even while event banks are still loading.</param>
         /// <returns>True when the voice accepts the requested value.</returns>
@@ -24,7 +25,7 @@ namespace CatOnASkateboard.AudioStudio
         /// <param name="position">Position retained if the emitter is destroyed.</param>
         /// <param name="parameter">Optional local parameter name.</param>
         /// <param name="label">Authored parameter label.</param>
-        /// <param name="radius">Positive attenuation override, or zero for preset distances.</param>
+        /// <param name="radius">Distance in metres where a local voice becomes silent, or zero to use the event's normal mix.</param>
         /// <param name="value">Optional numeric value used instead of a parameter label.</param>
         /// <returns>A controllable voice, or null when playback is unavailable.</returns>
         IAudioVoice Play(string key, Transform source, Vector3 position, string parameter, string label, float radius, float? value = null);
@@ -87,7 +88,7 @@ namespace CatOnASkateboard.AudioStudio
         /// <param name="source">Moving emitter.</param>
         /// <param name="parameter">Exact local parameter name.</param>
         /// <param name="value">Initial parameter value.</param>
-        /// <param name="radius">Optional attenuation radius in metres.</param>
+        /// <param name="radius">Optional distance in metres where playback becomes silent.</param>
         /// <returns>The backend-owned parameterized voice, or null when unavailable.</returns>
         public static IAudioVoice Play(string key, Transform source, string parameter, float value, float radius = 0f)
         {
@@ -100,7 +101,7 @@ namespace CatOnASkateboard.AudioStudio
         /// <param name="source">Emitter followed until destroyed.</param>
         /// <param name="parameter">Optional local parameter name.</param>
         /// <param name="label">Parameter label from the sound project.</param>
-        /// <param name="radius">Optional attenuation radius in metres.</param>
+        /// <param name="radius">Optional distance in metres where playback becomes silent.</param>
         /// <returns>The backend-owned voice, or null when no backend is installed.</returns>
         public static IAudioVoice Play(string key, Transform source, string parameter = null, string label = null, float radius = 0f)
         {

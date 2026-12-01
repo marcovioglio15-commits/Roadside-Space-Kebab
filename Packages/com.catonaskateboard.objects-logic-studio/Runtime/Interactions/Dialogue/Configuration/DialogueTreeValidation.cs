@@ -43,7 +43,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 if (node.End)
                     continue;
-                if (node.OverridePolicy && (node.Policy == null || !node.Policy.TryValidatePolicy(out warning)))
+                warning = node.Name + ": configure the selected dialogue override sections.";
+                if (node.Overrides != DialoguePolicySection.None
+                    && (node.Policy == null || !node.Policy.TryValidatePolicy(out warning, node.Overrides)))
                     return false;
                 warning = node.Name + ": add at least one entry and choose a supported selection mode.";
                 if (node.Entries == null || node.Entries.Length == 0

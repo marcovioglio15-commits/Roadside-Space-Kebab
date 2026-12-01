@@ -36,9 +36,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Colour")]
         [Tooltip("Sample the object's current material tints and texture colours. Texture samples are cached, not read every frame.")]
         public bool DetectColors = true;
-        [Tooltip("Colour alternatives used when automatic sampling is disabled or no material is available.")]
+        [Tooltip("Palette used when automatic sampling is disabled or no material is available. For spray, the first colour is primary and the remaining colours form the secondary tint.")]
         public Color[] Colors = { new Color(0.35f, 0.5f, 0.16f, 1f), new Color(0.65f, 0.7f, 0.25f, 1f) };
-        [Tooltip("Blend a second sampled colour into each patch instead of using a single flat colour.")]
+        [Tooltip("Amount of secondary colour mixed into the primary colour.")]
         [Range(0f, 1f)]
         public float ColorBlend = 0.6f;
         [Tooltip("Overall opacity before the gradual fade.")]
@@ -71,10 +71,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when all deposit settings are usable.</returns>
         public bool TryValidate(out string warning, bool deposits = true)
         {
+            // Colour controls apply to the jet even when surface deposits are disabled.
             warning = "Choose positive ordered mark size ranges, 1-12 patches, finite scatter and normalized appearance controls.";
             if (!SurfaceValues.Unit(Liquidity) || !SurfaceValues.Unit(Gloss) || !SurfaceValues.Unit(Opacity)
+                || !SurfaceValues.Unit(ColorBlend)
                 || deposits && (!SurfaceValues.Range(Radius) || !SurfaceValues.Range(Stretch) || Patches < 1 || Patches > 12
-                    || !SurfaceValues.Nonnegative(Scatter) || !SurfaceValues.Unit(Irregularity) || !SurfaceValues.Unit(ColorBlend)
+                    || !SurfaceValues.Nonnegative(Scatter) || !SurfaceValues.Unit(Irregularity)
                     || Shape is not (SurfaceMarkShape.Rounded or SurfaceMarkShape.Splatter or SurfaceMarkShape.Streak or SurfaceMarkShape.Fragments)))
                 return false;
             warning = "Use positive lifetime and fade duration, with Fade Duration no longer than Lifetime; projection distance must be positive.";

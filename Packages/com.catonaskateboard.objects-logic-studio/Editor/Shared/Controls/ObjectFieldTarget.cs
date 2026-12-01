@@ -14,7 +14,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         internal readonly Type Type;
         internal readonly UnityEngine.Object Preset;
-        internal readonly ObjectInteraction Source;
+        internal readonly Component Source;
         internal readonly string Path;
         internal readonly StudioPropertyValue Value;
         internal readonly ObjectFieldTarget[] Fields;
@@ -27,10 +27,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Captures a resolved interaction field for a delayed batch update.</summary>
         /// <param name="type">Exact interaction component type.</param>
         /// <param name="preset">Selected reusable asset, if assigned.</param>
-        /// <param name="source">Source interaction used to remap local references.</param>
+        /// <param name="source">Source component used to remap local references.</param>
         /// <param name="path">Serialized component field path.</param>
         /// <param name="value">Clicked field's resolved typed value.</param>
-        private ObjectFieldTarget(Type type, UnityEngine.Object preset, ObjectInteraction source, string path, StudioPropertyValue value)
+        internal ObjectFieldTarget(Type type, UnityEngine.Object preset, Component source, string path, StudioPropertyValue value)
         {
             // Batch callbacks do not retain a transient SerializedObject.
             Type = type;
@@ -195,6 +195,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 "ToolRequirement" => "toolRequirement",
                 "FlagChange" => "flagChange",
                 "VisualEffect" => "visualEffect",
+                "InteractionText" => "interactionText",
                 "Release" => "physics",
                 "Throw" => "trajectory",
                 _ => "settings"

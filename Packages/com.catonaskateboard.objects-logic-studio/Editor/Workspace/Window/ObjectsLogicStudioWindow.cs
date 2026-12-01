@@ -11,6 +11,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
     /// <summary>Combines one mandatory object tree with searchable interactions and nested settings editors.</summary>
     internal sealed class ObjectsLogicStudioWindow : EditorWindow
     {
+        #region Fields
+
+        [Header("Navigation")]
+        [Tooltip("Open the prefab workspace or the project-wide property editor.")]
+        [SerializeField]
+        private int tab;
+
+        #endregion
         #region State
 
         private ObjectWorkspace state;
@@ -26,6 +34,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private readonly ObjectInteractionList catalog = new ObjectInteractionList();
         private readonly ObjectSettingsTree tree = new ObjectSettingsTree();
         private readonly ObjectMasterView master = new ObjectMasterView();
+        private readonly ObjectInteractionBatchView massEdit = new ObjectInteractionBatchView();
+        private static readonly GUIContent[] tabs =
+        {
+            new GUIContent("Single Prefab", "Configure the selected prefab and its interactions."),
+            new GUIContent("Mass Editing", "Add, remove or import interaction settings across selected prefabs.")
+        };
 
         #endregion
 
@@ -53,6 +67,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal static void Open(GameObject target)
         {
             ObjectsLogicStudioWindow window = GetWindow<ObjectsLogicStudioWindow>("Objects Logic Studio");
+            window.tab = 0;
             if (ObjectWorkspaceDrafts.SelectObject(window.state, target, out window.status))
                 window.OpenPrefab();
             window.Refresh();
@@ -84,6 +99,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private static void OpenInteraction(ObjectInteraction feature)
         {
             ObjectsLogicStudioWindow window = GetWindow<ObjectsLogicStudioWindow>("Objects Logic Studio");
+            window.tab = 0;
             if (ObjectWorkspaceDrafts.Select(window.state, feature, out window.status))
             {
                 window.OpenPrefab();
@@ -103,6 +119,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             // Scene Setup belongs to the shared workspace rather than a detached interaction draft.
             ObjectsLogicStudioWindow window = GetWindow<ObjectsLogicStudioWindow>("Objects Logic Studio");
+            window.tab = 0;
             window.state.Navigation.Views |= ObjectStudioNavigation.Panels.SceneSetup;
             window.state.Navigation.Collapsed.Remove("View.SceneSetup");
             window.state.Persist();
@@ -123,7 +140,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 position = state.Position;
             Undo.undoRedoPerformed += HandleUndo;
             EditorApplication.hierarchyChanged += Refresh;
-            EditorApplication.projectChanged += Refresh;
+            EditorApplication.projectChanged += ProjectChanged;
             StudioSourceChanges.Changed += SourcesChanged;
             Selection.selectionChanged += FollowSelection;
             PrefabStage.prefabStageOpened += StageChanged;
@@ -149,7 +166,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Persist();
             Undo.undoRedoPerformed -= HandleUndo;
             EditorApplication.hierarchyChanged -= Refresh;
-            EditorApplication.projectChanged -= Refresh;
+            EditorApplication.projectChanged -= ProjectChanged;
             StudioSourceChanges.Changed -= SourcesChanged;
             Selection.selectionChanged -= FollowSelection;
             PrefabStage.prefabStageOpened -= StageChanged;
@@ -183,6 +200,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Persist();
                     break;
                 case PlayModeStateChange.EnteredEditMode:
+                    massEdit.Invalidate();
                     state.Observer.Refresh();
                     Refresh();
                     break;
@@ -192,14 +210,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Updates retained drafts after Undo and saves restored prefab contents.</summary>
         private void HandleUndo()
         {
+            massEdit.Invalidate();
             // Flag history already restores the saved prefab and its native stage copy.
-            if (ObjectFlagProject.UndoRestored)
+            if (ObjectFlagProject.UndoRestored || ObjectInteractionBatchHistory.HandledUndo)
             {
                 SourcesChanged();
                 return;
             }
             GameObject target = state.Target.Resolve();
-            if (target != null && state.Target.IsOpen)
+            if (target != null && state.Target.IsOpen && target.scene.isDirty)
                 ObjectAuthoringSave.Save(target);
             state.Observer.Refresh();
             state.Persist();
@@ -213,10 +232,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Opens the retained prefab without reselecting interactions or replacing pending values.</summary>
         internal void RestoreEditing()
         {
-            if (state == null || state.Prefab == null || state.Target.IsOpen || state.Target.IsPreview
+            if (tab != 0 || state == null || state.Prefab == null || state.Target.IsOpen || state.Target.IsPreview
                 || openingPrefab || EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
             OpenPrefab();
+            Refresh();
+        }
+
+        /// <summary>Invalidates saved batch values after changes to project assets.</summary>
+        private void ProjectChanged()
+        {
+            massEdit.Invalidate();
             Refresh();
         }
 
@@ -238,6 +264,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Reloads clean interaction sources after an explicit save in another Studio tool.</summary>
         private void SourcesChanged()
         {
+            massEdit.Invalidate();
             if (state == null || EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
             ObjectWorkspaceSession.RefreshSources(state);
@@ -255,7 +282,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Follows prefab hierarchy selections while preserving existing interaction drafts.</summary>
         private void FollowSelection()
         {
-            if (state == null || openingPrefab || EditorApplication.isPlayingOrWillChangePlaymode)
+            if (tab != 0 || state == null || openingPrefab || EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
             GameObject selected = Selection.activeGameObject;
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
@@ -290,11 +317,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Drawing
 
-        /// <summary>Draws foldable object settings above adjacent catalog, interaction and preset columns.</summary>
+        /// <summary>Switches between the retained prefab workspace and whole-interaction editing.</summary>
         private void OnGUI()
         {
             if (state == null || data == null || openingPrefab)
                 return;
+            // Switching back restores the existing prefab selection through its normal path.
+            int previous = tab;
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            {
+                tab = GUILayout.Toolbar(tab, tabs, EditorStyles.toolbarButton, GUI.ToolbarButtonSize.FitToContents, GUILayout.ExpandWidth(false));
+                GUILayout.FlexibleSpace();
+            }
+            if (previous != tab && tab == 0)
+            {
+                RestoreEditing();
+                FollowSelection();
+                GUIUtility.ExitGUI();
+            }
+            if (tab == 0)
+                DrawSinglePrefab();
+            else
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                    massEdit.Draw(state);
+            DrawFooter();
+        }
+
+        /// <summary>Draws the original prefab picker, interaction tree and preset controls.</summary>
+        private void DrawSinglePrefab()
+        {
             using ObjectStudioFieldLayout layout = new ObjectStudioFieldLayout(110f);
             using StudioFieldRenderScope render = new StudioFieldRenderScope(ObjectNumericFields.Draw);
             ObjectNavigationHistory.HandleKeys(state);
@@ -317,7 +368,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     using (new StudioIndentScope())
                         state.Observer.Draw(state);
             }
-            DrawFooter();
         }
 
         /// <summary>Refreshes all column indexes once after their context changes.</summary>

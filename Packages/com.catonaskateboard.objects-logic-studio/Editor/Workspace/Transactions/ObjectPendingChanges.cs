@@ -68,7 +68,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="prefabGuid">Prefab about to be modified.</param>
         /// <param name="componentId">Exact component, or zero for the whole prefab.</param>
         /// <returns>True when any affected editor still owns a proposal.</returns>
-        private static bool HasInteractionChanges(ObjectWorkspace state, string prefabGuid, long componentId)
+        internal static bool HasInteractionChanges(ObjectWorkspace state, string prefabGuid, long componentId)
         {
             return state.Target.PrefabGuid == prefabGuid && state.PrefabChanged
                     && (componentId == 0 || state.Navigation.SelectedId == componentId)

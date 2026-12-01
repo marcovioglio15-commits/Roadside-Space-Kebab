@@ -19,6 +19,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         private readonly Func<bool> current;
         private readonly ObjectFlagAssignment assignment;
         private readonly ObjectFlagDraftSession session;
+        private readonly Action<ObjectFlag, bool> choose;
         private string search = string.Empty;
         private string[] groups;
         private int group;
@@ -59,6 +60,22 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             selected.Remove(null);
             multiple = field.Multiple;
             missing = (draft != null ? draft.Missing(field) : field.Missing) > 0;
+            RefreshGroups();
+        }
+
+        /// <summary>Edits a flag combination before any destination field is staged.</summary>
+        /// <param name="draft">Catalog proposal supplying pending flag definitions.</param>
+        /// <param name="flags">Current combination copied into the popup.</param>
+        /// <param name="onChoose">Receives toggles and the explicit clear command.</param>
+        internal ObjectFlagPopup(ObjectFlagDraftSession draft, IEnumerable<ObjectFlag> flags, Action<ObjectFlag, bool> onChoose)
+        {
+            // Catalog changes invalidate any detached choice that refers to an old draft.
+            int generation = draft.Generation;
+            session = draft;
+            selected = new HashSet<ObjectFlag>(flags);
+            choose = onChoose;
+            current = () => !draft.Released && draft.Generation == generation;
+            multiple = true;
             RefreshGroups();
         }
 
@@ -142,6 +159,9 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                     editorWindow.Close();
             }
             EditorGUILayout.EndScrollView();
+            // The batch picker edits only its own combination.
+            if (choose != null)
+                return;
             if (StudioButton.Draw(new GUIContent("Manage Flags", "Edit or delete definitions in the shared flag catalog.")))
             {
                 ObjectFlagCatalogWindow.Open();
@@ -175,7 +195,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         /// <param name="include">Whether this flag is selected.</param>
         private void Assign(ObjectFlag flag, bool include)
         {
-            if (assignment != null)
+            // A detached combination has no serialized owner to update.
+            if (choose != null)
+                choose(flag, include);
+            else if (assignment != null)
                 assignment.Assign(flag, include);
             else
                 ObjectFlagSelector.Assign(owner, path, flag, include);

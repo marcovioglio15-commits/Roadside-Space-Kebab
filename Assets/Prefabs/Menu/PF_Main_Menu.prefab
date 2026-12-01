@@ -7836,6 +7836,8 @@ GameObject:
   - component: {fileID: 929879004907155742}
   - component: {fileID: 8550561444897739388}
   - component: {fileID: 7012192526922354566}
+  - component: {fileID: 28928559241733651}
+  - component: {fileID: 7940155761469345484}
   m_Layer: 0
   m_Name: PF_Main_Menu
   m_TagString: Untagged
@@ -7958,6 +7960,7 @@ MonoBehaviour:
     Root: {fileID: 8784351004972838170}
     FirstSelection: {fileID: 363768498650961581}
   Settings: {fileID: 8550561444897739388}
+  PlayTransition: {fileID: 0}
   CommandRequested:
     m_PersistentCalls:
       m_Calls: []
@@ -8040,6 +8043,33 @@ MonoBehaviour:
   PreviousTab: {fileID: -1306782529263278776, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
   NextTab: {fileID: 3304585530405942168, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
   CreditsClose: {fileID: 0}
+--- !u!114 &28928559241733651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8880266227315957116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 820c17366c426ac4e946a4bad755b70a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RoadsideSpaceKebab.UI.MenuAudioRouting
+  preset: {fileID: 11400000, guid: fa213195c9cfa734a848a2f18b7f6e1e, type: 2}
+--- !u!114 &7940155761469345484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8880266227315957116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9521bddbe6374d1aa5d8ed0ce08a1814, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RoadsideSpaceKebab.Audio.GameplayAudio
+  preset: {fileID: 11400000, guid: fa213195c9cfa734a848a2f18b7f6e1e, type: 2}
+  music:
 --- !u!1 &9090951355068410444
 GameObject:
   m_ObjectHideFlags: 0

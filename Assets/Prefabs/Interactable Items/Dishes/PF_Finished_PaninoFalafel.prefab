@@ -184,6 +184,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 0
   drawGizmos: 1
 --- !u!114 &8556062106959770066
 MonoBehaviour:
@@ -493,7 +494,7 @@ MonoBehaviour:
       Scale: {x: 0.8, y: 0.8, z: 0.8}
       Appearance:
         Meshes:
-        - Path: ""
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: 6039668472864415870, guid: 1ca9feb9cba9e744cb6bfbdc0ed6aaa5, type: 3}
           UpdateCollider: 0
@@ -565,7 +566,7 @@ MonoBehaviour:
       Scale: {x: 0.8, y: 0.8, z: 0.8}
       Appearance:
         Meshes:
-        - Path: ""
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: 4279741042369765514, guid: d154d209501b94e4283f1267de1bfb15, type: 3}
           UpdateCollider: 0
@@ -592,6 +593,7 @@ MonoBehaviour:
     CompletedAppearance:
       Meshes:
       - Path: SM_Finished_PaninoFalafel
+        PrimaryMesh: 0
         Mesh: {fileID: -7617238563738559674, guid: f60007d43c5281243a3d1727c9228e2f, type: 3}
         UpdateCollider: 0
       Materials:

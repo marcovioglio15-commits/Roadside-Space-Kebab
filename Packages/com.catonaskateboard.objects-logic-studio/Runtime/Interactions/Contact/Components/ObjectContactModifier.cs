@@ -1,4 +1,5 @@
 using System;
+using CatOnASkateboard.AudioStudio;
 using CatOnASkateboard.StudioIdentity;
 using UnityEngine;
 
@@ -29,6 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly ContactPriceRun price = new ContactPriceRun();
         private readonly ContactMagnetRun magnets = new ContactMagnetRun();
         private readonly InteractionAudioLoop frying = new InteractionAudioLoop();
+        private readonly InteractionAudioLoop oven = new InteractionAudioLoop();
 
         #endregion
         #region Properties
@@ -145,12 +147,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // A callback may disable this component while a preceding rule publishes an event.
             magnets.Tick(Time.deltaTime);
             bool audible = false;
+            bool heating = false;
             for (int index = 0; index < runs.Length && isActiveAndEnabled; index++)
             {
                 runs[index].Tick();
-                audible |= runs[index].IsAudible;
+                audible = audible || settings.FryingSound && runs[index].IsAudible;
+                heating = heating || settings.OvenSound && runs[index].IsProcessing;
             }
-            frying.Tick(settings.FryingSound && isActiveAndEnabled && audible, "sfx_frying", transform);
+            frying.Tick(isActiveAndEnabled && audible, "sfx_frying", transform);
+            oven.Tick(isActiveAndEnabled && heating, "sfx_ovenON", transform);
             // Self-removal and preset replacement run only after this rule iteration has completed.
             InteractionRuntimeState.Flush();
         }
@@ -161,6 +166,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (InteractionRuntimeState.IsStaging)
                 return;
             frying.Stop();
+            oven.Stop();
             base.OnDisable();
             ObjectInteraction.Signaled -= ObserveDialogue;
             if (AwaitingContact)
@@ -391,7 +397,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             consumedIngredients = ingredients;
             ConsumedUnits = units;
             if (moment == InteractionMoment.Completed)
+            {
                 price.Confirm(victim, units);
+                if (run.Settings.CookedSound)
+                    StudioAudio.Play("sfx_foodcooked", transform);
+            }
             if (units > 0)
             {
                 AwaitingContact = false;

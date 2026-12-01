@@ -57,7 +57,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="settings">Shared surface-mark configuration.</param>
         /// <param name="sections">Retained foldout state.</param>
         /// <param name="deposits">Whether surface geometry and lifetime controls are used.</param>
-        internal static void Trail(SerializedProperty settings, ObjectStudioSections sections, bool deposits = true)
+        /// <param name="spray">Whether the palette also colours a continuous jet.</param>
+        internal static void Trail(SerializedProperty settings, ObjectStudioSections sections, bool deposits = true, bool spray = false)
         {
             if (sections.Draw("Color And Wetness", "Shared color and shading of liquid and deposits.", settings,
                 "Liquidity", "Gloss", "DetectColors", "Colors", "ColorBlend", "Opacity"))
@@ -65,8 +66,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 using StudioIndentScope indent = new StudioIndentScope();
                 Fields(settings, "Liquidity", "Gloss", "DetectColors");
                 Colors(settings);
-                if (deposits)
-                    Fields(settings, "ColorBlend");
+                // A manual palette with one colour has no secondary tint to mix.
+                if ((spray || deposits) && (settings.FindPropertyRelative("DetectColors").boolValue
+                    || settings.FindPropertyRelative("Colors").arraySize > 1))
+                    HoverControls.Field(settings, "ColorBlend", tooltip: spray
+                        ? "Mix the jet and deposit colours. Zero uses the first palette colour. One uses the average of the remaining colours."
+                        : "Blend a second sampled colour into each patch.");
                 Fields(settings, "Opacity");
             }
             if (!deposits)

@@ -13,6 +13,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         private readonly bool validation;
         private readonly ObjectFlagTree tree = new ObjectFlagTree();
+        private readonly ObjectFlagAssignmentBatch batch;
         private ObjectFlagValidationPreset validationPreset;
         private ObjectFlagCatalogWindow settingsOwner;
         private ScriptableObject previousPreset;
@@ -45,6 +46,8 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         internal ObjectFlagReferencesView(bool isValidation)
         {
             validation = isValidation;
+            if (!validation)
+                batch = new ObjectFlagAssignmentBatch();
         }
 
         /// <summary>Marks source results stale without rebuilding their graph.</summary>
@@ -123,6 +126,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             }
             if (!validation && Fields("TargetAsset"))
             {
+                batch.ResetResults();
                 if (scan != null && scannedAsset == null && !stale)
                     rebuild = true;
                 else if (assignments.TargetAsset != null)
@@ -178,7 +182,14 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                 rebuild = false;
                 filterPending = false;
             }
-            if (tree.Draw(Expanded, session, DraftChanged, Clean))
+            // Batch mode uses the same scan, filters and pending Apply/Discard state as individual assignments.
+            if (batch != null)
+            {
+                batch.Active = EditorGUILayout.ToggleLeft(new GUIContent("Mass Editing", "Select destination fields using the checkboxes, Shift ranges or Ctrl and Command toggles."), batch.Active);
+                if (batch.Active)
+                    batch.Draw(tree, session, !stale && !filterPending && !scanPending);
+            }
+            if (tree.Draw(Expanded, session, DraftChanged, Clean, batch != null && batch.Active ? batch : null))
                 EditorUtility.SetDirty(validation ? validationPreset : settingsOwner);
         }
 
@@ -200,6 +211,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         private void Filter()
         {
             tree.Filter(Search, session, validation ? string.Empty : assignments.FlagSearch, !validation && assignments.HideUnassigned);
+            batch?.Selection.Retain(tree.FilteredFields.Select(field => field.Key));
         }
 
         #endregion
@@ -208,6 +220,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         /// <summary>Builds an index once from the explicit asset scope, following only actual shared links.</summary>
         private void Scan()
         {
+            batch?.ResetResults();
             scannedAsset = validation ? null : assignments.TargetAsset;
             scannedFollow = !validation && assignments.FollowSharedAssets;
             scan = ObjectFlagProject.Scan(validation ? validationPreset.IncludeScenes : assignments.IncludeScenes,

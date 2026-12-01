@@ -21,6 +21,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly Dictionary<ObjectItem, Contact> entries = new Dictionary<ObjectItem, Contact>();
         private readonly List<ObjectItem> candidates = new List<ObjectItem>();
         private int running;
+        private bool processing;
 
         #endregion
 
@@ -28,6 +29,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Whether any contact is still within its modification duration.</summary>
         internal bool IsRunning => running > 0;
+        /// <summary>Whether an eligible contact is actively progressing instead of waiting for cancellation.</summary>
+        internal bool IsProcessing => running > 0 && processing;
 
         #endregion
 
@@ -48,6 +51,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="contacts">Current physical contacts, including items whose flags have already changed.</param>
         internal void Tick(ContactModificationRun owner, HashSet<ObjectItem> contacts)
         {
+            // Recompute active progress only alongside the existing contact evaluation.
+            processing = false;
             // Snapshot keys so lifecycle events may disable the modifier without invalidating enumeration.
             candidates.Clear();
             candidates.AddRange(entries.Keys);
@@ -114,6 +119,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return;
             }
             // A start listener may disable either participant; do not apply effects after its cancellation.
+            processing = processing || owner.Active && contact.Running && item.isActiveAndEnabled
+                && Time.time - contact.Started < owner.Settings.Duration;
             if (owner.Active && contact.Running && item.isActiveAndEnabled
                 && Time.time - contact.Started >= owner.Settings.Duration)
             {
@@ -211,6 +218,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             entries.Clear();
             candidates.Clear();
             running = 0;
+            processing = false;
             if (owner.Item != null)
                 owner.Item.Identity.RemoveTemporary(owner);
         }

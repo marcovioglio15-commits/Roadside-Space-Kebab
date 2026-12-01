@@ -322,12 +322,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             if (commit)
                 Undo.RecordObject(target, "Import component settings");
-            using SerializedObject data = new SerializedObject(target);
             ObjectMasterPreset.InteractionEntry entry = Array.Find(master.Interactions, candidate => candidate.Preset?.Configuration == preset);
             HashSet<string> overrides = target is ObjectInteraction feature ? ObjectPresetPaths.Overrides(entry?.Preset, feature) : null;
-            foreach (ObjectPresetValue field in preset.Fields)
-                field.Apply(data.FindProperty(field.Name), working.transform, Resolve, !commit, overrides);
-            data.ApplyModifiedPropertiesWithoutUndo();
+            ObjectPresetTransfer.Write(preset, target, working.transform, Resolve, !commit, overrides);
         }
 
         /// <summary>Applies granular group overrides through the existing typed draft mapping.</summary>
@@ -336,34 +333,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="choice">Individual group selection from the import preview.</param>
         private void ApplyGroups(ObjectInteractionPreset preset, ObjectInteraction target, ObjectImportChoices.Interaction choice)
         {
-            ObjectWorkspace document = ObjectPresetCapture.Document(target);
-            try
-            {
-                foreach (ObjectGroupPreset group in preset.Groups)
-                {
-                    if (group == null)
-                        throw new InvalidOperationException("A settings group preset is missing.");
-                    if (choice.ChooseGroups && !choice.Groups.Contains(group.Group.Key))
-                        continue;
-                    ObjectGroupPresetStore.Import(group, document, group.Group, Resolve, !commit);
-                }
-                switch (target)
-                {
-                    case ObjectHover hover:
-                        ObjectWorkspaceSession.ApplyHover(document, hover, commit);
-                        break;
-                    case ObjectSingleInteraction:
-                        document.Single.Apply(target.gameObject, commit, commit);
-                        break;
-                    case ObjectExtendedInteraction:
-                        document.Extended.Apply(target.gameObject, commit, commit);
-                        break;
-                }
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(document);
-            }
+            ObjectPresetTransfer.Groups(preset.Groups, target, group => !choice.ChooseGroups || choice.Groups.Contains(group.Group.Key),
+                Resolve, !commit, commit);
         }
 
         /// <summary>Removes only registered interactions on the object slots covered by this import.</summary>

@@ -73,6 +73,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             geometry.SetActive(true);
         }
 
+        /// <summary>Transfers pickup history to suspended outputs after the carrier acquires the player's hand.</summary>
+        internal void RecordCarryTransfer()
+        {
+            // Reuse captured components rather than scanning output hierarchies during release or collision.
+            foreach (ObjectInteraction feature in features)
+                if (feature is ObjectGrab grab)
+                    grab.RecordCarryTransfer();
+        }
+
         /// <summary>Restores one independent piece at its current world pose with the group's deliberate release velocity.</summary>
         /// <param name="velocity">Carrier linear velocity captured before detaching any pieces.</param>
         /// <param name="spin">Carrier angular velocity captured in the same rigid-motion frame.</param>

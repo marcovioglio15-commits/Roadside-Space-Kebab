@@ -12,7 +12,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         /// <summary>Adds a missing controller; shared scene UI is configured through Scene Observer.</summary>
         /// <param name="manager">Day-flow component receiving its persistent transition controller.</param>
-        internal static void Prepare(ObjectSpawnManager manager)
+        /// <param name="recordUndo">Whether to track edits to the live prefab stage.</param>
+        internal static void Prepare(ObjectSpawnManager manager, bool recordUndo = true)
         {
             // Persistent flow owns only its controller; the scene owns every UI element.
             using SerializedObject data = new SerializedObject(manager);
@@ -21,9 +22,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             MenuSceneTransition transition = manager.GetComponent<MenuSceneTransition>();
             if (transition == null)
-                transition = Undo.AddComponent<MenuSceneTransition>(manager.gameObject);
+                transition = recordUndo ? Undo.AddComponent<MenuSceneTransition>(manager.gameObject) : manager.gameObject.AddComponent<MenuSceneTransition>();
             reference.objectReferenceValue = transition;
-            data.ApplyModifiedProperties();
+            if (recordUndo)
+                data.ApplyModifiedProperties();
+            else
+                data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         #endregion

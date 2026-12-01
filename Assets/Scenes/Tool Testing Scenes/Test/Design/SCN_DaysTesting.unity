@@ -8360,7 +8360,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2681841732915249217, guid: 57f22dde91c8e424782ad7cb314fdaef, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3062735252711250889, guid: 57f22dde91c8e424782ad7cb314fdaef, type: 3}
       propertyPath: m_LocalPosition.x
@@ -15521,6 +15521,10 @@ PrefabInstance:
     - target: {fileID: 3583085074110214116, guid: 9c037f429ff0462418e4a1ac9458a9a7, type: 3}
       propertyPath: m_Name
       value: PF_Radio
+      objectReference: {fileID: 0}
+    - target: {fileID: 3583085074110214116, guid: 9c037f429ff0462418e4a1ac9458a9a7, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7978666606275955816, guid: 9c037f429ff0462418e4a1ac9458a9a7, type: 3}
       propertyPath: m_LocalPosition.x

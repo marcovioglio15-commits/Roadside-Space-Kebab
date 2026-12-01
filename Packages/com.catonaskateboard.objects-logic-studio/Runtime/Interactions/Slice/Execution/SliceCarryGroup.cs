@@ -85,7 +85,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (throwAsShuriken)
                 carryCenter = transform.InverseTransformPoint(SliceCarryLayout.Center(parts, count));
             if (!HoverObserver.ReplaceHeld(source, grab))
+            {
                 ReleaseMembers(null);
+                return;
+            }
+            // Only a successful carry transfer counts as pickup for the dormant output pieces.
+            for (int index = 0; index < count; index++)
+                parts[index].RecordCarryTransfer();
         }
 
         #endregion

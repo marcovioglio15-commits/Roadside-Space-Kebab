@@ -44,7 +44,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 new Split("Contact rotation", "ContactRotation", "ContactAngle", "ContactResponse"),
                 new Split("Hover while carried", "ShowHover")
             },
-            ["Item Audio"] = new[] { new Split("Pickup sound", "PickupSound"), new Split("Collision sounds", "CollisionAudio") },
+            ["Item Audio"] = new[] { new Split("Pickup sound", "PickupSound"), new Split("Collision sounds", "CollisionAudio", "CollisionIngredient") },
             ["Grab Detection"] = new[]
             {
                 new Split("Grab targeting", "Distance", "TargetMode", "SolidHitOnly", "CenterRadius", "TargetOffset"),
@@ -58,7 +58,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ["Dispenser Supply"] = new[]
             {
                 new Split("Supply source", "UseContainer", "Prefab", "ScoopDisplay"),
-                new Split("Stock", "Unlimited", "Stock", "DestroyWhenEmpty")
+                new Split("Stock", "Unlimited", "Stock", "DestroyWhenEmpty"),
+                new Split("Dispenser audio", "DispenseSound", "IndirectDispenseSound")
             },
             ["Dispenser Output"] = new[]
             {
