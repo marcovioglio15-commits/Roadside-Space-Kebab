@@ -16,6 +16,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private SphereCollider shape;
         private SurfaceTrailSettings trail;
         private SurfacePalette palette;
+        private SprayColorBlend colorBlend;
         private LiquidDroplet previous;
         private uint previousGeneration;
         private float born;
@@ -82,11 +83,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="source">Emitter providing collision filters and appearance.</param>
         /// <param name="position">World outlet position.</param>
         /// <param name="velocity">Initial world velocity.</param>
-        /// <param name="color">Burst colour with optional small sample variation.</param>
+        /// <param name="colors">Render-space blend for the jet and its later deposit.</param>
         /// <param name="radius">Resolved world radius.</param>
         /// <param name="age">Substep delay integrated with a collision sweep.</param>
         /// <param name="older">Preceding sample in this burst, or null after an interruption.</param>
-        internal void Launch(ObjectSpraySauce source, Vector3 position, Vector3 velocity, Color color,
+        internal void Launch(ObjectSpraySauce source, Vector3 position, Vector3 velocity, in SprayColorBlend colors,
             float radius, float age, LiquidDroplet older)
         {
             Source = source;
@@ -104,7 +105,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             impactSpeed = 0f;
             stretch = settings.StretchLimit;
             Radius = radius;
-            Tint = new Color(color.r, color.g, color.b, color.a * settings.Trail.Opacity);
+
+            // Use the precomputed mix for the mesh and keep the palette for impacts.
+            colorBlend = colors;
+            Color mixed = colors.Mixed;
+            mixed.a *= settings.Trail.Opacity;
+            Tint = mixed;
             Gloss = settings.Trail.Gloss * settings.Trail.Liquidity;
             Impacted = false;
             receiverTransform = null;
@@ -294,12 +300,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Impacted = true;
             receiverTransform = receiver.transform;
             receiverPoint = receiverTransform.InverseTransformPoint(point + normal * Radius * 0.25f);
-            // Each sample keeps its emission identity even if the bottle changes flags or disappears in flight.
+            // Keep the sample's identity and palette through changes to the bottle or its removal.
             ObjectItem item = SprayExposure.ApplyFlags(receiver, sourceItem, ingredientFlags);
             if (Source != null)
-                Source.Hit(receiver, point, normal, velocity, item);
+                Source.Hit(receiver, point, normal, velocity, item, in colorBlend);
             else if (leavesTrail && trail != null && palette != null)
-                SurfaceMarkPool.Deposit(receiver, point, normal, velocity, trail, palette);
+                SurfaceMarkPool.Deposit(receiver, point, normal, velocity, trail, palette, sprayColors: colorBlend);
             ObjectGravityGenerator.Forget(Body);
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;
