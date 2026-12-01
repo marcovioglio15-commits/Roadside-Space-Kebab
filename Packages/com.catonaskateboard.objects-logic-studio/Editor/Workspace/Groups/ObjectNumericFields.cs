@@ -76,7 +76,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Uses declared ranges first and small useful suggestions for unbounded fields.</summary>
         /// <param name="property">Numeric or vector setting.</param>
         /// <returns>Suggested bounds that never clamp existing stored values.</returns>
-        private static Vector2 Bounds(SerializedProperty property)
+        internal static Vector2 Bounds(SerializedProperty property)
         {
             RangeAttribute declared = StudioFieldGUI.RangeFor(property);
             if (declared != null)

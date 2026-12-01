@@ -45,11 +45,14 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         [SerializeField]
         internal string ContentHash;
 
+        [NonSerialized]
+        private string key;
+
         #endregion
         #region Properties
 
         internal string OwnerKey => AssetPath + ":" + OwnerId;
-        internal string Key => OwnerKey + ":" + PropertyPath;
+        internal string Key => key ??= OwnerKey + ":" + PropertyPath;
         internal string Location => AssetPath + " / " + Root + " / " + Label + " (" + PropertyPath + ")";
 
         #endregion

@@ -32,9 +32,12 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         private readonly List<Node> visibleNodes = new List<Node>();
         private readonly Dictionary<ObjectFlagField, string> flagNames = new Dictionary<ObjectFlagField, string>();
         private readonly HashSet<ObjectFlagField> assigned = new HashSet<ObjectFlagField>();
+        private readonly List<string> visibleKeys = new List<string>();
+        private readonly HashSet<string> indexedKeys = new HashSet<string>();
         private int flagRevision = -1;
         private bool searchActive;
         private bool validation;
+        private bool orderDirty;
         private Vector2 scroll;
 
         #endregion
@@ -192,6 +195,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                     visibleNodes.Add(current);
                 }
             }
+            orderDirty = true;
         }
 
         /// <summary>Caches current flag labels once per draft revision, including staged replacements and renames.</summary>
@@ -227,8 +231,29 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         internal void ExpandAll(List<string> savedExpanded)
         {
             Expand(root, string.Empty);
+            orderDirty = true;
             savedExpanded.Clear();
             savedExpanded.AddRange(expanded.OrderBy(path => path, StringComparer.Ordinal));
+        }
+
+        /// <summary>Collects the expanded filtered rows in their exact display order for Shift selection.</summary>
+        /// <param name="node">Current tree branch.</param>
+        /// <param name="prefix">Navigation key of the parent.</param>
+        private void IndexOrder(Node node, string prefix)
+        {
+            // A shared field shown at multiple paths uses its first visible position as its range anchor.
+            foreach (KeyValuePair<string, Node> child in node.Children)
+            {
+                if (!child.Value.Visible)
+                    continue;
+                string path = prefix + "/" + child.Key;
+                if (!searchActive && !expanded.Contains(path))
+                    continue;
+                foreach (ObjectFlagField field in child.Value.Fields)
+                    if (filtered.Contains(field) && indexedKeys.Add(field.Key))
+                        visibleKeys.Add(field.Key);
+                IndexOrder(child.Value, path);
+            }
         }
 
         /// <summary>Visits each branch once when the explicit Expand All command is used.</summary>
@@ -252,14 +277,24 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         /// <param name="session">Shared proposal.</param>
         /// <param name="changed">Refresh callback after a staged choice.</param>
         /// <param name="clean">Stages cleanup of one result.</param>
+        /// <param name="batch">Optional bulk selection controls for the same filtered rows.</param>
         /// <returns>True when navigation state changed.</returns>
-        internal bool Draw(List<string> savedExpanded, ObjectFlagDraftSession session, Action changed, Action<ObjectFlagField> clean)
+        internal bool Draw(List<string> savedExpanded, ObjectFlagDraftSession session, Action changed, Action<ObjectFlagField> clean, ObjectFlagAssignmentBatch batch)
         {
+            // Foldout or filter changes invalidate range order. Ordinary repaint just uses the cached keys.
+            if (batch != null && orderDirty)
+            {
+                visibleKeys.Clear();
+                indexedKeys.Clear();
+                IndexOrder(root, string.Empty);
+                orderDirty = false;
+            }
             using EditorGUILayout.ScrollViewScope view = new EditorGUILayout.ScrollViewScope(scroll);
             scroll = view.scrollPosition;
-            bool navigationChanged = DrawNode(root, "", 0, session, changed, clean);
+            bool navigationChanged = DrawNode(root, "", 0, session, changed, clean, batch);
             if (navigationChanged)
             {
+                orderDirty = true;
                 savedExpanded.Clear();
                 savedExpanded.AddRange(expanded.OrderBy(path => path, StringComparer.Ordinal));
             }
@@ -273,8 +308,9 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         /// <param name="session">Shared proposal.</param>
         /// <param name="changed">Proposal refresh callback.</param>
         /// <param name="clean">Single-result cleanup callback.</param>
+        /// <param name="batch">Optional batch assignment state.</param>
         /// <returns>True when a foldout changed.</returns>
-        private bool DrawNode(Node node, string prefix, int depth, ObjectFlagDraftSession session, Action changed, Action<ObjectFlagField> clean)
+        private bool DrawNode(Node node, string prefix, int depth, ObjectFlagDraftSession session, Action changed, Action<ObjectFlagField> clean, ObjectFlagAssignmentBatch batch)
         {
             bool navigationChanged = false;
             foreach (KeyValuePair<string, Node> child in node.Children)
@@ -293,12 +329,12 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                         expanded.Remove(key);
                     navigationChanged = true;
                 }
-                if (!next)
+                if (!searchActive && !next)
                     continue;
                 foreach (ObjectFlagField field in child.Value.Fields)
                     if (filtered.Contains(field))
-                        DrawField(field, session, changed, clean, depth + 1);
-                navigationChanged |= DrawNode(child.Value, key, depth + 1, session, changed, clean);
+                        DrawField(field, session, changed, clean, depth + 1, batch);
+                navigationChanged |= DrawNode(child.Value, key, depth + 1, session, changed, clean, batch);
             }
             EditorGUI.indentLevel = 0;
             return navigationChanged;
@@ -310,7 +346,8 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         /// <param name="changed">Proposal refresh callback.</param>
         /// <param name="clean">Cleanup callback.</param>
         /// <param name="depth">Indentation depth.</param>
-        private void DrawField(ObjectFlagField field, ObjectFlagDraftSession session, Action changed, Action<ObjectFlagField> clean, int depth)
+        /// <param name="batch">Optional batch assignment state.</param>
+        private void DrawField(ObjectFlagField field, ObjectFlagDraftSession session, Action changed, Action<ObjectFlagField> clean, int depth, ObjectFlagAssignmentBatch batch)
         {
             using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
             GUILayout.Space(depth * 14f);
@@ -320,6 +357,8 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                 if (GUILayout.Button(new GUIContent("Clean", "Stage removal of missing flags in this field."), GUILayout.Width(55f)))
                     clean(field);
             }
+            else if (batch != null)
+                batch.DrawField(field, session, visibleKeys);
             else
                 ObjectFlagSelectionGUI.Draw(field, changed, session);
             if (GUILayout.Button(new GUIContent("Ping ↗", "Open the editor for this exact field owner.\n" + field.Location), GUILayout.Width(62f)))

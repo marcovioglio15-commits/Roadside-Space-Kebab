@@ -18,11 +18,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             const string root = "Single.Draft.Eject.";
             if (!field.propertyPath.StartsWith(root, StringComparison.Ordinal))
                 return true;
+            return Eject(field.serializedObject.FindProperty("Single.Draft.Eject"), field.propertyPath.Substring(root.Length));
+        }
+
+        /// <summary>Shares the Eject dependencies with the prefab property index.</summary>
+        /// <param name="settings">Serialized Eject settings from a draft or prefab.</param>
+        /// <param name="name">Path relative to those settings.</param>
+        /// <returns>True when the current Eject modes use the field.</returns>
+        internal static bool Eject(SerializedProperty settings, string name)
+        {
             // Descendants inherit their parent node's visibility.
-            string name = field.propertyPath.Substring(root.Length);
             if (name.Contains('.'))
                 return !name.StartsWith("SelfImpulse.", StringComparison.Ordinal) || name is "SelfImpulse.Impulse" or "SelfImpulse.Space";
-            SerializedProperty settings = field.serializedObject.FindProperty("Single.Draft.Eject");
             bool impulse = settings.FindPropertyRelative("Behavior").enumValueIndex == (int)EjectBehavior.Impulse;
             bool self = impulse && settings.FindPropertyRelative("SelfEject").boolValue;
             bool animate = settings.FindPropertyRelative("AnimateBeforeEject").boolValue;

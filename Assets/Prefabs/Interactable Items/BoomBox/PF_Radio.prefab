@@ -193,10 +193,10 @@ MonoBehaviour:
   settings:
     Mode: 1
     Event: amb_traffic
-    Radius: 20
+    Radius: 7
     Radio:
       SeparateBackgroundMusic: 0
-      SpatialBlend: 0.7
+      SpatialBlend: 0.6
       ChannelSound: 1
       Parameter: Channels
       InitialChannel: 3

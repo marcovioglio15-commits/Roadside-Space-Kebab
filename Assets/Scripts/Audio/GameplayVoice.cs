@@ -20,6 +20,7 @@ namespace RoadsideSpaceKebab.Audio
         private bool stopped;
         private bool spatial;
         private bool paused;
+        private float radiusVolume = -1f;
         private float? value;
         private float? spatialBlend;
         private float spatialDeadline;
@@ -90,7 +91,7 @@ namespace RoadsideSpaceKebab.Audio
                 instance.setPaused(pause);
             }
             ApplySpatialBlend(owner);
-            Position();
+            UpdatePlacement();
         }
 
         /// <summary>Resolves the authored event and sets all parameters before its first sample.</summary>
@@ -120,7 +121,9 @@ namespace RoadsideSpaceKebab.Audio
                 Stop();
                 return;
             }
-            instance.setVolume(binding.Volume);
+            // A local voice sets its initial gain from the listener distance before playback starts.
+            if (radius <= 0f)
+                instance.setVolume(binding.Volume);
             instance.setPitch(binding.Pitch);
             if (spatial && (binding.Spatialize || radius > 0f))
             {
@@ -129,7 +132,7 @@ namespace RoadsideSpaceKebab.Audio
                 instance.setProperty(FMOD.Studio.EVENT_PROPERTY.MINIMUM_DISTANCE, minimum);
                 instance.setProperty(FMOD.Studio.EVENT_PROPERTY.MAXIMUM_DISTANCE, maximum);
             }
-            Position();
+            UpdatePlacement();
             result = instance.start();
             started = result == FMOD.RESULT.OK;
             if (started && spatialBlend.HasValue)
@@ -141,10 +144,10 @@ namespace RoadsideSpaceKebab.Audio
             }
         }
 
-        /// <summary>Updates native 3D placement or explicit radius attenuation for a 2D ambient event.</summary>
-        private void Position()
+        /// <summary>Updates native placement and applies the listening radius to the entire event mix.</summary>
+        private void UpdatePlacement()
         {
-            // A 2D authored ambience can still obey the interaction's local listening radius.
+            // Keep the native spatializer for directional placement and its configured rolloff.
             if (spatial)
             {
                 if (!binding.Spatialize && radius <= 0f
@@ -153,11 +156,12 @@ namespace RoadsideSpaceKebab.Audio
                 else
                     instance.set3DAttributes(FMODUnity.RuntimeUtils.To3DAttributes(position));
             }
-            else if (radius > 0f && FMODUnity.RuntimeManager.StudioSystem.getListenerAttributes(0, out FMOD.ATTRIBUTES_3D listener) == FMOD.RESULT.OK)
-            {
-                Vector3 offset = position - new Vector3(listener.position.x, listener.position.y, listener.position.z);
-                instance.setVolume(binding.Volume * Mathf.Clamp01(1f - offset.magnitude / radius));
-            }
+            // Event gain also fades the centered part of Spatial Blend. Keep the timeline alive out of range.
+            if (radius <= 0f)
+                return;
+            float gain = binding.Volume * Mathf.Clamp01(1f - FMODUnity.StudioListener.DistanceToNearestListener(position) / radius);
+            if (gain != radiusVolume && instance.setVolume(gain) == FMOD.RESULT.OK)
+                radiusVolume = gain;
         }
 
         /// <summary>Retains a panning override until the native event exposes its spatializer.</summary>

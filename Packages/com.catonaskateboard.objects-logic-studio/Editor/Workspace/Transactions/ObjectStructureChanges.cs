@@ -48,6 +48,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal static bool Validate(ObjectWorkspace state, out string warning)
         {
             warning = string.Empty;
+            HashSet<ObjectInteraction> removed = new HashSet<ObjectInteraction>();
+            GameObject root = null;
             foreach (ObjectStructureChange change in state.Structure)
             {
                 if (change.Target.PrefabGuid != state.Target.PrefabGuid)
@@ -61,44 +63,67 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
                 if (change.Add)
                 {
-                    if (type.IsDefined(typeof(DisallowMultipleComponent), true) && target.GetComponent(type) != null)
-                    {
-                        warning = "This object already has " + ObjectInteractionCatalog.Find(type).Name + ".";
+                    bool addingGrab = state.Structure.Exists(other => other.Add && other.Target.ObjectPath == change.Target.ObjectPath
+                        && other.Target.PrefabGuid == change.Target.PrefabGuid && other.TypeName == typeof(ObjectGrab).FullName);
+                    if (!CanAdd(target, type, out warning, addingGrab))
                         return false;
-                    }
-                    if ((type == typeof(ObjectDrop) || type == typeof(ObjectThrow)) && target.GetComponent<ObjectGrab>() == null
-                        && !state.Structure.Exists(other => other.Add && other.Target.ObjectPath == change.Target.ObjectPath
-                            && other.Target.PrefabGuid == change.Target.PrefabGuid && other.TypeName == typeof(ObjectGrab).FullName))
-                    {
-                        warning = "Add Grab before Drop or Throw.";
-                        return false;
-                    }
                     continue;
                 }
-                ObjectInteraction removed = Find(change);
-                if (removed == null)
+                ObjectInteraction feature = Find(change);
+                if (feature == null)
                 {
                     warning = "The interaction to remove is no longer available.";
                     return false;
                 }
-                foreach (ObjectInteraction feature in target.transform.root.GetComponentsInChildren<ObjectInteraction>(true))
+                removed.Add(feature);
+                root = feature.transform.root.gameObject;
+            }
+            return removed.Count == 0 || CanRemove(root, removed, out warning);
+        }
+
+        /// <summary>Checks component multiplicity and the required Grab action before adding an interaction.</summary>
+        /// <param name="target">Destination object.</param>
+        /// <param name="type">Registered interaction type.</param>
+        /// <param name="warning">Reason the component cannot be added here.</param>
+        /// <param name="addingGrab">Whether the same transaction also creates Grab on this object.</param>
+        /// <returns>True when the selected interaction can be added.</returns>
+        internal static bool CanAdd(GameObject target, Type type, out string warning, bool addingGrab = false)
+        {
+            warning = string.Empty;
+            if (type.IsDefined(typeof(DisallowMultipleComponent), true) && target.GetComponent(type) != null)
+                warning = "This object already has " + ObjectInteractionCatalog.Find(type).Name + ".";
+            else if ((type == typeof(ObjectDrop) || type == typeof(ObjectThrow)) && !addingGrab && target.GetComponent<ObjectGrab>() == null)
+                warning = "Add Grab before Drop or Throw.";
+            return warning.Length == 0;
+        }
+
+        /// <summary>Protects remaining component references and release dependencies before removal.</summary>
+        /// <param name="root">Prefab hierarchy being edited.</param>
+        /// <param name="removed">Exact components removed together from this prefab.</param>
+        /// <param name="warning">First surviving dependency that needs attention.</param>
+        /// <returns>True when the selected components may be removed together.</returns>
+        internal static bool CanRemove(GameObject root, HashSet<ObjectInteraction> removed, out string warning)
+        {
+            warning = string.Empty;
+            // Only surviving components can retain links that the operation would break.
+            foreach (Component component in root.GetComponentsInChildren<Component>(true))
+            {
+                if (component == null || component is Transform || component is ObjectInteraction interaction && removed.Contains(interaction))
+                    continue;
+                if (component is ObjectRelease && component.TryGetComponent(out ObjectGrab grab) && removed.Contains(grab))
                 {
-                    if (feature == removed || state.Structure.Exists(other => !other.Add && other.ComponentId == ObjectWorkspaceTarget.FileId(feature)))
-                        continue;
-                    using SerializedObject data = new SerializedObject(feature);
-                    using SerializedProperty property = data.GetIterator();
-                    while (property.Next(true))
-                        if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == removed)
-                        {
-                            warning = feature.InteractionName + " still uses this interaction. Change that link first.";
-                            return false;
-                        }
-                    if (removed is ObjectGrab && feature.gameObject == target && feature is ObjectRelease)
+                    warning = "Remove Drop and Throw before Grab.";
+                    return false;
+                }
+                using SerializedObject data = new SerializedObject(component);
+                using SerializedProperty property = data.GetIterator();
+                while (property.Next(true))
+                    if (property.propertyType == SerializedPropertyType.ObjectReference
+                        && property.objectReferenceValue is ObjectInteraction reference && removed.Contains(reference))
                     {
-                        warning = "Remove Drop and Throw before Grab.";
+                        warning = component.name + " still uses " + reference.InteractionName + ". Change that link first.";
                         return false;
                     }
-                }
             }
             return true;
         }
@@ -148,17 +173,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Undo.DestroyObjectImmediate(Find(change));
                     continue;
                 }
-                ObjectInteraction feature = (ObjectInteraction)Undo.AddComponent(target, ResolveType(change.TypeName));
-                created = feature;
-                feature.enabled = false;
-                using SerializedObject data = new SerializedObject(feature);
-                data.FindProperty("interactionName").stringValue = ObjectInteractionCatalog.Name(feature);
-                data.ApplyModifiedProperties();
-                Prepare(feature);
+                created = Create(target, ResolveType(change.TypeName), true);
+                Prepare(created);
             }
             if (changes.Count > 0)
                 ObjectAuthoringSave.Save(state.Target.Resolve());
             return created;
+        }
+
+        /// <summary>Creates a disabled default interaction for configuration after Add.</summary>
+        /// <param name="target">Prefab object receiving the component.</param>
+        /// <param name="type">Validated interaction type.</param>
+        /// <param name="recordUndo">Whether the target belongs to a live Prefab Mode workspace.</param>
+        /// <returns>The new component with its standard catalog name.</returns>
+        internal static ObjectInteraction Create(GameObject target, Type type, bool recordUndo)
+        {
+            ObjectInteraction feature = (ObjectInteraction)(recordUndo ? Undo.AddComponent(target, type) : target.AddComponent(type));
+            if (feature == null)
+                throw new InvalidOperationException("Unity could not add this interaction.");
+            using SerializedObject data = new SerializedObject(feature);
+            data.FindProperty("interactionName").stringValue = ObjectInteractionCatalog.Name(feature);
+            data.FindProperty("m_Enabled").boolValue = false;
+            if (recordUndo)
+                data.ApplyModifiedProperties();
+            else
+                data.ApplyModifiedPropertiesWithoutUndo();
+            return feature;
         }
 
         /// <summary>Adds Grab before release actions and removes it after dependent actions.</summary>

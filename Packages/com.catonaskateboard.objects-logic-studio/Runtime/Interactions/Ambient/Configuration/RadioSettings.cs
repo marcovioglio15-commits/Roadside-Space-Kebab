@@ -27,7 +27,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Radio")]
         [Tooltip("Keep the main background music independent of this radio, including its OFF channel. Disable to mute it while this radio is available.")]
         public bool SeparateBackgroundMusic = true;
-        [Tooltip("Panning strength when this radio starts. Zero centers playback; one uses full 3D panning. Lower values soften left/right changes during rotation.")]
+        [Tooltip("Panning strength when this radio starts. Zero centers playback. One uses full 3D panning. Radius applies at every blend.")]
         [Range(0f, 1f)]
         public float SpatialBlend = 0.65f;
         [Tooltip("Play sfx_radiobutton after a successful channel change, including OFF.")]

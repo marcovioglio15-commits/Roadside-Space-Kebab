@@ -1,3 +1,4 @@
+using System;
 using CatOnASkateboard.StudioColors.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -7,6 +8,49 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
     /// <summary>Shares compact foldouts and left-aligned selection rows across workspace columns.</summary>
     internal static class ObjectWorkspaceGUI
     {
+        #region Types
+
+        /// <summary>Clips a fixed-height list and exposes only the rows inside its viewport.</summary>
+        internal readonly struct RowsScope : IDisposable
+        {
+            internal readonly int First;
+            internal readonly int End;
+            private readonly float height;
+            private readonly float width;
+
+            #region Methods
+
+            /// <summary>Reserves the viewport and updates the caller's scroll position.</summary>
+            /// <param name="count">Number of filtered results.</param>
+            /// <param name="scroll">Retained scroll position.</param>
+            internal RowsScope(int count, ref Vector2 scroll)
+            {
+                height = EditorGUIUtility.singleLineHeight + 4f;
+                Rect area = GUILayoutUtility.GetRect(0f, 10000f, 100f, 10000f, GUILayout.ExpandHeight(true));
+                width = Mathf.Max(0f, area.width - 16f);
+                scroll = GUI.BeginScrollView(area, scroll, new Rect(0f, 0f, width, count * height));
+                First = Mathf.Max(0, Mathf.FloorToInt(scroll.y / height));
+                End = Mathf.Min(count, Mathf.CeilToInt((scroll.y + area.height) / height));
+            }
+
+            /// <summary>Positions a visible result inside the scrollable list.</summary>
+            /// <param name="index">Index in the complete filtered list.</param>
+            /// <returns>Row rectangle in scroll coordinates.</returns>
+            internal Rect Row(int index)
+            {
+                return new Rect(0f, index * height, width, height);
+            }
+
+            /// <summary>Ends clipping before the window draws its remaining controls.</summary>
+            public void Dispose()
+            {
+                GUI.EndScrollView();
+            }
+
+            #endregion
+        }
+
+        #endregion
         #region Methods
 
         #region Controls
