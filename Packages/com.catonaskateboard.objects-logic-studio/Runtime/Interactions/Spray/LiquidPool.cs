@@ -139,9 +139,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Releases native geometry and gravity ownership when the pool exits.</summary>
         private void OnDestroy()
         {
+            // Scene teardown releases native pairs with the colliders. Only stop any surviving sample objects here.
             foreach (LiquidDroplet droplet in droplets)
                 if (droplet != null)
-                    droplet.Recycle();
+                    droplet.Recycle(clearCollisionExclusions: false);
             if (mesh != null)
                 Destroy(mesh);
             stream?.Dispose();

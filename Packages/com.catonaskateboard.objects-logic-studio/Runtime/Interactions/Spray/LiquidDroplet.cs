@@ -1,6 +1,7 @@
 using System;
 using CatOnASkateboard.StudioIdentity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
@@ -135,10 +136,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Body.excludeLayers = ~settings.Layers.value | 1 << 2;
             shape.enabled = true;
             gameObject.SetActive(true);
+
+            // External deactivation can leave native pairs on this pooled collider.
+            ClearCollisionExclusions();
             ignored = source.SourceColliders;
             ignoredPlayer = source.PlayerColliders;
-            Ignore(ignored, true);
-            Ignore(ignoredPlayer, true);
+            SetCollisionExclusions(true);
             Body.linearVelocity = velocity;
             Body.angularVelocity = Vector3.zero;
             ObjectGravityGenerator.IncludeSpawn(gameObject);
@@ -146,23 +149,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Advance(age, true);
         }
 
-        /// <summary>Disconnects stale generations and releases gravity ownership before a sample is reused.</summary>
-        internal void Recycle()
+        /// <summary>Returns the sample to the pool at expiry or during pool shutdown.</summary>
+        /// <param name="clearCollisionExclusions">Clear native pairs while the pool is still running.</param>
+        internal void Recycle(bool clearCollisionExclusions = true)
         {
-            // OnDisable also covers external pooling and destruction, keeping cleanup in one place.
-            if (gameObject.activeSelf)
-                gameObject.SetActive(false);
+            // Clear normal retirements before the collider leaves the simulation.
+            if (!gameObject.activeSelf)
+                return;
+            if (clearCollisionExclusions)
+                ClearCollisionExclusions();
+            gameObject.SetActive(false);
         }
 
-        /// <summary>Releases native leases even when a deathbox or external owner disables the sample.</summary>
+        /// <summary>Disconnects the sample when a deathbox, the pool or scene teardown disables it.</summary>
         private void OnDisable()
         {
-            // Native components may already be missing during hierarchy teardown.
+            // Scene teardown can detach the collider before this callback. Reuse clears any retained pairs.
             if (Body != null)
                 ObjectGravityGenerator.Forget(Body);
-            Ignore(ignored, false);
-            Ignore(ignoredPlayer, false);
-            ignored = ignoredPlayer = null;
+            if (shape != null && gameObject.activeInHierarchy)
+                shape.enabled = false;
+
+            // Drop emission and contact ownership regardless of how the sample stopped.
             Source = null;
             sourceItem = null;
             ingredientFlags = Array.Empty<ObjectFlag>();
@@ -275,15 +283,46 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Applies or releases native collision exclusions only at sample lifetime boundaries.</summary>
-        /// <param name="colliders">Cached source or player geometry.</param>
-        /// <param name="ignore">Whether collisions should be excluded.</param>
-        private void Ignore(Collider[] colliders, bool ignore)
+        /// <summary>Releases the previous launch's native pairs and cached collider sets.</summary>
+        private void ClearCollisionExclusions()
         {
-            if (shape != null && colliders != null)
-                foreach (Collider collider in colliders)
-                    if (collider != null && collider.enabled && collider.gameObject.activeInHierarchy)
-                        Physics.IgnoreCollision(shape, collider, ignore);
+            SetCollisionExclusions(false);
+            ignored = ignoredPlayer = null;
+        }
+
+        /// <summary>Updates the source and player pairs from the droplet's loaded physics scene.</summary>
+        /// <param name="ignore">Whether to apply exclusions for the current launch.</param>
+        private void SetCollisionExclusions(bool ignore)
+        {
+            // Validate the droplet's scene once before passing either collider set to Unity.
+            if (shape == null || ignored == null && ignoredPlayer == null)
+                return;
+            Scene scene = gameObject.scene;
+            if (!scene.IsValid() || !scene.isLoaded)
+                return;
+            PhysicsScene physicsScene = scene.GetPhysicsScene();
+            SetCollisionExclusions(ignored, physicsScene, ignore);
+            SetCollisionExclusions(ignoredPlayer, physicsScene, ignore);
+        }
+
+        /// <summary>Updates native pairs whose colliders belong to the same physics scene.</summary>
+        /// <param name="colliders">Cached source or player geometry.</param>
+        /// <param name="physicsScene">Loaded 3D physics scene of the droplet.</param>
+        /// <param name="ignore">Whether collisions should be excluded.</param>
+        private void SetCollisionExclusions(Collider[] colliders, PhysicsScene physicsScene, bool ignore)
+        {
+            if (colliders == null)
+                return;
+            foreach (Collider collider in colliders)
+            {
+                // Unity retains existing pairs through deactivation. Clear those pairs even for inactive peers.
+                if (collider == null || collider == shape || ignore && !collider.enabled)
+                    continue;
+                GameObject owner = collider.gameObject;
+                Scene scene = owner.scene;
+                if ((!ignore || owner.activeInHierarchy) && scene.IsValid() && scene.isLoaded && scene.GetPhysicsScene() == physicsScene)
+                    Physics.IgnoreCollision(shape, collider, ignore);
+            }
         }
         #endregion
         #region Contact
