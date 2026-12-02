@@ -8,11 +8,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region State
         internal Mesh Mesh;
-        internal Material Material;
         internal Collider Receiver;
         internal SurfaceTrailSettings Settings;
         internal SurfacePalette Palette;
-        internal SprayColorBlend SprayColors;
         internal SurfaceMarkTiming Timing;
         internal Vector3 LocalPoint;
         internal Vector3 LocalNormal;

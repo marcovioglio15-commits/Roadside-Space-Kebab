@@ -43,6 +43,14 @@ namespace CatOnASkateboard.StudioColors.Editor
 
         #region Drawing
 
+        /// <summary>Draws a full-width action in a fixed editor-window footer.</summary>
+        /// <param name="label">Button text and tooltip for this draft operation.</param>
+        /// <returns>True when the button was clicked.</returns>
+        public static bool Footer(GUIContent label)
+        {
+            return Draw(label, expandWidth: true, minimumHeight: 26f);
+        }
+
         /// <summary>Reserves the label's natural width and applies the current field indentation.</summary>
         /// <param name="label">Command text and tooltip.</param>
         /// <param name="style">Optional native button style.</param>

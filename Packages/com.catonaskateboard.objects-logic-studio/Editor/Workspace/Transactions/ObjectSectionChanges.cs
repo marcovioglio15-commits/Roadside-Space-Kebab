@@ -85,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ObjectWorkspace current = ScriptableObject.CreateInstance<ObjectWorkspace>();
             try
             {
-                Read(current, retained);
+                Read(current, retained, requireWritable: false);
                 Synchronize(current, retained, paths);
             }
             finally
@@ -138,13 +138,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Captures the current values of the exact component identified by the retained draft.</summary>
         /// <param name="destination">New isolated transaction document.</param>
         /// <param name="source">Retained target and component ID.</param>
-        internal static void Read(ObjectWorkspace destination, ObjectWorkspace source)
+        /// <param name="requireWritable">Whether the caller will write the referenced prefab.</param>
+        internal static void Read(ObjectWorkspace destination, ObjectWorkspace source, bool requireWritable = true)
         {
             ObjectInteraction feature = ObjectWorkspaceDrafts.Selected(source);
             if (feature == null)
                 throw new InvalidOperationException("The original interaction is no longer available. Restore it or discard these changes.");
             int hoverIndex = feature is ObjectHover hover ? Array.IndexOf(feature.GetComponents<ObjectHover>(), hover) : 0;
-            if (!ObjectWorkspaceSession.Select(destination, feature.gameObject, hoverIndex, out string warning))
+            if (!ObjectWorkspaceSession.Select(destination, feature.gameObject, hoverIndex, out string warning, requireWritable))
                 throw new InvalidOperationException(warning);
             destination.Category = source.Category;
             destination.DraftKey = source.DraftKey;

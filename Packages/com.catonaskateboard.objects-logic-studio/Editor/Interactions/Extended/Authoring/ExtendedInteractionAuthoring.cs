@@ -33,6 +33,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             // Group dependencies and presentation into the same reversible structural operation.
             Validate(target);
+            if (kind == ExtendedInteractionKind.TemporaryWeapon && !ObjectStructureChanges.CanAdd(target, typeof(ObjectTemporaryWeapon), out string warning))
+                throw new InvalidOperationException(warning);
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Add object interaction");
@@ -47,6 +49,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ExtendedInteractionKind.DirtTrail => Undo.AddComponent<ObjectDirtTrail>(target),
                 ExtendedInteractionKind.Deathbox => Undo.AddComponent<ObjectDeathbox>(target),
                 ExtendedInteractionKind.PresenceCap => Undo.AddComponent<ObjectPresenceCap>(target),
+                ExtendedInteractionKind.TemporaryWeapon => Undo.AddComponent<ObjectTemporaryWeapon>(target),
                 ExtendedInteractionKind.SpraySauce => Undo.AddComponent<ObjectSpraySauce>(target),
                 ExtendedInteractionKind.AvailableOrders => Undo.AddComponent<ObjectAvailableOrders>(target),
                 ExtendedInteractionKind.PlayAmbient => Undo.AddComponent<ObjectAmbient>(target),

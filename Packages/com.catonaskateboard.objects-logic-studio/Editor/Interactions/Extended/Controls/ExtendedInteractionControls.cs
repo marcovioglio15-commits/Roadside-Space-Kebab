@@ -53,6 +53,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 case ExtendedInteractionKind.DirtTrail:
                     SurfaceInteractionControls.DirtTrail(draft.FindPropertyRelative("DirtTrail"), state.Sections);
                     break;
+                case ExtendedInteractionKind.TemporaryWeapon:
+                    TemporaryWeaponControls.Draw(draft.FindPropertyRelative("TemporaryWeapon"), state.Sections);
+                    break;
                 case ExtendedInteractionKind.SpraySauce:
                     SurfaceInteractionControls.SpraySauce(draft.FindPropertyRelative("SpraySauce"), state.Sections);
                     break;

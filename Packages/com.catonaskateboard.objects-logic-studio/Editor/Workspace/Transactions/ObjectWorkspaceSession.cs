@@ -33,8 +33,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="target">Object selected in a prefab stage or asset.</param>
         /// <param name="index">Hover index on the selected object.</param>
         /// <param name="warning">Receives an unfinished-session warning.</param>
+        /// <param name="requireWritable">Whether this selection opens an editable draft.</param>
         /// <returns>True when the selection was accepted.</returns>
-        internal static bool Select(ObjectWorkspace state, GameObject target, int index, out string warning)
+        internal static bool Select(ObjectWorkspace state, GameObject target, int index, out string warning, bool requireWritable = true)
         {
             // Selection is explicit and cannot silently discard a preset, binding or observer proposal.
             warning = string.Empty;
@@ -43,7 +44,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 warning = "Apply or Discard before changing objects or interactions.";
                 return false;
             }
-            if (target != null && !ObjectAuthoringSave.TryValidate(target, out warning))
+            if (target != null && !ObjectAuthoringSave.TryValidate(target, out warning, requireWritable))
                 return false;
             state.Target.Capture(target, index);
             state.Prefab = target != null

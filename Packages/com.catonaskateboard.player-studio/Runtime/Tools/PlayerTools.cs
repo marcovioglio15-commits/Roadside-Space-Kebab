@@ -16,6 +16,7 @@ namespace CatOnASkateboard.PlayerStudio
 
         private PlayerToolsPreset configuration;
         private PlayerToolCommands commands;
+        private PlayerAdditionalTools additional;
         private PlayerToolRuntime[] behaviors;
         private PlayerToolIdleMotion arm;
         private Transform[] targets;
@@ -41,6 +42,12 @@ namespace CatOnASkateboard.PlayerStudio
 
         /// <summary>The settled active identity; transitions expose no usable tool.</summary>
         public PlayerTool ActiveTool => ready && phase == 0 && active >= 0 ? configuration.Tools[active].Tool : null;
+        /// <summary>Independent weapon available while the matching object is held.</summary>
+        public PlayerTool ActiveAdditionalWeapon => ready ? additional?.Tool : null;
+
+        /// <summary>Fire action reserved by the equipped additional weapon.</summary>
+        public Guid AdditionalWeaponActionId => ready && additional != null ? additional.ActionId : Guid.Empty;
+
         /// <summary>Whether outgoing, slot or incoming motion is still running.</summary>
         public bool IsSwitching => phase != 0;
         /// <summary>Whether configuration and visual bindings passed initialization.</summary>
@@ -146,6 +153,8 @@ namespace CatOnASkateboard.PlayerStudio
         private void Release()
         {
             // Disabling during a switch must not leave a half-animated model on the next enable.
+            additional?.Release();
+            additional = null;
             commands?.Dispose();
             commands = null;
             RestorePresentation();
@@ -177,6 +186,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return;
             }
             commands?.Refresh();
+            additional?.Update(Time.timeScale > 0f ? Time.deltaTime : 0f);
             if (Time.timeScale <= 0f)
             {
                 useRequested = reloadRequested = false;
@@ -194,7 +204,8 @@ namespace CatOnASkateboard.PlayerStudio
             {
                 if (reloadRequested)
                     behaviors[active].Reload();
-                else if (useRequested && behaviors[active].CanUse)
+                else if (useRequested && behaviors[active].CanUse
+                    && (ActiveAdditionalWeapon == null || additional.ActionId != useActionId))
                 {
                     behaviors[active].Use();
                     Used?.Invoke(ActiveTool);
@@ -313,7 +324,71 @@ namespace CatOnASkateboard.PlayerStudio
             foreach (PlayerToolRuntime behavior in behaviors)
                 behavior.Prepare(transform);
             ready = true;
-            commands = new PlayerToolCommands(this, GetComponent<PlayerInput>(), inputSettings, !configuration.SingleTool);
+            PlayerInput input = GetComponent<PlayerInput>();
+            if (configuration.AdditionalTools is { Length: > 0 })
+                additional = new PlayerAdditionalTools(configuration.AdditionalTools, transform, input, camera, moved);
+            commands = new PlayerToolCommands(this, input, inputSettings, !configuration.SingleTool);
+        }
+
+        #endregion
+
+        #region Additional Weapons
+
+        /// <summary>Equips a carried object in the configured independent arm.</summary>
+        /// <param name="tool">Additional identity configured in this player's preset.</param>
+        /// <param name="root">Object whose body will follow the arm.</param>
+        /// <param name="weapon">Projectile behavior owned by the held object.</param>
+        /// <returns>True when this player claimed the additional weapon.</returns>
+        public bool EquipAdditionalWeapon(PlayerTool tool, Transform root, IPlayerAdditionalWeapon weapon)
+        {
+            return ready && isActiveAndEnabled && additional != null && additional.Equip(tool, root, weapon);
+        }
+
+        /// <summary>Restores the arm and stops firing if the specified object owns the slot.</summary>
+        /// <param name="root">Object returning to its normal interactions.</param>
+        public void ReleaseAdditionalWeapon(Transform root)
+        {
+            additional?.Release(root);
+        }
+
+        /// <summary>Updates the active fire animation before the carried object follows its arm.</summary>
+        /// <param name="root">Object following the additional arm.</param>
+        /// <param name="delta">Scaled interval to advance the animation.</param>
+        public void PresentAdditionalWeapon(Transform root, float delta)
+        {
+            if (TryGetAdditionalWeaponPose(root, out _))
+                additional.Present(delta);
+        }
+
+        /// <summary>Reads the independent carry pose without changing the object's hierarchy.</summary>
+        /// <param name="root">Object requesting its pose.</param>
+        /// <param name="pose">Receives the additional arm's world pose.</param>
+        /// <returns>True when the object owns an equipped additional weapon.</returns>
+        public bool TryGetAdditionalWeaponPose(Transform root, out Pose pose)
+        {
+            pose = default;
+            return ready && additional != null && additional.TryPose(root, out pose);
+        }
+
+        /// <summary>Captures the additional weapon identity for a projectile that can outlive pickup.</summary>
+        /// <param name="root">Carried object firing the shot.</param>
+        /// <param name="origin">World launch position.</param>
+        /// <returns>Weapon contact data, or default when this object does not own the active arm.</returns>
+        public PlayerAdditionalShot CaptureAdditionalShot(Transform root, Vector3 origin)
+        {
+            return TryGetAdditionalWeaponPose(root, out _)
+                ? new PlayerAdditionalShot(this, additional.Tool, additional.ActionId, origin) : default;
+        }
+
+        /// <summary>Finds the active additional weapon's cursor destination.</summary>
+        /// <param name="root">Firing object that owns the additional weapon.</param>
+        /// <param name="layers">Layers the projectile can strike.</param>
+        /// <param name="point">Receives the destination in world space.</param>
+        /// <returns>True when cursor aiming is available for this shot.</returns>
+        public bool TryAimAdditionalWeapon(Transform root, LayerMask layers, out Vector3 point)
+        {
+            point = default;
+            return TryGetAdditionalWeaponPose(root, out _) && additional.TryAim(layers, out point);
         }
 
         #endregion

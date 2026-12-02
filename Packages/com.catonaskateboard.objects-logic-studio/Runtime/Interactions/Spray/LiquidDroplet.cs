@@ -1,4 +1,5 @@
 using System;
+using CatOnASkateboard.PlayerStudio;
 using CatOnASkateboard.StudioIdentity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,13 +11,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     internal sealed class LiquidDroplet : MonoBehaviour
     {
         #region State
+        private PlayerAdditionalShot shot;
         private static readonly RaycastHit[] hits = new RaycastHit[64];
         private static readonly Collider[] overlaps = new Collider[64];
         private Collider[] ignored;
         private Collider[] ignoredPlayer;
         private SphereCollider shape;
         private SurfaceTrailSettings trail;
-        private SurfacePalette palette;
         private SprayColorBlend colorBlend;
         private LiquidDroplet previous;
         private uint previousGeneration;
@@ -87,11 +88,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="colors">Render-space blend for the jet and its later deposit.</param>
         /// <param name="radius">Resolved world radius.</param>
         /// <param name="age">Substep delay integrated with a collision sweep.</param>
+        /// <param name="aimed">Whether flight uses the solved cursor trajectory.</param>
         /// <param name="older">Preceding sample in this burst, or null after an interruption.</param>
         internal void Launch(ObjectSpraySauce source, Vector3 position, Vector3 velocity, in SprayColorBlend colors,
-            float radius, float age, LiquidDroplet older)
+            float radius, float age, bool aimed, LiquidDroplet older)
         {
             Source = source;
+            shot = source.CaptureWeaponShot(position);
             sourceItem = source.Item;
             ingredientFlags = source.IngredientFlags;
             SpraySauceSettings settings = source.Settings;
@@ -115,9 +118,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Gloss = settings.Trail.Gloss * settings.Trail.Liquidity;
             Impacted = false;
             receiverTransform = null;
-            AllowGravitySuspension = settings.AllowGravitySuspension;
+            AllowGravitySuspension = !aimed && settings.AllowGravitySuspension;
             trail = settings.Trail;
-            palette = source.Palette;
             leavesTrail = settings.LeaveTrail;
             layers = settings.Layers.value & ~(1 << 2);
             Expires = born + lifetime;
@@ -130,9 +132,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Body.position = position;
             Body.rotation = Quaternion.identity;
             Body.mass = settings.Mass;
-            Body.linearDamping = settings.Damping;
+            Body.linearDamping = aimed ? 0f : settings.Damping;
             Body.angularDamping = settings.Damping;
-            Body.useGravity = true;
+            Body.useGravity = !aimed || settings.WeaponFire.Arc;
             Body.excludeLayers = ~settings.Layers.value | 1 << 2;
             shape.enabled = true;
             gameObject.SetActive(true);
@@ -172,11 +174,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
             // Drop emission and contact ownership regardless of how the sample stopped.
             Source = null;
+            shot = default;
             sourceItem = null;
             ingredientFlags = Array.Empty<ObjectFlag>();
             previous = null;
             trail = null;
-            palette = null;
             receiverTransform = null;
             if (Body != null && !Body.isKinematic)
             {
@@ -227,7 +229,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (nearest >= 0)
             {
                 if (hits[nearest].distance > 0f)
-                    Hit(hits[nearest].collider, hits[nearest].point, hits[nearest].normal, Body.linearVelocity);
+                {
+                    RaycastHit contact = hits[nearest];
+                    Vector3 velocity = Body.linearVelocity;
+                    PlayerAdditionalShot captured = shot;
+                    Hit(contact.collider, contact.point, contact.normal, velocity);
+                    captured.Publish(contact, velocity);
+                }
                 else
                     Touch(hits[nearest].collider);
             }
@@ -258,7 +266,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!Physics.ComputePenetration(shape, Body.position, Body.rotation, receiver,
                 receiver.transform.position, receiver.transform.rotation, out Vector3 normal, out float depth))
                 return false;
-            Hit(receiver, Body.position + normal * (depth - Radius), normal, Body.linearVelocity);
+            // Reconstruct an exact contact on the receiver when a moving surface reached the droplet.
+            Vector3 point = Body.position + normal * (depth - Radius);
+            Vector3 velocity = Body.linearVelocity;
+            PlayerAdditionalShot captured = shot;
+            RaycastHit contact = default;
+            if (captured.IsValid)
+                receiver.Raycast(new Ray(point + normal * Radius, -normal), out contact, Radius * 2f);
+            Hit(receiver, point, normal, velocity);
+            captured.Publish(contact, velocity);
             return true;
         }
 
@@ -343,8 +359,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ObjectItem item = SprayExposure.ApplyFlags(receiver, sourceItem, ingredientFlags);
             if (Source != null)
                 Source.Hit(receiver, point, normal, velocity, item, in colorBlend);
-            else if (leavesTrail && trail != null && palette != null)
-                SurfaceMarkPool.Deposit(receiver, point, normal, velocity, trail, palette, sprayColors: colorBlend);
+            else if (leavesTrail && trail != null)
+                SaucePaintPool.Deposit(receiver, point, normal, velocity, trail, new SurfaceMarkTiming(trail), colorBlend);
             ObjectGravityGenerator.Forget(Body);
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;

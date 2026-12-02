@@ -1,3 +1,4 @@
+using CatOnASkateboard.StudioColors.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -173,9 +174,9 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                 EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
             using EditorGUILayout.HorizontalScope footer = new EditorGUILayout.HorizontalScope();
             using EditorGUI.DisabledScope clean = new EditorGUI.DisabledScope(!session.HasChanges);
-            if (GUILayout.Button(new GUIContent("Apply", "Save all pending flag changes across every tab."), GUILayout.Height(30f), GUILayout.ExpandWidth(true)))
+            if (StudioButton.Footer(new GUIContent("Apply", "Save all pending flag changes across every tab.")))
                 SaveChanges();
-            if (GUILayout.Button(new GUIContent("Discard", "Reload saved data and abandon all pending flag changes."), GUILayout.Height(30f), GUILayout.ExpandWidth(true)))
+            if (StudioButton.Footer(new GUIContent("Discard", "Reload saved data and abandon all pending flag changes.")))
                 DiscardChanges();
         }
 

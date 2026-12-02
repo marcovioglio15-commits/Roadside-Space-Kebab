@@ -230,6 +230,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 {
                     if (type.IsDefined(typeof(DisallowMultipleComponent), true) && node.GetComponent(type) != null)
                         throw new InvalidOperationException("This object already has " + ObjectInteractionCatalog.Find(type).Name + ". Choose it as the update target.");
+                    if (type == typeof(ObjectTemporaryWeapon) && !ObjectStructureChanges.CanAdd(node.gameObject, type, out string warning))
+                        throw new InvalidOperationException(warning);
                     target = (ObjectInteraction)Add(node.gameObject, type);
                     target.enabled = false;
                     retained.Add(target);
@@ -364,8 +366,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             foreach (ObjectInteraction feature in removed)
             {
                 removedNames.Add(feature.gameObject.name + " / " + feature.InteractionName + " · " + ObjectInteractionCatalog.Name(feature));
-                if (feature is ObjectGrab && feature.GetComponents<ObjectRelease>().Length > 0)
-                    throw new InvalidOperationException("Keep Grab while this object has Drop or Throw.");
+                if (feature is ObjectGrab && (feature.GetComponents<ObjectRelease>().Length > 0 || feature.TryGetComponent<ObjectTemporaryWeapon>(out _)))
+                    throw new InvalidOperationException("Keep Grab while this object has Drop, Throw or Temporary Weapon.");
                 if (commit)
                     Undo.DestroyObjectImmediate(feature);
                 else

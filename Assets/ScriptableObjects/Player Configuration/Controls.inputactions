@@ -137,6 +137,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "FireAdditionalWeapon",
+                    "type": "Button",
+                    "id": "bab4f6e4-8291-430f-99c8-54264263b9e5",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "ReloadTool",
                     "type": "Button",
                     "id": "d7a79ce5-02ed-4c74-bccf-30b8c25a4ff6",
@@ -448,6 +458,28 @@
                 {
                     "name": "",
                     "id": "055ed12d-5b9c-44d6-b3e5-e4edcf96e56d",
+                    "path": "<Mouse>/middleButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "FireAdditionalWeapon",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c4acc17b-87c3-4674-ba4d-51e3e269e778",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "FireAdditionalWeapon",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "bc9eddfc-c0a3-4e96-bd9a-8a9652d5b755",
                     "path": "<Keyboard>/r",
                     "interactions": "",
                     "processors": "",

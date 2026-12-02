@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7606ca6142c12d34d973bc21ea52b7de, type: 3}
+  m_Name: SO_Player_Tool_Sauce
+  m_EditorClassIdentifier: CatOnASkateboard.PlayerStudio.Runtime::CatOnASkateboard.PlayerStudio.PlayerTool
+  DisplayName: Sauce Weapon
+  SwitchIn: {fileID: 0}
+  SwitchOut: {fileID: 0}
+  UseAnimation: {fileID: 0}
+  UseInterval: 0.15
+  IsWeapon: 1
+  InteractOnBulletImpact: 0
+  Weapon:
+    Mode: 1
+    IgnoreInteractionRange: 1
+    ShotsPerUse: 1
+    ShotInterval: 0.08
+    PlayShootSound: 1
+    PlayReloadSound: 1
+    DelayCursorImpact: 0
+    CursorTravelMultiplier: 1
+    MuzzleEffect:
+      Prefab: {fileID: 0}
+      Path: 
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+      Scale: 1
+      Lifetime: 0.3
+      Playback:
+        FitParticlePlayback: 0
+        ReferenceDuration: 1
+    ShotEffect:
+      Prefab: {fileID: 0}
+      Path: 
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
+      Scale: 1
+      Lifetime: 0.3
+      Playback:
+        FitParticlePlayback: 0
+        ReferenceDuration: 1
+    MuzzlePath: 
+    MuzzlePosition: {x: 0, y: 0, z: 0}
+    MuzzleRotation: {x: 0, y: 0, z: 0}
+    Bullet: {fileID: 0}
+    Speed: 40
+    Distance: 100
+    Radius: 0
+    Layers:
+      serializedVersion: 2
+      m_Bits: 4294967295
+    HitTriggers: 0
+    Capacity: 16
+    Impact: {fileID: 0}
+    ImpactOnCursorContact: 0
+    AutomaticImpactPlacement: 0
+    ImpactPlacementMode: 0
+    ImpactPenetration: 0
+    ImpactScale: 1
+    ImpactLifetime: 1
+    ImpactPlayback:
+      FitParticlePlayback: 0
+      ReferenceDuration: 1
+    ImpactOrientation: 0
+    ImpactSurfaceAligned: 0
+    ImpactRotation: {x: 0, y: 0, z: 0}
+    ImpactOffset: 0.005
+    ImpactAtRange: 0
+    ImpactAreaEnabled: 0
+    ImpactAreaRadius: 0.9
+    SimulatedImpactForce:
+      Enabled: 0
+      ExplosiveResponse: 0
+      Impulse: 1.2
+      BurstSpeed: 4.8
+      BurstLift: 2.8
+      BurstSpin: 12
+      AffectImpactDegradation: 0
+      DegradationImpulseMultiplier: 50
+      SliceShattering: 0
+      SliceDistanceMultiplier: 1
+      IgnoreCarriedObjects: 1
+      FilterLayers: 0
+      Layers:
+        serializedVersion: 2
+        m_Bits: 4294967295
+      Interactions: 0
+      FilterFlags: 0
+      Flags: []
+      FlagMatch: 0
+    AutoAim: 0
+    AimPath: 
+    AimDistance: 100
+    AimResponse: 15
+    RepositionAim: 0
+    RepositionDistance: 1.5
+    RepositionRadius: 0.06
+    RepositionResponse: 18
+    AlignBeforeShot: 0
+    ShotAlignmentDuration: 0.12
+    ShotAlignmentSamples: 24
+  ReloadEnabled: 0
+  AutoReload: 0
+  LimitedMagazine: 0
+  MagazineSize: 6
+  ReloadCombo: []

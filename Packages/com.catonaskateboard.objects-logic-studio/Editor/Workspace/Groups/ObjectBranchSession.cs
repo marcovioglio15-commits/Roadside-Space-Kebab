@@ -46,15 +46,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Copies a retained interaction draft, or reads its applied values without changing main-window selection.</summary>
         /// <param name="state">Shared workspace containing active and parked proposals.</param>
         /// <param name="interaction">Exact component to inspect.</param>
-        /// <returns>An independent branch owned by the caller.</returns>
-        internal static ObjectBranchSession Create(ObjectWorkspace state, ObjectInteraction interaction)
+        /// <param name="warning">Receives the reason an interaction could not be opened.</param>
+        /// <param name="requireWritable">Whether this branch is used for editing instead of the settings index.</param>
+        /// <returns>An independent branch, or null if the interaction cannot be selected.</returns>
+        internal static ObjectBranchSession Create(ObjectWorkspace state, ObjectInteraction interaction, out string warning, bool requireWritable = true)
         {
             // A temporary workspace uses the same selection and validation path as the main tool.
             ObjectBranchSession session = new ObjectBranchSession { Document = ScriptableObject.CreateInstance<ObjectWorkspace>() };
-            if (!ObjectWorkspaceDrafts.Select(session.Document, interaction, out string warning))
+            if (!ObjectWorkspaceDrafts.Select(session.Document, interaction, out warning, requireWritable))
             {
                 session.Dispose();
-                throw new InvalidOperationException(warning);
+                return null;
             }
             string key = session.Document.DraftKey;
             ObjectWorkspaceDraft retained = state.DraftKey == key ? ObjectWorkspaceDraft.Capture(state)
@@ -192,7 +194,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Reloads the applied interaction while preserving other interactions and Scene Setup.</summary>
         internal void Reload()
         {
-            // Discard is explicit and limited to the settings represented by this branch.
+            // A removed source has no applied values. Discard its detached proposal without trying to save it.
+            if (ObjectWorkspaceDrafts.Selected(Document) == null)
+            {
+                ObjectWorkspaceSession.Discard(Document, includeScene: false);
+                Refresh();
+                return;
+            }
             EnsureRetained();
             ObjectWorkspaceDrafts.Edit(ObjectWorkspace.instance, Document.DraftKey, () =>
             {

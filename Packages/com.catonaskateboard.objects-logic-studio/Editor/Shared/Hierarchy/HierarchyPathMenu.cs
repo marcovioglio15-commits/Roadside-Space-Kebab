@@ -93,8 +93,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             // Duplicate sibling names are rejected rather than silently resolving another branch.
             GenericMenu menu = new GenericMenu();
-            UnityEngine.Object owner = property.serializedObject.targetObject;
-            string field = property.propertyPath;
             string selected = property.stringValue;
             Transform[] branches = source.GetComponentsInChildren<Transform>(true);
             Dictionary<string, int> occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -105,7 +103,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 occurrences[path] = count + 1;
             }
             if (all)
-                menu.AddItem(new GUIContent("All Renderers"), selected.Length == 0, () => Assign(owner, field, string.Empty));
+                menu.AddItem(new GUIContent("All Renderers"), selected.Length == 0, StudioFieldMenu.DelayedEdit(property, current => current.stringValue = string.Empty));
             foreach (Transform branch in branches)
             {
                 if (!transforms && (mesh ? branch.GetComponent<MeshFilter>() == null && branch.GetComponent<SkinnedMeshRenderer>() == null
@@ -119,30 +117,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     continue;
                 }
                 string route = all && path.Length == 0 ? "." : path;
-                menu.AddItem(label, selected == route, () => Assign(owner, field, route));
+                menu.AddItem(label, selected == route, StudioFieldMenu.DelayedEdit(property, current => current.stringValue = route));
             }
             if (menu.GetItemCount() == 0)
                 menu.AddDisabledItem(new GUIContent("No compatible components"));
             menu.ShowAsContext();
-        }
-
-        /// <summary>Commits a delayed menu selection through a fresh serialized wrapper and native Undo.</summary>
-        /// <param name="owner">Object retaining the current draft or preset.</param>
-        /// <param name="path">Serialized property path captured at menu creation.</param>
-        /// <param name="route">Chosen hierarchy route.</param>
-        private static void Assign(UnityEngine.Object owner, string path, string route)
-        {
-            // A closed inspector or removed array row must not leave an invalid serialized handle in a callback.
-            if (owner == null)
-                return;
-            using SerializedObject data = new SerializedObject(owner);
-            SerializedProperty property = data.FindProperty(path);
-            if (property == null)
-                return;
-            property.stringValue = route;
-            data.ApplyModifiedProperties();
-            if (owner is ObjectWorkspace workspace)
-                workspace.Persist();
         }
 
         #endregion

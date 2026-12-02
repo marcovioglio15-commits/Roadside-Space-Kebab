@@ -30,6 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #region State
 
         private string status = string.Empty;
+        private int footerSelection;
 
         #endregion
         #region Methods
@@ -58,7 +59,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 : state.Navigation.IncludeChildren ? owner.GetComponentsInChildren<ObjectInteraction>(true) : owner.GetComponents<ObjectInteraction>();
             foreach (ObjectInteraction feature in features)
             {
-                ObjectBranchSession session = ObjectBranchSession.Create(state, feature);
+                ObjectBranchSession session = ObjectBranchSession.Create(state, feature, out string warning);
+                if (session == null)
+                {
+                    window.status = warning;
+                    continue;
+                }
                 session.EnsureRetained();
                 window.sessions.Add(session);
             }
@@ -132,17 +138,38 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         continue;
                     using StudioIndentScope indent = new StudioIndentScope();
                     session.Draw();
-                    using EditorGUI.DisabledScope unchanged = new EditorGUI.DisabledScope(!session.HasChanges);
-                    using EditorGUILayout.HorizontalScope actions = new EditorGUILayout.HorizontalScope();
-                    if (GUILayout.Button(new GUIContent("Apply interaction", "Validate and save this interaction's settings.")))
-                        session.Apply(out status);
-                    if (GUILayout.Button(new GUIContent("Discard interaction", "Reload this interaction's applied values.")))
-                        session.Reload();
                 }
             }
             if (!string.IsNullOrEmpty(status))
                 EditorGUILayout.LabelField(status, EditorStyles.wordWrappedMiniLabel);
+            DrawFooter();
             UpdatePending();
+        }
+
+        /// <summary>Applies or discards the selected draft from a fixed footer.</summary>
+        private void DrawFooter()
+        {
+            // A whole-object branch can have more than one independent proposal.
+            if (sessions.Count == 0)
+                return;
+            if (sessions.Count > 1)
+            {
+                string[] labels = new string[sessions.Count];
+                for (int index = 0; index < labels.Length; index++)
+                {
+                    ObjectBranchSession entry = sessions[index];
+                    labels[index] = (entry.Feature != null ? entry.Feature.InteractionName : "Unavailable")
+                        + (entry.HasChanges ? " *" : string.Empty);
+                }
+                footerSelection = EditorGUILayout.Popup("Interaction", Mathf.Clamp(footerSelection, 0, sessions.Count - 1), labels);
+            }
+            ObjectBranchSession session = sessions[footerSelection];
+            using EditorGUI.DisabledScope unchanged = new EditorGUI.DisabledScope(!session.HasChanges || EditorApplication.isPlayingOrWillChangePlaymode);
+            using StudioButton.RowScope actions = new StudioButton.RowScope();
+            if (StudioButton.Footer(new GUIContent("Apply Interaction", "Validate and save the selected interaction.")))
+                session.Apply(out status);
+            if (StudioButton.Footer(new GUIContent("Discard Interaction", "Reload applied values for the selected interaction.")))
+                session.Reload();
         }
 
         #endregion

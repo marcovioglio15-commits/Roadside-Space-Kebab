@@ -40,6 +40,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         public PresenceCapSettings PresenceCap = new PresenceCapSettings();
         [Tooltip("Detached spray sauce configuration.")]
         public SpraySauceSettings SpraySauce = new SpraySauceSettings();
+        [Tooltip("Detached additional weapon identity.")]
+        public TemporaryWeaponSettings TemporaryWeapon = new TemporaryWeaponSettings();
         [Tooltip("Detached dialogue pages, conditions and flow settings.")]
         public DialogueSettings Dialogue = new DialogueSettings();
         [Tooltip("Detached Slice targeting and ordered appearance/output steps.")]
@@ -108,6 +110,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     break;
                 case ObjectPresenceCap presenceCap:
                     draft.PresenceCap = ObjectWorkspace.Copy(presenceCap.Settings);
+                    break;
+                case ObjectTemporaryWeapon temporary:
+                    draft.TemporaryWeapon = ObjectWorkspace.Copy(temporary.Settings);
                     break;
                 case ObjectSpraySauce spraySauce:
                     draft.SpraySauce = ObjectWorkspace.Copy(spraySauce.Settings);
@@ -197,6 +202,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ObjectDirtTrail => DirtTrail.TryValidate(out warning),
                 ObjectDeathbox deathbox => deathbox.TryValidate(Deathbox, out warning),
                 ObjectPresenceCap => PresenceCap.TryValidate(out warning),
+                ObjectTemporaryWeapon temporary => temporary.TryValidate(TemporaryWeapon, out warning),
                 ObjectSpraySauce spray => spray.TryValidate(SpraySauce, StartAction, out warning),
                 ObjectSlice slice => slice.TryValidate(Slice, StartAction, out warning),
                 ObjectSpawnManager => SpawnSourceAuthoring.Validate(SpawnManagement, out warning),

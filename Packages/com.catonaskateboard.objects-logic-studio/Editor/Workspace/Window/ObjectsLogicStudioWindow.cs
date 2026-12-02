@@ -585,13 +585,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (!string.IsNullOrEmpty(status))
                 EditorGUILayout.LabelField(status, EditorStyles.wordWrappedMiniLabel);
             RefreshPending();
-            if (hasUnsavedChanges)
+            // The review still supports individual drafts while the footer resolves the complete session.
+            GUILayout.FlexibleSpace();
+            if (hasUnsavedChanges && StudioButton.Footer(new GUIContent("Review Pending Changes", "Review or resolve individual drafts.")))
+                ObjectPendingWindow.Open();
+            using EditorGUI.DisabledScope locked = new EditorGUI.DisabledScope(!hasUnsavedChanges || EditorApplication.isPlayingOrWillChangePlaymode);
+            using StudioButton.RowScope actions = new StudioButton.RowScope();
+            if (StudioButton.Footer(new GUIContent("Apply", "Save the pending Scene Setup, structure and interaction drafts.")))
             {
-                if (GUILayout.Button(new GUIContent("Review Pending Changes", "Review Scene Setup, structure and retained interaction drafts.")))
-                    ObjectPendingWindow.Open();
+                if (ObjectPendingChanges.ApplyAll(state, out status))
+                    status = "Changes applied.";
+                Refresh();
+                GUIUtility.ExitGUI();
             }
-            else
-                EditorGUILayout.LabelField("Up to date", EditorStyles.miniLabel);
+            if (StudioButton.Footer(new GUIContent("Discard", "Reload saved values for all pending drafts in this workspace.")))
+            {
+                DiscardChanges();
+                Refresh();
+                GUIUtility.ExitGUI();
+            }
         }
 
         /// <summary>Tracks only proposals owned by this window, including drafts from earlier sessions.</summary>

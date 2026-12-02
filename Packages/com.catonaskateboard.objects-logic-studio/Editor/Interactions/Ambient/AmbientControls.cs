@@ -87,17 +87,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             GenericMenu menu = new GenericMenu();
             foreach (string key in keys)
-            {
-                string path = property.propertyPath;
-                SerializedObject data = property.serializedObject;
-                menu.AddItem(new GUIContent(key), property.stringValue == key, () =>
-                {
-                    // Retain Undo through the owning serialized draft or preset.
-                    data.Update();
-                    data.FindProperty(path).stringValue = key;
-                    data.ApplyModifiedProperties();
-                });
-            }
+                menu.AddItem(new GUIContent(key), property.stringValue == key,
+                    StudioFieldMenu.DelayedEdit(property, current => current.stringValue = key));
             menu.DropDown(rect);
         }
 

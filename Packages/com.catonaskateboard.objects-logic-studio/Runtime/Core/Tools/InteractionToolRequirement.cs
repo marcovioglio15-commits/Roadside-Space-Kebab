@@ -43,10 +43,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // The default preserves existing interactions, including autonomous effects without an observer.
             if (Mode == InteractionToolMode.All)
                 return true;
-            if (!hasPlayer || player != null && player.isActiveAndEnabled && (!player.IsReady || player.IsSwitching))
+            if (!hasPlayer)
                 return false;
-            PlayerTool active = player != null && player.isActiveAndEnabled ? player.ActiveTool : null;
-            return Accepts(active);
+            if (player == null || !player.isActiveAndEnabled)
+                return Accepts(null);
+            if (!player.IsReady)
+                return false;
+            // The carried weapon stays settled even while the main tool switches.
+            PlayerTool additional = player.ActiveAdditionalWeapon;
+            return additional != null && Accepts(additional)
+                || !player.IsSwitching && (Mode != InteractionToolMode.None || additional == null) && Accepts(player.ActiveTool);
         }
 
         /// <summary>Checks a captured tool identity independently of the player's later selection.</summary>

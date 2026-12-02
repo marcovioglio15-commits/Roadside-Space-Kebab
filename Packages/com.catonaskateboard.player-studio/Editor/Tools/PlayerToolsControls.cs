@@ -48,6 +48,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 new GUIContent("Hierarchy Root", data.FindProperty("RootPath").tooltip), true, owner, capture);
             Transform root = PlayerHierarchy.Resolve(player, data.FindProperty("RootPath").stringValue);
             DrawArm(data.FindProperty("Arm"), root, player, owner, capture);
+            DrawAdditional(data, player, owner, capture);
             StudioGUI.PropertyField(data.FindProperty("SingleTool"));
             bool single = data.FindProperty("SingleTool").boolValue;
             if (!single)
@@ -152,6 +153,49 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 settings.FindPropertyRelative("Idle").objectReferenceValue = PlayerToolAnimationAuthoring.CreateIdle(false);
             if (StudioButton.Draw(new GUIContent("Create Horizontal Idle", "Save an editable five-key horizontal sway relative to the selected arm.")))
                 settings.FindPropertyRelative("Idle").objectReferenceValue = PlayerToolAnimationAuthoring.CreateIdle(true);
+        }
+
+        #endregion
+
+        #region Additional Weapons
+
+        /// <summary>Edits carried weapons independently of the main tool and slot layout.</summary>
+        /// <param name="data">Detached Tools preset or its Inspector.</param>
+        /// <param name="player">Player hierarchy used for arm and animation paths.</param>
+        /// <param name="owner">Window owning draft Undo.</param>
+        /// <param name="capture">Captures deferred input and hierarchy edits.</param>
+        private static void DrawAdditional(SerializedObject data, Transform player, UnityEngine.Object owner, Action capture)
+        {
+            // Keep the entire optional list collapsed until it is needed.
+            SerializedProperty entries = data.FindProperty("AdditionalTools");
+            if (!PlayerToolFields.Foldout(entries, "Additional Weapons"))
+                return;
+            using StudioFieldLayout.SectionScope list = new StudioFieldLayout.SectionScope(1);
+            StudioArrayGUI.Add(entries, "Add Additional Weapon", () => new PlayerAdditionalTool());
+            for (int index = 0; index < entries.arraySize; index++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(index);
+                SerializedProperty identity = entry.FindPropertyRelative("Tool");
+                PlayerTool tool = identity.objectReferenceValue as PlayerTool;
+                if (StudioArrayGUI.Header(entries, index, new GUIContent(tool != null ? tool.DisplayName : "Additional Weapon " + (index + 1), entries.tooltip)))
+                    break;
+                if (!entry.isExpanded)
+                    continue;
+                using StudioFieldLayout.SectionScope indent = new StudioFieldLayout.SectionScope(1);
+                StudioGUI.PropertyField(identity);
+                if (tool == null && StudioButton.Draw(new GUIContent("Create Tool", "Save an identity for this additional weapon.")))
+                    identity.objectReferenceValue = PlayerToolsAuthoring.Create<PlayerTool>("Additional Weapon");
+                SerializedProperty path = entry.FindPropertyRelative("ArmPath");
+                PlayerHierarchyMenu.DrawPath(path, player, new GUIContent("Arm Target", path.tooltip), false, owner, capture);
+                PlayerToolFields.Vector(entry.FindPropertyRelative("Position"), -5f, 5f);
+                PlayerToolFields.Vector(entry.FindPropertyRelative("Rotation"), -360f, 360f);
+                StudioInputActionMenu.Draw(data, entry.FindPropertyRelative("Fire").propertyPath, "PlayerStudio.AdditionalFire", IsButton);
+                StudioGUI.PropertyField(entry.FindPropertyRelative("AutoAim"));
+                if (entry.FindPropertyRelative("AutoAim").boolValue)
+                    StudioGUI.PropertyField(entry.FindPropertyRelative("AimDistance"));
+                if (tool != null && StudioButton.Draw(new GUIContent("Edit Tool", "Edit the carried weapon identity and its use animation.")))
+                    PlayerToolEditor.Open(tool, PlayerHierarchy.Resolve(player, path.stringValue), false, carried: true);
+            }
         }
 
         #endregion

@@ -52,6 +52,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private ObjectDrop drop;
         private ObjectThrow throwing;
         private ObjectDegradation degradation;
+        private ObjectTemporaryWeapon weapon;
+        private PlayerTools carryTools;
 
         #endregion
 
@@ -85,7 +87,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Whether selected-object debug geometry is enabled.</summary>
         public bool DrawGizmos => drawGizmos;
         /// <summary>Current unobstructed carry anchor for selected-object diagnostics.</summary>
-        public Vector3 CarryTarget => carryFrame != null ? CarryPosition() : transform.position;
+        public Vector3 CarryTarget => carryFrame != null ? CarryPose.position : transform.position;
         /// <summary>World point tested against grab distance and camera targeting.</summary>
         public Vector3 WorldTarget => transform.TransformPoint(settings.TargetOffset);
         /// <summary>Cached solid and trigger colliders owned by this body.</summary>
@@ -103,7 +105,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Whether ordinary pickup has finished and can accept a scoop pose.</summary>
         internal bool CanScoop => IsHeld && pickupCompleted && !physical.Active;
         /// <summary>Configured grab offset and rotation in the current carry frame.</summary>
-        internal Pose CarryPose => new Pose(CarryPosition(), CarryRotation());
+        internal Pose CarryPose => carryTools != null && carryTools.TryGetAdditionalWeaponPose(transform, out Pose pose)
+            ? pose : new Pose(carryFrame.position + carryFrame.rotation * settings.Offset,
+                carryFrame.rotation * Quaternion.Euler(settings.Rotation));
 
         #endregion
 
@@ -405,25 +409,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (settings.PickupSound)
                 StudioAudio.Play("sfx_pickup", transform);
             SetHoverSuppression(!settings.ShowHover);
+            EquipWeapon(observer);
             Signal(InteractionMoment.Started);
             if (pickupDuration <= 0f)
                 Follow();
             return true;
         }
 
-        /// <summary>Computes a world pose without inheriting the player's scale or hierarchy.</summary>
-        /// <returns>The desired world-space carry position.</returns>
-        private Vector3 CarryPosition()
+        /// <summary>Equips the carried weapon through the same player resolved by Grab.</summary>
+        /// <param name="observer">Observer that provided the player for this pickup.</param>
+        private void EquipWeapon(HoverObserver observer)
         {
-            // Carry offsets are metres, even when the player or camera hierarchy has authored scale.
-            return carryFrame.position + carryFrame.rotation * settings.Offset;
+            // Empty or unavailable bindings retain the ordinary Grab offset.
+            if (!TryGetComponent(out weapon))
+                return;
+            PlayerTools tools = observer.Player.GetComponentInChildren<PlayerTools>();
+            if (weapon.Equip(this, tools))
+                carryTools = tools;
         }
 
-        /// <summary>Resolves the configured rotation in the current carry frame.</summary>
-        /// <returns>Desired world rotation.</returns>
-        private Quaternion CarryRotation()
+        /// <summary>Stops firing and frees the independent arm before the body is released.</summary>
+        private void ReleaseWeapon()
         {
-            return carryFrame.rotation * Quaternion.Euler(settings.Rotation);
+            weapon?.Release();
+            weapon = null;
+            carryTools = null;
         }
 
         /// <summary>Hands one temporary movement to the existing carry pose writer.</summary>
@@ -469,6 +479,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Queries constrain the kinematic pose before committing it; release restores dynamic simulation.
             float progress = pickupDuration <= 0f ? 1f : Mathf.SmoothStep(0f, 1f, (Time.time - started) / pickupDuration);
+            carryTools?.PresentAdditionalWeapon(transform, Time.deltaTime);
             Pose carry = CarryPose;
             Pose pose = new Pose(Vector3.Lerp(startPosition, carry.position, progress), Quaternion.Slerp(startRotation, carry.rotation, progress));
             ScoopRun movement = scoop;
@@ -504,7 +515,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             collisions.Maintain();
             sourceCollisions.Maintain();
             float elapsed = Time.time - started;
-            Pose target = new Pose(CarryPosition(), CarryRotation());
+            Pose target = CarryPose;
             // Do not complete based on the animation clock while a wall still blocks the actual body.
             if (elapsed >= pickupDuration && (body.position - target.position).sqrMagnitude <= 0.0004f
                 && Quaternion.Angle(body.rotation, target.rotation) <= 2f)
@@ -539,6 +550,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             scoop?.Cancel();
             IsHeld = false;
+            ReleaseWeapon();
             physical.Stop();
             // Early release inside the dispenser restores contact only after safe separation.
             sourceCollisions.Restore(false);
@@ -567,6 +579,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Item.LastPlayerReleaseTime = Time.timeAsDouble;
             LastThrowTime = double.NegativeInfinity;
             IsHeld = false;
+            ReleaseWeapon();
             physical.Stop();
             // Early release inside the dispenser restores contact only after safe separation.
             sourceCollisions.Restore(false);

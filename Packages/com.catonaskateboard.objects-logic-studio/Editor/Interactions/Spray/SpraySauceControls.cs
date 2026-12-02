@@ -26,6 +26,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             if (!settings.FindPropertyRelative("HeldOnly").boolValue)
                 TransferInteractionControls.Target(settings.FindPropertyRelative("Target"), sections);
+            if (settings.serializedObject.targetObject is ObjectWorkspace workspace
+                && workspace.Target.Resolve() is GameObject owner && owner.TryGetComponent<ObjectTemporaryWeapon>(out _))
+                WeaponFire(settings.FindPropertyRelative("WeaponFire"), sections);
             Nozzle(settings, sections);
             if (sections.Draw("Jet Launch", "Initial outlet speed, power and movement inherited from the source.", settings,
                 "Speed", "LaunchPower", "Spread", "InheritVelocity"))
@@ -63,9 +66,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (settings.FindPropertyRelative("Squeeze").boolValue)
                         Fields(settings, "SqueezeAxis", "Compression", "SqueezeDuration", "SqueezeSound");
                 }
-            HoverControls.Field(settings, "FlowSound");
+            Group(settings, sections, "Flow Audio", "Play a looping cue during emission.", "FlowSound");
             bool deposits = settings.boxedValue is SpraySauceSettings configuration && configuration.UsesDeposits;
-            if (sections.Draw("Surface Deposits", "Ordinary dirt on impact. Target rules can enable dedicated lasting deposits.", settings, "LeaveTrail", "DepositInterval"))
+            if (sections.Draw("Surface Deposits", "Paint sauce onto the receiving mesh. Surface rules can override the fade.", settings, "LeaveTrail", "DepositInterval"))
                 using (new StudioIndentScope())
                 {
                     Fields(settings, "LeaveTrail");
@@ -74,6 +77,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             Trail(settings.FindPropertyRelative("Trail"), sections, deposits, spray: true);
             Rules(settings, sections);
+        }
+
+        /// <summary>Shows shot timing when the object can be a temporary weapon.</summary>
+        /// <param name="settings">Detached fire settings.</param>
+        /// <param name="sections">Retained foldout state.</param>
+        private static void WeaponFire(SerializedProperty settings, ObjectStudioSections sections)
+        {
+            if (!sections.Draw("Weapon Fire", "Choose how an equipped weapon fires sauce.", settings,
+                "Mode", "HoldThreshold", "BurstDuration", "LimitContinuous", "MaximumDuration", "Arc", "ArcDuration"))
+                return;
+            using StudioIndentScope indent = new StudioIndentScope();
+            Fields(settings, "Mode");
+            if (settings.FindPropertyRelative("Mode").enumValueIndex == (int)SprayWeaponFireMode.TapOrHold)
+                Fields(settings, "HoldThreshold", "BurstDuration");
+            Fields(settings, "LimitContinuous");
+            if (settings.FindPropertyRelative("LimitContinuous").boolValue)
+                Fields(settings, "MaximumDuration");
+            Fields(settings, "Arc");
+            if (settings.FindPropertyRelative("Arc").boolValue)
+                Fields(settings, "ArcDuration");
         }
 
         /// <summary>Keeps the layout preview and numeric pose in one collapsible section.</summary>

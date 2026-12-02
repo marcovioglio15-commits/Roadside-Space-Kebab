@@ -127,7 +127,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="property">Value whose expanded state is retained by Unity.</param>
         /// <param name="label">Optional replacement caption.</param>
         /// <returns>True when child controls should be visible.</returns>
-        private static bool Foldout(SerializedProperty property, string label = null)
+        internal static bool Foldout(SerializedProperty property, string label = null)
         {
             Rect rect = EditorGUILayout.GetControlRect();
             StudioFieldMenu.Context(rect, property);

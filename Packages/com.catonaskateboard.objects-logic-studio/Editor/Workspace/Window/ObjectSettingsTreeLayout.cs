@@ -95,8 +95,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 expandAll = false;
             }
             owner = target;
+            // The object can contain interactions that cannot be edited in the current selection.
             foreach (ObjectInteraction feature in features)
-                branches.Add(ObjectBranchSession.Create(state, feature));
+            {
+                ObjectBranchSession branch = ObjectBranchSession.Create(state, feature, out _, requireWritable: false);
+                if (branch != null)
+                    branches.Add(branch);
+            }
             BuildVisible();
         }
 

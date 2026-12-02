@@ -153,30 +153,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (!GUI.Button(rect, current != null ? current.name : "None", EditorStyles.popup))
                 return;
             GenericMenu menu = new GenericMenu();
-            SerializedObject data = property.serializedObject;
-            string path = property.propertyPath;
-            menu.AddItem(new GUIContent("None"), current == null, () => SetTarget(data, path, null));
+            menu.AddItem(new GUIContent("None"), current == null,
+                StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = null));
             if (prefab != null)
                 foreach (Animator candidate in prefab.GetComponentsInChildren<Animator>(true))
                 {
                     Animator selected = candidate;
                     string label = AnimationUtility.CalculateTransformPath(candidate.transform, prefab.transform);
                     menu.AddItem(new GUIContent(string.IsNullOrEmpty(label) ? prefab.name : label), current == selected,
-                        () => SetTarget(data, path, selected));
+                        StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = selected));
                 }
             menu.DropDown(rect);
-        }
-
-        /// <summary>Applies one explicit Animator selection with normal Undo support.</summary>
-        /// <param name="data">Shared plan serializer.</param>
-        /// <param name="path">Exact Animator property path.</param>
-        /// <param name="target">Selected prefab Animator, or null.</param>
-        private static void SetTarget(SerializedObject data, string path, Animator target)
-        {
-            // Changing the Animator preserves all role settings for correction or reuse.
-            data.Update();
-            data.FindProperty(path).objectReferenceValue = target;
-            data.ApplyModifiedProperties();
         }
 
         /// <summary>Offers single-clip controller states, including nested machines and clip overrides.</summary>
@@ -192,9 +179,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (!GUI.Button(rect, current != null ? current.name : "None", EditorStyles.popup))
                 return;
             GenericMenu menu = new GenericMenu();
-            SerializedObject data = property.serializedObject;
-            string path = property.propertyPath;
-            menu.AddItem(new GUIContent("None"), current == null, () => Select(data, path, string.Empty, null, 0));
+            menu.AddItem(new GUIContent("None"), current == null,
+                StudioFieldMenu.DelayedEdit(property, field => Select(field, string.Empty, null, 0)));
             RuntimeAnimatorController runtime = animator.runtimeAnimatorController;
             List<AnimatorOverrideController> overrides = new List<AnimatorOverrideController>();
             while (runtime is AnimatorOverrideController replacement)
@@ -204,7 +190,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             if (runtime is AnimatorController controller)
                 for (int layer = 0; layer < controller.layers.Length; layer++)
-                    States(menu, data, path, property, controller.layers[layer].stateMachine,
+                    States(menu, property, controller.layers[layer].stateMachine,
                         controller.layers[layer].name, layer, overrides, label is "Walk" or "Idle" or "Talk");
             menu.DropDown(rect);
         }
@@ -214,15 +200,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         /// <summary>Traverses one controller layer only when its state menu is requested.</summary>
         /// <param name="menu">Menu receiving selectable clips.</param>
-        /// <param name="data">Shared plan serializer.</param>
-        /// <param name="propertyPath">Role binding path retained by callbacks.</param>
         /// <param name="property">Current binding used for the selected marker.</param>
         /// <param name="machine">Current state machine.</param>
         /// <param name="prefix">Full controller path preceding its states.</param>
         /// <param name="layer">Owning controller layer.</param>
         /// <param name="overrides">Outer-to-inner override controllers.</param>
         /// <param name="looping">Whether this role needs a looping clip.</param>
-        private static void States(GenericMenu menu, SerializedObject data, string propertyPath, SerializedProperty property,
+        private static void States(GenericMenu menu, SerializedProperty property,
             AnimatorStateMachine machine, string prefix, int layer, List<AnimatorOverrideController> overrides, bool looping)
         {
             // Blend trees do not identify one clip and are omitted from these role selectors.
@@ -238,27 +222,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     string speedParameter = child.state.speedParameterActive ? child.state.speedParameter : string.Empty;
                     menu.AddItem(new GUIContent(statePath.Replace('.', '/') + " (" + clip.name + ")"),
                         property.FindPropertyRelative("Path").stringValue == statePath,
-                        () => Select(data, propertyPath, statePath, selected, layer, speedParameter));
+                        StudioFieldMenu.DelayedEdit(property, field => Select(field, statePath, selected, layer, speedParameter)));
                 }
             foreach (ChildAnimatorStateMachine child in machine.stateMachines)
-                States(menu, data, propertyPath, property, child.stateMachine, prefix + "." + child.stateMachine.name, layer, overrides, looping);
+                States(menu, property, child.stateMachine, prefix + "." + child.stateMachine.name, layer, overrides, looping);
         }
 
         /// <summary>Commits an explicit state menu choice through Unity serialization.</summary>
-        /// <param name="data">Shared plan serializer.</param>
-        /// <param name="propertyPath">Exact role binding path.</param>
+        /// <param name="property">Role receiving the new state.</param>
         /// <param name="statePath">Full controller state path.</param>
         /// <param name="clip">Effective clip, or null to disable the role.</param>
         /// <param name="layer">Controller layer containing the state.</param>
         /// <param name="speedParameter">Optional float multiplier used by this state.</param>
-        private static void Select(SerializedObject data, string propertyPath, string statePath, AnimationClip clip, int layer, string speedParameter = "")
+        private static void Select(SerializedProperty property, string statePath, AnimationClip clip, int layer, string speedParameter = "")
         {
-            // Menu callbacks resolve fresh property handles after array edits or selection changes.
-            data.Update();
-            Assign(data.FindProperty(propertyPath), statePath, clip, layer, speedParameter);
-            if (clip == null && propertyPath.EndsWith(".Walk", System.StringComparison.Ordinal))
-                data.FindProperty(propertyPath.Substring(0, propertyPath.LastIndexOf('.')) + ".SynchronizeWalk").boolValue = false;
-            data.ApplyModifiedProperties();
+            // Clearing Walk must clear its synchronization within the same draft edit.
+            Assign(property, statePath, clip, layer, speedParameter);
+            if (clip == null && property.name == "Walk")
+            {
+                string path = property.propertyPath;
+                property.serializedObject.FindProperty(path.Substring(0, path.LastIndexOf('.')) + ".SynchronizeWalk").boolValue = false;
+            }
         }
 
         /// <summary>Writes the three values that identify one exact state selection.</summary>

@@ -109,11 +109,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Rect rect = field.ValueRect(field.GetRect(EditorGUIUtility.singleLineHeight));
             if (!GUI.Button(rect, current != null ? current.name : "Root", EditorStyles.popup))
                 return;
-            SerializedObject data = property.serializedObject;
-            string path = property.propertyPath;
             GenericMenu menu = new GenericMenu();
             menu.AddItem(new GUIContent("Root"), current == null || prefab != null && current == prefab.transform,
-                () => Select(data, path, null));
+                StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = null));
             // Hierarchy discovery happens only when the selector opens.
             if (prefab != null)
             {
@@ -123,22 +121,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Transform selected = candidates[index];
                     string label = AnimationUtility.CalculateTransformPath(selected, prefab.transform);
                     menu.AddItem(new GUIContent("Children/" + label + " [" + index + "]"), current == selected,
-                        () => Select(data, path, selected));
+                        StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = selected));
                 }
             }
             menu.DropDown(rect);
-        }
-
-        /// <summary>Commits an explicit hierarchy selection with serialized Undo support.</summary>
-        /// <param name="data">Shared plan proposal.</param>
-        /// <param name="path">Exact target property path.</param>
-        /// <param name="target">Prefab child or null for the root.</param>
-        private static void Select(SerializedObject data, string path, Transform target)
-        {
-            // Resolve the property again after the menu closes.
-            data.Update();
-            data.FindProperty(path).objectReferenceValue = target;
-            data.ApplyModifiedProperties();
         }
 
         #endregion

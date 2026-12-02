@@ -18,6 +18,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         [SerializeField]
         private bool switching = true;
 
+        [Tooltip("Whether this window edits the identity used by a carried weapon.")]
+        [SerializeField]
+        private bool additional;
+
         private UnityEditor.Editor inspector;
 
         #endregion
@@ -26,6 +30,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         /// <summary>Whether the current player uses tool selection and switch clips.</summary>
         protected bool Switching => switching;
+
+        /// <summary>Whether the current context uses a carried weapon's identity.</summary>
+        protected bool Additional => additional;
 
         #endregion
 
@@ -39,7 +46,8 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="root">Sample hierarchy selected in the calling tool.</param>
         /// <param name="allowSwitching">Whether switch settings apply.</param>
         /// <param name="title">Window caption.</param>
-        protected static void ShowAsset<T>(ScriptableObject source, Transform root, bool allowSwitching, string title)
+        /// <param name="carried">Whether only carried weapon settings apply.</param>
+        protected static void ShowAsset<T>(ScriptableObject source, Transform root, bool allowSwitching, string title, bool carried = false)
             where T : PlayerToolAssetWindow
         {
             if (source == null || !EditorUtility.IsPersistent(source))
@@ -60,6 +68,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (root != null)
                 window.hierarchy = root;
             window.switching = allowSwitching;
+            window.additional = carried;
             window.BindInspector();
             window.titleContent = new GUIContent(title, source.name);
             window.Show();
@@ -77,7 +86,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             switch (EditorUtility.EntityIdToObject(entityId))
             {
                 case PlayerTool tool:
-                    PlayerToolWindow.Open(tool, null, true);
+                    PlayerToolWindow.Open(tool, null, true, false);
                     return true;
                 case PlayerToolAnimationPreset animation:
                     PlayerToolAnimationWindow.Open(animation, null);
@@ -128,7 +137,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             switch (inspector)
             {
                 case PlayerToolEditor tool:
-                    tool.Bind(hierarchy, switching);
+                    tool.Bind(hierarchy, switching, additional);
                     break;
                 case PlayerToolAnimationPresetEditor animation:
                     animation.Bind(hierarchy);

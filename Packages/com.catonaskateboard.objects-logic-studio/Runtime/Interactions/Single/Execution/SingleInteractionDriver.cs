@@ -232,6 +232,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // A prioritized Single already owns this pass, including its carry-slot transition.
             input.Consume(consumed);
+            if (spraying != null && spraying.IsWeaponControlled)
+                spraying = null;
             if (!InteractionProjectileInput.Active && spraying != null && (!input.Usable || Time.timeScale <= 0f || !spraying.CanContinue()
                 || !bindings.ContainsKey(spraying) || input.Find(sprayAction) is not { Held: true }
                 || consumed == sprayAction || !CommandTarget(observer, spraying, out _)))

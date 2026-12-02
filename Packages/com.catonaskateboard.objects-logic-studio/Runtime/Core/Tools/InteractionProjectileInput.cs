@@ -144,8 +144,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Other actions on the same physical control retain their independent action identities.
             PlayerTools tools = HoverObserver.ActiveTools;
-            return !active && action != null && tools != null && tools.ActiveTool is { UsesImpactInteractions: true }
-                && tools.UseActionId == action.id;
+            return !active && action != null && tools != null
+                && (tools.AdditionalWeaponActionId == action.id
+                    || tools.ActiveTool is { UsesImpactInteractions: true } && tools.UseActionId == action.id);
         }
 
         /// <summary>Limits projectile selection to the exact struck hierarchy without considering range or camera aim.</summary>

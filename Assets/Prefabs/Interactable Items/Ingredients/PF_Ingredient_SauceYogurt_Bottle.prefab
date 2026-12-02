@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 7726457949999588164}
   - component: {fileID: 8853118277539894165}
   - component: {fileID: 4565937159925803111}
+  - component: {fileID: 4423439709509987789}
   m_Layer: 6
   m_Name: PF_Ingredient_SauceYogurt_Bottle
   m_TagString: Untagged
@@ -551,6 +552,14 @@ MonoBehaviour:
         serializedVersion: 2
         m_Bits: 4294967295
       DrawGizmos: 1
+    WeaponFire:
+      Mode: 1
+      HoldThreshold: 0.2
+      BurstDuration: 0.16
+      LimitContinuous: 0
+      MaximumDuration: 3
+      Arc: 1
+      ArcDuration: 0.6
     Nozzle:
       Position: {x: 0, y: 0.35854793, z: 0}
       Rotation: {x: 273.27878, y: 154.5426, z: 164.6459}
@@ -602,6 +611,42 @@ MonoBehaviour:
     SqueezeAxis: {x: 1, y: 0, z: 0}
     Compression: 0.25
     SqueezeDuration: 0.15
+--- !u!114 &4423439709509987789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2509107118136717471}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc31979cc23b4e29af1257eab69e585d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectTemporaryWeapon
+  interactionName: Temporary Weapon
+  toolRequirement:
+    Mode: 0
+    Tool: {fileID: 0}
+    Tools: []
+  flagChange:
+    Enabled: 0
+    Flag: {fileID: 0}
+    Operation: 0
+    Moment: 1
+  visualEffect:
+    Enabled: 0
+    Prefab: {fileID: 0}
+    AutoTiming: 0
+    Duration: 1
+    OnContactObject: 0
+    FollowObject: 1
+    Position: {x: 0, y: 0, z: 0}
+    Rotation: {x: 0, y: 0, z: 0}
+    Scale: {x: 1, y: 1, z: 1}
+  completionBindings: []
+  drawGizmos: 1
+  settings:
+    Tool: {fileID: 11400000, guid: f056f437c829c4841ba2e5f3a964438c, type: 2}
 --- !u!1001 &256224587640638692
 PrefabInstance:
   m_ObjectHideFlags: 0

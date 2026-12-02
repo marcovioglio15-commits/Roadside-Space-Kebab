@@ -65,12 +65,13 @@ namespace CatOnASkateboard.PlayerStudio
         public bool TryValidate(bool switching, out string warning)
         {
             // Hidden options do not prevent single-tool use.
-            warning = "Use a tool name and a finite, non-negative use interval.";
-            if (string.IsNullOrWhiteSpace(DisplayName) || !float.IsFinite(UseInterval) || UseInterval < 0f)
+            if (!TryValidateAdditional(out warning))
+                return false;
+            warning = "Use a finite, non-negative use interval.";
+            if (!float.IsFinite(UseInterval) || UseInterval < 0f)
                 return false;
             if (switching && (SwitchIn != null && !SwitchIn.TryValidate(out warning)
                 || SwitchOut != null && !SwitchOut.TryValidate(out warning))
-                || UseAnimation != null && !UseAnimation.TryValidate(out warning)
                 || IsWeapon && (Weapon == null || !Weapon.TryValidate(out warning)))
                 return false;
             warning = "A limited weapon magazine requires Reload Enabled and a size from 1 to 999.";
@@ -87,6 +88,20 @@ namespace CatOnASkateboard.PlayerStudio
             }
             warning = string.Empty;
             return true;
+        }
+
+        /// <summary>Checks only the identity and clip used by carried weapons.</summary>
+        /// <param name="warning">Receives the first unusable name or animation.</param>
+        /// <returns>True when the additional weapon can bind this asset.</returns>
+        public bool TryValidateAdditional(out string warning)
+        {
+            warning = string.Empty;
+            if (string.IsNullOrWhiteSpace(DisplayName))
+            {
+                warning = "Enter a tool name.";
+                return false;
+            }
+            return UseAnimation == null || UseAnimation.TryValidate(out warning);
         }
 
         /// <summary>Reports invalid enabled settings when the asset is edited directly.</summary>

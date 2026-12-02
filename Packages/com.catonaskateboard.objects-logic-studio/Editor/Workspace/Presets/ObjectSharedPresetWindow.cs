@@ -133,12 +133,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             if (!string.IsNullOrEmpty(warning))
                 EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
-            using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
+            using StudioButton.RowScope row = new StudioButton.RowScope();
             using (new EditorGUI.DisabledScope(!hasUnsavedChanges))
             {
-                if (GUILayout.Button(new GUIContent("Apply", "Save these shared settings.")))
+                if (StudioButton.Footer(new GUIContent("Apply", "Save these shared settings.")))
                     ApplyChanges();
-                if (GUILayout.Button(new GUIContent("Discard", "Reload the saved shared settings.")))
+                if (StudioButton.Footer(new GUIContent("Discard", "Reload the saved shared settings.")))
                     DiscardChanges();
             }
         }

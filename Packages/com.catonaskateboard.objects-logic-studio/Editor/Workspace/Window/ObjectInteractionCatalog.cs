@@ -54,6 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             new Entry(typeof(ObjectContactModifier), "Modify by Contact", Categories.Processes, "cook consume snap price contact"),
             new Entry(typeof(ObjectSlice), "Slice", Categories.Processes, "cut sequence outputs"),
             new Entry(typeof(ObjectDegradation), "Degradation", Categories.Processes, "stages damage decay"),
+            new Entry(typeof(ObjectTemporaryWeapon), "Temporary Weapon", Categories.Inventory, "grab additional tool weapon"),
             new Entry(typeof(ObjectSpraySauce), "Spray Sauce", Categories.Processes, "liquid stream droplets bottle"),
             new Entry(typeof(ObjectDirtTrail), "Dirt Trail", Categories.Processes, "surface marks wetness"),
             new Entry(typeof(ObjectDialogue), "Dialogue", Categories.Dialogue, "text pages entries tree speech"),

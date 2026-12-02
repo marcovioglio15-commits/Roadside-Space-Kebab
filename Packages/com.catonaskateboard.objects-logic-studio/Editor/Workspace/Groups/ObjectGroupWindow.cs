@@ -237,23 +237,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     }
                 }
             }
-            bool presetOpen = ObjectWorkspaceGUI.Foldout(document, "Preset." + group.Key, group.Title, group.Tooltip);
-            if (presetOpen)
-                using (new EditorGUI.DisabledScope(locked))
-                    DrawPreset();
-            if (presetOpen && !presetOptionsOnly)
-                DrawSettings(locked);
+            using (EditorGUILayout.ScrollViewScope content = new EditorGUILayout.ScrollViewScope(scroll))
+            {
+                scroll = content.scrollPosition;
+                if (ObjectWorkspaceGUI.Foldout(document, "Preset." + group.Key, group.Title, group.Tooltip))
+                {
+                    using (new EditorGUI.DisabledScope(locked))
+                        DrawPreset();
+                    if (!presetOptionsOnly)
+                        DrawSettings(locked);
+                }
+            }
             if (!string.IsNullOrEmpty(status))
                 EditorGUILayout.LabelField(status, EditorStyles.wordWrappedMiniLabel);
             if (EditorGUI.EndChangeCheck())
                 RefreshChanges();
             using (new EditorGUI.DisabledScope(locked || !HasChanges))
-            using (new EditorGUILayout.HorizontalScope())
+            using (new StudioButton.RowScope())
             {
                 using (new EditorGUI.DisabledScope(!CanEdit))
-                    if (GUILayout.Button(new GUIContent("Apply", "Save this settings group now.")))
+                    if (StudioButton.Footer(new GUIContent("Apply", "Save this settings group now.")))
                         ApplyChanges();
-                if (GUILayout.Button(new GUIContent("Discard", "Reload the applied settings for this group.")))
+                if (StudioButton.Footer(new GUIContent("Discard", "Reload the applied settings for this group.")))
                     Reload();
             }
         }
@@ -269,7 +274,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 selection = EditorGUILayout.GetControlRect(false);
                 EditorGUI.LabelField(selection, "Selected · " + focusLabel, EditorStyles.miniLabel);
             }
-            scroll = EditorGUILayout.BeginScrollView(scroll);
             string requirement = ObjectGroupAvailability.Requirement(data, group, out string control);
             if (!string.IsNullOrEmpty(requirement))
             {
@@ -287,7 +291,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             using (ObjectFieldFocus.Scope focus = new ObjectFieldFocus.Scope(fieldFocus))
             using (ObjectGroupScope scope = new ObjectGroupScope(group))
                 ObjectInteractionPanel.Draw(document, data);
-            EditorGUILayout.EndScrollView();
             if (!string.IsNullOrEmpty(focusLabel) && !fieldFocus.Found)
                 ObjectFieldFocus.Accent(selection);
             if (focusPending && fieldFocus.Found)

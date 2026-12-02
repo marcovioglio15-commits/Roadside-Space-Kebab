@@ -30,11 +30,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="state">Persistent workspace.</param>
         /// <param name="feature">Existing component to open.</param>
         /// <param name="warning">Receives an unavailable-target message.</param>
+        /// <param name="requireWritable">Whether this selection will be used to edit the prefab.</param>
         /// <returns>True when the interaction was selected.</returns>
-        internal static bool Select(ObjectWorkspace state, ObjectInteraction feature, out string warning)
+        internal static bool Select(ObjectWorkspace state, ObjectInteraction feature, out string warning, bool requireWritable = true)
         {
             warning = string.Empty;
-            if (feature == null || !ObjectAuthoringSave.TryValidate(feature.gameObject, out warning))
+            if (feature == null || !ObjectAuthoringSave.TryValidate(feature.gameObject, out warning, requireWritable))
                 return false;
             long id = ObjectWorkspaceTarget.FileId(feature);
             ObjectWorkspaceTarget target = new ObjectWorkspaceTarget();
@@ -63,7 +64,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 // The previous proposal is already parked; selection can safely read fresh applied values.
                 ClearActive(state);
-                ObjectWorkspaceSession.Select(state, feature.gameObject, index, out warning);
+                if (!ObjectWorkspaceSession.Select(state, feature.gameObject, index, out warning, requireWritable))
+                    return false;
                 switch (feature)
                 {
                     case ObjectHover:

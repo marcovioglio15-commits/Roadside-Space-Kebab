@@ -23,7 +23,7 @@ namespace CatOnASkateboard.PlayerStudio
             // Render textures and locked input share the preconfigured centered cursor.
             if (Cursor.lockState == CursorLockMode.Locked || view.targetTexture != null || Mouse.current == null)
             {
-                ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f));
+                ray = CenterRay(view);
                 return true;
             }
             Vector2 pixel = Mouse.current.position.ReadValue();
@@ -31,6 +31,14 @@ namespace CatOnASkateboard.PlayerStudio
                 return false;
             ray = view.ScreenPointToRay(pixel);
             return true;
+        }
+
+        /// <summary>Projects the center used by the fake cursor, independent of OS pointer capture.</summary>
+        /// <param name="view">Gameplay camera displaying the cursor.</param>
+        /// <returns>World ray through the center of the camera viewport.</returns>
+        internal static Ray CenterRay(Camera view)
+        {
+            return view.ViewportPointToRay(new Vector3(0.5f, 0.5f));
         }
 
         #endregion

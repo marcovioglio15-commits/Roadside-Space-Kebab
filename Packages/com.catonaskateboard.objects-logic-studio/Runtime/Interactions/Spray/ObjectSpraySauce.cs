@@ -1,4 +1,5 @@
 using CatOnASkateboard.AudioStudio;
+using CatOnASkateboard.PlayerStudio;
 using CatOnASkateboard.StudioIdentity;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -37,6 +38,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private float burstRemaining;
         private bool recompress;
         private bool active;
+        private PlayerTools weaponPlayer;
+        private PlayerTool weaponTool;
+        private bool aimed;
+        private Vector3 aimPoint;
         private readonly InteractionAudioLoop flowAudio = new InteractionAudioLoop();
         #endregion
         #region Properties
@@ -45,9 +50,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Continuous feature identifier used by presets.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.SpraySauce;
         /// <summary>Continuous emission always uses the observer's private input asset.</summary>
-        public override bool UsesInput => true;
+        public override bool UsesInput => Action != null;
         /// <summary>Detection applied when the bottle need not be carried.</summary>
         public override TransferTargetSettings Target => settings.Target;
+        /// <summary>Whether normal Grab input has yielded to an additional weapon.</summary>
+        internal bool IsWeaponControlled => weaponTool != null;
+
         /// <summary>Whether the held request is currently producing liquid.</summary>
         public bool IsEmitting { get; private set; }
         /// <summary>Seconds left, or positive infinity for an unlimited source.</summary>
@@ -60,8 +68,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal Vector3 Outlet => transform.TransformPoint(elastic != null ? elastic.DeformPoint(settings.Nozzle.Position) : settings.Nozzle.Position);
         /// <summary>Newest live sample, or null after release or pool saturation.</summary>
         internal LiquidDroplet Latest => latest;
-        /// <summary>Prepared palette retained by emitted liquid after the source disappears.</summary>
-        internal SurfacePalette Palette => palette;
         /// <summary>Immutable source flags shared by liquid samples until the emitter's identity changes.</summary>
         internal ObjectFlag[] IngredientFlags => exposure.CaptureFlags();
         /// <summary>Stops automatic start effects when the continuous flow finishes.</summary>
@@ -75,6 +81,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             flowAudio.Stop();
             active = IsEmitting = recompress = false;
             heldInput = null;
+            weaponPlayer = null;
+            weaponTool = null;
             squeezeRemaining = burstRemaining = 0f;
             used = pending = nextDeposit = 0f;
             depositReceiver = null;
@@ -134,13 +142,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when a new held request may start emission.</returns>
         internal override bool CanRequest()
         {
-            return CanContinue() && (!active || settings.Emission == SprayEmissionMode.TimedBurst);
+            return weaponTool == null && CanContinue() && (!active || settings.Emission == SprayEmissionMode.TimedBurst);
         }
         /// <summary>Checks non-input conditions while an existing held request continues.</summary>
         /// <returns>True while flow is available and capacity remains.</returns>
         internal bool CanContinue()
         {
-            return ready && Remaining > 0f && Available(InteractionChannels.Continuous) && (!settings.HeldOnly || Item.IsCarried);
+            return ready && Remaining > 0f && Available(InteractionChannels.Continuous, weaponTool) && (!settings.HeldOnly || Item.IsCarried);
         }
         /// <summary>Starts physical emission after common input arbitration selects this object.</summary>
         /// <returns>True when this request starts the flow.</returns>
@@ -153,9 +161,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 RepeatBurst();
                 return true;
             }
+            StartEmission(settings.BurstDuration);
+            return true;
+        }
+
+        /// <summary>Switches this spray between its ordinary request and its carried weapon input.</summary>
+        /// <param name="player">Additional weapon owner, or null when dropped.</param>
+        /// <param name="tool">Captured tool identity for this source.</param>
+        internal void SetWeapon(PlayerTools player, PlayerTool tool)
+        {
+            StopEmission();
+            weaponPlayer = player;
+            weaponTool = tool;
+        }
+
+        /// <summary>Starts a burst or continuous stream using the additional weapon's timing.</summary>
+        /// <param name="duration">Emission time, or positive infinity until release.</param>
+        /// <returns>True when the equipped spray started.</returns>
+        internal bool FireWeapon(float duration)
+        {
+            if (weaponTool == null || !CanContinue())
+                return false;
+            StopEmission();
+            StartEmission(duration);
+            return active;
+        }
+
+        /// <summary>Prepares the common flow, discharge geometry and squeeze.</summary>
+        /// <param name="duration">Available time for actual emission.</param>
+        private void StartEmission(float duration)
+        {
             heldInput = null;
             active = true;
-            burstRemaining = settings.BurstDuration;
+            burstRemaining = duration;
             pending = 0f;
             latest = null;
             RefreshPalette();
@@ -165,10 +203,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             playerColliders = Item.IsCarried && HoverObserver.ActivePlayer != null
                 ? HoverObserver.ActivePlayer.GetComponentsInChildren<Collider>(true) : null;
             PrepareSqueeze(false);
-            if (settings.Emission == SprayEmissionMode.Hold || squeezeRemaining <= 0f)
+            // A weapon starts immediately and can still animate squeeze during its shot.
+            RefreshAim();
+            if (weaponTool != null || settings.Emission == SprayEmissionMode.Hold || squeezeRemaining <= 0f)
                 BeginFlow();
             Signal(InteractionMoment.Started);
-            return true;
         }
         /// <summary>Retains the private held action so physics cannot emit after a release between observer updates.</summary>
         /// <param name="button">Private player action selected by the observer.</param>
@@ -206,11 +245,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             }
             // Integrate flow and capacity in simulation time, so pausing never drains the source.
+            RefreshAim();
             float duration = PrepareFlow(Time.fixedDeltaTime);
             if (!IsEmitting || duration <= 0f)
                 return;
             duration = Mathf.Min(duration, Remaining);
-            if (settings.Emission == SprayEmissionMode.TimedBurst)
+            bool timed = weaponTool != null || settings.Emission == SprayEmissionMode.TimedBurst;
+            if (timed)
             {
                 duration = Mathf.Min(duration, burstRemaining);
                 burstRemaining -= duration;
@@ -222,7 +263,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 pending -= 1f;
                 Emit(pending / settings.Rate);
             }
-            if (Remaining <= 0f || settings.Emission == SprayEmissionMode.TimedBurst && burstRemaining <= 0f)
+            if (Remaining <= 0f || timed && burstRemaining <= 0f)
                 StopEmission();
             flowAudio.Tick(settings.FlowSound && IsEmitting, "sfx_saucespread", transform);
         }
@@ -248,7 +289,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             elastic.SetPressure(repeat ? 0f : settings.Compression, settings.SqueezeAxis, settings.SqueezeDuration);
             if (!repeat && settings.SqueezeSound)
                 StudioAudio.Play("sfx_bottlesqueze", transform);
-            if (settings.Emission != SprayEmissionMode.TimedBurst)
+            if (weaponTool != null || settings.Emission != SprayEmissionMode.TimedBurst)
                 return;
             IsEmitting = false;
             flowAudio.Stop();
@@ -298,6 +339,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #endregion
         #region Liquid Samples
+        /// <summary>Captures the tool and input for this physical droplet.</summary>
+        /// <param name="position">World nozzle position at launch.</param>
+        /// <returns>Weapon contact data for this droplet.</returns>
+        internal PlayerAdditionalShot CaptureWeaponShot(Vector3 position)
+        {
+            return weaponPlayer != null ? weaponPlayer.CaptureAdditionalShot(transform, position) : default;
+        }
+
+        /// <summary>Samples the cursor aim once for all droplets emitted in this step.</summary>
+        private void RefreshAim()
+        {
+            aimed = weaponPlayer != null && weaponPlayer.TryAimAdditionalWeapon(transform, settings.Layers.value & ~(1 << 2), out aimPoint);
+        }
+
         /// <summary>Emits regularly spaced samples with the burst mix and physical variation.</summary>
         /// <param name="age">Fraction of the current physics step already elapsed since this sample was due.</param>
         private void Emit(float age)
@@ -313,8 +368,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Vector3 velocity = direction * speed
                 + (body != null ? body.GetPointVelocity(position) * settings.InheritVelocity : Vector3.zero);
             float radius = Mathf.Lerp(flowRadius, Random.Range(settings.Radius.x, settings.Radius.y), variation);
-            // Keep the palette independent of the jet shape and snapshot it for impact.
-            latest = LiquidPool.Emit(this, position, velocity, in flowColors, radius, age,
+            // Aimed shots solve their own launch, without adding random spread or bottle velocity.
+            bool aimedShot = aimed && (aimPoint - position).sqrMagnitude > 0.000001f;
+            if (aimedShot)
+                velocity = settings.WeaponFire.Velocity(aimPoint - position, speed, settings.Lifetime, age);
+            latest = LiquidPool.Emit(this, position, velocity, in flowColors, radius, age, aimedShot,
                 latest != null && latest.Generation == latestGeneration && latest.gameObject.activeSelf && latest.Source == this ? latest : null);
             latestGeneration = latest != null ? latest.Generation : 0;
         }
@@ -332,7 +390,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bool customTrail = rule != null && rule.TrailMode != SprayTrailMode.Normal;
             if ((settings.LeaveTrail || customTrail) && (receiver != depositReceiver || Time.time >= nextDeposit))
             {
-                if (!SurfaceMarkPool.Deposit(receiver, point, normal, velocity, settings.Trail, palette,
+                if (!SaucePaintPool.Deposit(receiver, point, normal, velocity, settings.Trail,
                     new SurfaceMarkTiming(settings.Trail, customTrail ? rule : null), colors))
                     return;
                 depositReceiver = receiver;
@@ -356,7 +414,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool TryValidate(SpraySauceSettings proposal, InputActionReference button, out string warning)
         {
             warning = "Configure Spray Sauce.";
-            return proposal != null && proposal.TryValidate(out warning) && ValidateInput(true, button, out warning);
+            if (proposal == null || !proposal.TryValidate(out warning))
+                return false;
+            bool weapon = TryGetComponent<ObjectTemporaryWeapon>(out _);
+            if (weapon && (proposal.WeaponFire == null || !proposal.WeaponFire.IsValid(proposal.Lifetime)))
+            {
+                warning = "Use positive fire timings. The aimed arc must finish before the droplet lifetime.";
+                return false;
+            }
+            return ValidateInput(!weapon || button != null, button, out warning);
         }
         #endregion
         #endregion

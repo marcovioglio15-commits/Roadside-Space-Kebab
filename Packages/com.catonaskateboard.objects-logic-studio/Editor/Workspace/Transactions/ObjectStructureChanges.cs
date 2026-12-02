@@ -92,6 +92,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             warning = string.Empty;
             if (type.IsDefined(typeof(DisallowMultipleComponent), true) && target.GetComponent(type) != null)
                 warning = "This object already has " + ObjectInteractionCatalog.Find(type).Name + ".";
+            else if (type == typeof(ObjectTemporaryWeapon) && target.GetComponent<ObjectGrab>() == null)
+                warning = "Add Grab before Temporary Weapon.";
             else if ((type == typeof(ObjectDrop) || type == typeof(ObjectThrow)) && !addingGrab && target.GetComponent<ObjectGrab>() == null)
                 warning = "Add Grab before Drop or Throw.";
             return warning.Length == 0;
@@ -110,9 +112,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 if (component == null || component is Transform || component is ObjectInteraction interaction && removed.Contains(interaction))
                     continue;
-                if (component is ObjectRelease && component.TryGetComponent(out ObjectGrab grab) && removed.Contains(grab))
+                if (component is (ObjectRelease or ObjectTemporaryWeapon) && component.TryGetComponent(out ObjectGrab grab) && removed.Contains(grab))
                 {
-                    warning = "Remove Drop and Throw before Grab.";
+                    warning = "Remove Drop, Throw and Temporary Weapon before Grab.";
                     return false;
                 }
                 using SerializedObject data = new SerializedObject(component);

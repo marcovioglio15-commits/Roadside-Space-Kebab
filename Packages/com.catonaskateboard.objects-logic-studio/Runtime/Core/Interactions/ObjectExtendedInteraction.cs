@@ -21,7 +21,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         SpraySauce, 
         Deathbox, 
         PresenceCap,
-        Knockback
+        Knockback,
+        TemporaryWeapon
     }
 
     /// <summary>Shares validation and item ownership for interactions with persistent progress.</summary>

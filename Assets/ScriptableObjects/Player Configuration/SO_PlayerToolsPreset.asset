@@ -30,6 +30,14 @@ MonoBehaviour:
       Position: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
+  AdditionalTools:
+  - Tool: {fileID: 11400000, guid: f056f437c829c4841ba2e5f3a964438c, type: 2}
+    ArmPath: Player Camera/Sauce Arm
+    Position: {x: 0, y: 0, z: 0}
+    Rotation: {x: 86.72136, y: 205.45741, z: 206.90446}
+    Fire: {fileID: 591523370723362278, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
+    AutoAim: 1
+    AimDistance: 70
   InitialTool: {fileID: 11400000, guid: c2b05c5a638c0fa44aa37aed41b430b6, type: 2}
   Layout: 0
   ActivePose:

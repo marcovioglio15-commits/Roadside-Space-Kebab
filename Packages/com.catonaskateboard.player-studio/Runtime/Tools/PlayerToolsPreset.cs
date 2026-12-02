@@ -46,6 +46,9 @@ namespace CatOnASkateboard.PlayerStudio
         public bool SingleTool;
         [Tooltip("Tools in cycling order. Each identity may appear only once.")]
         public PlayerToolEntry[] Tools = Array.Empty<PlayerToolEntry>();
+        [Tooltip("Independent weapons that become active only while their matching objects are held. Available in both layouts and Single Tool mode.")]
+        public PlayerAdditionalTool[] AdditionalTools = Array.Empty<PlayerAdditionalTool>();
+
         [Tooltip("Initially active tool, or empty to start with no active tool.")]
         public PlayerTool InitialTool;
         [Tooltip("Independent returns each tool to its own pose. Cyclic rotates every tool through the shared slot sequence.")]
@@ -132,6 +135,18 @@ namespace CatOnASkateboard.PlayerStudio
                     return false;
                 moving |= !SingleTool && entry.MoveVisual;
             }
+            if (AdditionalTools != null)
+                foreach (PlayerAdditionalTool entry in AdditionalTools)
+                {
+                    warning = "Assign a different tool identity to every main and additional entry.";
+                    if (entry == null || !entry.TryValidate(out warning))
+                        return false;
+                    if (!identities.Add(entry.Tool))
+                    {
+                        warning = "Assign a different tool identity to every main and additional entry.";
+                        return false;
+                    }
+                }
             if (!SingleTool && InitialTool != null && IndexOf(InitialTool) < 0)
             {
                 warning = "The initial tool must belong to this Tools preset.";

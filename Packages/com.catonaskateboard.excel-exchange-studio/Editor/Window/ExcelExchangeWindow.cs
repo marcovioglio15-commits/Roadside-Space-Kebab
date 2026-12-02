@@ -178,6 +178,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 MappingChanged();
             }
             DrawStatus();
+            DrawFooter();
             hasUnsavedChanges = session.HasChanges;
             saveChangesMessage = "Save or discard the pending Excel mapping changes.";
         }
@@ -198,13 +199,17 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                     if (StudioButton.Draw(new GUIContent("Duplicate", "Copy this mapping into an independent configuration.")))
                         Create(true);
             }
-            using (new EditorGUI.DisabledScope(!session.HasChanges))
-            {
-                if (StudioButton.Draw(new GUIContent("Save Mapping", "Save these cell mappings. Preset values are saved from their own tool.")))
-                    SaveChanges();
-                if (StudioButton.Draw(new GUIContent("Discard Mapping", "Reload the saved cell mappings.")))
-                    DiscardChanges();
-            }
+        }
+
+        /// <summary>Resolves the mapping draft below the workbook and grid views.</summary>
+        private void DrawFooter()
+        {
+            using EditorGUI.DisabledScope clean = new EditorGUI.DisabledScope(!session.HasChanges);
+            using StudioButton.RowScope row = new StudioButton.RowScope();
+            if (StudioButton.Footer(new GUIContent("Apply", "Save this mapping configuration.")))
+                SaveChanges();
+            if (StudioButton.Footer(new GUIContent("Discard", "Reload the saved cell mappings.")))
+                DiscardChanges();
         }
 
         /// <summary>Shows workbook selection and the available import operation.</summary>

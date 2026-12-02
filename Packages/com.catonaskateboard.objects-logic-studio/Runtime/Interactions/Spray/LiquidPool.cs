@@ -25,10 +25,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="colors">Render-space burst palette retained by the sample.</param>
         /// <param name="radius">Physical radius resolved for this burst sample.</param>
         /// <param name="age">Substep emission delay to integrate before simulation.</param>
+        /// <param name="aimed">Whether the trajectory was solved for the cursor.</param>
         /// <param name="previous">Previous sample in the same uninterrupted burst.</param>
         /// <returns>The emitted sample, or null when the bounded pool is full.</returns>
         internal static LiquidDroplet Emit(ObjectSpraySauce source, Vector3 position, Vector3 velocity, in SprayColorBlend colors,
-            float radius, float age, LiquidDroplet previous)
+            float radius, float age, bool aimed, LiquidDroplet previous)
         {
             if (instance == null)
             {
@@ -46,7 +47,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 instance.cursor = (instance.cursor + 1) % capacity;
                 if (droplet.gameObject.activeSelf)
                     continue;
-                droplet.Launch(source, position, velocity, in colors, radius, age, previous);
+                droplet.Launch(source, position, velocity, in colors, radius, age, aimed, previous);
                 return droplet;
             }
             return null;

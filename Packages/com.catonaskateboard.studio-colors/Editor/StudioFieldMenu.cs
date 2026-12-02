@@ -195,6 +195,31 @@ namespace CatOnASkateboard.StudioColors.Editor
             Notify(owner);
         }
 
+        /// <summary>Creates a guarded edit for a menu that closes after the current GUI event.</summary>
+        /// <param name="property">Field receiving the menu selection.</param>
+        /// <param name="change">Writes the selected value to a fresh property.</param>
+        /// <returns>A callback that records Undo and refreshes the owning draft after a change.</returns>
+        public static GenericMenu.MenuFunction DelayedEdit(SerializedProperty property, Action<SerializedProperty> change)
+        {
+            // Capture durable identity because the original wrapper can be rebuilt or disposed.
+            UnityEngine.Object owner = property.serializedObject.targetObject;
+            string path = property.propertyPath;
+            Func<bool> guard = Guard(owner, path);
+            return () =>
+            {
+                if (!guard() || EditorApplication.isPlayingOrWillChangePlaymode)
+                    return;
+                using SerializedObject data = new SerializedObject(owner);
+                SerializedProperty current = data.FindProperty(path);
+                if (current == null)
+                    return;
+                RecordChange(owner);
+                change(current);
+                if (data.ApplyModifiedProperties())
+                    Notify(owner);
+            };
+        }
+
         /// <summary>Persists a changed draft and schedules native inspector/window repaints.</summary>
         /// <param name="owner">Edited draft, component or asset.</param>
         public static void Notify(UnityEngine.Object owner)

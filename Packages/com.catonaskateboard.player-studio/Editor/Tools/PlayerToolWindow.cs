@@ -34,10 +34,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="source">Persistent tool to configure.</param>
         /// <param name="root">Current Tools hierarchy root.</param>
         /// <param name="allowSwitching">Whether switch clips apply to this player.</param>
-        internal static void Open(PlayerTool source, Transform root, bool allowSwitching)
+        /// <param name="carried">Whether the tool uses the held object as its weapon.</param>
+        internal static void Open(PlayerTool source, Transform root, bool allowSwitching, bool carried)
         {
             // Reopening a tool retains its existing proposal and hierarchy context.
-            ShowAsset<PlayerToolWindow>(source, root, allowSwitching, "Player Tool");
+            ShowAsset<PlayerToolWindow>(source, root, allowSwitching, carried ? "Additional Weapon" : "Player Tool", carried);
         }
 
         #endregion
@@ -49,7 +50,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         protected override void Validate(List<string> messages)
         {
             // Switch validation follows the player mode used to open this window.
-            if (!((PlayerTool)Draft).TryValidate(Switching, out string warning))
+            PlayerTool tool = (PlayerTool)Draft;
+            bool valid = Additional ? tool.TryValidateAdditional(out string warning) : tool.TryValidate(Switching, out warning);
+            if (!valid)
                 messages.Add(warning);
         }
 

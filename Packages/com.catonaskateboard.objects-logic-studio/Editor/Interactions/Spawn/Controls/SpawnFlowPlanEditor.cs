@@ -247,15 +247,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 foreach (ObjectInteraction source in prefab.GetComponentsInChildren<ObjectInteraction>(true))
                     if (source is not ObjectSpawnManager && (!dialogueOnly || source is ObjectDialogue))
                     {
-                        ObjectInteraction selected = source;
-                        string path = property.propertyPath;
-                        SerializedObject data = property.serializedObject;
-                        menu.AddItem(new GUIContent(source.InteractionName), current == source, () =>
-                        {
-                            data.Update();
-                            data.FindProperty(path).objectReferenceValue = selected;
-                            data.ApplyModifiedProperties();
-                        });
+                        menu.AddItem(new GUIContent(source.InteractionName), current == source,
+                            StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = source));
                     }
             if (menu.GetItemCount() == 0)
                 menu.AddDisabledItem(new GUIContent("No interactions on this prefab"));

@@ -17,6 +17,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         [Tooltip("Whether the player used to open this Inspector supports tool switching.")]
         [SerializeField]
         private bool switching = true;
+        private bool additional;
         private readonly PlayerToolWeaponControls weaponControls = new PlayerToolWeaponControls();
         private bool setupOpen = true;
         private bool useOpen = true;
@@ -34,19 +35,22 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="tool">Tool asset to edit.</param>
         /// <param name="root">Current Tools hierarchy root.</param>
         /// <param name="allowSwitching">Whether switch animation fields are relevant to this player.</param>
-        internal static void Open(PlayerTool tool, Transform root, bool allowSwitching)
+        /// <param name="carried">Whether the selected player uses this tool only while holding its object.</param>
+        internal static void Open(PlayerTool tool, Transform root, bool allowSwitching, bool carried = false)
         {
             // Keep the workspace's selected player while editing its reusable tool asset.
-            PlayerToolWindow.Open(tool, root, allowSwitching);
+            PlayerToolWindow.Open(tool, root, allowSwitching, carried);
         }
 
         /// <summary>Supplies hierarchy choices to the Inspector hosted by the dedicated tool window.</summary>
         /// <param name="root">Current Tools hierarchy root.</param>
         /// <param name="allowSwitching">Whether switch animations apply to the current player.</param>
-        internal void Bind(Transform root, bool allowSwitching)
+        /// <param name="carried">Whether the tool uses the carried weapon settings.</param>
+        internal void Bind(Transform root, bool allowSwitching, bool carried)
         {
             hierarchySource = root != null ? root.gameObject : null;
             switching = allowSwitching;
+            additional = carried;
         }
 
         /// <summary>Shows weapon, reload and switch settings only when their corresponding modes are enabled.</summary>
@@ -61,12 +65,27 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             // Sections share the draft while keeping unrelated controls out of the way.
             if (PlayerToolFields.Section(ref setupOpen, "Tool Setup", "Name the tool and choose the sample hierarchy."))
                 Setup();
-            if (PlayerToolFields.Section(ref useOpen, "Use", "Animation and cooldown for each accepted use."))
+            if (PlayerToolFields.Section(ref useOpen, "Use", additional ? "Fire animation and impact interactions." : "Animation and cooldown for each accepted use."))
             {
                 using StudioFieldLayout.SectionScope indent = new StudioFieldLayout.SectionScope(1);
                 Animation("UseAnimation");
-                StudioFields.Draw(serializedObject, "UseInterval");
+                if (additional)
+                    StudioFields.Draw(serializedObject, "InteractOnBulletImpact");
+                else
+                    StudioFields.Draw(serializedObject, "UseInterval");
             }
+            if (!additional)
+                DrawMainTool();
+            serializedObject.ApplyModifiedProperties();
+            PlayerTool tool = (PlayerTool)target;
+            bool valid = additional ? tool.TryValidateAdditional(out string warning) : tool.TryValidate(switching, out warning);
+            if (!valid)
+                EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
+        }
+
+        /// <summary>Shows firing, reload and switch settings used by the main tool system.</summary>
+        private void DrawMainTool()
+        {
             SerializedProperty weapon = serializedObject.FindProperty("IsWeapon");
             if (PlayerToolFields.Section(ref weaponOpen, "Weapon", "Firing, effects and aiming settings."))
             {
@@ -83,9 +102,6 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 Animation("SwitchIn");
                 Animation("SwitchOut");
             }
-            serializedObject.ApplyModifiedProperties();
-            if (!((PlayerTool)target).TryValidate(switching, out string warning))
-                EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
         }
 
         /// <summary>Edits the tool name and the local hierarchy sample used by its child editors.</summary>

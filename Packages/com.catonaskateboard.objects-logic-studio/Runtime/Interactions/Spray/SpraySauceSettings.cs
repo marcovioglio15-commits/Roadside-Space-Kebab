@@ -47,6 +47,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool HeldOnly = true;
         [Tooltip("Reach and aiming used when emission does not require carrying the object.")]
         public TransferTargetSettings Target = new TransferTargetSettings();
+        [Tooltip("Tap, hold and aimed trajectory settings used by Temporary Weapon.")]
+        public SprayWeaponFire WeaponFire = new SprayWeaponFire();
+
         [Header("Nozzle")]
         [Tooltip("Object-local outlet pose edited in the nozzle layout window.")]
         public SprayNozzle Nozzle = new SprayNozzle();
@@ -95,7 +98,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Range(0.1f, 120f)]
         public float Capacity = 10f;
         [Header("Surface")]
-        [Tooltip("Leave smoothly fading marks on contacted surfaces.")]
+        [Tooltip("Paint fading sauce onto the base texture of a hit mesh with UV0. Surface rules can make the paint permanent.")]
         public bool LeaveTrail = true;
         [Tooltip("Minimum seconds between surface deposits from this source. Exposure timing still receives every droplet hit.")]
         [Range(0.01f, 1f)]

@@ -69,13 +69,8 @@ namespace CatOnASkateboard.StudioColors.Editor
             mode = (FolderColorMode)StudioGUI.EnumPopup(new GUIContent("Apply to", "Color the icon, text, or both."), mode);
             inherit = StudioGUI.Toggle(new GUIContent("Inherit to children", "New and existing children inherit unless they have an override."), inherit);
             using (new EditorGUI.DisabledScope(!CanOpenFolders()))
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    if (GUILayout.Button(new GUIContent("Apply", "Color all selected folders.")))
-                        ApplySelection(true);
-                    if (StudioButton.Draw(new GUIContent("No color", "Block inherited color for these folders.")))
-                        ApplySelection(false);
-                }
+                if (StudioButton.Draw(new GUIContent("No color", "Block inherited color for these folders.")))
+                    ApplySelection(false);
 
             EditorGUILayout.Space(6f);
             EditorGUILayout.LabelField("Folder overrides", EditorStyles.boldLabel);
@@ -100,16 +95,27 @@ namespace CatOnASkateboard.StudioColors.Editor
             element.OverrideBackground = StudioGUI.Toggle(new GUIContent("Background override", "Use a custom background color."), element.OverrideBackground);
             if (element.OverrideBackground)
                 element.Background = StudioGUI.ColorField(new GUIContent("Background", "Color for the control's background."), element.Background);
-            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(elementKey)))
-                if (StudioButton.Draw(new GUIContent("Apply tool colors", "Save and refresh this key in every registered tool.")))
-                {
-                    element.Key = elementKey;
-                    ColorSettings.instance.SetElement(JsonUtility.FromJson<ElementRule>(JsonUtility.ToJson(element)));
-                }
+
             foreach (ElementRule rule in ColorSettings.instance.Elements)
                 if (StudioButton.Draw(new GUIContent(rule.Key, "Edit this saved tool color.")))
                     EditElement(rule.Key);
             EditorGUILayout.EndScrollView();
+            DrawFooter();
+        }
+
+        /// <summary>Applies either edited colour scope from the fixed footer.</summary>
+        private void DrawFooter()
+        {
+            using StudioButton.RowScope row = new StudioButton.RowScope();
+            using (new EditorGUI.DisabledScope(!CanOpenFolders()))
+                if (StudioButton.Footer(new GUIContent("Apply Folder Colors", "Color all selected folders.")))
+                    ApplySelection(true);
+            using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(elementKey)))
+                if (StudioButton.Footer(new GUIContent("Apply Tool Colors", "Save and refresh this key in every registered tool.")))
+                {
+                    element.Key = elementKey;
+                    ColorSettings.instance.SetElement(JsonUtility.FromJson<ElementRule>(JsonUtility.ToJson(element)));
+                }
         }
 
         /// <summary>Commits the same explicit rule to each selected folder.</summary>

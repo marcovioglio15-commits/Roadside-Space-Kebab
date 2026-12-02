@@ -135,6 +135,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ExtendedInteractionKind.DirtTrail => JsonUtility.ToJson(Draft.DirtTrail),
                 ExtendedInteractionKind.Deathbox => JsonUtility.ToJson(Draft.Deathbox),
                 ExtendedInteractionKind.PresenceCap => JsonUtility.ToJson(Draft.PresenceCap),
+                ExtendedInteractionKind.TemporaryWeapon => JsonUtility.ToJson(Draft.TemporaryWeapon),
                 ExtendedInteractionKind.SpraySauce => JsonUtility.ToJson(Draft.SpraySauce),
                 ExtendedInteractionKind.AvailableOrders => JsonUtility.ToJson(Draft.ResolveOrders(target)),
                 ExtendedInteractionKind.PlayAmbient => JsonUtility.ToJson(Draft.Ambient),

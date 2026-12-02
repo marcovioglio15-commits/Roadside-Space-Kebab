@@ -14,7 +14,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly SurfaceMark[] marks = new SurfaceMark[capacity];
         private readonly SurfaceMarkGeometry geometry = new SurfaceMarkGeometry();
         private Material dirtMaterial;
-        private Material sauceMaterial;
         private int cursor;
         private int active;
         private bool warned;
@@ -34,11 +33,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="direction">Motion projected onto the receiving surface.</param>
         /// <param name="settings">Validated shared mark configuration.</param>
         /// <param name="palette">Current material or manual colours.</param>
-        /// <param name="timing">Optional receiver-specific lifetime.</param>
-        /// <param name="sprayColors">Render-space mix retained by a spray impact. Omit for dirt.</param>
         /// <returns>True when a mark was emitted or an existing wet patch refreshed.</returns>
         internal static bool Deposit(Collider receiver, Vector3 point, Vector3 normal, Vector3 direction,
-            SurfaceTrailSettings settings, SurfacePalette palette, SurfaceMarkTiming? timing = null, SprayColorBlend? sprayColors = null)
+            SurfaceTrailSettings settings, SurfacePalette palette)
         {
             // Reject invalid receivers before creating the shared pool.
             if (receiver == null || !receiver.enabled || !receiver.gameObject.activeInHierarchy || receiver.isTrigger)
@@ -50,23 +47,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 instance = root.AddComponent<SurfaceMarkPool>();
                 instance.Initialize();
             }
-            // Rewet or emit with the material suited to the incoming palette.
-            Material material = sprayColors.HasValue ? instance.sauceMaterial : instance.dirtMaterial;
-            if (material == null)
+            // Contact dirt still uses the shared projected mesh pool.
+            if (instance.dirtMaterial == null)
                 return false;
-            SurfaceMarkTiming duration = timing ?? new SurfaceMarkTiming(settings);
-            if (instance.Rewet(receiver, point, normal, settings, palette, duration, material, sprayColors))
+            SurfaceMarkTiming duration = new SurfaceMarkTiming(settings);
+            if (instance.Rewet(receiver, point, normal, settings, palette, duration))
                 return true;
             bool emitted = false;
             for (int index = 0; index < settings.Patches; index++)
-                emitted |= instance.Emit(receiver, point, normal.normalized, direction, settings, palette, duration, material, sprayColors);
+                emitted |= instance.Emit(receiver, point, normal.normalized, direction, settings, palette, duration);
             return emitted;
         }
 
         /// <summary>Prepares managed slots once; native meshes are created lazily and reused.</summary>
         private void Initialize()
         {
-            // Both effects share one shader and use fixed material variants for their lighting response.
+            // Load the contact dirt material once for the entire pool.
             Shader shader = Resources.Load<Shader>("SurfaceDeposit");
             if (shader == null)
             {
@@ -74,8 +70,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             }
             dirtMaterial = new Material(shader) { name = "Surface Deposit Runtime" };
-            sauceMaterial = new Material(shader) { name = "Sauce Deposit Runtime" };
-            sauceMaterial.EnableKeyword("SAUCE_PALETTE");
             // Prepare managed slots up front and allocate meshes on demand.
             for (int index = 0; index < marks.Length; index++)
                 marks[index] = new SurfaceMark();
@@ -88,18 +82,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="settings">Shared appearance identity.</param>
         /// <param name="palette">Emitter palette identity.</param>
         /// <param name="timing">Required lifetime policy.</param>
-        /// <param name="material">Shared material used by the new contact.</param>
-        /// <param name="sprayColors">Incoming sauce palette when the mark is a spray deposit.</param>
         /// <returns>True when an existing patch covers the contact.</returns>
         private bool Rewet(Collider receiver, Vector3 point, Vector3 normal, SurfaceTrailSettings settings,
-            SurfacePalette palette, SurfaceMarkTiming timing, Material material, SprayColorBlend? sprayColors)
+            SurfacePalette palette, SurfaceMarkTiming timing)
         {
             // Reuse a nearby live patch with the same appearance, timing and orientation.
             float distance = settings.Radius.x * 0.5f;
             foreach (SurfaceMark mark in marks)
                 if (mark.Receiver == receiver && !mark.Retiring && mark.Expires > Time.time
-                    && mark.Settings == settings && mark.Palette == palette && mark.Material == material && mark.Timing.Matches(timing)
-                    && (!sprayColors.HasValue || mark.SprayColors.Matches(sprayColors.Value))
+                    && mark.Settings == settings && mark.Palette == palette && mark.Timing.Matches(timing)
                     && Vector3.Dot(receiver.transform.TransformDirection(mark.LocalNormal), normal) > 0.95f
                     && (receiver.transform.TransformPoint(mark.LocalPoint) - point).sqrMagnitude <= distance * distance)
                 {
@@ -117,11 +108,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="settings">Validated geometry configuration.</param>
         /// <param name="palette">Current colour composition.</param>
         /// <param name="timing">Resolved lifetime.</param>
-        /// <param name="material">Shared material selected for this deposit.</param>
-        /// <param name="sprayColors">Fixed swatches and weight retained by the impacting sauce.</param>
         /// <returns>True when projection found a visible surface.</returns>
         private bool Emit(Collider receiver, Vector3 point, Vector3 normal, Vector3 direction,
-            SurfaceTrailSettings settings, SurfacePalette palette, SurfaceMarkTiming timing, Material material, SprayColorBlend? sprayColors)
+            SurfaceTrailSettings settings, SurfacePalette palette, SurfaceMarkTiming timing)
         {
             // Find a reusable slot before projecting and uploading geometry.
             for (int attempt = 0; attempt < marks.Length; attempt++)
@@ -134,29 +123,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 mark.Prepare();
                 if (!geometry.Build(mark.Mesh, receiver, point, normal, direction, settings))
                     return false;
-                mark.Material = material;
                 mark.Receiver = receiver;
                 mark.Settings = settings;
                 mark.Palette = palette;
-                mark.SprayColors = sprayColors.GetValueOrDefault();
                 mark.LocalPoint = receiver.transform.InverseTransformPoint(point);
                 mark.LocalNormal = receiver.transform.InverseTransformDirection(normal);
                 mark.Retiring = false;
                 mark.Properties.Clear();
-                // Sauce already carries render-space colours. Dirt still samples the live sRGB palette.
-                if (sprayColors is SprayColorBlend colors)
-                {
-                    mark.Properties.SetVector(colorId, colors.Primary);
-                    mark.Properties.SetVector(blendId, colors.Secondary);
-                }
-                else
-                {
-                    mark.Properties.SetColor(colorId, palette.Sample());
-                    mark.Properties.SetColor(blendId, palette.Sample());
-                }
+                mark.Properties.SetColor(colorId, palette.Sample());
+                mark.Properties.SetColor(blendId, palette.Sample());
                 mark.Properties.SetVector(shapeId, new Vector4((float)settings.Shape, settings.Irregularity, Random.Range(0f, 100f), 0f));
                 mark.Properties.SetVector(surfaceId, new Vector4(settings.Liquidity, settings.Gloss,
-                    sprayColors?.Amount ?? settings.ColorBlend, settings.Opacity));
+                    settings.ColorBlend, settings.Opacity));
                 Wet(mark, timing);
                 active++;
                 if (active >= capacity - reserve)
@@ -211,7 +189,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (mark.Settings == null)
                 return;
             active--;
-            mark.Material = null;
             mark.Receiver = null;
             mark.Settings = null;
             mark.Palette = null;
@@ -228,7 +205,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     if (mark.Receiver == null || !mark.Receiver.enabled || !mark.Receiver.gameObject.activeInHierarchy || Time.time >= mark.Expires)
                         Release(mark);
                     else
-                        Graphics.DrawMesh(mark.Mesh, mark.Receiver.transform.localToWorldMatrix, mark.Material, mark.Receiver.gameObject.layer,
+                        Graphics.DrawMesh(mark.Mesh, mark.Receiver.transform.localToWorldMatrix, dirtMaterial, mark.Receiver.gameObject.layer,
                             null, 0, mark.Properties, ShadowCastingMode.Off, true);
                 }
         }
@@ -236,13 +213,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Releases native resources owned by this pool, including inactive slots.</summary>
         private void OnDestroy()
         {
-            // The pool owns both shared materials and every initialized mesh.
+            // The pool owns the shared material and every initialized mesh.
             foreach (SurfaceMark mark in marks)
                 mark?.Dispose();
             if (dirtMaterial != null)
                 Destroy(dirtMaterial);
-            if (sauceMaterial != null)
-                Destroy(sauceMaterial);
             if (instance == this)
                 instance = null;
         }

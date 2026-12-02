@@ -16,8 +16,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Checks that an object belongs to a writable prefab asset or native prefab stage.</summary>
         /// <param name="target">Proposed interaction owner.</param>
         /// <param name="warning">Receives an unsupported or read-only selection.</param>
+        /// <param name="requireWritable">Whether this operation changes the prefab rather than reading its settings.</param>
         /// <returns>True when edits can be written directly to a prefab.</returns>
-        internal static bool TryValidate(GameObject target, out string warning)
+        internal static bool TryValidate(GameObject target, out string warning, bool requireWritable = true)
         {
             // Scene instances are excluded even when they have an editable source prefab.
             warning = "Select a writable prefab asset or an object inside its Prefab workspace.";
@@ -33,7 +34,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return false;
             string path = stage != null ? stage.assetPath : EditorUtility.IsPersistent(target) ? AssetDatabase.GetAssetPath(target) : string.Empty;
             if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)
-                || !StudioAssetWrites.CanWrite(AssetDatabase.LoadMainAssetAtPath(path), out warning))
+                || requireWritable && !StudioAssetWrites.CanWrite(AssetDatabase.LoadMainAssetAtPath(path), out warning))
                 return false;
             warning = string.Empty;
             return true;
