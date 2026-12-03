@@ -98,7 +98,7 @@ MonoBehaviour:
   settings:
     Mode: 0
     Event: amb_traffic
-    Radius: 20
+    Radius: 7
     Radio:
       SeparateBackgroundMusic: 0
       SpatialBlend: 0.65

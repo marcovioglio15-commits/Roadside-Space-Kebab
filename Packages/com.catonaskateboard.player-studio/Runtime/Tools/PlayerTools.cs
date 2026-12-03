@@ -370,6 +370,18 @@ namespace CatOnASkateboard.PlayerStudio
             return ready && additional != null && additional.TryPose(root, out pose);
         }
 
+        /// <summary>Turns a held weapon toward a point using its offset outlet and clean arm pose.</summary>
+        /// <param name="pose">Current carry pose supplied by the weapon arm.</param>
+        /// <param name="outletOffset">World displacement from the arm pose to the outlet.</param>
+        /// <param name="outletForward">Current world forward direction of the outlet.</param>
+        /// <param name="target">Point the launch direction must intersect, after gravity compensation.</param>
+        /// <returns>World rotation for the held weapon, preserving the original pose if it cannot align.</returns>
+        public static Quaternion AlignAdditionalOutlet(Pose pose, Vector3 outletOffset, Vector3 outletForward, Vector3 target)
+        {
+            return PlayerToolAimPose.Solve(pose.position, outletOffset, outletForward, target, 0.02f, out Quaternion correction)
+                ? correction * pose.rotation : pose.rotation;
+        }
+
         /// <summary>Captures the additional weapon identity for a projectile that can outlive pickup.</summary>
         /// <param name="root">Carried object firing the shot.</param>
         /// <param name="origin">World launch position.</param>
@@ -384,11 +396,12 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="root">Firing object that owns the additional weapon.</param>
         /// <param name="layers">Layers the projectile can strike.</param>
         /// <param name="point">Receives the destination in world space.</param>
+        /// <param name="accepts">Optional contact filter for the projectile being aimed.</param>
         /// <returns>True when cursor aiming is available for this shot.</returns>
-        public bool TryAimAdditionalWeapon(Transform root, LayerMask layers, out Vector3 point)
+        public bool TryAimAdditionalWeapon(Transform root, LayerMask layers, out Vector3 point, Predicate<RaycastHit> accepts = null)
         {
             point = default;
-            return TryGetAdditionalWeaponPose(root, out _) && additional.TryAim(layers, out point);
+            return TryGetAdditionalWeaponPose(root, out _) && additional.TryAim(layers, out point, accepts);
         }
 
         #endregion

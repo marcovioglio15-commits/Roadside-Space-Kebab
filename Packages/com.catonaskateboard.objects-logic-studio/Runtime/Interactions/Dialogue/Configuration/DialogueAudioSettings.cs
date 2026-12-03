@@ -19,14 +19,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Dialogue Audio")]
         [Tooltip("Optional character voice played while this dialogue is visible.")]
         public DialogueVoice Voice;
-        [Tooltip("Interval repeats Voice while the box is visible. Characters uses text reveal without interrupting active Voice. Talk follows reveal and remaining Voice in Characters mode.")]
+        [Tooltip("Interval repeats Voice while the box is visible. Characters uses text reveal and keeps Talk active during reveal and voice playback.")]
         public DialogueAudioMode Mode = DialogueAudioMode.Characters;
-        [Tooltip("Seconds between voice phrases. A phrase never overlaps another dialogue sound.")]
+        [Tooltip("Seconds between voice triggers in Interval mode.")]
         [Range(0.01f, 30f)]
         public float Interval = 3f;
-        [Tooltip("Visible text characters per Voice trigger. Excludes spaces, tags and sprites. Busy triggers are skipped. Resets per page. Instant reveal stays silent.")]
+        [Tooltip("Visible characters per voice trigger. Excludes spaces, tags and sprites. Resets per page. Instant reveal stays silent.")]
         [Range(1, 120)]
         public int CharactersPerVoice = 1;
+        [Tooltip("Let the active voice finish before starting another. Skips character triggers while it plays. Disable to let FMOD handle repeated triggers.")]
+        public bool PreventVoiceOverlap;
         [Tooltip("Optional sound after advancing beyond the final page; interruption does not play it.")]
         public DialogueResultSound Completion;
 

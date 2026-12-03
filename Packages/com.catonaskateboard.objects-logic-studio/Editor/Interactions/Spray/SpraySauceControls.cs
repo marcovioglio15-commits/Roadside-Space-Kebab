@@ -68,7 +68,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             Group(settings, sections, "Flow Audio", "Play a looping cue during emission.", "FlowSound");
             bool deposits = settings.boxedValue is SpraySauceSettings configuration && configuration.UsesDeposits;
-            if (sections.Draw("Surface Deposits", "Paint sauce onto the receiving mesh. Surface rules can override the fade.", settings, "LeaveTrail", "DepositInterval"))
+            if (sections.Draw("Surface Deposits", "Leave a conforming patch on a visible surface. Surface rules can override the fade.", settings, "LeaveTrail", "DepositInterval"))
                 using (new StudioIndentScope())
                 {
                     Fields(settings, "LeaveTrail");

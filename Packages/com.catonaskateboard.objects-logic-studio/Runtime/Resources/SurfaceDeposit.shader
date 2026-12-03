@@ -14,6 +14,8 @@ Shader "Objects Logic Studio/Surface Deposit"
         DepositTiming ("Birth time, lifetime, fade duration, permanent", Vector) = (0, 10, 3, 0)
         [HideInInspector]
         DepositRetirement ("Budget fade start and duration", Vector) = (0, 0, 0, 0)
+        [HideInInspector]
+        DepositDepthBias ("Raster depth offset for a nearly coincident surface patch", Float) = 0
     }
     SubShader
     {
@@ -24,15 +26,18 @@ Shader "Objects Logic Studio/Surface Deposit"
             Tags { "LightMode" = "UniversalForward" }
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
+            Offset [DepositDepthBias], [DepositDepthBias]
             Cull Off
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex DepositVertex
             #pragma fragment DepositFragment
+            #pragma multi_compile_local_fragment _ SAUCE_PALETTE
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SauceGloss.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 DepositColor;
                 float4 DepositBlend;
@@ -120,15 +125,22 @@ Shader "Objects Logic Studio/Surface Deposit"
                 float fade = DepositTiming.w > 0.5 ? 1.0 : smoothstep(0.0, max(0.001, DepositTiming.z), remaining);
                 if (DepositRetirement.y > 0.0)
                     fade *= 1.0 - smoothstep(0.0, DepositRetirement.y, _Time.y - DepositRetirement.x);
-                // Vary the dirt pigment within the selected palette blend.
+                // Keep spray mottling around the selected weight and taper it at both endpoints.
                 float pattern = grain * 0.4 + sin(input.UV.x * 7.0 + input.UV.y * 11.0 + DepositShape.z) * 0.3 + 0.3;
+                #if defined(SAUCE_PALETTE)
+                float blend = DepositSurface.z + (pattern - 0.5) * min(DepositSurface.z, 1.0 - DepositSurface.z);
+                #else
                 float blend = saturate(pattern * DepositSurface.z);
+                #endif
                 half4 tint = lerp(DepositColor, DepositBlend, blend);
                 half opacity = mask * fade * DepositSurface.w * tint.a;
                 clip(opacity - 0.001);
 
-                // Wet marks retain the scene's direct and ambient lighting.
+                // Sauce deposits share the jet's colour response; other marks still use scene lighting.
                 float wet = DepositSurface.x * DepositSurface.y;
+                #if defined(SAUCE_PALETTE)
+                return half4(ApplySauceGloss(tint.rgb, input.Normal, input.World, wet), opacity);
+                #else
                 float3 normal = normalize(input.Normal);
                 float3 view = GetWorldSpaceNormalizeViewDir(input.World);
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.World));
@@ -138,6 +150,7 @@ Shader "Objects Logic Studio/Surface Deposit"
                 half highlight = pow(saturate(dot(normal, normalize(light.direction + view))), lerp(8.0, 160.0, wet)) * wet;
                 half3 color = tint.rgb * illumination + light.color * highlight * light.shadowAttenuation * 0.35;
                 return half4(MixFog(color, input.Fog), opacity);
+                #endif
             }
             ENDHLSL
         }

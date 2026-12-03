@@ -570,7 +570,7 @@ MonoBehaviour:
     Cohesion: 1
     BreakupTime: 5
     StretchLimit: 3
-    Radius: {x: 0.01, y: 0.012}
+    Radius: {x: 0.0065, y: 0.0095}
     Mass: 0.003
     Damping: 0.1
     Lifetime: 10
@@ -594,14 +594,14 @@ MonoBehaviour:
       Gloss: 0.75
       DetectColors: 0
       Colors:
-      - {r: 0.5882353, g: 0.05882353, b: 0.019607844, a: 1}
-      - {r: 0.764151, g: 0.43137255, b: 0, a: 1}
+      - {r: 0.49, g: 0.12, b: 0.08, a: 1}
+      - {r: 0.64, g: 0.225, b: 0.1, a: 1}
       ColorBlend: 0.6
       Opacity: 0.9
       Lifetime: 8
       FadeDuration: 6
       ProjectionDepth: 0.08
-      SurfaceOffset: 0.001
+      SurfaceOffset: 0.00015
       MaximumAngle: 70
     ChangeAppearance: 0
     Rules: []

@@ -213,8 +213,9 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Finds the cursor destination without targeting the shooter or the firing object.</summary>
         /// <param name="layers">Physical layers the projectile can hit.</param>
         /// <param name="point">Receives the hit point or the end of the cursor ray.</param>
+        /// <param name="accepts">Optional contact filter for the equipped projectile.</param>
         /// <returns>True when this weapon uses cursor aiming.</returns>
-        internal bool TryAim(LayerMask layers, out Vector3 point)
+        internal bool TryAim(LayerMask layers, out Vector3 point, Predicate<RaycastHit> accepts)
         {
             point = default;
             if (Tool == null || !active.Settings.AutoAim || camera == null)
@@ -224,7 +225,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return false;
             Ray ray = PlayerToolPointer.CenterRay(view);
             float distance = Mathf.Min(active.Settings.AimDistance, view.farClipPlane - view.nearClipPlane);
-            point = physics.Cast(ray.origin, ray.direction, distance, 0f, layers.value & view.cullingMask, false, out RaycastHit hit, objectRoot)
+            point = physics.Cast(ray.origin, ray.direction, distance, 0f, layers.value & view.cullingMask, false, out RaycastHit hit, objectRoot, accepts)
                 ? hit.point : ray.GetPoint(distance);
             return true;
         }

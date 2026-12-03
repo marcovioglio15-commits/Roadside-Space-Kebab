@@ -1,15 +1,16 @@
+using System.Collections.Generic;
 using CatOnASkateboard.AudioStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Schedules timed or text-driven phrases without overlapping dialogue audio.</summary>
+    /// <summary>Schedules timed or text-driven phrases and tracks the voices owned by this dialogue.</summary>
     internal sealed class DialogueAudioRun
     {
         #region State
 
         private static IAudioVoice cue;
-        private IAudioVoice voice;
+        private List<IAudioVoice> voices;
         private float nextVoice;
         private int printedCharacters;
 
@@ -18,7 +19,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Properties
 
         /// <summary>Includes queued and paused speech until its audio backend releases it.</summary>
-        internal bool IsPlaying => voice != null && voice.IsPlaying;
+        internal bool IsPlaying => voices != null && voices.Exists(static voice => voice.IsPlaying);
 
         #endregion
 
@@ -70,8 +71,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 nextVoice = Time.time + settings.Interval;
                 return;
             }
-            // Consume busy thresholds without cutting speech or queuing it after text reveal.
-            if (IsPlaying)
+            // When enabled, skip busy thresholds without cutting speech or queuing it after text reveal.
+            if (settings.PreventVoiceOverlap && IsPlaying)
                 return;
             switch (settings.Mode)
             {
@@ -95,7 +96,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 DialogueVoice.Fishy => "vo_fishy",
                 _ => string.Empty
             };
-            voice = StudioAudio.Play(key, source);
+            // A rejected request leaves any earlier voice available for Talk and cleanup.
+            if (StudioAudio.Play(key, source) is { IsPlaying: true } voice)
+            {
+                voices ??= new List<IAudioVoice>();
+                voices.RemoveAll(static active => !active.IsPlaying);
+                voices.Add(voice);
+            }
         }
 
         /// <summary>Stops speech and plays the optional successful-completion cue.</summary>
@@ -110,12 +117,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             PlayCue(settings.Completion == DialogueResultSound.OrderOK ? "sfx_orderOK" : "sfx_orderNO", source);
         }
 
-        /// <summary>Stops only this dialogue's voice while leaving already emitted result effects alive.</summary>
+        /// <summary>Stops all voices owned by this dialogue while leaving already emitted result effects alive.</summary>
         internal void Stop()
         {
-            // A consumed speaker may disappear before its completion sound finishes.
-            voice?.Stop();
-            voice = null;
+            // Reuse storage between pages and cancel every retained voice, including queued starts.
+            if (voices == null)
+                return;
+            foreach (IAudioVoice voice in voices)
+                if (voice.IsPlaying)
+                    voice.Stop();
+            voices.Clear();
         }
 
         /// <summary>Replaces the preceding cue before opening a new dialogue audio boundary.</summary>

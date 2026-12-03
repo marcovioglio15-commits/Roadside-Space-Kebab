@@ -62,15 +62,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>World launch velocity for the selected trajectory.</returns>
         internal Vector3 Velocity(Vector3 delta, float speed, float lifetime, float age)
         {
-            // PhysX applies gravity before advancing position. Use whole steps to reach the selected point.
+            float step = Time.fixedDeltaTime;
             if (!Arc)
-                return delta.normalized * Mathf.Max(speed, delta.magnitude / Mathf.Max(Time.fixedDeltaTime, lifetime - Time.fixedDeltaTime));
+                return delta.normalized * Mathf.Max(speed, delta.magnitude / Mathf.Max(step, lifetime - step));
+
+            Vector3 offset = GravityOffset(lifetime, age, out float duration);
+            return (delta - offset) / duration;
+        }
+
+        /// <summary>Compensates for gravity in both the held pose and the actual launch.</summary>
+        /// <param name="lifetime">Maximum time the droplet can spend in flight.</param>
+        /// <param name="age">Partial step integrated before the first full physics step.</param>
+        /// <param name="duration">Receives the total flight time.</param>
+        /// <returns>World displacement added by gravity before impact.</returns>
+        internal Vector3 GravityOffset(float lifetime, float age, out float duration)
+        {
+            duration = 0f;
+            if (!Arc)
+                return Vector3.zero;
+
+            // PhysX applies gravity before advancing position. Keep the fractional first step explicit.
             float step = Time.fixedDeltaTime;
             float steps = Mathf.Round((ArcDuration - age) / step);
             float full = Mathf.Max(1f, Mathf.Min(steps, Mathf.Floor((lifetime - step - age) / step))) * step;
-            float duration = full + age;
+            duration = full + age;
             float gravityTime = age * (0.5f * age + full) + 0.5f * full * (full + step);
-            return (delta - Physics.gravity * gravityTime) / duration;
+            return Physics.gravity * gravityTime;
         }
 
         #endregion

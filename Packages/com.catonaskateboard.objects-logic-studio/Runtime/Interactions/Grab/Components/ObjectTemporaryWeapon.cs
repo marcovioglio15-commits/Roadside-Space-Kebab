@@ -92,6 +92,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Unequipped();
         }
 
+        /// <summary>Aligns the carried spray nozzle with the same trajectory used by its droplets.</summary>
+        /// <param name="pose">Position and rotation of the independent arm.</param>
+        /// <returns>Carry pose used by the normal Grab collision solver.</returns>
+        internal Pose PointOutlet(Pose pose)
+        {
+            return spray != null ? spray.PointOutlet(pose) : pose;
+        }
+
         /// <summary>Withdraws the weapon's input and restores spray interaction when its slot closes.</summary>
         public void Unequipped()
         {

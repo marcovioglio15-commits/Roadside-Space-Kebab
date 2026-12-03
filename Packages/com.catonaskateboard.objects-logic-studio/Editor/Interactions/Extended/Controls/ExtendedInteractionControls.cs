@@ -360,6 +360,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Field(audio, "Voice");
                     Field(audio, "Mode");
                     if (audio.FindPropertyRelative("Voice").enumValueIndex != 0)
+                    {
+                        Field(audio, "PreventVoiceOverlap");
                         switch ((DialogueAudioMode)audio.FindPropertyRelative("Mode").enumValueIndex)
                         {
                             case DialogueAudioMode.Interval:
@@ -369,6 +371,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                                 Field(audio, "CharactersPerVoice");
                                 break;
                         }
+                    }
                     Field(audio, "Completion");
                 }
         }

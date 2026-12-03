@@ -79,10 +79,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Group(settings, sections, "Deposit Shape", "Size, distribution and silhouette on receiving surfaces.",
                 "Shape", "Radius", "Stretch", "Patches", "Scatter", "Irregularity");
             Group(settings, sections, "Deposit Lifetime", "Ordinary fading; target rules can override these durations.", "Lifetime", "FadeDuration");
-            if (spray)
-                Group(settings, sections, "Surface Projection", "Project sauce onto the receiving mesh UVs.", "ProjectionDepth", "MaximumAngle");
-            else
-                Group(settings, sections, "Surface Projection", "How patches conform to the receiving collider.", "ProjectionDepth", "SurfaceOffset", "MaximumAngle");
+            Group(settings, sections, "Surface Projection", "Fit the patch to the receiving surface.",
+                "ProjectionDepth", "SurfaceOffset", "MaximumAngle");
         }
 
         /// <summary>Edits palette entries individually while preserving manual fallback colors.</summary>

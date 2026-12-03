@@ -12,8 +12,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region State
         private PlayerAdditionalShot shot;
-        private static readonly RaycastHit[] hits = new RaycastHit[64];
-        private static readonly Collider[] overlaps = new Collider[64];
+        private static RaycastHit[] hits = new RaycastHit[64];
+        private static Collider[] overlaps = new Collider[64];
         private Collider[] ignored;
         private Collider[] ignoredPlayer;
         private SphereCollider shape;
@@ -220,24 +220,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             float distance = displacement.magnitude;
             if (distance < 0.000001f)
                 return;
-            int count = Physics.SphereCastNonAlloc(Body.position, Radius, displacement / distance, hits,
-                distance, layers, QueryTriggerInteraction.Ignore);
-            int nearest = -1;
+            // Keep the entire query when a cluster of invisible colliders fills the buffer.
+            int count;
+            Vector3 direction = displacement / distance;
+            while ((count = Physics.SphereCastNonAlloc(Body.position, Radius, direction, hits,
+                distance, layers, QueryTriggerInteraction.Ignore)) == hits.Length)
+                Array.Resize(ref hits, hits.Length * 2);
+
+            RaycastHit nearest = default;
+            MeshRenderer surface = null;
             for (int index = 0; index < count; index++)
-                if (!Excluded(hits[index].collider) && (nearest < 0 || hits[index].distance < hits[nearest].distance))
-                    nearest = index;
-            if (nearest >= 0)
             {
-                if (hits[nearest].distance > 0f)
+                RaycastHit contact = hits[index];
+                Collider collider = contact.collider;
+                if (Excluded(collider) || surface != null && contact.distance >= nearest.distance)
+                    continue;
+                // Sphere casts may report an initial overlap without a usable hit point.
+                if (contact.distance <= 0f)
                 {
-                    RaycastHit contact = hits[nearest];
-                    Vector3 velocity = Body.linearVelocity;
-                    PlayerAdditionalShot captured = shot;
-                    Hit(contact.collider, contact.point, contact.normal, velocity);
-                    captured.Publish(contact, velocity);
+                    if (Touch(collider))
+                        return;
+                    continue;
                 }
-                else
-                    Touch(hits[nearest].collider);
+                if (!SpraySurfaceReceiver.TryResolve(collider, contact.point, out MeshRenderer renderer))
+                    continue;
+                nearest = contact;
+                surface = renderer;
+            }
+            if (surface != null)
+            {
+                Vector3 velocity = Body.linearVelocity;
+                PlayerAdditionalShot captured = shot;
+                Hit(nearest.collider, surface, nearest.point, nearest.normal, velocity);
+                captured.Publish(nearest, velocity);
             }
             else if (move)
             {
@@ -251,7 +266,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when emission begins inside a receiving surface.</returns>
         private bool CheckOverlap()
         {
-            int count = Physics.OverlapSphereNonAlloc(Body.position, Radius, overlaps, layers, QueryTriggerInteraction.Ignore);
+            int count;
+            while ((count = Physics.OverlapSphereNonAlloc(Body.position, Radius, overlaps, layers, QueryTriggerInteraction.Ignore)) == overlaps.Length)
+                Array.Resize(ref overlaps, overlaps.Length * 2);
             for (int index = 0; index < count; index++)
                 if (!Excluded(overlaps[index]) && Touch(overlaps[index]))
                     return true;
@@ -268,12 +285,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             // Reconstruct an exact contact on the receiver when a moving surface reached the droplet.
             Vector3 point = Body.position + normal * (depth - Radius);
+            if (!SpraySurfaceReceiver.TryResolve(receiver, point, out MeshRenderer renderer))
+                return false;
             Vector3 velocity = Body.linearVelocity;
             PlayerAdditionalShot captured = shot;
             RaycastHit contact = default;
             if (captured.IsValid)
                 receiver.Raycast(new Ray(point + normal * Radius, -normal), out contact, Radius * 2f);
-            Hit(receiver, point, normal, velocity);
+            Hit(receiver, renderer, point, normal, velocity);
             captured.Publish(contact, velocity);
             return true;
         }
@@ -344,23 +363,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Contact
         /// <summary>Retains a short-lived surface endpoint so the column meets the deposit without a visible gap.</summary>
         /// <param name="receiver">Exact receiving surface.</param>
+        /// <param name="renderer">Active mesh receiving the contact.</param>
         /// <param name="point">World contact point.</param>
         /// <param name="normal">Outward receiver normal.</param>
         /// <param name="velocity">Incoming liquid velocity.</param>
-        private void Hit(Collider receiver, Vector3 point, Vector3 normal, Vector3 velocity)
+        private void Hit(Collider receiver, MeshRenderer renderer, Vector3 point, Vector3 normal, Vector3 velocity)
         {
             if (Impacted)
                 return;
             impactSpeed = velocity.magnitude;
             Impacted = true;
-            receiverTransform = receiver.transform;
+            receiverTransform = renderer.transform;
             receiverPoint = receiverTransform.InverseTransformPoint(point + normal * Radius * 0.25f);
             // Keep the sample's identity and palette through changes to the bottle or its removal.
             ObjectItem item = SprayExposure.ApplyFlags(receiver, sourceItem, ingredientFlags);
             if (Source != null)
-                Source.Hit(receiver, point, normal, velocity, item, in colorBlend);
+                Source.Hit(receiver, renderer, point, normal, velocity, item, in colorBlend);
             else if (leavesTrail && trail != null)
-                SaucePaintPool.Deposit(receiver, point, normal, velocity, trail, new SurfaceMarkTiming(trail), colorBlend);
+                SurfaceMarkPool.Deposit(receiver, point, normal, velocity, trail, null, new SurfaceMarkTiming(trail), colorBlend, renderer);
             ObjectGravityGenerator.Forget(Body);
             Body.linearVelocity = Vector3.zero;
             Body.angularVelocity = Vector3.zero;

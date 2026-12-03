@@ -106,7 +106,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal bool CanScoop => IsHeld && pickupCompleted && !physical.Active;
         /// <summary>Configured grab offset and rotation in the current carry frame.</summary>
         internal Pose CarryPose => carryTools != null && carryTools.TryGetAdditionalWeaponPose(transform, out Pose pose)
-            ? pose : new Pose(carryFrame.position + carryFrame.rotation * settings.Offset,
+            ? weapon != null ? weapon.PointOutlet(pose) : pose
+            : new Pose(carryFrame.position + carryFrame.rotation * settings.Offset,
                 carryFrame.rotation * Quaternion.Euler(settings.Rotation));
 
         #endregion

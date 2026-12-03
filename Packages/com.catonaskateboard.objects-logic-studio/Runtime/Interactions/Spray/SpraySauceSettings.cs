@@ -74,7 +74,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Range(1f, 10f)]
         public float StretchLimit = 3f;
         [Tooltip("Minimum and maximum physical droplet radius in metres.")]
-        public Vector2 Radius = new Vector2(0.01f, 0.012f);
+        public Vector2 Radius = new Vector2(0.0065f, 0.0095f);
         [Tooltip("Mass of each droplet in kilograms.")]
         [Range(0.0001f, 0.1f)]
         public float Mass = 0.003f;
@@ -89,7 +89,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public float InheritVelocity = 1f;
         [Tooltip("Allow gravity generators to suspend emitted liquid and apply their forces. Disable to keep normal liquid gravity even when the source is suspended. Captured separately for each emitted sample.")]
         public bool AllowGravitySuspension = true;
-        [Tooltip("Layers that can receive liquid. The source hierarchy is always excluded.")]
+        [Tooltip("Collision layers checked for liquid hits on objects with an active Mesh Renderer.")]
         public LayerMask Layers = ~0;
         [Header("Capacity")]
         [Tooltip("Stop after the configured total emission time; disabling the component does not refill it.")]
@@ -98,7 +98,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Range(0.1f, 120f)]
         public float Capacity = 10f;
         [Header("Surface")]
-        [Tooltip("Paint fading sauce onto the base texture of a hit mesh with UV0. Surface rules can make the paint permanent.")]
+        [Tooltip("Leave a surface-fitting sauce patch on a hit object with an active Mesh Renderer. Surface rules can make the patch permanent.")]
         public bool LeaveTrail = true;
         [Tooltip("Minimum seconds between surface deposits from this source. Exposure timing still receives every droplet hit.")]
         [Range(0.01f, 1f)]
@@ -107,8 +107,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public SurfaceTrailSettings Trail = new SurfaceTrailSettings
         {
             Liquidity = 1f, Shape = SurfaceMarkShape.Rounded, DetectColors = false,
-            Colors = new[] { new Color(0.75f, 0.06f, 0.025f), new Color(0.95f, 0.18f, 0.04f) },
-            Patches = 1, Radius = new Vector2(0.025f, 0.045f), Scatter = 0.01f
+            Colors = new[] { new Color(0.58f, 0.11f, 0.075f), new Color(0.7f, 0.17f, 0.09f) },
+            Patches = 1, Radius = new Vector2(0.025f, 0.045f), Scatter = 0.01f, SurfaceOffset = 0.00015f
         };
         [Tooltip("Apply appearance changes after sustained exposure on matching objects.")]
         public bool ChangeAppearance;

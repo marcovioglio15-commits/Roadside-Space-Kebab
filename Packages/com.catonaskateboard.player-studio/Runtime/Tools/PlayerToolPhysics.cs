@@ -155,9 +155,10 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="triggers">Whether trigger contacts are accepted.</param>
         /// <param name="hit">Receives the nearest accepted contact.</param>
         /// <param name="excluded">Optional carried object to exclude from the query.</param>
+        /// <param name="accepts">Optional contact filter evaluated after ownership and distance checks.</param>
         /// <returns>True when an allowed surface was found.</returns>
         internal bool Cast(Vector3 origin, Vector3 direction, float distance, float radius, LayerMask layers,
-            bool triggers, out RaycastHit hit, Transform excluded = null)
+            bool triggers, out RaycastHit hit, Transform excluded = null, System.Predicate<RaycastHit> accepts = null)
         {
             // Pooled visuals share the player as an explicit owner without requiring scene-layer changes.
             QueryTriggerInteraction query = triggers ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore;
@@ -176,7 +177,8 @@ namespace CatOnASkateboard.PlayerStudio
             for (int index = 0; index < count; index++)
             {
                 if (hits[index].distance >= closest || hits[index].collider.transform.IsChildOf(owner)
-                    || excluded != null && hits[index].collider.transform.IsChildOf(excluded))
+                    || excluded != null && hits[index].collider.transform.IsChildOf(excluded)
+                    || accepts != null && !accepts(hits[index]))
                     continue;
                 closest = hits[index].distance;
                 hit = hits[index];
