@@ -31,7 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="source">Speaking object.</param>
         internal void Begin(DialogueAudioSettings settings, Transform source)
         {
-            // Arrival cues take precedence over the first voice phrase.
+            // Start the dialogue's cadence independently of any arrival cue.
             Stop();
             ResetCharacters(0);
             nextVoice = Time.time;
@@ -46,7 +46,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             printedCharacters = characters;
         }
 
-        /// <summary>Announces completed walk-in immediately while preventing dialogue voices from masking the cue.</summary>
+        /// <summary>Plays the customer arrival cue independently of dialogue speech.</summary>
         /// <param name="source">Arrived object providing the cue position.</param>
         internal static void AnnounceArrival(Transform source)
         {
@@ -59,20 +59,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="characters">Visible text characters revealed so far on this page.</param>
         internal void Tick(DialogueAudioSettings settings, Transform source, int characters)
         {
-            // Consume reveal progress even when voices are disabled or a cue takes precedence.
+            // Consume reveal progress even when speech is disabled or a previous voice is still playing.
             int previous = printedCharacters;
             printedCharacters = characters;
-            // Result and arrival cues suspend voice emission across consecutive dialogues.
-            if (settings == null || settings.Voice == DialogueVoice.None)
-                return;
-            if (cue != null && cue.IsPlaying)
-            {
-                Stop();
-                nextVoice = Time.time + settings.Interval;
-                return;
-            }
-            // When enabled, skip busy thresholds without cutting speech or queuing it after text reveal.
-            if (settings.PreventVoiceOverlap && IsPlaying)
+            // Voice overlap protection only considers speech owned by this dialogue.
+            if (settings == null || settings.Voice == DialogueVoice.None || settings.PreventVoiceOverlap && IsPlaying)
                 return;
             switch (settings.Mode)
             {
@@ -134,7 +125,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="source">Speaking object.</param>
         private static void PlayCue(string key, Transform source)
         {
-            // One cue owns the channel, so voices can test its actual native lifetime.
+            // Keep the latest cue without changing the active speech voices.
             cue?.Stop();
             cue = StudioAudio.Play(key, source);
         }

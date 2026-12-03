@@ -258,8 +258,11 @@ MonoBehaviour:
     ReplayOnReturn: 1
     ReplayOnInput: 1
     Audio:
-      Voice: 3
+      Voice: 1
+      Mode: 1
       Interval: 0.1
+      CharactersPerVoice: 1
+      PreventVoiceOverlap: 0
       Completion: 0
     Box:
       FadeIn: 0
@@ -318,6 +321,13 @@ MonoBehaviour:
         serializedVersion: 2
         m_Bits: 4294967295
       DrawGizmos: 1
+    MagnetLock:
+      Enabled: 0
+      Instant: 0
+      Duration: 0.35
+      WhenOccupied: 0
+      Magnets: []
+      PreviewPrefab: {fileID: 0}
     ConsumeOn:
       Enabled: 1
       DialogueName: Dialogue
@@ -340,6 +350,7 @@ MonoBehaviour:
           Block: correct
           Entry: 
     FryingSound: 0
+    OvenSound: 0
 --- !u!136 &3151776499264896803
 CapsuleCollider:
   m_ObjectHideFlags: 0
