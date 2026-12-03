@@ -14,6 +14,7 @@ namespace CatOnASkateboard.PlayerStudio
         private float nextImpact;
         private int groundLayer;
         private bool moving;
+        private bool stepPlayed;
 
         #endregion
 
@@ -28,8 +29,8 @@ namespace CatOnASkateboard.PlayerStudio
             // Invalid audio leaves locomotion operational and reports its own warning.
             settings = null;
             source = player;
-            nextStep = nextImpact = 0f;
-            moving = false;
+            ResetSteps();
+            nextImpact = 0f;
             groundLayer = -1;
             if (configuration != null && configuration.TryValidate(out string warning))
                 settings = configuration;
@@ -37,26 +38,37 @@ namespace CatOnASkateboard.PlayerStudio
                 Debug.LogWarning("Review the Player Studio locomotion audio settings.", player);
         }
 
-        /// <summary>Schedules interval footsteps only when the camera is not providing a step phase.</summary>
+        /// <summary>Schedules footsteps and closes a short grounded walk that ended without one.</summary>
         /// <param name="velocity">Achieved controller velocity.</param>
         /// <param name="grounded">Whether the current move has support below.</param>
         /// <param name="headTilt">Whether camera step timing is currently active.</param>
         internal void Tick(Vector3 velocity, bool grounded, bool headTilt)
         {
-            // Wall pushing and airborne motion cannot generate regular footsteps.
-            moving = settings != null && grounded && velocity.x * velocity.x + velocity.z * velocity.z
-                > settings.MinimumSpeed * settings.MinimumSpeed;
-            if (!moving)
-                nextStep = Time.time;
-            else if (!headTilt && Time.time >= nextStep)
+            // Loss of support cancels the walk. It cannot produce a closing footstep.
+            if (settings == null || !settings.Footsteps || !grounded)
+            {
+                ResetSteps();
+                return;
+            }
+            // Finish the walk while it still owns the step, then clear it before the next idle frame.
+            if (velocity.x * velocity.x + velocity.z * velocity.z <= settings.MinimumSpeed * settings.MinimumSpeed)
+            {
+                if (moving && !stepPlayed)
+                    Step(closing: true);
+                ResetSteps();
+                return;
+            }
+            moving = true;
+            if (!headTilt && Time.time >= nextStep)
             {
                 Step();
                 nextStep = Time.time + settings.Interval;
             }
         }
 
-        /// <summary>Plays one step at either a head-tilt trough or a fallback interval.</summary>
-        internal void Step()
+        /// <summary>Plays one step for the current walk using the latest ground surface.</summary>
+        /// <param name="closing">Use the short-walk stop sound instead of the regular step.</param>
+        internal void Step(bool closing = false)
         {
             // Resolve layers only at actual step boundaries, not on every frame.
             if (!moving || settings == null || !settings.Footsteps || Time.timeScale <= 0f)
@@ -68,7 +80,16 @@ namespace CatOnASkateboard.PlayerStudio
                     surface = row.Surface;
                     break;
                 }
-            StudioAudio.Play("sfx_footstep", source, "Surface", surface.ToString());
+            // A suppressed request still leaves this walk eligible for a closing footstep.
+            stepPlayed |= StudioAudio.Play(closing ? "sfx_footstepstop" : "sfx_footstep", source, "Surface", surface.ToString()) is { IsPlaying: true };
+        }
+
+        /// <summary>Clears the current grounded walk without emitting audio.</summary>
+        internal void ResetSteps()
+        {
+            // The interval clock starts fresh when the next walk begins.
+            moving = stepPlayed = false;
+            nextStep = 0f;
         }
 
         /// <summary>Records support and filters impact intensity along the actual contact normal.</summary>

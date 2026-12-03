@@ -58,6 +58,22 @@ MonoBehaviour:
     MaxPlays: 8
     WindowSeconds: 0.25
     Parameters: []
+  - Key: sfx_footstepstop
+    DisplayName: Footstep Stop
+    Description: Closing step for a short walk without a regular footstep.
+    EventPath: event:/SFX/PLAYER/sfx_footstepstop
+    EventGuid: '{b8e98b65-6c7d-4f88-aca3-c481608e3592}'
+    Volume: 1
+    Pitch: 1
+    Spatialize: 0
+    OverrideDistances: 0
+    MinimumDistance: 8
+    MaximumDistance: 45
+    SingleInstance: 0
+    LimitRate: 0
+    MaxPlays: 8
+    WindowSeconds: 0.25
+    Parameters: []
   - Key: sfx_throw
     DisplayName: sfx_throw
     Description: 

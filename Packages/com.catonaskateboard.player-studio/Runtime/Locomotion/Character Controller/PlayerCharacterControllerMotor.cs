@@ -179,7 +179,11 @@ namespace CatOnASkateboard.PlayerStudio
             }
 
             if (displacement.Equals(Vector3.zero))
+            {
+                // No Move means no fresh collision flags. Use the preceding support to close this walk.
+                audio.Tick(Vector3.zero, !floating.Active && wasGrounded, headTilt: false);
                 return;
+            }
 
             // Only CharacterController resolves collision and writes the root; no Transform teleport is used.
             Vector3 previousPosition = transform.position;
@@ -326,6 +330,7 @@ namespace CatOnASkateboard.PlayerStudio
         private void ResetMotion()
         {
             // Stopping the motor must not leave a stale value in its diagnostics.
+            audio.ResetSteps();
             jumpState.Reset();
             input?.ConsumeJump();
             verticalVelocity = 0f;

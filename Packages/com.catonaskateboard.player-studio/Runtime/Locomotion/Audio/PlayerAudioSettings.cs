@@ -28,7 +28,7 @@ namespace CatOnASkateboard.PlayerStudio
         #region Fields
 
         [Header("Footsteps")]
-        [Tooltip("Play footsteps while grounded and moving. Active first-person Head Tilt supplies step timing.")]
+        [Tooltip("Play grounded footsteps. Active first-person Head Tilt supplies timing. A short walk with no step plays one when it ends.")]
         public bool Footsteps = true;
         [Tooltip("Seconds between steps when first-person Head Tilt is inactive.")]
         [Range(0.01f, 2f)]
