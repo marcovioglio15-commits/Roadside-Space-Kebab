@@ -5,7 +5,7 @@
 			<value>vo_fishy</value>
 		</property>
 		<property name="outputFormat">
-			<value>1</value>
+			<value>0</value>
 		</property>
 		<relationship name="folder">
 			<destination>{807a3375-aba1-4037-ab2a-aa58c7cb3e88}</destination>
@@ -84,7 +84,7 @@
 	</object>
 	<object class="MultiSound" id="{c975a1b7-9404-48ff-8f3f-d80d6b70e3b3}">
 		<relationship name="sounds">
-			<destination>{a07ac00b-d56a-4b5d-b718-9ddabe33d1e6}</destination>
+			<destination>{2914097f-e6ff-4350-a226-b8f816f5f8a3}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusEffectChain" id="{36f60d1b-77fd-4077-80d3-d4b7bfb5ee5b}">
@@ -99,49 +99,46 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{69f8aced-f9ec-412f-9301-a5a2b5a0c5b8}" />
-	<object class="MultiSound" id="{a07ac00b-d56a-4b5d-b718-9ddabe33d1e6}">
-		<property name="playlistMode">
-			<value>1</value>
-		</property>
+	<object class="MultiSound" id="{2914097f-e6ff-4350-a226-b8f816f5f8a3}">
 		<relationship name="sounds">
-			<destination>{c46380a1-13f8-4484-84e5-78c4740e97f8}</destination>
-			<destination>{e04456e5-addd-4b0f-912f-c979ee54d621}</destination>
-			<destination>{547798e3-7ff2-4bb3-b8e7-e0ef29996902}</destination>
-			<destination>{dd1c7809-e5ee-44e7-bdc7-e1e405158071}</destination>
-			<destination>{372521d5-82c1-4ecc-91a9-3a1f49a4718b}</destination>
-			<destination>{21c9ae82-1072-440b-8555-22da7b148d85}</destination>
+			<destination>{6e30a57b-500e-4f74-ba9b-6129bcbb161c}</destination>
+			<destination>{d1535980-0718-45b9-a0db-1ff3d00fd162}</destination>
+			<destination>{0392aed4-1117-42ab-be8c-212a3a80e60b}</destination>
+			<destination>{79412499-d7ac-412c-a706-355aebefae15}</destination>
+			<destination>{aa04d841-92cc-4068-9431-ee6d7a31ec96}</destination>
+			<destination>{3237a110-d6e1-470c-86f7-219df179627b}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusFader" id="{895ab0a5-51d5-4929-8690-c420c409aa72}" />
 	<object class="MixerBusFader" id="{bb57bc2a-8bdd-4832-9f1d-092ef301e731}" />
-	<object class="SingleSound" id="{c46380a1-13f8-4484-84e5-78c4740e97f8}">
+	<object class="SingleSound" id="{6e30a57b-500e-4f74-ba9b-6129bcbb161c}">
 		<relationship name="audioFile">
-			<destination>{f470021f-ff7a-4e97-9720-8e3898d658be}</destination>
+			<destination>{892b3ed9-c044-45cd-a09e-cb30c1146827}</destination>
 		</relationship>
 	</object>
-	<object class="SingleSound" id="{e04456e5-addd-4b0f-912f-c979ee54d621}">
+	<object class="SingleSound" id="{d1535980-0718-45b9-a0db-1ff3d00fd162}">
 		<relationship name="audioFile">
-			<destination>{82caf603-218d-434a-bd49-4c03e13c711f}</destination>
+			<destination>{4a0e5b86-4bac-4b34-81cb-be6e2203bbe2}</destination>
 		</relationship>
 	</object>
-	<object class="SingleSound" id="{547798e3-7ff2-4bb3-b8e7-e0ef29996902}">
+	<object class="SingleSound" id="{0392aed4-1117-42ab-be8c-212a3a80e60b}">
 		<relationship name="audioFile">
-			<destination>{7a48e532-f840-449d-aab3-ebf2f09711d0}</destination>
+			<destination>{77c9a219-1064-49af-aba4-3df3f21b9cd5}</destination>
 		</relationship>
 	</object>
-	<object class="SingleSound" id="{dd1c7809-e5ee-44e7-bdc7-e1e405158071}">
+	<object class="SingleSound" id="{79412499-d7ac-412c-a706-355aebefae15}">
 		<relationship name="audioFile">
-			<destination>{44e912d8-acf9-4fd5-b7d2-fcf3eb6f1e7e}</destination>
+			<destination>{39d6209d-87d4-4f51-a560-5f76a83a16fa}</destination>
 		</relationship>
 	</object>
-	<object class="SingleSound" id="{372521d5-82c1-4ecc-91a9-3a1f49a4718b}">
+	<object class="SingleSound" id="{aa04d841-92cc-4068-9431-ee6d7a31ec96}">
 		<relationship name="audioFile">
-			<destination>{43b52517-4a07-4403-bdcb-37076d012738}</destination>
+			<destination>{25138154-9f11-44de-8799-ac3e7930aa45}</destination>
 		</relationship>
 	</object>
-	<object class="SingleSound" id="{21c9ae82-1072-440b-8555-22da7b148d85}">
+	<object class="SingleSound" id="{3237a110-d6e1-470c-86f7-219df179627b}">
 		<relationship name="audioFile">
-			<destination>{1734b930-741d-465c-a0f1-c1483ce19212}</destination>
+			<destination>{c73b2553-c39e-4bb7-bf57-7f23b0cb0747}</destination>
 		</relationship>
 	</object>
 </objects>
