@@ -52,7 +52,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Captures pre-snap physics and the animation target once per transaction.</summary>
         /// <param name="root">Owner whose pivot defines the snap.</param>
-        /// <param name="other">Reserved counterpart.</param>
+        /// <param name="other">Reserved counterpart. An owner-only batch supplies no counterpart.</param>
         /// <param name="configuration">Validated preparation stages.</param>
         /// <param name="magnetLocked">Suppress the legacy snap when owner-local magnets already aligned this item.</param>
         internal void Begin(Transform root, ObjectItem other, ContactPreparationSettings configuration, bool magnetLocked = false)
@@ -62,15 +62,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             owner = root;
             ownerFrame = root.localToWorldMatrix;
             ownerRotation = root.rotation;
-            counterpart = other.transform;
-            position = counterpart.position;
-            rotation = counterpart.rotation;
+            counterpart = other != null ? other.transform : null;
+            if (counterpart != null)
+            {
+                position = counterpart.position;
+                rotation = counterpart.rotation;
+            }
             animated = settings.Animate ? PlayerHierarchy.Resolve(settings.AnimateOther ? counterpart : root, settings.Path) : null;
             rootAnimation = animated == counterpart;
             if (animated != null)
                 original = PlayerToolPose.Read(animated);
             // Pickup has already been cancelled by the transaction's temporary Grab restriction.
-            body = !magnetLocked && (snap || settings.Animate && settings.AnimateOther) ? other.GetComponent<Rigidbody>() : null;
+            body = other != null && !magnetLocked && (snap || settings.Animate && settings.AnimateOther) ? other.GetComponent<Rigidbody>() : null;
             if (body != null)
             {
                 physics = new CarryBodyState(body);

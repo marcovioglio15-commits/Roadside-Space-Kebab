@@ -15,7 +15,6 @@ GameObject:
   - component: {fileID: 8149808781235786449}
   - component: {fileID: -1997217857571768491}
   - component: {fileID: 1095603324897268263}
-  - component: {fileID: -7125748886979653363}
   - component: {fileID: 279077531831969824}
   - component: {fileID: 4952177277354705417}
   - component: {fileID: 2376342112115346275}
@@ -239,62 +238,6 @@ MonoBehaviour:
     Bounciness: 0.2
     FrictionCombine: 0
     BounceCombine: 3
---- !u!114 &-7125748886979653363
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5957975227084094838}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8f11348f8e44759459d9557849333bf6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectThrow
-  interactionName: Throw
-  toolRequirement:
-    Mode: 0
-    Tool: {fileID: 0}
-    Tools: []
-  flagChange:
-    Enabled: 0
-    Flag: {fileID: 0}
-    Operation: 0
-    Moment: 1
-  visualEffect:
-    Enabled: 0
-    Prefab: {fileID: 0}
-    AutoTiming: 0
-    Duration: 1
-    OnContactObject: 0
-    FollowObject: 1
-    Position: {x: 0, y: 0, z: 0}
-    Rotation: {x: 0, y: 0, z: 0}
-    Scale: {x: 1, y: 1, z: 1}
-  completionBindings: []
-  action: {fileID: -1996764827017877772, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
-  physics:
-    OverrideBody: 1
-    Mass: 1
-    LinearDamping: 0.05
-    AngularDamping: 0.05
-    Gravity: 1
-    Constraints: 0
-    CollisionDetection: 2
-    MaxAngularSpeed: 20
-    OverrideSurface: 1
-    StaticFriction: 0.5
-    DynamicFriction: 0.4
-    Bounciness: 0.2
-    FrictionCombine: 0
-    BounceCombine: 3
-  trajectory:
-    Mode: 1
-    Strength: 8
-    Yaw: 0
-    Elevation: 10
-    Spin: {x: 0, y: 0, z: 0}
-    Sound: 1
 --- !u!114 &279077531831969824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -559,7 +502,7 @@ MonoBehaviour:
       LimitContinuous: 0
       MaximumDuration: 3
       Arc: 1
-      ArcDuration: 0.6
+      ArcDuration: 0.3
     Nozzle:
       Position: {x: 0, y: 0.35854793, z: 0}
       Rotation: {x: 273.27878, y: 154.5426, z: 164.6459}
@@ -582,6 +525,9 @@ MonoBehaviour:
     Limited: 0
     Capacity: 10
     LeaveTrail: 1
+    DepositLayers:
+      serializedVersion: 2
+      m_Bits: 4294967295
     DepositInterval: 0.001
     Trail:
       Liquidity: 1
@@ -621,7 +567,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc31979cc23b4e29af1257eab69e585d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectTemporaryWeapon
   interactionName: Temporary Weapon
   toolRequirement:

@@ -70,7 +70,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Seconds of flight before the continuous column breaks into droplets. Gravity suspension preserves momentum but does not stop this breakup timer.")]
         [Range(0.01f, 5f)]
         public float BreakupTime = 0.65f;
-        [Tooltip("Maximum stretch between adjacent samples relative to their current travel speed. Falling liquid can accelerate without breaking the column; unusually large gaps still disconnect.")]
+        [Tooltip("Maximum stretch between adjacent samples, based on the slower sample's speed. Larger gaps break into droplets.")]
         [Range(1f, 10f)]
         public float StretchLimit = 3f;
         [Tooltip("Minimum and maximum physical droplet radius in metres.")]
@@ -100,6 +100,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Surface")]
         [Tooltip("Leave a surface-fitting sauce patch on a hit object with an active Mesh Renderer. Surface rules can make the patch permanent.")]
         public bool LeaveTrail = true;
+
+        [Tooltip("Renderer layers that accept deposits from the jet and surface rules. All layers are enabled by default.")]
+        public LayerMask DepositLayers = ~0;
         [Tooltip("Minimum seconds between surface deposits from this source. Exposure timing still receives every droplet hit.")]
         [Range(0.01f, 1f)]
         public float DepositInterval = 0.08f;

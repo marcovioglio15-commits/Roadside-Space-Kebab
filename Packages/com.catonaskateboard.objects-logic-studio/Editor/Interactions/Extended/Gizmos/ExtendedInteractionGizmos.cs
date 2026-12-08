@@ -70,6 +70,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 foreach (ContactModificationDefinition definition in contact.Settings.Modifications)
                     if (definition != null && definition.Settings?.Preparation != null && definition.Settings.Preparation.TryValidate(out _))
                         Preparation(contact.transform, definition.Settings.Preparation, definition.Settings.Name, contact.Settings.MagnetLock is { Enabled: true });
+            if (contact.Settings.ScoopAnimation is { Motion: { Animate: true } } batch && batch.TryValidate(out _))
+                Preparation(contact.transform, batch.Motion, "Scoop Batch", false);
         }
 
         /// <summary>Projects snap and animation endpoints in the same reference spaces used by contact execution.</summary>

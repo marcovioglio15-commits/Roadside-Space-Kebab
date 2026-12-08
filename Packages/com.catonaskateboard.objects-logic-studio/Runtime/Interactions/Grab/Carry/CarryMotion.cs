@@ -72,13 +72,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Motion
 
+        /// <summary>Measures forward travel for one member of a rack using its regular carry geometry.</summary>
+        /// <param name="start">Pose on the player's side of the obstruction test.</param>
+        /// <param name="forward">Normalized direction of extension.</param>
+        /// <param name="distance">Maximum extension in metres.</param>
+        /// <param name="padding">Clearance kept before contact.</param>
+        /// <returns>Allowed travel, or a negative value when the starting pose overlaps.</returns>
+        internal float RackTravel(Pose start, Vector3 forward, float distance, float padding)
+        {
+            if (!Clear(start))
+                return -1f;
+            return distance > 0f ? Sweep(start, forward, distance, padding, out _, out _, out _) : 0f;
+        }
+
         /// <summary>Slides along contact planes and admits rotation only while the object stays clear.</summary>
         /// <param name="target">Requested position and orientation after pickup easing.</param>
         /// <param name="settings">Validated carry limits and clearance.</param>
         /// <param name="deltaTime">Elapsed render time.</param>
         /// <param name="instant">Place at the carry endpoint without sweeping out of the original pile.</param>
+        /// <param name="followAnchor">Match an equipped arm's motion while retaining collision checks.</param>
         /// <returns>A collision-constrained world pose.</returns>
-        internal Pose Resolve(Pose target, GrabSettings settings, float deltaTime, bool instant)
+        internal Pose Resolve(Pose target, GrabSettings settings, float deltaTime, bool instant, bool followAnchor)
         {
             // Synchronize scripted obstacles once for the held item before running its virtual-pose queries.
             Physics.SyncTransforms();
@@ -102,12 +116,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 blocked = false;
             Pose pose = new Pose(body.position, body.rotation);
             // Follow this frame's anchor displacement directly, easing only the error retained from earlier contact.
-            Vector3 remaining = tracking && !instant ? target.position - previousTarget
-                + Vector3.SmoothDamp(pose.position, previousTarget, ref recoveryVelocity,
-                    2f / settings.RecoveryResponse, settings.FollowSpeed, deltaTime) - pose.position : target.position - pose.position;
+            Vector3 anchorStep = tracking && !instant ? target.position - previousTarget : Vector3.zero;
+            Vector3 remaining = tracking && !instant ? anchorStep + Vector3.SmoothDamp(pose.position, previousTarget, ref recoveryVelocity,
+                2f / settings.RecoveryResponse, settings.FollowSpeed, deltaTime) - pose.position : target.position - pose.position;
             previousTarget = target.position;
             tracking = true;
             float budget = instant ? float.PositiveInfinity : settings.FollowSpeed * deltaTime;
+            if (followAnchor)
+                budget = Mathf.Max(budget, anchorStep.magnitude);
             Vector3 origin = pose.position;
             if (!Separate(ref pose, ref budget))
                 return pose;
@@ -156,12 +172,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 contactTarget = Vector3.zero;
             contactRotation = settings.ContactRotation
                 ? Vector3.Lerp(contactRotation, contactTarget, 1f - Mathf.Exp(-settings.ContactResponse * deltaTime)) : Vector3.zero;
-            Quaternion rotation = instant ? target.rotation : Quaternion.RotateTowards(pose.rotation,
-                Quaternion.Euler(contactRotation) * target.rotation, settings.RotationSpeed * deltaTime);
+            Quaternion requestedRotation = Quaternion.Euler(contactRotation) * target.rotation;
+            Quaternion rotation = instant ? target.rotation : followAnchor ? requestedRotation
+                : Quaternion.RotateTowards(pose.rotation, requestedRotation, settings.RotationSpeed * deltaTime);
             float angle = Quaternion.Angle(pose.rotation, rotation);
             if (angle <= 0.001f)
                 return pose;
             int steps = Mathf.Max(1, Mathf.CeilToInt(angle / 2f));
+            if (followAnchor)
+                steps = Mathf.Min(steps, 24);
             Quaternion start = pose.rotation;
             // One correction budget covers the entire rotation, proportional to the actual surface travel.
             budget = Mathf.Min(budget, reach * angle * Mathf.Deg2Rad + separationMargin * steps);
@@ -278,6 +297,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Triggers are excluded by the query and never prevent carrying through interaction volumes.
             return other != null && other.attachedRigidbody != body && !other.transform.IsChildOf(player)
+                && !(other.attachedRigidbody is Rigidbody target && target.TryGetComponent(out ObjectGrab carried) && carried.Carrier == player && player != null)
                 && !Physics.GetIgnoreLayerCollision(owned.gameObject.layer, other.gameObject.layer)
                 && !Physics.GetIgnoreCollision(owned, other);
         }

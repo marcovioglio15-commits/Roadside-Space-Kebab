@@ -18,6 +18,7 @@ namespace CatOnASkateboard.PlayerStudio
             internal readonly PlayerToolAnimationRun Animation;
             internal readonly Guid ActionId;
             internal readonly Quaternion Rotation;
+            internal readonly PlayerWeaponRack Rack;
 
             #region Methods
 
@@ -27,6 +28,7 @@ namespace CatOnASkateboard.PlayerStudio
             internal Binding(PlayerAdditionalTool settings, Transform arm)
             {
                 Settings = settings;
+                Rack = new PlayerWeaponRack(settings, arm);
                 Arm = arm;
                 ActionId = settings.Fire.action.id;
                 Rotation = Quaternion.Euler(settings.Rotation);
@@ -44,12 +46,14 @@ namespace CatOnASkateboard.PlayerStudio
         private readonly PlayerCameraRig camera;
         private readonly PlayerToolPhysics physics;
         private Binding active;
-        private IPlayerAdditionalWeapon weapon;
-        private Transform objectRoot;
+        private IPlayerAdditionalWeapon weapon => active?.Rack.Weapon;
+        private Transform objectRoot => active?.Rack.Root;
+        private InputAction switchAction;
         private InputActionAsset actions;
         private InputAction action;
         private float animationTime;
         private bool animating;
+        private int presentedFrame = -1;
 
         #endregion
         #region Properties
@@ -58,7 +62,11 @@ namespace CatOnASkateboard.PlayerStudio
         internal PlayerTool Tool => active != null && active.Arm != null && objectRoot != null && weapon.IsEquipped
             ? active.Settings.Tool : null;
 
-        /// <summary>Stable fire action for the currently equipped weapon.</summary>
+        /// <summary>Original object selected for secondary fire and release.</summary>
+        internal Transform ActiveRoot => objectRoot;
+        internal bool Rotating => active != null && active.Settings.WeaponRotation;
+
+        /// <summary>Stable fire action for the selected weapon.</summary>
         internal Guid ActionId => Tool != null ? active.ActionId : Guid.Empty;
 
         #endregion
@@ -77,7 +85,7 @@ namespace CatOnASkateboard.PlayerStudio
             this.input = input;
             this.camera = camera;
             physics = new PlayerToolPhysics(player, 16);
-            // Additional entries can share a separate arm because only one object is held at a time.
+            // Only one additional tool entry owns the arm at a time.
             foreach (PlayerAdditionalTool entry in entries)
             {
                 Transform arm = PlayerHierarchy.Resolve(player, entry.ArmPath);
@@ -90,6 +98,7 @@ namespace CatOnASkateboard.PlayerStudio
                 Binding binding = new Binding(entry, arm);
                 if (!binding.Animation.CollectTargets(new HashSet<Transform>(), player))
                 {
+                    binding.Rack.Dispose();
                     Debug.LogWarning("Resolve the additional tool's Use Animation paths below its arm.", entry.Tool);
                     continue;
                 }
@@ -117,29 +126,34 @@ namespace CatOnASkateboard.PlayerStudio
         internal bool Equip(PlayerTool tool, Transform root, IPlayerAdditionalWeapon source)
         {
             // Stale arms or a missing entry leave the object on its ordinary carry pose.
-            if (Tool != null || tool == null || root == null || source == null
-                || !bindings.TryGetValue(tool, out Binding next) || next.Arm == null)
+            if (tool == null || root == null || source == null || !bindings.TryGetValue(tool, out Binding next)
+                || next.Arm == null || active != null && active != next || !next.Rack.HasSpace)
                 return false;
-            Release();
             active = next;
-            weapon = source;
-            objectRoot = root;
+            next.Rack.Add(root, source);
             return true;
         }
 
-        /// <summary>Stops input and restores the independent arm as soon as the object is released.</summary>
+        /// <summary>Checks compatibility before a second Grab changes body ownership.</summary>
+        /// <param name="tool">Candidate additional tool identity.</param>
+        /// <returns>True for an available position on the occupied arm.</returns>
+        internal bool CanAdd(PlayerTool tool) => active != null && active.Settings.Tool == tool && active.Rack.HasSpace;
+
+        /// <summary>Clears carried objects while preserving the player's configured bindings.</summary>
+        internal void Clear()
+        {
+            while (active != null && active.Rack.Count > 0)
+                Release(objectRoot);
+        }
+
+        /// <summary>Releases all slots when the player module shuts down.</summary>
         internal void Release()
         {
-            // Clear ownership first so callbacks cannot keep this weapon's input alive.
-            IPlayerAdditionalWeapon previous = weapon;
             active?.Animation.Restore();
             active = null;
-            weapon = null;
-            objectRoot = null;
-            action = null;
-            actions = null;
-            animating = false;
-            previous?.Unequipped();
+            foreach (Binding binding in bindings.Values)
+                binding.Rack.Dispose();
+            bindings.Clear();
         }
 
         #endregion
@@ -153,7 +167,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return;
             if (Tool == null)
             {
-                Release();
+                Release(objectRoot);
                 return;
             }
             if (input != null && input.actions != actions)
@@ -161,11 +175,20 @@ namespace CatOnASkateboard.PlayerStudio
                 weapon.StopFire();
                 actions = input.actions;
                 action = actions != null ? actions.FindAction(active.ActionId) : null;
+                switchAction = actions != null && active.Settings.WeaponRotation
+                    ? actions.FindAction(active.Settings.SwitchWeapon.action.id) : null;
             }
             if (delta <= 0f || input == null || !input.inputIsActive || action == null || !action.enabled)
             {
                 weapon.StopFire();
                 return;
+            }
+            int step = active.Rack.Count > 1 ? SwitchStep() : 0;
+            if (step != 0)
+            {
+                active.Animation.Restore();
+                animating = false;
+                active.Rack.Switch(step);
             }
             bool fired = weapon.UpdateFire(action);
             // Firing can trigger an interaction that releases the carried object.
@@ -180,12 +203,43 @@ namespace CatOnASkateboard.PlayerStudio
             }
         }
 
+        /// <summary>Reads one signed switch step from the bound action for this input update.</summary>
+        /// <returns>One for next, minus one for previous, or zero without a new input.</returns>
+        private int SwitchStep()
+        {
+            if (switchAction == null || !switchAction.enabled)
+                return 0;
+            if (switchAction.type == InputActionType.Button)
+                return switchAction.WasPressedThisFrame() ? 1 : 0;
+            // Scroll deltas reset to zero between input updates.
+            if (!switchAction.WasPerformedThisFrame())
+                return 0;
+            float direction = switchAction.ReadValue<float>();
+            return direction > 0f ? 1 : direction < 0f ? -1 : 0;
+        }
+
         /// <summary>Samples the independent arm before Grab reads its pose.</summary>
         /// <param name="delta">Scaled interval for the animation.</param>
         internal void Present(float delta)
         {
-            if (!animating)
+            if (active == null || active.Arm == null)
                 return;
+
+            // Any slot can follow first. Advance the shared animation only once before solving the rack.
+            if (presentedFrame != Time.frameCount)
+            {
+                presentedFrame = Time.frameCount;
+                if (animating)
+                    AdvanceAnimation(delta);
+            }
+            active.Rack.Present(active.Arm, active.Rotation, camera != null && camera.View != null
+                ? camera.View.transform : active.Arm);
+        }
+
+        /// <summary>Samples or restores the current use animation before slot presentation.</summary>
+        /// <param name="delta">Scaled interval since the last presentation.</param>
+        private void AdvanceAnimation(float delta)
+        {
             animationTime += delta;
             if (animationTime < active.Animation.Duration)
                 active.Animation.Sample(animationTime);
@@ -203,10 +257,25 @@ namespace CatOnASkateboard.PlayerStudio
         internal bool TryPose(Transform root, out Pose pose)
         {
             pose = default;
-            if (root != objectRoot || Tool == null)
+            return active != null && active.Arm != null && active.Rack.TryPose(root, active.Arm, active.Rotation, out pose);
+        }
+
+        /// <summary>Gets the gameplay cursor ray for projectiles that query their own receiving geometry.</summary>
+        /// <param name="ray">World cursor ray.</param>
+        /// <param name="distance">Configured reach within the camera clip range.</param>
+        /// <param name="layers">Layers visible to the gameplay camera.</param>
+        /// <returns>True while cursor aiming is enabled.</returns>
+        internal bool AimRay(out Ray ray, out float distance, out int layers)
+        {
+            ray = default;
+            distance = 0f;
+            layers = 0;
+            if (Tool == null || !active.Settings.AutoAim || camera == null || camera.View == null || !camera.View.isActiveAndEnabled)
                 return false;
-            Transform arm = active.Arm;
-            pose = new Pose(arm.position + arm.rotation * active.Settings.Position, arm.rotation * active.Rotation);
+            Camera view = camera.View;
+            ray = PlayerToolPointer.CenterRay(view);
+            distance = Mathf.Min(active.Settings.AimDistance, view.farClipPlane - view.nearClipPlane);
+            layers = view.cullingMask;
             return true;
         }
 
@@ -218,14 +287,9 @@ namespace CatOnASkateboard.PlayerStudio
         internal bool TryAim(LayerMask layers, out Vector3 point, Predicate<RaycastHit> accepts)
         {
             point = default;
-            if (Tool == null || !active.Settings.AutoAim || camera == null)
+            if (!AimRay(out Ray ray, out float distance, out int visibleLayers))
                 return false;
-            Camera view = camera.View;
-            if (view == null || !view.isActiveAndEnabled)
-                return false;
-            Ray ray = PlayerToolPointer.CenterRay(view);
-            float distance = Mathf.Min(active.Settings.AimDistance, view.farClipPlane - view.nearClipPlane);
-            point = physics.Cast(ray.origin, ray.direction, distance, 0f, layers.value & view.cullingMask, false, out RaycastHit hit, objectRoot, accepts)
+            point = physics.Cast(ray.origin, ray.direction, distance, 0f, layers.value & visibleLayers, false, out RaycastHit hit, objectRoot, accepts)
                 ? hit.point : ray.GetPoint(distance);
             return true;
         }
@@ -234,8 +298,20 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="root">Object being dropped or disabled.</param>
         internal void Release(Transform root)
         {
+            if (active == null)
+                return;
+            Binding previous = active;
             if (objectRoot == root)
-                Release();
+            {
+                active.Animation.Restore();
+                animating = false;
+            }
+            previous.Rack.Remove(root);
+            if (active != previous || previous.Rack.Count > 0)
+                return;
+            active = null;
+            actions = null;
+            action = switchAction = null;
         }
 
         #endregion

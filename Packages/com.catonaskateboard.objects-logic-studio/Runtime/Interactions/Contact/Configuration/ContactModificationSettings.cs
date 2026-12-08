@@ -1,4 +1,5 @@
 using System;
+using CatOnASkateboard.StudioIdentity;
 using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
@@ -16,6 +17,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public TransferTargetSettings Target = new TransferTargetSettings();
         [Tooltip("Optional owner-local magnets that retain compatible items during modification.")]
         public ContactMagnetSettings MagnetLock = new ContactMagnetSettings();
+        [Tooltip("Move floating portions with the owner on the way down. They stay at the lowered pose on return.")]
+        public ContactScoopAnimationSettings ScoopAnimation = new ContactScoopAnimationSettings();
+
         [Header("Consumption")]
         [Tooltip("Optional local dialogue completion required before consuming modifications may start. Non-consuming modifications remain available.")]
         public ContactDialogueGate ConsumeOn = new ContactDialogueGate();
@@ -88,6 +92,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when at least one complete modification is configured.</returns>
         public bool TryValidate(out string warning)
         {
+            if (ScoopAnimation != null && !ScoopAnimation.TryValidate(out warning))
+                return false;
+
             warning = "Add at least one flag-filtered contact modification.";
             if (Modifications == null || Modifications.Length == 0)
                 return false;
@@ -133,4 +140,42 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #endregion
     }
+    /// <summary>Pairs the existing preparation keyframes with flags marking completion of a scoop batch.</summary>
+    [Serializable]
+    public sealed class ContactScoopAnimationSettings
+    {
+        #region Fields
+
+        [Header("Batch Motion")]
+        [Tooltip("Owner-local keyframes. Portions follow State A to B and stay at B as the dispenser returns.")]
+        public ContactPreparationSettings Motion = new ContactPreparationSettings { Return = true };
+
+        [Tooltip("Each remaining portion needs one of these flags before the dispenser returns to State A.")]
+        public ObjectFlag[] ReadyFlags = Array.Empty<ObjectFlag>();
+
+        #endregion
+        #region Methods
+        #region Validation
+
+        /// <summary>Checks the subset of preparation stages that can move an entire floating supply.</summary>
+        /// <param name="warning">Reason the keyframes or completion flags cannot be used.</param>
+        /// <returns>True when motion is disabled or the full batch can animate.</returns>
+        internal bool TryValidate(out string warning)
+        {
+            warning = string.Empty;
+            if (Motion == null || !Motion.Animate)
+                return true;
+            if (Motion.Snap || Motion.AnimateOther || Motion.RequireInput || !Motion.Return || !string.IsNullOrEmpty(Motion.Path)
+                || Motion.AnimationSpace != ContactPoseSpace.Owner)
+            {
+                warning = "Use owner-local keyframes on the dispenser root with a return pose.";
+                return false;
+            }
+            return Motion.TryValidate(out warning) && ObjectFlagRules.TryValidate(ReadyFlags, false, out warning);
+        }
+
+        #endregion
+        #endregion
+    }
+
 }

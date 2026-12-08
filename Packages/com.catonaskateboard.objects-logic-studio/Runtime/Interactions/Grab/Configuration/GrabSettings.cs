@@ -59,21 +59,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Velocity transfer to other loose Grab objects on impact. Values above one favor the picked object.")]
         [Range(1f, 10f)]
         public float PickupPush = 1.5f;
-        [Tooltip("Keep collisions with the world while carrying. Player collisions are always ignored.")]
+        [Tooltip("Keep collisions with the world while carrying. A weapon wheel retracts as a unit. The player's colliders are ignored.")]
         public bool WorldCollisions = true;
-        [Tooltip("Maximum physical following speed in metres per second when world collisions are enabled.")]
+        [Tooltip("Speed in metres per second for ordinary carry and recovery after a collision.")]
         [Range(0.1f, 50f)]
         public float FollowSpeed = 12f;
         [Tooltip("Response per second for closing the distance left by a collision. Higher values return faster; unobstructed movement stays aligned with the carry frame.")]
         [Range(0.1f, 50f)]
         public float RecoveryResponse = 12f;
-        [Tooltip("Maximum rotation speed in degrees per second while world collisions are enabled.")]
+        [Tooltip("Rotation speed in degrees per second for ordinary carry with world collisions.")]
         [Range(1f, 1080f)]
         public float RotationSpeed = 360f;
         [Tooltip("Space kept between the held collider and world surfaces, in metres.")]
         [Range(0.001f, 0.1f)]
         public float CollisionPadding = 0.015f;
-        [Tooltip("Allow a limited, damped rotation when an off-centre contact blocks carrying.")]
+        [Tooltip("Tilt the object slightly on contact during ordinary carry. A weapon wheel holds its slot angles.")]
         public bool ContactRotation = true;
         [Tooltip("Maximum angular deflection from the carry pose in degrees after an impact.")]
         [Range(0.1f, 60f)]

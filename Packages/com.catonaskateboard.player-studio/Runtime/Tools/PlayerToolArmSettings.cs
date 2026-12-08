@@ -43,14 +43,23 @@ namespace CatOnASkateboard.PlayerStudio
             if (!Enabled)
                 return true;
             warning = "Assign an arm path and positive, finite rotation response and angular delay when smoothing is enabled.";
-            if (Path == null || SmoothRotation && (!float.IsFinite(RotationResponse) || RotationResponse <= 0f
-                || !float.IsFinite(MaximumRotationLag) || MaximumRotationLag <= 0f || MaximumRotationLag > 30f))
+            if (Path == null || SmoothRotation && !ValidRotation(RotationResponse, MaximumRotationLag))
                 return false;
             warning = "Assign a valid idle animation when arm idle is enabled.";
             if (IdleEnabled && (Idle == null || !Idle.TryValidate(out warning)))
                 return false;
             warning = string.Empty;
             return true;
+        }
+
+        /// <summary>Checks the motion limits shared by the main arm and additional weapon rack.</summary>
+        /// <param name="response">Catch-up rate per second.</param>
+        /// <param name="maximumLag">Maximum angular delay in degrees.</param>
+        /// <returns>True when both values can be used by the follow filter.</returns>
+        internal static bool ValidRotation(float response, float maximumLag)
+        {
+            return float.IsFinite(response) && response > 0f && float.IsFinite(maximumLag)
+                && maximumLag > 0f && maximumLag <= 30f;
         }
 
         #endregion

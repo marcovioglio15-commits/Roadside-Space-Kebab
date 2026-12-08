@@ -114,10 +114,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             using SerializedObject data = new SerializedObject(source);
             using SerializedProperty property = data.GetIterator();
-            // Resolve prefab instance references to the exact asset component before comparing IDs.
+            // Prefab ownership links disappear with their instance component. Only gameplay fields can outlive it.
             while (property.Next(true))
-                if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue is ObjectInteraction reference && reference != null)
+                if (property.propertyType == SerializedPropertyType.ObjectReference
+                    && property.propertyPath is not ("m_CorrespondingSourceObject" or "m_PrefabInstance" or "m_PrefabAsset")
+                    && property.objectReferenceValue is ObjectInteraction reference && reference != null)
                 {
+                    // Resolve inherited components to the exact source asset before comparing IDs.
                     string referencePath = AssetDatabase.GetAssetPath(reference);
                     foreach (string path in candidates)
                     {
@@ -125,7 +128,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                             continue;
                         ObjectInteraction original = referencePath == path ? reference : PrefabUtility.GetCorrespondingObjectFromSourceAtPath(reference, path);
                         if (original != null && targets[path].Contains(ObjectWorkspaceTarget.FileId(original)))
-                            blocked.Add(path, asset + " still references " + reference.InteractionName + ".");
+                            blocked.Add(path, asset + " uses " + reference.InteractionName + " in " + source.name + " (" + property.propertyPath + ").");
                     }
                 }
         }

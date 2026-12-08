@@ -95,6 +95,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 case ExtendedInteractionKind.ModifyByContact:
                     DrawContact(draft.FindPropertyRelative("Contact"), state.Sections);
                     ContactMagnetControls.Draw(draft.FindPropertyRelative("Contact.MagnetLock"), state);
+                    if (state.Target.Resolve() is GameObject contactOwner && System.Array.Exists(contactOwner.GetComponents<ObjectDispenser>(), source => source.Settings.ScoopOnly))
+                        ContactPreparationControls.DrawScoop(draft.FindPropertyRelative("Contact.ScoopAnimation"), state.Sections);
                     break;
                 case ExtendedInteractionKind.Dialogue:
                     DrawDialogue(draft.FindPropertyRelative("Dialogue"), state.Sections);

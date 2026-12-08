@@ -20,6 +20,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly List<Vector3> normals = new List<Vector3>(256);
         private readonly List<Vector2> coordinates = new List<Vector2>(256);
         private readonly List<int> triangles = new List<int>(sectors * rings * 6);
+        private SauceSkinPatch skinPatch;
         private readonly Dictionary<Vector2, int> indices = new Dictionary<Vector2, int>(256);
 
         #endregion
@@ -30,10 +31,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="mesh">Reusable output geometry from the shared pool.</param>
         /// <param name="projection">Ray mapping for this receiver.</param>
         /// <param name="settings">Shape and edge variation.</param>
+        /// <param name="skin">Optional bindings for a deforming receiver.</param>
         /// <param name="seed">Shared with the surface shader for the same silhouette.</param>
         /// <returns>True when some of the brush found a supported surface.</returns>
-        internal bool Build(Mesh mesh, in SauceMarkProjection projection, SurfaceTrailSettings settings, float seed)
+        internal bool Build(Mesh mesh, in SauceMarkProjection projection, SurfaceTrailSettings settings, float seed, SauceSkinPatch skin)
         {
+            skinPatch = skin;
+            skinPatch?.Clear();
+            if (skinPatch != null)
+                projection.Skin.ReadVertices();
             vertices.Clear();
             normals.Clear();
             coordinates.Clear();
@@ -63,6 +69,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     Refine(projection, samples[inner + sector], samples[outer + next], samples[inner + next], true);
                 }
             }
+            // The liquid already hit this triangle. A fold or a cut edge can leave every surrounding ray unsupported.
+            if (projection.Impact is RaycastHit hit && !indices.ContainsKey(Vector2.zero))
+                AnchorContact(projection, hit);
             if (triangles.Count == 0)
                 return false;
 
@@ -73,6 +82,36 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             mesh.SetUVs(0, coordinates);
             mesh.SetTriangles(triangles, 0, true);
             return true;
+        }
+
+        /// <summary>Clips a small primary patch to the triangle reached by the real liquid sweep.</summary>
+        /// <param name="projection">Brush plane and baked receiver.</param>
+        /// <param name="hit">Exact triangle and barycentric coordinates of the impact.</param>
+        private void AnchorContact(in SauceMarkProjection projection, RaycastHit hit)
+        {
+            Sample contact = new Sample(Vector2.zero, hit, true);
+            Vector3 normal = projection.Normal(contact);
+            Vector3 center = hit.barycentricCoordinate;
+            int origin = Index(projection, contact);
+            int first = vertices.Count;
+            for (int corner = 0; corner < 3; corner++)
+            {
+                Vector3 weights = Vector3.zero;
+                weights[corner] = 1f;
+                Vector3 vertex = projection.Skin.Point(hit.triangleIndex, weights, out _);
+                float distance = projection.Coordinates(vertex).magnitude;
+                if (distance > 0.7f)
+                    weights = Vector3.LerpUnclamped(center, weights, 0.7f / distance);
+                Vector3 point = projection.Skin.Point(hit.triangleIndex, weights, out _);
+                Vector2 uv = projection.Coordinates(point);
+                vertices.Add(point);
+                normals.Add(normal);
+                coordinates.Add(uv * 0.5f + Vector2.one * 0.5f);
+                skinPatch.AddBinding(hit.triangleIndex, weights, projection.Skin, normal);
+                triangles.Add(origin);
+                triangles.Add(first + corner);
+                triangles.Add(first + (corner + 1) % 3);
+            }
         }
 
         /// <summary>Precomputes the unit perimeter shared by all sauce patches.</summary>
@@ -243,8 +282,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return index;
             index = vertices.Count;
             indices.Add(sample.UV, index);
+            Vector3 normal = projection.Normal(sample);
+            skinPatch?.Add(sample.Hit, projection.Skin, normal, sample.UV);
             vertices.Add(projection.Position(sample));
-            normals.Add(projection.Normal(sample));
+            normals.Add(normal);
             coordinates.Add(sample.UV * 0.5f + Vector2.one * 0.5f);
             return index;
         }

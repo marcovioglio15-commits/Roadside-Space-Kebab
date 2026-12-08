@@ -334,6 +334,20 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Additional Weapons
 
+        /// <summary>Whether the selected secondary arm can keep more than one weapon.</summary>
+        public bool RotatingAdditionalArm => ready && additional != null && additional.Rotating;
+
+        /// <summary>Clears remaining carry slots when the observer releases this player.</summary>
+        public void ClearAdditionalWeapons() => additional?.Clear();
+
+        /// <summary>Object currently receiving secondary fire and release input.</summary>
+        public Transform SelectedAdditionalObject => ready ? additional?.ActiveRoot : null;
+
+        /// <summary>Checks for a free position on the occupied secondary arm.</summary>
+        /// <param name="tool">Tool identity on the candidate pickup.</param>
+        /// <returns>True when another object using this identity fits.</returns>
+        public bool CanAddAdditionalWeapon(PlayerTool tool) => ready && additional != null && additional.CanAdd(tool);
+
         /// <summary>Equips a carried object in the configured independent arm.</summary>
         /// <param name="tool">Additional identity configured in this player's preset.</param>
         /// <param name="root">Object whose body will follow the arm.</param>
@@ -356,7 +370,7 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="delta">Scaled interval to advance the animation.</param>
         public void PresentAdditionalWeapon(Transform root, float delta)
         {
-            if (TryGetAdditionalWeaponPose(root, out _))
+            if (ready && additional != null && (additional.Rotating || additional.ActiveRoot == root))
                 additional.Present(delta);
         }
 
@@ -388,8 +402,22 @@ namespace CatOnASkateboard.PlayerStudio
         /// <returns>Weapon contact data, or default when this object does not own the active arm.</returns>
         public PlayerAdditionalShot CaptureAdditionalShot(Transform root, Vector3 origin)
         {
-            return TryGetAdditionalWeaponPose(root, out _)
+            return ready && additional != null && additional.ActiveRoot == root
                 ? new PlayerAdditionalShot(this, additional.Tool, additional.ActionId, origin) : default;
+        }
+
+        /// <summary>Supplies the selected weapon with a cursor ray for custom projectile queries.</summary>
+        /// <param name="root">Equipped source.</param>
+        /// <param name="ray">World cursor ray.</param>
+        /// <param name="distance">Maximum query distance.</param>
+        /// <param name="layers">Visible camera layers.</param>
+        /// <returns>True when the equipped source uses cursor aim.</returns>
+        public bool TryGetAdditionalAimRay(Transform root, out Ray ray, out float distance, out int layers)
+        {
+            ray = default;
+            distance = 0f;
+            layers = 0;
+            return ready && additional != null && additional.ActiveRoot == root && additional.AimRay(out ray, out distance, out layers);
         }
 
         /// <summary>Finds the active additional weapon's cursor destination.</summary>
@@ -401,7 +429,7 @@ namespace CatOnASkateboard.PlayerStudio
         public bool TryAimAdditionalWeapon(Transform root, LayerMask layers, out Vector3 point, Predicate<RaycastHit> accepts = null)
         {
             point = default;
-            return TryGetAdditionalWeaponPose(root, out _) && additional.TryAim(layers, out point, accepts);
+            return ready && additional != null && additional.ActiveRoot == root && additional.TryAim(layers, out point, accepts);
         }
 
         #endregion

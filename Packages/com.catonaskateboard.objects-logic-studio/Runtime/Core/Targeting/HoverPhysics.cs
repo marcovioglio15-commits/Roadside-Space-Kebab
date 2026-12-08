@@ -110,6 +110,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // Transform ownership avoids runtime reflection and per-query component searches.
             return collider != null && !collider.transform.IsChildOf(player) && !collider.transform.IsChildOf(target)
                 && (carried == null || !collider.transform.IsChildOf(carried))
+                && !(collider.attachedRigidbody is Rigidbody body && body.TryGetComponent(out ObjectGrab grab) && player != null && grab.Carrier == player)
                 && (extra == null || !extra.Contains(collider));
         }
 

@@ -275,6 +275,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Consume On must select an existing Dialogue on this same object.";
                 return false;
             }
+            if (configuration.ScoopAnimation?.Motion is { Animate: true } batchMotion && !batchMotion.ValidateTarget(item, out warning))
+                return false;
             // Collider discovery is limited to activation and explicit authoring checks.
             Collider[] colliders = GetComponentsInChildren<Collider>(true);
             foreach (ContactModificationDefinition definition in configuration.Modifications)

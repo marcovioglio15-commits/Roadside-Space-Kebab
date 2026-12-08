@@ -137,6 +137,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "SwitchAdditionalWeapon",
+                    "type": "PassThrough",
+                    "id": "05952794-7148-4239-81f2-cb07ec5b9b9d",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "FireAdditionalWeapon",
                     "type": "Button",
                     "id": "bab4f6e4-8291-430f-99c8-54264263b9e5",
@@ -468,12 +478,34 @@
                 },
                 {
                     "name": "",
+                    "id": "b99153de-1f0b-4c98-8911-70c29117ba95",
+                    "path": "<Mouse>/scroll/y",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SwitchAdditionalWeapon",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "c4acc17b-87c3-4674-ba4d-51e3e269e778",
                     "path": "<Gamepad>/rightShoulder",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
                     "action": "FireAdditionalWeapon",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "641b0729-23b5-4d31-aa9c-4b09ee7ed769",
+                    "path": "<Gamepad>/dpad/left",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SwitchAdditionalWeapon",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

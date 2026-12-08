@@ -35,6 +35,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         private const float boundsMargin = 0.003f;
         private readonly Collider receiver;
+        internal readonly SpraySkin Skin;
+        internal readonly RaycastHit? Impact;
         private readonly Vector3 center;
         private readonly Vector3 normal;
         private readonly Vector3 along;
@@ -45,8 +47,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly Bounds bounds;
         private readonly Matrix4x4 toLocal;
         private readonly Matrix4x4 normalToLocal;
-        private readonly bool box;
-        private readonly bool triangleMesh;
+        private readonly Matrix4x4 toWorld;
 
         #endregion
         #region Methods
@@ -60,10 +61,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="direction">Incoming liquid direction.</param>
         /// <param name="settings">Patch size, depth and edge settings.</param>
         /// <param name="scattered">Whether this is an extra patch around the original hit.</param>
-        internal SauceMarkProjection(Collider receiver, MeshRenderer renderer, Vector3 point, Vector3 normal,
-            Vector3 direction, SurfaceTrailSettings settings, bool scattered)
+        /// <param name="skin">Optional posed geometry with per-material side rules.</param>
+        /// <param name="impact">Exact triangle at the center of the primary patch.</param>
+        internal SauceMarkProjection(Collider receiver, Renderer renderer, Vector3 point, Vector3 normal,
+            Vector3 direction, SurfaceTrailSettings settings, bool scattered, SpraySkin skin, RaycastHit? impact)
         {
             this.receiver = receiver;
+            Skin = skin;
+            Impact = skin != null ? impact : null;
             this.normal = normal;
 
             // Align elongated stains with the incoming flow and keep the first patch centered on the hit.
@@ -80,10 +85,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             minimumFacing = Mathf.Cos(settings.MaximumAngle * Mathf.Deg2Rad);
             offset = settings.SurfaceOffset;
             bounds = renderer.bounds;
-            toLocal = renderer.transform.worldToLocalMatrix;
-            normalToLocal = renderer.transform.localToWorldMatrix.transpose;
-            box = receiver is BoxCollider;
-            triangleMesh = receiver is MeshCollider mesh && !mesh.convex;
+            toLocal = renderer.worldToLocalMatrix;
+            toWorld = renderer.localToWorldMatrix;
+            normalToLocal = toWorld.transpose;
         }
 
         /// <summary>Looks up one support point without crossing to another collider.</summary>
@@ -91,12 +95,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>Sample carrying the hit and its acceptance.</returns>
         internal Sample Project(Vector2 uv)
         {
-            Vector3 origin = center + along * uv.x + across * uv.y + normal * depth;
-            bool valid = receiver.Raycast(new Ray(origin, -normal), out RaycastHit hit, depth * 2f)
-                && Vector3.Dot(hit.normal, normal) >= minimumFacing
-                && bounds.SqrDistance(hit.point) <= boundsMargin * boundsMargin;
+            if (uv == Vector2.zero && Impact is RaycastHit exact)
+                return new Sample(uv, exact, true);
+            Vector3 origin = center + along * uv.x + across * uv.y;
+            // Keep fabric samples on the impacted fold before searching further along the projection.
+            float near = Mathf.Min(depth, 0.004f);
+            if (Skin != null && near < depth && Project(origin, near, out RaycastHit close))
+                return new Sample(uv, close, true);
+            bool valid = Project(origin, depth, out RaycastHit hit);
             return new Sample(uv, hit, valid);
         }
+
+        /// <summary>Maps a local point from the contacted triangle into brush coordinates.</summary>
+        /// <param name="point">Point in the baked mesh frame.</param>
+        /// <returns>Signed coordinates in the brush plane.</returns>
+        internal Vector2 Coordinates(Vector3 point)
+        {
+            Vector3 delta = toWorld.MultiplyPoint3x4(point) - center;
+            return new Vector2(Vector3.Dot(delta, along) / along.sqrMagnitude, Vector3.Dot(delta, across) / across.sqrMagnitude);
+        }
+
+        /// <summary>Checks one depth interval against the struck receiver's normal and bounds.</summary>
+        /// <param name="origin">Unprojected brush point.</param>
+        /// <param name="range">Projection distance on each side of the impact plane.</param>
+        /// <param name="hit">World surface contact for this brush point.</param>
+        /// <returns>True when the sample fits the surface angle and bounds.</returns>
+        private bool Project(Vector3 origin, float range, out RaycastHit hit) =>
+            SpraySurfaceReceiver.Raycast(receiver, toLocal, toWorld, new Ray(origin + normal * range, -normal),
+                range * 2f, out hit, Skin) && Vector3.Dot(hit.normal, normal) >= minimumFacing
+                && bounds.SqrDistance(hit.point) <= boundsMargin * boundsMargin;
 
         /// <summary>Identifies triangles that are already guaranteed to lie on one flat face.</summary>
         /// <param name="first">First projected corner.</param>
@@ -105,10 +132,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when the interior needs no additional surface checks.</returns>
         internal bool SameFace(in Sample first, in Sample second, in Sample third)
         {
-            if (box)
-                return Vector3.Dot(first.Hit.normal, second.Hit.normal) > 0.999f && Vector3.Dot(first.Hit.normal, third.Hit.normal) > 0.999f;
-            return triangleMesh && first.Hit.triangleIndex >= 0
-                && first.Hit.triangleIndex == second.Hit.triangleIndex && first.Hit.triangleIndex == third.Hit.triangleIndex;
+            int face = first.Hit.triangleIndex;
+            return face >= 0 && face == second.Hit.triangleIndex && face == third.Hit.triangleIndex
+                && (Skin == null || !Skin.HasMask(face));
         }
 
         /// <summary>Converts a surface point into the renderer's local space with a small depth offset.</summary>

@@ -10,6 +10,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region State
         private const int sides = 8;
+        private const int curveSections = 4;
         private readonly Mesh mesh;
         private readonly MeshRenderer renderer;
         private readonly Vector3[] sphereVertices;
@@ -32,12 +33,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             sphereVertices = sphere.vertices;
             sphereTriangles = sphere.triangles;
-            int vertexCapacity = capacity * (sphereVertices.Length + sides * 4);
+            int vertexCapacity = capacity * (sphereVertices.Length + 2 * sides * (curveSections + 1));
             vertices = new List<Vector3>(vertexCapacity);
             normals = new List<Vector3>(vertexCapacity);
             colors = new List<Color>(vertexCapacity);
             surfaces = new List<Vector2>(vertexCapacity);
-            triangles = new List<int>(capacity * (sphereTriangles.Length + sides * 12));
+            triangles = new List<int>(capacity * (sphereTriangles.Length + 2 * sides * 6 * curveSections));
             for (int side = 0; side < sides; side++)
             {
                 float angle = side * Mathf.PI * 2f / sides;
@@ -76,14 +77,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (droplet == null || !droplet.gameObject.activeSelf)
                     continue;
                 LiquidDroplet previous = droplet.Previous;
-                if (previous != null && !(droplet.Impacted && previous.Impacted))
-                    Column(droplet.Position, previous.Position, droplet.Radius, previous.Radius,
-                        ColorFor(droplet), ColorFor(previous), droplet.Gloss);
+                bool joinsOutlet = droplet.JoinsOutlet;
+                Vector3 position = droplet.Position;
+                Vector3 outlet = joinsOutlet ? droplet.Source.Outlet : position;
+                Vector3 end = previous?.Position ?? position;
+                Color tint = ColorFor(droplet);
+                // A folded path breaks into droplets instead of drawing a narrow loop during a sharp reversal.
+                if (previous != null && TryBend(droplet.Next?.Position ?? outlet, position, end, out Vector3 startDirection))
+                {
+                    // Both spans at a sample share the tangent between its neighbouring samples.
+                    TryBend(position, end, previous.Previous?.Position ?? end, out Vector3 endDirection);
+                    Column(position, end, startDirection, endDirection, droplet.Radius, previous.Radius,
+                        tint, ColorFor(previous), droplet.Gloss);
+                }
                 else if (!droplet.Impacted)
-                    Drop(droplet);
-                if (droplet.JoinsOutlet)
-                    Column(droplet.Source.Outlet, droplet.Position, droplet.Radius, droplet.Radius,
-                        ColorFor(droplet), ColorFor(droplet), droplet.Gloss);
+                    Drop(droplet, position, tint);
+                if (joinsOutlet)
+                {
+                    TryBend(outlet, position, end, out Vector3 endDirection);
+                    Column(outlet, position, droplet.Source.OutletDirection, endDirection,
+                        droplet.Radius, droplet.Radius, tint, tint, droplet.Gloss);
+                }
             }
             // An idle pool keeps no visible geometry and performs no mesh uploads.
             renderer.enabled = vertices.Count > 0;
@@ -97,51 +111,99 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             mesh.SetTriangles(triangles, 0, true);
         }
 
-        /// <summary>Connects two physical points with a shaded round liquid section.</summary>
+        /// <summary>Connects two physical points with a rounded section that follows the neighbouring directions.</summary>
         /// <param name="start">Younger sample or nozzle.</param>
         /// <param name="end">Older sample or surface endpoint.</param>
+        /// <param name="startDirection">Tangent where the section starts.</param>
+        /// <param name="endDirection">Tangent where the section ends.</param>
         /// <param name="startRadius">Column width at the younger sample.</param>
         /// <param name="endRadius">Column width at the older sample.</param>
         /// <param name="startColor">Younger sample colour and lifetime opacity.</param>
         /// <param name="endColor">Older sample colour and lifetime opacity.</param>
         /// <param name="gloss">Wet-surface highlight strength.</param>
-        private void Column(Vector3 start, Vector3 end, float startRadius, float endRadius,
+        private void Column(Vector3 start, Vector3 end, Vector3 startDirection, Vector3 endDirection, float startRadius, float endRadius,
             Color startColor, Color endColor, float gloss)
         {
-            Vector3 direction = end - start;
-            if (direction.sqrMagnitude < 0.00000001f)
+            Vector3 chord = end - start;
+            float length = chord.magnitude;
+            if (length < 0.0001f)
                 return;
-            direction.Normalize();
-            Vector3 right = Vector3.Cross(direction, Mathf.Abs(direction.y) < 0.95f ? Vector3.up : Vector3.right).normalized;
-            Vector3 up = Vector3.Cross(right, direction);
+
+            // Short tangents keep the interpolated tube from looping around a sharp turn.
+            Vector3 axis = chord / length;
+            Vector3 incoming = LimitTangent(startDirection, axis, length);
+            Vector3 outgoing = LimitTangent(endDirection, axis, length);
+            float bend = ((incoming - chord).sqrMagnitude + (outgoing - chord).sqrMagnitude) / (length * length);
+            int sections = bend switch { > 0.06f => curveSections, > 0.001f => 2, _ => 1 };
+            Vector3 quadratic = 3f * chord - 2f * incoming - outgoing;
+            Vector3 cubic = incoming + outgoing - 2f * chord;
             int offset = vertices.Count;
-            for (int ring = 0; ring < 2; ring++)
+
+            // Extend the same ring through each subdivision to keep the curve watertight.
+            for (int ring = 0; ring <= sections; ring++)
+            {
+                float t = (float)ring / sections;
+                Vector3 center = start + t * (incoming + t * (quadratic + t * cubic));
+                Vector3 tangent = incoming + t * (2f * quadratic + t * 3f * cubic);
+                Vector3 direction = tangent.sqrMagnitude > 0.00000001f ? tangent.normalized : axis;
+                Vector3 right = Vector3.Cross(direction, Mathf.Abs(direction.y) < 0.95f ? Vector3.up : Vector3.right).normalized;
+                Vector3 up = Vector3.Cross(right, direction);
+                float radius = Mathf.Lerp(startRadius, endRadius, t);
+                Color color = Color.Lerp(startColor, endColor, t);
                 for (int side = 0; side < sides; side++)
                 {
                     Vector3 normal = right * circle[side].x + up * circle[side].y;
-                    Vertex((ring == 0 ? start : end) + normal * (ring == 0 ? startRadius : endRadius),
-                        normal, ring == 0 ? startColor : endColor, gloss);
+                    Vertex(center + normal * radius, normal, color, gloss);
                 }
-            for (int side = 0; side < sides; side++)
-            {
-                int next = (side + 1) % sides;
-                triangles.Add(offset + side);
-                triangles.Add(offset + sides + side);
-                triangles.Add(offset + next);
-                triangles.Add(offset + next);
-                triangles.Add(offset + sides + side);
-                triangles.Add(offset + sides + next);
             }
+            for (int ring = 0; ring < sections; ring++, offset += sides)
+                for (int side = 0; side < sides; side++)
+                {
+                    int next = (side + 1) % sides;
+                    triangles.Add(offset + side);
+                    triangles.Add(offset + sides + side);
+                    triangles.Add(offset + next);
+                    triangles.Add(offset + next);
+                    triangles.Add(offset + sides + side);
+                    triangles.Add(offset + sides + next);
+                }
+        }
+
+        /// <summary>Finds a shared tangent for unequal spans and ends the tube smoothly at a reversal.</summary>
+        /// <param name="before">Point preceding the ring.</param>
+        /// <param name="center">Physical sample that owns the ring.</param>
+        /// <param name="after">Point following the ring.</param>
+        /// <param name="tangent">Bisector for a continuous bend, or the end tangent for a broken tube.</param>
+        /// <returns>True when the outgoing section can join without folding back on itself.</returns>
+        private static bool TryBend(Vector3 before, Vector3 center, Vector3 after, out Vector3 tangent)
+        {
+            Vector3 incoming = (center - before).normalized;
+            Vector3 outgoing = (after - center).normalized;
+            bool continuous = Vector3.Dot(incoming, outgoing) >= -0.5f;
+            tangent = continuous ? incoming + outgoing : incoming;
+            return continuous;
+        }
+
+        /// <summary>Limits the reach of a tangent without rotating a forward-facing bend.</summary>
+        /// <param name="direction">Direction suggested by the neighbouring samples.</param>
+        /// <param name="axis">Normalized chord from the section's start to its end.</param>
+        /// <param name="length">World length of the chord.</param>
+        /// <returns>Forward tangent scaled to the current spacing.</returns>
+        private static Vector3 LimitTangent(Vector3 direction, Vector3 axis, float length)
+        {
+            Vector3 unit = direction.normalized;
+            return unit * (length * Mathf.Clamp01(Vector3.Dot(unit, axis)));
         }
 
         /// <summary>Draws a compact free drop when age, impact or stretching breaks the column.</summary>
         /// <param name="droplet">Unconnected physical sample.</param>
-        private void Drop(LiquidDroplet droplet)
+        /// <param name="position">Current rendered position of the sample.</param>
+        /// <param name="color">Current sample color and opacity.</param>
+        private void Drop(LiquidDroplet droplet, Vector3 position, Color color)
         {
             int offset = vertices.Count;
-            Color color = ColorFor(droplet);
             foreach (Vector3 point in sphereVertices)
-                Vertex(droplet.Position + point * droplet.Radius, point, color, droplet.Gloss);
+                Vertex(position + point * droplet.Radius, point, color, droplet.Gloss);
             foreach (int index in sphereTriangles)
                 triangles.Add(offset + index);
         }

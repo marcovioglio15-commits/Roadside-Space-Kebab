@@ -31,7 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private float used;
         private float pending;
         private float nextDeposit;
-        private Collider depositReceiver;
+        private Renderer depositReceiver;
         private bool ready;
         private InteractionButton heldInput;
         private float squeezeRemaining;
@@ -40,6 +40,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool active;
         private PlayerTools weaponPlayer;
         private PlayerTool weaponTool;
+        private int aimPoseFrame = -1;
+        private int aimLayers;
         private bool aimed;
         private Vector3 aimPoint;
         private Quaternion nozzleRotation;
@@ -65,8 +67,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal Collider[] SourceColliders => sourceColliders;
         /// <summary>Player geometry excluded while spraying from a carried source.</summary>
         internal Collider[] PlayerColliders => playerColliders;
+        /// <summary>Layers both the spray and its gameplay view can see when a sample leaves the nozzle.</summary>
+        internal int ImpactLayers
+        {
+            get
+            {
+                if (aimed)
+                    return aimLayers;
+                Camera view = HoverObserver.ActiveView;
+                return settings.Layers.value & (view != null && view.isActiveAndEnabled ? view.cullingMask : ~0);
+            }
+        }
         /// <summary>World outlet used by both physical samples and the visible column.</summary>
         internal Vector3 Outlet => transform.TransformPoint(LocalOutlet);
+        /// <summary>Direction at which the continuous stream first leaves the visible nozzle.</summary>
+        internal Vector3 OutletDirection => transform.TransformDirection(DeformedForward(nozzleRotation * Vector3.forward)).normalized;
         /// <summary>Local outlet position on the squeezed or resting bottle.</summary>
         private Vector3 LocalOutlet => elastic != null ? elastic.DeformPoint(settings.Nozzle.Position) : settings.Nozzle.Position;
         /// <summary>Newest live sample, or null after release or pool saturation.</summary>
@@ -201,14 +216,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             pending = 0f;
             latest = null;
             RefreshPalette();
+            SpraySurfaceReceiver.Discover();
             // A coherent burst shares a base speed and width across its physical samples.
             flowSpeed = Random.Range(settings.Speed.x, settings.Speed.y);
             flowRadius = Random.Range(settings.Radius.x, settings.Radius.y);
             playerColliders = Item.IsCarried && HoverObserver.ActivePlayer != null
                 ? HoverObserver.ActivePlayer.GetComponentsInChildren<Collider>(true) : null;
             PrepareSqueeze(false);
-            // A weapon starts immediately and can still animate squeeze during its shot.
-            RefreshAim();
+            // A weapon samples the cursor separately for its rendered pose and each physics step.
+            aimPoseFrame = -1;
             if (weaponTool != null || settings.Emission == SprayEmissionMode.Hold || squeezeRemaining <= 0f)
                 BeginFlow();
             Signal(InteractionMoment.Started);
@@ -360,7 +376,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>Carry pose with the nozzle aimed at the compensated cursor point.</returns>
         internal Pose PointOutlet(Pose pose)
         {
-            if (!active || !aimed)
+            if (!active || weaponPlayer == null)
+                return pose;
+
+            // The camera has completed its turn before Grab presents the rack.
+            if (!Time.inFixedTimeStep && aimPoseFrame != Time.frameCount)
+            {
+                aimPoseFrame = Time.frameCount;
+                RefreshAim();
+            }
+            if (!aimed)
                 return pose;
 
             // Solve around the held origin. The offset muzzle stays attached to the cap.
@@ -381,8 +406,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Samples the cursor aim once for all droplets emitted in this step.</summary>
         private void RefreshAim()
         {
-            aimed = weaponPlayer != null && weaponPlayer.TryAimAdditionalWeapon(transform, settings.Layers.value & ~(1 << 2),
-                out aimPoint, SpraySurfaceReceiver.HitFilter);
+            aimed = false;
+            if (weaponPlayer == null || !weaponPlayer.TryGetAdditionalAimRay(transform, out Ray ray, out float distance, out int visibleLayers))
+                return;
+            aimed = true;
+            // The cursor and the emitted samples share the view's receiving layers.
+            aimLayers = settings.Layers.value & visibleLayers;
+            aimPoint = SpraySurfaceReceiver.Cast(ray, distance, aimLayers, transform,
+                HoverObserver.ActivePlayer, out RaycastHit contact, out _) ? contact.point : ray.GetPoint(distance);
         }
 
         /// <summary>Emits regularly spaced samples with the burst mix and physical variation.</summary>
@@ -408,24 +439,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             latestGeneration = latest != null ? latest.Generation : 0;
         }
         /// <summary>Applies shared marks and optional exposure changes at a native liquid hit.</summary>
-        /// <param name="receiver">Exact collided surface.</param>
+        /// <param name="contact">Exact surface triangle, hit point and outward normal.</param>
         /// <param name="renderer">Visible mesh associated with this impact.</param>
-        /// <param name="point">World contact point.</param>
-        /// <param name="normal">Outward receiver normal.</param>
         /// <param name="velocity">Incoming liquid motion.</param>
         /// <param name="item">Receiving item resolved once by the physical sample.</param>
         /// <param name="colors">Palette retained when the impacting sample was emitted.</param>
-        internal void Hit(Collider receiver, MeshRenderer renderer, Vector3 point, Vector3 normal, Vector3 velocity, ObjectItem item, in SprayColorBlend colors)
+        internal void Hit(in RaycastHit contact, Renderer renderer, Vector3 velocity, ObjectItem item, in SprayColorBlend colors)
         {
             // Pick the deposit timing from the receiving rule and use the incoming sample's colour mix.
             SpraySurfaceRule rule = exposure.Hit(this, item);
             bool customTrail = rule != null && rule.TrailMode != SprayTrailMode.Normal;
-            if ((settings.LeaveTrail || customTrail) && (receiver != depositReceiver || Time.time >= nextDeposit))
+            if ((settings.LeaveTrail || customTrail) && (settings.DepositLayers.value & 1 << renderer.gameObject.layer) != 0
+                && (renderer != depositReceiver || Time.time >= nextDeposit))
             {
-                if (!SurfaceMarkPool.Deposit(receiver, point, normal, velocity, settings.Trail, null,
-                    new SurfaceMarkTiming(settings.Trail, customTrail ? rule : null), colors, renderer))
+                if (!SurfaceMarkPool.Deposit(contact.collider, contact.point, contact.normal, velocity, settings.Trail, null,
+                    new SurfaceMarkTiming(settings.Trail, customTrail ? rule : null), colors, renderer, contact))
                     return;
-                depositReceiver = receiver;
+                depositReceiver = renderer;
                 nextDeposit = Time.time + settings.DepositInterval;
             }
         }

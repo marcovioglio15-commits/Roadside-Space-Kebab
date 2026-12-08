@@ -193,6 +193,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 StudioGUI.PropertyField(entry.FindPropertyRelative("AutoAim"));
                 if (entry.FindPropertyRelative("AutoAim").boolValue)
                     StudioGUI.PropertyField(entry.FindPropertyRelative("AimDistance"));
+                PlayerAdditionalWeaponControls.Draw(data, entry);
                 if (tool != null && StudioButton.Draw(new GUIContent("Edit Tool", "Edit the carried weapon identity and its use animation.")))
                     PlayerToolEditor.Open(tool, PlayerHierarchy.Resolve(player, path.stringValue), false, carried: true);
             }

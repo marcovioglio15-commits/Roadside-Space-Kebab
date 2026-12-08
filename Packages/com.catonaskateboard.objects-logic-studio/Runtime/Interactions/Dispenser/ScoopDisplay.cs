@@ -52,6 +52,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool active = true;
         private int count;
         private ScoopDisplayAnchor anchor;
+        private (Matrix4x4 Frame, Quaternion Rotation)? loweredFrame;
 
         #endregion
 
@@ -63,6 +64,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal int WithdrawnCount { get; private set; }
         /// <summary>Portion shapes that count as part of the source for aiming.</summary>
         internal ISet<Collider> SupplyColliders => supplyColliders;
+        /// <summary>World pivot shared by the floating magnets and scoop animation.</summary>
+        internal Pose SupplyPose => new Pose(Frame.MultiplyPoint3x4(Vector3.zero), FrameRotation);
+        private Matrix4x4 Frame => loweredFrame?.Frame ?? owner.transform.localToWorldMatrix;
+        private Quaternion FrameRotation => loweredFrame?.Rotation ?? owner.transform.rotation;
 
         #endregion
 
@@ -94,9 +99,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (count == 0)
                 return;
             float time = Time.time * settings.Speed * (Mathf.PI * 2f);
-            Matrix4x4 frame = owner.transform.localToWorldMatrix;
+            Matrix4x4 frame = Frame;
             Pose origin = owner.ScoopOrigin;
-            Quaternion orientation = owner.transform.rotation * origin.rotation * rotation;
+            Quaternion orientation = FrameRotation * origin.rotation * rotation;
             for (int index = 0; index < portions.Length; index++)
             {
                 Portion portion = portions[index];
@@ -123,6 +128,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 lastPositions[index] = frame.MultiplyPoint3x4(origin.position + origin.rotation * (Offset(index) + drift));
                 portion.Item.transform.SetPositionAndRotation(lastPositions[index], orientation);
             }
+        }
+
+        /// <summary>Keeps the floating magnets at the lowered pose when the dispenser starts its return.</summary>
+        internal void HoldLoweredFrame()
+        {
+            loweredFrame = (owner.transform.localToWorldMatrix, owner.transform.rotation);
+        }
+
+        /// <summary>Checks readiness across the real portions retained in the floating supply.</summary>
+        /// <param name="flags">Any one of these flags completes a portion.</param>
+        /// <returns>True when every portion still in stock has finished.</returns>
+        internal bool AllReady(ObjectFlag[] flags)
+        {
+            foreach (Portion portion in portions)
+                if (portion.Item != null && !portion.Item.Identity.Matches(flags))
+                    return false;
+            return true;
         }
 
         /// <summary>Disposes displayed stock while leaving any items already withdrawn in the world.</summary>
@@ -205,6 +227,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void Restock(bool initialSupply = false)
         {
             // The new cycle uses the same magnet positions and stock limits.
+            if (initialSupply)
+                loweredFrame = null;
             currentPrefab = initialSupply ? owner.Settings.Prefab : restockPrefab;
             usingRestockPrefab = !initialSupply && settings.RestockPrefab != null;
             if (initialSupply)
@@ -342,7 +366,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             Pose origin = owner.ScoopOrigin;
             GameObject portion = Object.Instantiate(currentPrefab,
-                owner.transform.TransformPoint(origin.position + origin.rotation * Offset(index)), owner.transform.rotation * origin.rotation * rotation);
+                Frame.MultiplyPoint3x4(origin.position + origin.rotation * Offset(index)), FrameRotation * origin.rotation * rotation);
             // Instantiation without a parent uses the active scene, which may differ from the dispenser's scene.
             if (portion.scene != owner.gameObject.scene)
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(portion, owner.gameObject.scene);
@@ -373,8 +397,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             anchor.Source?.SupplyOccupancy(this, anchor.Index, true);
             item.IsFloatingSupply = true;
             Pose origin = owner.ScoopOrigin;
-            lastPositions[index] = owner.transform.TransformPoint(origin.position + origin.rotation * Offset(index));
-            item.transform.SetPositionAndRotation(lastPositions[index], owner.transform.rotation * origin.rotation * rotation);
+            lastPositions[index] = Frame.MultiplyPoint3x4(origin.position + origin.rotation * Offset(index));
+            item.transform.SetPositionAndRotation(lastPositions[index], FrameRotation * origin.rotation * rotation);
             if (body != null)
             {
                 body.collisionDetectionMode = CollisionDetectionMode.Discrete;

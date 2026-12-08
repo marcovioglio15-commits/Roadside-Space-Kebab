@@ -31,6 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool scoopStored;
         private bool destructionPending;
         private ScoopDisplay display;
+        private ContactScoopMotion batchMotion;
         private ScoopDisplayAnchor scoopAnchor;
         internal event System.Action<ObjectDispenser> ScoopEmptied;
 
@@ -88,6 +89,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // Ordinary pooling keeps stock; only a new Play session resets these instance counters.
             foreach (ObjectDispenser dispenser in FindObjectsByType<ObjectDispenser>(FindObjectsInactive.Include))
             {
+                dispenser.batchMotion?.Stop();
                 dispenser.display?.Stop();
                 dispenser.display = null;
                 dispenser.scoopAnchor = default;
@@ -127,6 +129,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Rebuilds floating stock when a committed preset changes the dispenser mode or magnets.</summary>
         internal void RefreshDisplay()
         {
+            batchMotion?.Stop();
             display?.Stop();
             display = null;
             if (!settings.ScoopOnly)
@@ -134,7 +137,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (settings.ScoopDisplay.Placement == ScoopMagnetMode.ContactMagnet && scoopAnchor.Source == null)
                 Debug.LogWarning("Contact Magnet supply needs a loading contact. Enable this dispenser through Modify By Contact.", this);
             else if (TryValidate(out string warning))
+            {
                 display = new ScoopDisplay(this, scoopAnchor);
+                BeginBatchMotion();
+            }
             else
                 Debug.LogWarning(warning, this);
         }
@@ -143,7 +149,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void ReloadScoopSupply()
         {
             // A deposited pack uses initial stock. Scoop-triggered restock can still use its own prefab.
+            batchMotion?.Stop();
             display.Restock(initialSupply: true);
+            BeginBatchMotion();
+        }
+
+        /// <summary>Uses the colocated contact card's keyframes when it has configured batch motion.</summary>
+        private void BeginBatchMotion()
+        {
+            if (display.Count > 0 && TryGetComponent(out ObjectContactModifier modifier) && modifier.isActiveAndEnabled
+                && modifier.Settings.ScoopAnimation is { Motion: { Animate: true } } animation && animation.TryValidate(out _))
+                (batchMotion ??= new ContactScoopMotion()).Begin(transform, display, animation);
         }
 
         /// <summary>Receives the loading contact's pose before the deferred edit enables or reloads stock.</summary>
@@ -161,6 +177,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
+            batchMotion?.Stop();
             display?.Stop();
             display = null;
             NotifyScoopEmpty();
@@ -185,6 +202,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Updates only the active display's floating transforms.</summary>
         private void LateUpdate()
         {
+            // Update the owner before the portions sample their local magnets.
+            batchMotion?.Tick(Time.deltaTime);
             display?.Tick();
         }
 
@@ -339,7 +358,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (mode == DispenseMode.ScoopOnly)
                 return false;
             bool carry = mode == DispenseMode.ToHand;
-            if (carry && (observer == null || observer.HeldObject != null) || !CanTake())
+            if (carry && (observer == null || observer.HeldObject is ObjectGrab occupied && !occupied.CanRack(settings.Prefab)) || !CanTake())
                 return false;
             transferring = true;
             try
@@ -397,12 +416,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Anchors contact-driven scoop movement to the selected portion instead of the source pivot.</summary>
         /// <param name="receiver">Container selecting or already reserving a portion.</param>
-        /// <returns>The portion's world pose for Contact Magnet, or the dispenser pivot for other supply modes.</returns>
+        /// <returns>The portion's world pose for Contact Magnet, or the stock pivot for other supply modes.</returns>
         internal Pose ScoopPose(ObjectContainer receiver)
         {
             // Custom layouts retain their existing animation frame, including multi-portion baskets.
             if (!settings.ScoopOnly || settings.ScoopDisplay.Placement != ScoopMagnetMode.ContactMagnet)
-                return new Pose(transform.position, transform.rotation);
+                return display?.SupplyPose ?? new Pose(transform.position, transform.rotation);
             ObjectItem portion = scoopOwner == receiver ? scoopOutput : display?.Find(receiver, false);
             // A live reservation captures drift and per-portion offsets once before movement begins.
             return portion != null ? new Pose(portion.transform.position, portion.transform.rotation)

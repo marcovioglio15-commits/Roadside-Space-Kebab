@@ -92,6 +92,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public Vector3 WorldTarget => transform.TransformPoint(settings.TargetOffset);
         /// <summary>Cached solid and trigger colliders owned by this body.</summary>
         internal Collider[] Colliders => colliders;
+        /// <summary>Player root whose carry motion currently owns this body.</summary>
+        internal Transform Carrier => carryPlayer;
         /// <summary>Temporary magnet placement shared by undecided recipes on one assembly table.</summary>
         internal AssemblyIngredientDock Dock { get; set; }
         /// <summary>Container cached at activation for direct held scoops.</summary>
@@ -106,7 +108,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal bool CanScoop => IsHeld && pickupCompleted && !physical.Active;
         /// <summary>Configured grab offset and rotation in the current carry frame.</summary>
         internal Pose CarryPose => carryTools != null && carryTools.TryGetAdditionalWeaponPose(transform, out Pose pose)
-            ? weapon != null ? weapon.PointOutlet(pose) : pose
+            ? weapon != null && !weapon.UsesRackClearance ? weapon.PointOutlet(pose) : pose
             : new Pose(carryFrame.position + carryFrame.rotation * settings.Offset,
                 carryFrame.rotation * Quaternion.Euler(settings.Rotation));
 
@@ -181,7 +183,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ScoopSupply?.Return(this, other);
         }
 
-        /// <summary>Caches the authored body, colliders and hover labels at activation.</summary>
+        /// <summary>Caches the body, owned colliders and hover labels at activation.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -200,7 +202,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Reads current collider ownership at activation and pickup boundaries.</summary>
         private void CacheGeometry()
         {
-            // Restore release-owned materials before remembering authored references again.
+            // Restore release-owned materials before caching the original references again.
             RestoreSurface(null);
             List<Collider> owned = new List<Collider>();
             foreach (Collider collider in GetComponentsInChildren<Collider>(true))
@@ -346,6 +348,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Carrying
 
+        /// <summary>Checks this body's normal carry shapes without moving it or applying a contact rotation.</summary>
+        /// <param name="start">Slot pose at the rack's retracted origin.</param>
+        /// <param name="forward">Normalized direction of extension.</param>
+        /// <param name="distance">Maximum travel shared by the remaining slots.</param>
+        /// <returns>Allowed travel, or a negative value when the starting pose overlaps.</returns>
+        internal float RackTravel(Pose start, Vector3 forward, float distance)
+        {
+            return settings.WorldCollisions ? motion.RackTravel(start, forward, distance, settings.CollisionPadding) : distance;
+        }
+
         /// <summary>Claims this body after the shared observer has chosen a single eligible target.</summary>
         /// <param name="observer">Player and camera controlling the carry pose.</param>
         /// <param name="source">Optional dispenser whose collisions are excluded during pickup.</param>
@@ -354,7 +366,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal bool Begin(HoverObserver observer, Transform source = null, float duration = 0f)
         {
             // Capture current body policy so release never assumes the prefab's original defaults.
-            if (!Available(InteractionChannels.Grab) || IsHeld || observer == null || observer.HeldObject != null || observer.Player == null || observer.View == null)
+            if (!Available(InteractionChannels.Grab) || IsHeld || observer == null || observer.HeldObject is ObjectGrab occupied && !occupied.CanRack(gameObject) || observer.Player == null || observer.View == null)
                 return false;
             if (!ValidateBody(gameObject, out string warning))
             {
@@ -412,10 +424,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             SetHoverSuppression(!settings.ShowHover);
             EquipWeapon(observer);
             Signal(InteractionMoment.Started);
-            if (pickupDuration <= 0f)
+            if (pickupDuration <= 0f && (weapon == null || !weapon.UsesRackClearance))
                 Follow();
             return true;
         }
+
+        /// <summary>Checks the active rack before accepting another pickup.</summary>
+        /// <param name="candidate">Object that would claim a secondary slot.</param>
+        /// <returns>True for a compatible, available weapon while this grab owns the arm.</returns>
+        internal bool CanRack(GameObject candidate) => carryTools != null && candidate != null
+            && candidate.TryGetComponent(out ObjectTemporaryWeapon next) && next.isActiveAndEnabled
+            && next.Available(InteractionChannels.Continuous, next.Settings.Tool) && carryTools.CanAddAdditionalWeapon(next.Settings.Tool);
 
         /// <summary>Equips the carried weapon through the same player resolved by Grab.</summary>
         /// <param name="observer">Observer that provided the player for this pickup.</param>
@@ -486,8 +505,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ScoopRun movement = scoop;
             if (movement != null)
                 pose = movement.Target(carry, out Pose requested) ? requested : new Pose(body.position, body.rotation);
-            if (settings.WorldCollisions)
-                pose = motion.Resolve(pose, settings, Time.deltaTime, firstFollow && pickupDuration <= 0f);
+            bool usesRackPose = progress >= 1f && movement == null && weapon != null && weapon.UsesRackClearance;
+            if (settings.WorldCollisions && !usesRackPose)
+                pose = motion.Resolve(pose, settings, Time.deltaTime, firstFollow && pickupDuration <= 0f,
+                    followAnchor: progress >= 1f && carryTools != null && weapon != null && weapon.IsEquipped);
             body.position = pose.position;
             body.rotation = pose.rotation;
             // Rigidbody setters update the physics pose first; commit the visible Transform in this same render frame.
@@ -501,7 +522,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 pickupSource = null;
                 Signal(InteractionMoment.Completed);
             }
-            if (settings.WorldCollisions && degradation != null && motion.ImpactImpulse > 0f)
+            if (settings.WorldCollisions && !usesRackPose && degradation != null && motion.ImpactImpulse > 0f)
                 degradation.RegisterCollision(motion.ImpactImpulse, motion.ImpactCollider, motion.ImpactImpulse / body.mass);
         }
 

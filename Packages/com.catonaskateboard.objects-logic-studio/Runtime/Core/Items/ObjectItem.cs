@@ -72,6 +72,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // All new features share this root; no component search is needed during lock checks.
             RefreshRuntimeBindings();
             ObjectGravityGenerator.IncludeSpawn(gameObject);
+            SpraySurfaceReceiver.Include(gameObject);
         }
 
         /// <summary>Refreshes optional dependencies after an explicit runtime card change.</summary>
@@ -87,6 +88,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void OnTransformChildrenChanged()
         {
             appearanceRenderers = null;
+            SpraySurfaceReceiver.Include(gameObject);
         }
 
         /// <summary>Clears transient ownership and receipts before a Play session that retains scene instances.</summary>

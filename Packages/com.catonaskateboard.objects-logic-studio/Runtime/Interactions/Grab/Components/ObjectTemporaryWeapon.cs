@@ -22,7 +22,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ObjectGrab))]
     [AddComponentMenu("Objects Logic Studio/Temporary Weapon")]
-    public sealed class ObjectTemporaryWeapon : ObjectExtendedInteraction, IPlayerAdditionalWeapon
+    public sealed class ObjectTemporaryWeapon : ObjectExtendedInteraction, IPlayerAdditionalWeapon, IPlayerAdditionalWeaponClearance
     {
         #region Fields
 
@@ -40,6 +40,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private double pressedAt;
         private bool waiting;
         private bool continuous;
+        private bool rotating;
 
         #endregion
         #region Properties
@@ -53,6 +54,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Whether the current grab still allows this card to own the weapon.</summary>
         public bool IsEquipped => player != null && grab != null && grab.IsHeld
             && Available(InteractionChannels.Continuous, settings.Tool);
+
+        /// <summary>Whether the rack owns world clearance for this grab.</summary>
+        internal bool UsesRackClearance => rotating && IsEquipped;
 
         /// <summary>Keeps the card's start effect active only while this weapon is equipped.</summary>
         internal override bool VfxRunning => IsEquipped;
@@ -73,6 +77,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             grab = owner;
             player = tools;
+            rotating = tools.RotatingAdditionalArm;
             TryGetComponent(out spray);
             if (spray != null)
                 spray.SetWeapon(player, settings.Tool);
@@ -100,10 +105,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return spray != null ? spray.PointOutlet(pose) : pose;
         }
 
+        /// <summary>Shares the nozzle rotation with the rack before its world sweep.</summary>
+        /// <param name="pose">Unobstructed position and rotation of this slot.</param>
+        /// <returns>Pose with the nozzle pointing along the launch.</returns>
+        Pose IPlayerAdditionalWeaponClearance.PrepareRackPose(Pose pose) => PointOutlet(pose);
+
+        /// <summary>Uses the carried object's cached shapes while the rack finds a common retraction.</summary>
+        /// <param name="start">Slot pose at the rack's retracted origin.</param>
+        /// <param name="forward">Normalized direction of extension.</param>
+        /// <param name="distance">Maximum travel shared by the remaining slots.</param>
+        /// <returns>Allowed travel, or a negative value when the starting pose overlaps.</returns>
+        float IPlayerAdditionalWeaponClearance.RackTravel(Pose start, Vector3 forward, float distance)
+        {
+            return grab != null ? grab.RackTravel(start, forward, distance) : distance;
+        }
+
         /// <summary>Withdraws the weapon's input and restores spray interaction when its slot closes.</summary>
         public void Unequipped()
         {
             // Clear state before notifying listeners that may disable or release the object.
+            ObjectGrab previous = grab;
             player = null;
             grab = null;
             waiting = continuous = false;
@@ -111,6 +132,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             spray = null;
             if (payload != null)
                 payload.SetWeapon(null, null);
+            if (rotating && previous != null && previous.IsHeld)
+                previous.Cancel();
             Signal(InteractionMoment.Completed);
         }
 

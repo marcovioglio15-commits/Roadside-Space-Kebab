@@ -74,16 +74,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
         /// <summary>Records a physical sauce application even after its source despawns.</summary>
-        /// <param name="collider">Collided surface.</param>
+        /// <param name="renderer">Collided surface.</param>
         /// <param name="source">Original emitter item, excluded from its own sauce.</param>
         /// <param name="applied">Immutable identities captured by this liquid sample.</param>
         /// <returns>The active receiving item, or null for an unrelated surface or the source itself.</returns>
-        internal static ObjectItem ApplyFlags(Collider collider, ObjectItem source, ObjectFlag[] applied)
+        internal static ObjectItem ApplyFlags(Renderer renderer, ObjectItem source, ObjectFlag[] applied)
         {
-            // Compound assembly colliders belong to the product's physical root.
-            ObjectItem item = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<ObjectItem>() : null;
-            if (item == null)
-                item = collider.GetComponentInParent<ObjectItem>();
+            // Sauce on a mounted ingredient contributes to the owning product.
+            ObjectAssemblyProduct product = renderer.GetComponentInParent<ObjectAssemblyProduct>();
+            ObjectItem item = product != null ? product.Item : renderer.GetComponentInParent<ObjectItem>();
             if (item == null || item == source || item.IsConsumed || !item.isActiveAndEnabled)
                 return null;
             item.ApplyIngredient(applied);
