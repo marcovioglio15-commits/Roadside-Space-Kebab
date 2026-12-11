@@ -10,9 +10,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b2f4ecd80964c768b91e278a5fd5bca, type: 3}
-  m_Name: SO_Shadow_Correct_Text
+  m_Name: SO_Fishy_Intro_Text_2
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueEntry
-  Name: Shadowblade Order Correct 1 - A
+  Name: Fishy Business Random Intro 3
   Lines:
-  - Speaker: Shadowblade Hellfury
-    Text: Ahh, manna from Pandemonium itself.
+  - Speaker: Fishy Business
+    Text: 'For me, "time is money", for you...
+
+      Time to cook my meal, grub! '
+  TextEffects:
+    Typewriter: 1
+    LettersPerSecond: 35
+    PunctuationPause: 0.12
+    Slam: 1
+    SlamScale: 2.5
+    SlamHeight: 0.75
+    SlamDuration: 0.15
+    ShakeAmount: 0.07
+    ShakeRate: 20
+    WaveAmount: 0.1
+    WaveRate: 2
+    RainbowRate: 0.4
+    RotationDegrees: 15
+    Colors: []

@@ -10,9 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b2f4ecd80964c768b91e278a5fd5bca, type: 3}
-  m_Name: SO_Shadow_Wrong_Text
+  m_Name: SO_Shadow_Correct_Text_1
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueEntry
-  Name: Shadowblade Order Wrong 1 - A
+  Name: Shadowblade Order Correct 2
   Lines:
   - Speaker: Shadowblade Hellfury
-    Text: Ugh, toxins for my delicate system.
+    Text: I am the last bastion against wickedness, be grateful for your ignorance!
+  TextEffects:
+    Typewriter: 0
+    LettersPerSecond: 35
+    PunctuationPause: 0.12
+    Slam: 0
+    SlamScale: 2.5
+    SlamHeight: 0.75
+    SlamDuration: 0.15
+    ShakeAmount: 0.07
+    ShakeRate: 20
+    WaveAmount: 0.1
+    WaveRate: 2
+    RainbowRate: 0.4
+    RotationDegrees: 15
+    Colors: []

@@ -15,6 +15,23 @@ MonoBehaviour:
   Name: Fishy Business Order Correct 1 - A
   Lines:
   - Speaker: Fishy Business
-    Text: 'Congratulations PAL, you just cost me 15 TRILLION dollars!
+    Text: 'You would not last a day as my employee.
+
+      Your kitchen route could be optimized by at least 6.7%.
 
 '
+  TextEffects:
+    Typewriter: 0
+    LettersPerSecond: 35
+    PunctuationPause: 0.12
+    Slam: 0
+    SlamScale: 2.5
+    SlamHeight: 0.75
+    SlamDuration: 0.15
+    ShakeAmount: 0.07
+    ShakeRate: 20
+    WaveAmount: 0.1
+    WaveRate: 2
+    RainbowRate: 0.4
+    RotationDegrees: 15
+    Colors: []

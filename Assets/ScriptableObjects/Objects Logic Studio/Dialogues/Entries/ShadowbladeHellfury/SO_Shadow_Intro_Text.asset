@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b2f4ecd80964c768b91e278a5fd5bca, type: 3}
-  m_Name: SO_Fishy_Intro_Text_2
+  m_Name: SO_Shadow_Intro_Text
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueEntry
-  Name: Fishy Business Random Intro 3
+  Name: Shadowblade Random Intro 1
   Lines:
-  - Speaker: Fishy Business
-    Text: Get me something to eat, PRONTO!
+  - Speaker: Shadowblade Hellfury
+    Text: A hot meal will properly restore me, even though... I do not deserve such relief.
   TextEffects:
-    Typewriter: 1
+    Typewriter: 0
     LettersPerSecond: 35
     PunctuationPause: 0.12
-    Slam: 1
+    Slam: 0
     SlamScale: 2.5
     SlamHeight: 0.75
     SlamDuration: 0.15
@@ -29,3 +29,5 @@ MonoBehaviour:
     WaveAmount: 0.1
     WaveRate: 2
     RainbowRate: 0.4
+    RotationDegrees: 15
+    Colors: []

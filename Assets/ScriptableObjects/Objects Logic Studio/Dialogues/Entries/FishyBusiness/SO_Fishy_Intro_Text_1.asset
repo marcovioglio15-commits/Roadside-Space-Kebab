@@ -10,12 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b2f4ecd80964c768b91e278a5fd5bca, type: 3}
-  m_Name: SO_Fishy_Intro_Text
+  m_Name: SO_Fishy_Intro_Text_1
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueEntry
-  Name: Fishy Business Random Intro 1
+  Name: Fishy Business Random Intro 2
   Lines:
   - Speaker: Fishy Business
-    Text: "Sir, I\u2019m here to eat, and I am to eat FAST. I\u2019ve got plenty of [rotate=5]AMERICAN DOLLARS[/rotate]."
+    Text: 'I have exactly 278 seconds to eat.
+
+      If I miss my meeting, you will be held accountable.
+
+      274... 273...'
   TextEffects:
     Typewriter: 1
     LettersPerSecond: 35

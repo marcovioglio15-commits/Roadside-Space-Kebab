@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c57700fc7b449af4abbcc3000d7a7b2e, type: 3}
-  m_Name: SO_Fishy_Dialogue
+  m_Name: SO_ShadowbladeHellfury_Dialogue
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueTree
   Start: flow
   ArrivalBlock: order
@@ -44,6 +44,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 3
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 0
       Box:
         FadeIn: 0
@@ -90,6 +91,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 0.1
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 0
       Box:
         FadeIn: 0
@@ -98,20 +100,20 @@ MonoBehaviour:
     Selection: 1
     Entries:
     - Id: 2a863bcee6f170a57b17b70dbdce5826
-      Name: Fishy Business Random Intro 1
-      Entry: {fileID: 11400000, guid: 6e8704ca69cf405dbab7bd9b1b08a87d, type: 2}
+      Name: Shadowblade Hellfury Random Intro 1
+      Entry: {fileID: 11400000, guid: 5d0b93a8649840d1b7dbae2d56d0f598, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: 25b2590e96eb433c834a89a547fe8e46
       Weight: 1
     - Id: a258067e3e7bdd522797e74a186109b2
-      Name: Fishy Business Random Intro 2
-      Entry: {fileID: 11400000, guid: 8f7cc85398b441f4b41af4ab3ef3c50e, type: 2}
+      Name: Shadowblade Hellfury Random Intro 2
+      Entry: {fileID: 11400000, guid: a86a32320d3c4deaaec8eb39f8365222, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: 25b2590e96eb433c834a89a547fe8e46
       Weight: 1
     - Id: 48a14f17597435c91f14c23109a0a9f8
-      Name: Fishy Business Random Intro 3
-      Entry: {fileID: 11400000, guid: fa54d2787dc0482bad381321f4f8dd8b, type: 2}
+      Name: Shadowblade Hellfury Random Intro 3
+      Entry: {fileID: 11400000, guid: ae275a133f2b4909b5afdd3b5041ef1e, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: 25b2590e96eb433c834a89a547fe8e46
       Weight: 1
@@ -142,6 +144,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 1
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 2
       Box:
         FadeIn: 0
@@ -150,8 +153,8 @@ MonoBehaviour:
     Selection: 1
     Entries:
     - Id: 0b2845a563e8b283d3805348d410d7d2
-      Name: Fishy Business Order Wrong 1 - D
-      Entry: {fileID: 11400000, guid: b0968e64499a48919bdc20417d50a334, type: 2}
+      Name: Shadowblade Hellfury Order Wrong 1
+      Entry: {fileID: 11400000, guid: 5414d91ace7242deb931154981ddee37, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
       Weight: 1
@@ -182,6 +185,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 1
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 1
       Box:
         FadeIn: 0
@@ -190,14 +194,20 @@ MonoBehaviour:
     Selection: 0
     Entries:
     - Id: 8ce438ec4e5bd8ccaa71fd907812d53a
-      Name: Fishy Business Order Correct 1 - D
-      Entry: {fileID: 11400000, guid: 58bcf53fd716480cb39592907c1ae19b, type: 2}
+      Name: Shadowblade Hellfury Order Correct 1
+      Entry: {fileID: 11400000, guid: 7f76a752920140438e084f8e75bb2869, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
       Weight: 1
     - Id: b6943ad8da8e34947a8f3dfb5b54599f
-      Name: Fishy Business Order Correct 2 - D
-      Entry: {fileID: 11400000, guid: 6788827458644968bd68081154330229, type: 2}
+      Name: Shadowblade Hellfury Order Correct 2
+      Entry: {fileID: 11400000, guid: c40e009a7ad94cc4aa5f84a535184703, type: 2}
+      Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
+      Next: end
+      Weight: 1
+    - Id: 0d7a68a690d84a539fe47a503a79f527
+      Name: Shadowblade Hellfury Order Correct 3
+      Entry: {fileID: 11400000, guid: 3766595ed5734743b720f4f408600f0c, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
       Weight: 1
@@ -228,6 +238,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 3
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 0
       Box:
         FadeIn: 0.2
@@ -268,6 +279,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 3
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 0
       Box:
         FadeIn: 0
@@ -302,6 +314,7 @@ MonoBehaviour:
         Mode: 1
         Interval: 3
         CharactersPerVoice: 1
+        PreventVoiceOverlap: 0
         Completion: 0
       Box:
         FadeIn: 0

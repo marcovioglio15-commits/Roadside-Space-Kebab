@@ -352,12 +352,13 @@ MonoBehaviour:
       Mode: 1
       Interval: 0.1
       CharactersPerVoice: 1
+      PreventVoiceOverlap: 0
       Completion: 0
     Box:
       FadeIn: 0
       FadeOut: 0
       SpeakerPosition: 0.5
-    Tree: {fileID: 11400000, guid: 03c7634e6b32b8d4ca97768140d89adb, type: 2}
+    Tree: {fileID: 11400000, guid: 0d913b00f0877774dbb6de67cbe6b203, type: 2}
     UseSpawnTrees: 0
     SpawnTrees: []
   startAction: {fileID: -3563837913674936160, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
@@ -417,6 +418,33 @@ MonoBehaviour:
       WhenOccupied: 0
       Magnets: []
       PreviewPrefab: {fileID: 0}
+    ScoopAnimation:
+      Motion:
+        Snap: 0
+        SnapSpace: 0
+        Position: {x: 0, y: 0, z: 0}
+        Rotation: {x: 0, y: 0, z: 0}
+        Instant: 1
+        Duration: 0.35
+        RequireInput: 0
+        Animate: 0
+        AnimateOther: 0
+        Path: 
+        AnimationSpace: 0
+        StateA:
+          Position: {x: 0, y: 0, z: 0}
+          Rotation: {x: 0, y: 0, z: 0}
+          Scale: {x: 1, y: 1, z: 1}
+        StateB:
+          Position: {x: 0, y: 0, z: 0}
+          Rotation: {x: 0, y: 0, z: 0}
+          Scale: {x: 1, y: 1, z: 1}
+        AnimationDuration: 0.35
+        ForwardRotation: 0
+        Return: 1
+        ReturnDuration: 0.35
+        ReturnRotation: 0
+      ReadyFlags: []
     ConsumeOn:
       Enabled: 1
       DialogueName: Dialogue
@@ -439,6 +467,7 @@ MonoBehaviour:
           Block: correct
           Entry: 
     FryingSound: 0
+    OvenSound: 0
 --- !u!136 &3151776499264896803
 CapsuleCollider:
   m_ObjectHideFlags: 0

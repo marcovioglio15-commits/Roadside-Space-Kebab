@@ -15,4 +15,21 @@ MonoBehaviour:
   Name: Shadowblade Random Intro 2
   Lines:
   - Speaker: Shadowblade Hellfury
-    Text: Deliver me some nutrients.
+    Text: 'All my actions, all my choices led me to this very moment...
+
+      To this... Shawarma!'
+  TextEffects:
+    Typewriter: 0
+    LettersPerSecond: 35
+    PunctuationPause: 0.12
+    Slam: 0
+    SlamScale: 2.5
+    SlamHeight: 0.75
+    SlamDuration: 0.15
+    ShakeAmount: 0.07
+    ShakeRate: 20
+    WaveAmount: 0.1
+    WaveRate: 2
+    RainbowRate: 0.4
+    RotationDegrees: 15
+    Colors: []
