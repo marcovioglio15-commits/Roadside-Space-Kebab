@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Deposits surface-conforming residue at collision boundaries without creating per-frame trails at rest.</summary>
+    /// <summary>Leaves dirt marks on surfaces the object hits, slides over or rolls against.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Dirt Trail")]
     public sealed class ObjectDirtTrail : ObjectExtendedInteraction
@@ -11,7 +11,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Dirt Trail")]
-        [Tooltip("Receiving surfaces, contact thresholds and fading residue appearance.")]
+        [Tooltip("Choose what can receive dirt and how the marks look and fade.")]
         [SerializeField]
         private DirtTrailSettings settings = new DirtTrailSettings();
         private SurfacePalette palette;
@@ -23,24 +23,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Locally imported trail configuration.</summary>
+        /// <summary>Trail settings used by this object.</summary>
         public DirtTrailSettings Settings => settings;
-        /// <summary>Passive interaction identifier.</summary>
+        /// <summary>Interaction type used to find this passive effect.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.DirtTrail;
 
         #endregion
         #region Methods
         #region Lifecycle
-        /// <summary>Restarts contact clocks at Play entry without creating rendering resources.</summary>
+        /// <summary>Resets the trail at Play Mode entry, including when scene reload is off.</summary>
         internal void BeginSession()
         {
             OnEnable();
         }
 
 
-        /// <summary>Validates contact emission and captures material sources once at activation.</summary>
+        /// <summary>Checks trail settings, refreshes the material sources and clears the previous contact.</summary>
         private void OnEnable()
         {
+            // Skip temporary interaction setup and Edit Mode.
             if (InteractionRuntimeState.IsStaging)
                 return;
             if (!Application.isPlaying)
@@ -54,16 +55,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             nextDeposit = 0f;
         }
 
-        /// <summary>Emits initial impact residue when relative speed exceeds the configured threshold.</summary>
-        /// <param name="collision">Native collision event.</param>
+        /// <summary>Tries to leave a mark when the collision reaches Minimum Speed.</summary>
+        /// <param name="collision">Collision with the receiving surface.</param>
         private void OnCollisionEnter(Collision collision)
         {
             if (collision.relativeVelocity.sqrMagnitude >= settings.MinimumSpeed * settings.MinimumSpeed)
                 Deposit(collision, false);
         }
 
-        /// <summary>Extends the trail only after meaningful movement along the receiver.</summary>
-        /// <param name="collision">Retained native contact.</param>
+        /// <summary>Tries to extend the trail while Sliding is on.</summary>
+        /// <param name="collision">Continuing contact with the receiving surface.</param>
         private void OnCollisionStay(Collision collision)
         {
             if (settings.Sliding)
@@ -73,11 +74,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Deposits
 
-        /// <summary>Checks surface ownership and spacing before sampling materials or projecting geometry.</summary>
-        /// <param name="collision">Contact data retained only for this callback.</param>
-        /// <param name="sliding">Whether to enforce distance from the previous contact.</param>
+        /// <summary>Checks the receiver and spacing, then asks the mark pool to project dirt at the contact.</summary>
+        /// <param name="collision">Collision callback with the contact point and speed.</param>
+        /// <param name="sliding">Whether to require movement since the last mark on this collider.</param>
         private void Deposit(Collision collision, bool sliding)
         {
+            // Check the cooldown, passive channel and receiver layer before looking up components.
             if (!ready || Time.timeScale <= 0f || Time.time < nextDeposit || collision.contactCount == 0
                 || !Available(InteractionChannels.Passive) || (settings.Layers.value & 1 << collision.gameObject.layer) == 0)
                 return;
@@ -87,6 +89,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ObjectIdentity identity = settings.FilterFlags ? receiver.GetComponentInParent<ObjectIdentity>() : null;
             if (settings.FilterFlags && (identity == null || !identity.Matches(settings.Flags)))
                 return;
+            // Compare with the last point in the receiver's current pose so receiver motion alone leaves no trail.
             ContactPoint contact = collision.GetContact(0);
             Vector3 local = receiver.transform.InverseTransformPoint(contact.point);
             if (sliding && previous == receiver && (receiver.transform.TransformPoint(lastPoint) - contact.point).sqrMagnitude < settings.Spacing * settings.Spacing)
@@ -94,6 +97,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             previous = receiver;
             lastPoint = local;
             nextDeposit = Time.time + settings.Interval;
+            // Pick colours from this object's current visuals, then publish the accepted deposit.
             palette.Refresh(settings.Trail);
             SurfaceMarkPool.Deposit(receiver, contact.point, contact.normal, collision.relativeVelocity, settings.Trail, palette);
             Signal(InteractionMoment.Started);
@@ -106,9 +110,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             palette?.RefreshGeometry();
         }
 
-        /// <summary>Checks the locally applied trail configuration without allocating render resources.</summary>
-        /// <param name="warning">Receives invalid settings.</param>
-        /// <returns>True when the interaction is configured.</returns>
+        /// <summary>Checks the trail settings before contact callbacks can leave marks.</summary>
+        /// <param name="warning">Receives the first setting to fix.</param>
+        /// <returns>True when the contact and mark settings pass.</returns>
         public override bool TryValidate(out string warning)
         {
             warning = "Configure Dirt Trail settings.";

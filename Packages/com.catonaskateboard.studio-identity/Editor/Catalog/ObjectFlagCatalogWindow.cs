@@ -4,20 +4,20 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Hosts one shared flag proposal across group, validation and assignment tabs.</summary>
+    /// <summary>Lets Groups, Validation, and Assignments edit the same flag draft.</summary>
     internal sealed class ObjectFlagCatalogWindow : EditorWindow
     {
         #region Fields
 
         [Header("Draft")]
-        [Tooltip("Pending flag changes shared by all tabs.")]
+        [Tooltip("Draft that holds edits from all three tabs.")]
         [SerializeField]
         private ObjectFlagDraftSession session;
-        [Tooltip("Currently visible management tab.")]
+        [Tooltip("Tab to reopen when the window restores its state.")]
         [SerializeField]
         private int tab;
         [Header("Assignments")]
-        [Tooltip("Assignment filters and navigation retained by this window.")]
+        [Tooltip("Filters and navigation settings for the Assignments tab.")]
         [SerializeField]
         private ObjectFlagAssignmentSettings assignmentSettings = new ObjectFlagAssignmentSettings();
 
@@ -31,32 +31,34 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         private string warning = string.Empty;
         private static readonly GUIContent[] tabs =
         {
-            new GUIContent("Groups", "Edit flag definitions and groups in the shared draft."),
-            new GUIContent("Validation", "Find and stage cleanup of missing flag references."),
-            new GUIContent("Assignments", "Edit project flag selections in the shared draft.")
+            new GUIContent("Groups", "Create flags and edit their names, groups, and descriptions."),
+            new GUIContent("Validation", "Find missing references and queue their removal."),
+            new GUIContent("Assignments", "Change which flags are assigned to fields in the project.")
         };
 
         #endregion
         #region Properties
 
+        /// <summary>Filters and navigation state reused by the Assignments tab.</summary>
         internal ObjectFlagAssignmentSettings AssignmentSettings => assignmentSettings;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Opens the shared catalog from Tools or an existing flag selector.</summary>
+        /// <summary>Opens Identity Flags from the Tools menu or a flag picker.</summary>
         [MenuItem("Tools/Identity Flags")]
         internal static void Open()
         {
             GetWindow<ObjectFlagCatalogWindow>("Identity Flags").Show();
         }
 
-        /// <summary>Restores the proposal and connects native Undo and external source notifications.</summary>
+        /// <summary>Restores the draft and starts watching for changes that affect the three tabs.</summary>
         private void OnEnable()
         {
             minSize = new Vector2(680f, 420f);
             wantsMouseMove = true;
+            // Reuse the draft when the editor restores this window after a reload.
             if (session == null)
             {
                 session = CreateInstance<ObjectFlagDraftSession>();
@@ -72,7 +74,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             DraftChanged();
         }
 
-        /// <summary>Releases listeners while retaining serialized working objects during assembly reload.</summary>
+        /// <summary>Stops listening and saves the open branches before the window is disabled.</summary>
         private void OnDisable()
         {
             if (session != null)
@@ -87,7 +89,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             assignments.SaveNavigation();
         }
 
-        /// <summary>Releases only this window's isolated proposal after close confirmation.</summary>
+        /// <summary>Releases the draft objects when the window closes.</summary>
         private void OnDestroy()
         {
             if (session == null)
@@ -96,7 +98,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             DestroyImmediate(session);
         }
 
-        /// <summary>Refreshes lightweight views after a proposal changes.</summary>
+        /// <summary>Refreshes the tabs and close prompt after a draft edit.</summary>
         private void DraftChanged()
         {
             hasUnsavedChanges = session != null && session.HasChanges;
@@ -106,18 +108,19 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             Repaint();
         }
 
-        /// <summary>Marks scans stale after external writes without discarding a pending proposal.</summary>
+        /// <summary>Refreshes source flags and marks affected scans when the project changes.</summary>
         private void ProjectChanged()
         {
             session.RefreshSources();
             validation.Invalidate();
+            // Keep assignment edits visible while the user still has changes to Apply or Discard.
             if (session.HasChanges)
                 assignments.Invalidate();
             else
                 assignments.Applied();
         }
 
-        /// <summary>Defers draft refresh until file-backed Apply Undo has restored its snapshots.</summary>
+        /// <summary>Waits for Apply Undo to restore files before reading them again.</summary>
         private void QueueUndo()
         {
             if (undoQueued)
@@ -126,7 +129,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             EditorApplication.delayCall += HandleUndo;
         }
 
-        /// <summary>Rebuilds serialized lookup tables after native Undo or Redo completes.</summary>
+        /// <summary>Restores draft lookups and refreshes the tabs after Undo or Redo.</summary>
         private void HandleUndo()
         {
             undoQueued = false;
@@ -138,7 +141,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             DraftChanged();
         }
 
-        /// <summary>Runs debounced text filtering only when a view has a pending search.</summary>
+        /// <summary>Updates delayed search results from both scan tabs.</summary>
         private void UpdateSearch()
         {
             if (validation.UpdateSearch() | assignments.UpdateSearch())
@@ -148,7 +151,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         #endregion
         #region Drawing and Commit
 
-        /// <summary>Draws one active view above the shared full-width Apply and Discard buttons.</summary>
+        /// <summary>Shows the selected tab and the Apply and Discard buttons for the whole draft.</summary>
         private void OnGUI()
         {
             if (session == null)
@@ -156,6 +159,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             if (Event.current.type == EventType.MouseMove)
                 Repaint();
             tab = GUILayout.Toolbar(tab, tabs);
+            // Keep project edits locked during Play and while entering it.
             using EditorGUI.DisabledScope locked = new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode);
             using (new EditorGUILayout.VerticalScope(GUILayout.ExpandHeight(true)))
                 switch (tab)
@@ -176,11 +180,11 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             using EditorGUI.DisabledScope clean = new EditorGUI.DisabledScope(!session.HasChanges);
             if (StudioButton.Footer(new GUIContent("Apply", "Save all pending flag changes across every tab.")))
                 SaveChanges();
-            if (StudioButton.Footer(new GUIContent("Discard", "Reload saved data and abandon all pending flag changes.")))
+            if (StudioButton.Footer(new GUIContent("Discard", "Drop edits from all tabs and reload the saved values.")))
                 DiscardChanges();
         }
 
-        /// <summary>Commits the entire proposal before marking the native close prompt as handled.</summary>
+        /// <summary>Saves the draft and clears the close prompt only after Apply succeeds.</summary>
         public override void SaveChanges()
         {
             if (!ObjectFlagDraftCommit.Apply(session, out warning))
@@ -190,7 +194,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             base.SaveChanges();
         }
 
-        /// <summary>Discards all staged operations without changing project assets.</summary>
+        /// <summary>Drops the draft and restores the tabs to the saved setup.</summary>
         public override void DiscardChanges()
         {
             session.Discard();

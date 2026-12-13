@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Maps actual prefab branches to reusable paths through component-filtered menus.</summary>
+    /// <summary>Lets a prefab or preset pick a transform, renderer or mesh by its relative path.</summary>
     internal static class HierarchyPathMenu
     {
         #region State
@@ -20,14 +20,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Source
 
-        /// <summary>Uses the selected interaction hierarchy or an explicit sample prefab for standalone presets and counterparts.</summary>
+        /// <summary>Gets the object used to list matching paths, or shows a sample prefab picker.</summary>
         /// <param name="property">Settings whose paths share one hierarchy source.</param>
-        /// <param name="explicitSource">Whether these settings affect a different item instead of the current interaction.</param>
-        /// <param name="suggested">Optional ingredient preview prefab supplying the hierarchy.</param>
-        /// <returns>The existing object used to build path choices, or null until selected.</returns>
+        /// <param name="explicitSource">True when the paths belong to a different object, such as a contact item.</param>
+        /// <param name="suggested">Sample prefab already supplied by the caller, if any.</param>
+        /// <returns>Prefab object used for path choices, or null if no sample is picked.</returns>
         internal static GameObject Source(SerializedProperty property, bool explicitSource = false, GameObject suggested = null)
         {
-            // Actual prefab bindings need no extra source picker; sample sources never enter runtime settings.
             if (suggested != null)
                 return suggested;
             if (!explicitSource)
@@ -38,10 +37,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     case Component component:
                         return component.GetComponentInParent<ObjectItem>(true) is ObjectItem item ? item.gameObject : component.gameObject;
                 }
+            // Samples belong to this editor field. The preset saves only the chosen paths.
             string key = EntityId.ToULong(property.serializedObject.targetObject.GetEntityId()) + ":" + property.propertyPath;
             sources.TryGetValue(key, out GameObject source);
             source = (GameObject)StudioGUI.ObjectField(new GUIContent("Hierarchy Source",
-                "Existing prefab used to map renderer and mesh selections. The reusable settings retain only relative routes."), source, typeof(GameObject), false);
+                "Pick a sample prefab to list its paths. The preset saves the chosen path."), source, typeof(GameObject), false);
             sources[key] = source;
             return source;
         }
@@ -50,27 +50,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Menu
 
-        /// <summary>Shows a hierarchy selector without exposing a manually entered path.</summary>
-        /// <param name="property">Serialized relative route receiving the selection.</param>
+        /// <summary>Shows the saved path, reports missing targets and opens the picker.</summary>
+        /// <param name="property">Relative path saved in the draft.</param>
         /// <param name="source">Existing hierarchy supplying component choices.</param>
-        /// <param name="mesh">Whether to list mesh components instead of all renderers.</param>
+        /// <param name="mesh">True to require a mesh component.</param>
         /// <param name="all">Whether an empty route means all renderers.</param>
-        /// <param name="transforms">Whether to offer all transforms instead of filtering by render components.</param>
+        /// <param name="transforms">True to show all transforms.</param>
         internal static void Draw(SerializedProperty property, GameObject source, bool mesh, bool all = false, bool transforms = false)
         {
-            // Missing imported routes remain visible until explicitly rebound on the destination hierarchy.
             string label = string.IsNullOrEmpty(property.stringValue) ? all ? "All Renderers" : "Root" : property.stringValue;
             if (property.stringValue == ".")
                 label = "Root";
-            // An empty route must not appear valid when the prefab root has no matching component.
-            if (source != null && !all && !transforms)
+            // All Renderers uses an empty path to select the whole hierarchy.
+            if (source != null && (!all || !string.IsNullOrEmpty(property.stringValue)))
             {
                 Transform target = string.IsNullOrEmpty(property.stringValue) || property.stringValue == "."
                     ? source.transform : source.transform.Find(property.stringValue);
                 if (target == null)
                     label += " (missing)";
-                else if (mesh ? target.GetComponent<MeshFilter>() == null && target.GetComponent<SkinnedMeshRenderer>() == null
-                    : target.GetComponent<Renderer>() == null)
+                else if (!transforms && (mesh ? target.GetComponent<MeshFilter>() == null && target.GetComponent<SkinnedMeshRenderer>() == null
+                    : target.GetComponent<Renderer>() == null))
                     label += mesh ? " (no mesh component)" : " (no renderer)";
             }
             using StudioFieldLayout field = new StudioFieldLayout(new GUIContent(transforms ? "Transform" : mesh ? "Mesh Target" : "Renderer Target", property.tooltip));
@@ -83,19 +82,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Show(property, source, mesh, all, transforms);
         }
 
-        /// <summary>Builds component choices only when the user opens the menu.</summary>
-        /// <param name="property">Destination route.</param>
+        /// <summary>Builds the path choices from the current hierarchy when the picker opens.</summary>
+        /// <param name="property">Draft field that receives the chosen path.</param>
         /// <param name="source">Existing prefab hierarchy.</param>
-        /// <param name="mesh">Whether to require a mesh component.</param>
-        /// <param name="all">Whether to offer all renderers independently of the root renderer.</param>
-        /// <param name="transforms">Whether transforms without renderers are also selectable.</param>
+        /// <param name="mesh">True to require a mesh component.</param>
+        /// <param name="all">True to offer an All Renderers choice.</param>
+        /// <param name="transforms">True to show all transforms.</param>
         private static void Show(SerializedProperty property, GameObject source, bool mesh, bool all, bool transforms)
         {
-            // Duplicate sibling names are rejected rather than silently resolving another branch.
             GenericMenu menu = new GenericMenu();
             string selected = property.stringValue;
             Transform[] branches = source.GetComponentsInChildren<Transform>(true);
             Dictionary<string, int> occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+            // Count paths so ambiguous names can appear as disabled choices.
             foreach (Transform branch in branches)
             {
                 string path = AnimationUtility.CalculateTransformPath(branch, source.transform);

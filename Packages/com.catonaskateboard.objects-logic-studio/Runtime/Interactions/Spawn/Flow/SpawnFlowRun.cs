@@ -7,11 +7,12 @@ using Object = UnityEngine.Object;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Runs one persistent day sequence and matches completion to the exact generated component.</summary>
+    /// <summary>Runs the day plan and advances each visitor from arrival to departure.</summary>
     internal sealed class SpawnFlowRun
     {
         #region State
 
+        /// <summary>Day or visit stage currently running.</summary>
         private enum Phase { Delay, Arrival, Waiting, Departure, Transition, Stopped, Entering, AwaitingStart, Resetting }
         private static SpawnFlowRun active;
         private readonly ObjectSpawnManager owner;
@@ -40,11 +41,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>One-based current day for runtime inspection.</summary>
+        /// <summary>Current day, counting from one. Zero when the run is stopped.</summary>
         internal int Day => phase == Phase.Stopped ? 0 : day + 1;
-        /// <summary>Number of completed steps in the current day.</summary>
+        /// <summary>Visits that have ended this day.</summary>
         internal int Completed => completed;
-        /// <summary>Fixed spawn budget drawn once at day start, or zero in timer mode.</summary>
+        /// <summary>Number of visits planned for the day, or zero in Timer mode.</summary>
         internal int Total => phase == Phase.Stopped ? 0 : total;
 
         #endregion
@@ -52,21 +53,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Lifecycle
 
-        /// <summary>Clears persistent flow ownership before a new Play session.</summary>
+        /// <summary>Clears the active run reference at the start of Play Mode.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            // Scene reload settings do not carry yesterday's run into a new Play session.
             active = null;
         }
 
-        /// <summary>Captures validated scene, animation and deterministic random configuration.</summary>
-        /// <param name="owner">Standalone persistent Spawn Management root.</param>
-        /// <param name="staging">Authored inactive child used before clone activation.</param>
-        /// <param name="transition">Authored black overlay used between scenes.</param>
+        /// <summary>Prepares the plan and its random generator for one run.</summary>
+        /// <param name="owner">Spawn manager that stays alive across scenes.</param>
+        /// <param name="staging">Inactive parent used to prepare a visitor before it appears.</param>
+        /// <param name="transition">Controller that fades for scene changes or local resets.</param>
         internal SpawnFlowRun(ObjectSpawnManager owner, Transform staging, MenuSceneTransition transition)
         {
-            // The plan remains an authored shared asset; runtime progress belongs only to this run.
             this.owner = owner;
             this.staging = staging;
             this.transition = transition;
@@ -74,11 +73,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             random = plan.FixedSeed ? new System.Random(plan.Seed) : new System.Random();
         }
 
-        /// <summary>Claims the sole game-flow role and prepares the first day's scene.</summary>
-        /// <returns>True when this manager owns the active run.</returns>
+        /// <summary>Starts the first day and keeps its manager alive across scene loads.</summary>
+        /// <returns>True if no other Day Flow already owns the run.</returns>
         internal bool Begin()
         {
-            // Managers authored in later day scenes cannot restart or duplicate the persistent run.
+            // Later scenes can load their own manager. Only the current run stays in charge.
             if (active != null && active != this)
                 return false;
             active = this;
@@ -90,10 +89,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Waits for a menu-owned reveal before emitting day-start events or requesting another scene.</summary>
+        /// <summary>Starts the first day once the menu fade has finished.</summary>
         private void EnterFirstDay()
         {
-            // Direct Editor Play keeps its immediate startup; a menu fade retains exclusive transition ownership.
+            // Starting Play in the first day's scene can skip the load.
             if (MenuSceneTransition.IsBusy)
                 return;
             if (SceneManager.GetActiveScene().path == plan.Days[0].Scene)
@@ -102,10 +101,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Load(plan.Days[0].Scene, StartDay);
         }
 
-        /// <summary>Withdraws callbacks and removes only the current generated visitor.</summary>
+        /// <summary>Stops listening for game events, releases any resets and removes the visitor.</summary>
         internal void Stop()
         {
-            // Disabling or destroying the manager cannot strand input, suspended visitors or an active fade.
             phase = Phase.Stopped;
             ObjectInteraction.Signaled -= Observe;
             startInteraction = null;
@@ -113,6 +111,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             sceneState = null;
             SceneManager.activeSceneChanged -= SceneChanged;
             RemoveInstance();
+            // Only the active run can turn off the fade controller.
             if (active != this)
                 return;
             if (transition != null)
@@ -120,12 +119,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             active = null;
         }
 
-        /// <summary>Restarts the same day after an external scene reload or exits when returning to a menu.</summary>
-        /// <param name="previous">Scene that was active before the change.</param>
-        /// <param name="next">New active gameplay or menu scene.</param>
+        /// <summary>Restarts the day after an external reload or stops when another scene takes over.</summary>
+        /// <param name="previous">Scene that just lost focus.</param>
+        /// <param name="next">Scene that became active.</param>
         private void SceneChanged(Scene previous, Scene next)
         {
-            // Flow-owned loads already have a completion callback; additive pause scenes never replace the active scene.
+            // The fade callback handles scene changes started by this run.
             if (phase is Phase.Transition or Phase.Stopped or Phase.Entering)
                 return;
             RemoveInstance();
@@ -143,15 +142,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Sequence
 
-        /// <summary>Draws a fresh daily budget and prepares the first visitor.</summary>
+        /// <summary>Resets the day, starts its music and prepares the first visitor or start condition.</summary>
         private void StartDay()
         {
-            // Keep reset animations dormant throughout the fade, then restore their normal activation for this day.
+            // Let the scene animations run again once the fade is over.
             sceneState?.Dispose();
             sceneState = null;
-            // Scene retention must not retain yesterday's music playback position.
+            // Restart the music even if the new day uses the same scene.
             StudioAudio.RestartMusic();
-            // Random counts include both endpoints and are drawn once, including when the plan loops.
+            // Pick the day's visitor count once, including either bound of a random count.
             SpawnFlowDay settings = plan.Days[day];
             completed = 0;
             total = settings.LengthMode == DayLengthMode.Timer ? 0 : settings.RandomCount ? random.Next(settings.Minimum, settings.Maximum + 1) : settings.Count;
@@ -172,10 +171,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             owner.Signal(InteractionMoment.Started);
         }
 
-        /// <summary>Selects a template and schedules its pre-spawn delay.</summary>
+        /// <summary>Picks the next visitor and starts its wait before spawning.</summary>
         private void PrepareStep()
         {
-            // Repeating the ordered templates makes the spawn count independent of list length.
+            // Sequence wraps if the day has more visits than templates.
             SpawnFlowDay settings = plan.Days[day];
             int index = completed % settings.Steps.Length;
             switch (settings.Selection)
@@ -205,17 +204,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             phase = Phase.Delay;
         }
 
-        /// <summary>Advances one visitor outside interaction callback stacks and honors gameplay pause.</summary>
+        /// <summary>Advances the day timer and current visit stage using the recorded signals.</summary>
         internal void Tick()
         {
-            // Remove additive poses before path sampling, including frames paused by an interaction lock.
+            // Take off the previous track pose before updating motion or holding it during pause.
             characterAnimation?.RestoreTransforms();
             if (phase == Phase.Entering)
             {
                 EnterFirstDay();
                 return;
             }
-            // Completed events are retained while the manager is temporarily locked.
             if (phase is Phase.Transition or Phase.Stopped || Time.timeScale <= 0f)
                 return;
             if (phase == Phase.Resetting)
@@ -224,7 +222,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     CompleteDay();
                 return;
             }
-            // Admission time starts only after the optional scene gate; the current visitor retains its full completion cycle.
+            // Count time after the start condition. On expiry, skip any visitor still waiting to spawn.
             if (plan.Days[day].LengthMode == DayLengthMode.Timer && phase != Phase.AwaitingStart)
             {
                 dayRemaining -= Time.deltaTime;
@@ -259,6 +257,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 case Phase.Arrival:
                     if (AdvanceMotion())
                     {
+                        // Enable interactions before the arrival cue can open dialogue.
                         phase = Phase.Waiting;
                         suspended.Restore();
                         characterAnimation?.Move(false);
@@ -266,6 +265,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
                     break;
                 case Phase.Waiting:
+                    // Payment or temporary Self Eject can keep a completed visitor here.
                     if (!signaled || characterAnimation is { Busy: true }
                         || instance.TryGetComponent(out ObjectEject eject) && eject.AwaitingDespawn)
                         return;
@@ -288,17 +288,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Applies character offsets after controller animation and the current travel sample.</summary>
+        /// <summary>Adds the character's local motion after the path and Animator update.</summary>
         internal void LateTick()
         {
-            // Reapply the frozen sample during pause without advancing animation time.
+            // Reapply the same sample during pause so the visitor holds its pose.
             characterAnimation?.ApplyTransforms();
         }
 
-        /// <summary>Creates an inactive clone and resolves its exact completion component before activation.</summary>
+        /// <summary>Creates the visitor, links its cards and starts Walk In if enabled.</summary>
         private void Spawn()
         {
-            // Component order is captured before any OnEnable callback can alter the clone's hierarchy.
+            // Find the matching cards while the visitor is inactive and its hierarchy is unchanged.
             instance = ObjectSpawnHistory.Create(step.Prefab, staging, false);
             instance.SetActive(false);
             instance.transform.SetParent(null, false);
@@ -311,7 +311,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Fail("The selected completion interaction no longer belongs to the spawned prefab. Select it again in the day plan.");
                 return;
             }
-            // Match the independent arrival component before any activation callback can run.
+            // The arrival dialogue can be different from the one that completes the visit.
             if (step.ArrivalDialogueEnabled)
             {
                 int index = Array.IndexOf(original, step.ArrivalDialogue);
@@ -339,17 +339,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 AnnounceArrival();
         }
 
-        /// <summary>Advances one path and passes its actual travel speed to the gait controller.</summary>
-        /// <returns>True when the active walk path has finished.</returns>
+        /// <summary>Advances the current path and passes its speed to the character animation.</summary>
+        /// <returns>True if the arrival or departure path is done.</returns>
         private bool AdvanceMotion()
         {
-            // Animation consumes the same movement sample, including delays and stationary rotations.
             bool completedMotion = motion.Tick(Time.deltaTime);
             characterAnimation?.Travel(motion.Speed);
             return completedMotion;
         }
 
-        /// <summary>Announces physical arrival once, independently of whether dialogue can open immediately.</summary>
+        /// <summary>Runs the optional sound and dialogue once the visitor is ready.</summary>
         private void AnnounceArrival()
         {
             if (instance == null || !instance.activeSelf)
@@ -359,17 +358,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             arrivalDialogue?.RequestArrival();
         }
 
-        /// <summary>Records only the selected component's successful completion on the current clone.</summary>
-        /// <param name="source">Interaction that emitted the event.</param>
-        /// <param name="moment">Successful lifecycle boundary.</param>
+        /// <summary>Records the day's start condition, visitor completion or Self Eject animation cue.</summary>
+        /// <param name="source">Card that published the event.</param>
+        /// <param name="moment">Signal type reported by that card.</param>
         private void Observe(ObjectInteraction source, InteractionMoment moment)
         {
-            // Successful Self Eject takes animation priority before completion can schedule departure.
+            // Start Death on Self Eject before checking whether the same event ends the visit.
             characterAnimation?.Observe(source, moment);
-            // Only a completion after this day's start opens the first spawn; unrelated scene events are ignored.
+            // Only the selected scene card can start the first visitor's wait.
             if (phase == Phase.AwaitingStart && source == startInteraction && moment == InteractionMoment.Completed)
                 signaled = true;
-            // Dialogue starts, page advances, interruptions and completions from other clones do not advance the day.
+            // Check the current visitor's listed conditions and close its order timer when they pass.
             if (phase == Phase.Waiting && completion.Observe(source, moment))
             {
                 signaled = true;
@@ -377,10 +376,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Despawns a departed visitor and advances the day only after its final step.</summary>
+        /// <summary>Clears the visitor and checks whether the day can admit another one.</summary>
         private void FinishStep()
         {
-            // Disable immediately so the next spawn cannot overlap a still-active outgoing visitor.
             RemoveInstance();
             completed++;
             if (plan.Days[day].LengthMode == DayLengthMode.Timer ? dayRemaining > 0f : completed < total)
@@ -391,7 +389,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             FinishDay();
         }
 
-        /// <summary>Closes admission and begins all authored scene returns before publishing day completion.</summary>
+        /// <summary>Starts the day-end resets once no more visitors can spawn.</summary>
         private void FinishDay()
         {
             phase = Phase.Resetting;
@@ -400,7 +398,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 CompleteDay();
         }
 
-        /// <summary>Publishes day completion only after every scene return, then begins the next scene or local fade.</summary>
+        /// <summary>Reports day completion and starts the next day or menu fade.</summary>
         private void CompleteDay()
         {
             phase = Phase.Transition;
@@ -411,10 +409,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (day < plan.Days.Length || plan.Loop)
             {
                 day %= plan.Days.Length;
+                // Keep the same scene when requested and return the player while the screen is black.
                 if (plan.PreserveScene && SceneManager.GetActiveScene().path == plan.Days[day].Scene)
                 {
                     if (!transition.BeginLocal(plan.FadeOut, plan.BlackDelay, plan.FadeIn, PlayerSceneReturn.ReturnActive, StartDay))
-                        Fail("Cannot start the local day transition. Check the authored black overlay.");
+                        Fail("Cannot start the day transition. Check the black panel on the scene Canvas.");
                 }
                 else
                     Load(plan.Days[day].Scene, StartDay);
@@ -423,51 +422,48 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Load(plan.MainMenu, FinishRun);
         }
 
-        /// <summary>Releases the standalone persistent manager after the final menu fade.</summary>
+        /// <summary>Removes the Day Flow manager after the menu fade ends.</summary>
         private void FinishRun()
         {
-            // A later Play command starts a new manager from the gameplay scene's authored prefab.
             Stop();
             Object.Destroy(owner.gameObject);
         }
 
-        /// <summary>Starts the authored black transition or reports a scene setup failure.</summary>
-        /// <param name="scene">Destination path from the plan.</param>
-        /// <param name="callback">Next stage after the reveal finishes.</param>
+        /// <summary>Loads the next scene through the fade controller and stops if it cannot start.</summary>
+        /// <param name="scene">Destination scene path.</param>
+        /// <param name="callback">Work to run after the fade-in finishes.</param>
         private void Load(string scene, Action callback)
         {
-            // All transition state is established before Unity can activate the destination scene.
             phase = Phase.Transition;
             if (!transition.Begin(scene, plan.FadeOut, plan.BlackDelay, plan.FadeIn, callback))
-                Fail("Cannot start the day transition. Check the authored black overlay and enabled Build Settings scenes: " + scene);
+                Fail("Cannot load this day. Check the black panel on the scene Canvas and enable the destination in Build Settings: " + scene);
         }
 
-        /// <summary>Stops an invalid run once rather than silently skipping incomplete gameplay.</summary>
-        /// <param name="warning">Concrete dependency or lifecycle failure.</param>
+        /// <summary>Warns about a missing dependency and stops the run.</summary>
+        /// <param name="warning">Message that explains what to check.</param>
         private void Fail(string warning)
         {
-            // No per-frame retry can instantiate duplicate visitors or flood the console.
             Debug.LogWarning(warning, owner);
             Stop();
         }
 
-        /// <summary>Removes only this run's active visitor and clears its completion identity.</summary>
+        /// <summary>Clears visitor state, settles its prices and removes its object.</summary>
         private void RemoveInstance()
         {
             characterAnimation?.Dispose();
             characterAnimation = null;
-            // Spawned products unrelated to the visitor remain in their own scene until normal scene unload.
-            if (instance != null)
-            {
-                ObjectContactModifier.EndPrices(instance);
-                instance.SetActive(false);
-                Object.Destroy(instance);
-            }
+            // Drop this visit's references before settlement or OnDisable can call back into cleanup.
+            GameObject departing = instance;
             instance = null;
             completion.Clear();
             arrivalDialogue = null;
             suspended = null;
             motion = null;
+            if (departing == null)
+                return;
+            ObjectContactModifier.EndPrices(departing);
+            departing.SetActive(false);
+            Object.Destroy(departing);
         }
 
         #endregion

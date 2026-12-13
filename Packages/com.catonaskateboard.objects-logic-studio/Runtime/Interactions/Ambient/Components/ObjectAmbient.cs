@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Plays local ambience or an interactive radio, replacing playback and input when its mode changes.</summary>
+    /// <summary>Plays ambience or runs an input-driven radio on this object.</summary>
     [AddComponentMenu("Objects Logic Studio/Play Ambient")]
     public sealed class ObjectAmbient : ObjectRequestedInteraction
     {
         #region Fields
 
         [Header("Ambient")]
-        [Tooltip("Audio Studio event and listening radius.")]
+        [Tooltip("Choose the sound, listening distance and radio settings.")]
         [SerializeField]
         private AmbientSettings settings = new AmbientSettings();
         private IAudioVoice voice;
@@ -23,29 +23,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Saved emitter settings used by presets and the tool.</summary>
+        /// <summary>Saved settings used by playback, the editor and presets.</summary>
         public AmbientSettings Settings => settings;
-        /// <summary>Identifies this passive feature.</summary>
+        /// <summary>Identifies the Play Ambient card in the interaction stack.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.PlayAmbient;
-        /// <summary>Only a radio participates in player input routing.</summary>
+        /// <summary>Registers for player input in Radio mode.</summary>
         public override bool UsesInput => settings.Mode == AmbientMode.Radio;
-        /// <summary>Reach and aim required to change the local radio channel.</summary>
+        /// <summary>Sets how the player can target the radio to change station.</summary>
         public override TransferTargetSettings Target => settings.Radio.Target;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Validates once when the ambient interaction becomes active.</summary>
+        /// <summary>Checks the settings and prepares the emitter when enabled.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Re-enabling uses the current settings without retaining stale emitter ownership.
             Configure();
         }
 
-        /// <summary>Rebuilds retained emitter state at Play entry without carrying a previous session's radio channel.</summary>
+        /// <summary>Resets active emitters at Play Mode entry, including the selected station.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
@@ -54,13 +53,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     ambient.Configure(true);
         }
 
-        /// <summary>Starts or stops playback only at availability and voice lifetime boundaries.</summary>
+        /// <summary>Starts, retries or stops playback as the object becomes available.</summary>
         private void Update()
         {
-            // Mode and ambient event edits replace playback and input membership at one boundary.
+            // A new mode or ambient event needs fresh playback and input registration.
             if (settings != null && (settings.Mode != mode || mode == AmbientMode.Ambient && settings.Event != ambientEvent))
                 Configure();
-            // Locks, consumption and inventory suspension release the owned ambient voice.
+            // Stop the sound when the object is locked, consumed or stored in inventory.
             if (!ready || !Available(InteractionChannels.Passive))
             {
                 Stop();
@@ -71,37 +70,36 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 radio.Tick(this, settings.Radio, settings.Radius);
                 return;
             }
+            // Leave playing voices alone. Wait a second between ambient start attempts.
             if (Time.timeScale <= 0f || voice != null && voice.IsPlaying || Time.unscaledTime < retry)
                 return;
             voice = StudioAudio.Play(settings.Event, transform, radius: settings.Radius);
             retry = Time.unscaledTime + 1f;
         }
 
-        /// <summary>Releases this emitter's audio when its object is suspended or destroyed.</summary>
+        /// <summary>Stops playback and unregisters input when the object is disabled.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Other ambient emitters retain their own instances.
             Stop();
             base.OnDisable();
         }
 
-        /// <summary>Stops this emitter without affecting the global mix.</summary>
-        /// <param name="reset">Whether a new Play session restores the initial radio channel.</param>
+        /// <summary>Stops this emitter and releases any request to mute background music.</summary>
+        /// <param name="reset">True to restore the start station for the next Play session.</param>
         private void Stop(bool reset = false)
         {
-            // Null handles also cover scenes without an audio adapter.
             voice?.Stop();
             voice = null;
             radio.Stop(this, reset);
         }
 
-        /// <summary>Replaces the active emitter and its input registration after a mode or event change.</summary>
-        /// <param name="reset">Whether the next radio playback must start from its authored initial channel.</param>
+        /// <summary>Sets up playback and input for the current mode and event.</summary>
+        /// <param name="reset">True to use the configured start station next time the radio plays.</param>
         private void Configure(bool reset = false)
         {
-            // Unregister before validating so a passive or invalid emitter cannot retain a radio binding.
+            // Remove the old binding before checking whether the new mode needs input.
             Stop(reset);
             base.OnDisable();
             mode = settings != null ? settings.Mode : AmbientMode.Ambient;
@@ -117,12 +115,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Validation
 
-        /// <summary>Checks saved ambient settings before playback or editor Apply.</summary>
-        /// <param name="warning">Receives incomplete settings.</param>
-        /// <returns>True when the event and radius are usable.</returns>
+        /// <summary>Checks the selected mode and any required input before playback or Apply.</summary>
+        /// <param name="warning">First missing or invalid setting.</param>
+        /// <returns>True if the settings and input are ready.</returns>
         public override bool TryValidate(out string warning)
         {
-            // Shared settings validation is also used for preset import and export.
             warning = "Ambient settings are missing.";
             return settings != null && settings.TryValidate(out warning) && ValidateInput(UsesInput, Action, out warning);
         }
@@ -130,19 +127,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Radio Requests
 
-        /// <summary>Checks availability before the observer tests radio reach and visibility.</summary>
-        /// <returns>True when one channel change may claim the bound action.</returns>
+        /// <summary>Checks whether the observer can consider this radio for the button press.</summary>
+        /// <returns>True if this object is an available radio with valid settings.</returns>
         internal override bool CanRequest()
         {
             return ready && UsesInput && Available(InteractionChannels.Passive);
         }
 
-        /// <summary>Cycles one local channel after normal observer input arbitration succeeds.</summary>
-        /// <returns>True when the selected radio changed its channel.</returns>
+        /// <summary>Handles the station button once the observer picks this radio.</summary>
+        /// <returns>True if the radio handled the button press.</returns>
         internal override bool Request()
         {
             if (!CanRequest())
                 return false;
+            // Publish the same start and end signals used by other input interactions.
             Signal(InteractionMoment.Started);
             radio.Cycle(this, settings.Radio, settings.Radius);
             Signal(InteractionMoment.Completed);

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Toggles an existing transform between two authored states without an Animator or runtime hierarchy creation.</summary>
+    /// <summary>Moves an existing transform between two poses in response to a trigger.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Trigger Animation")]
     public sealed class ObjectTriggerAnimation : ObjectCommandInteraction
@@ -11,10 +11,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Transform Animation")]
-        [Tooltip("Hierarchy target, endpoint poses, timing and independent rotation directions.")]
+        [Tooltip("Choose what triggers the animation, which transform moves and the two poses it can reach.")]
         [SerializeField]
         private TriggerAnimationSettings settings = new TriggerAnimationSettings();
-        [Tooltip("Persistent scene connection assigned when this animation is selected by Eject. Save the scene after assigning a new connection.")]
+        [Tooltip("Scene ID assigned by Eject. Save the scene to keep the link.")]
         [SerializeField]
         [HideInInspector]
         private string sceneIdentity = string.Empty;
@@ -51,21 +51,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Locally applied endpoint configuration.</summary>
+        /// <summary>Trigger and pose settings used by this animation.</summary>
         public TriggerAnimationSettings Settings => settings;
-        /// <summary>Persistent scene connection used by Eject prefabs.</summary>
+        /// <summary>Scene ID used by Eject to find this animation.</summary>
         public string SceneIdentity => sceneIdentity;
         /// <summary>Whether a transition currently owns the transform.</summary>
         public bool IsRunning => running || (reset?.IsRunning ?? false);
         /// <summary>Whether the last completed endpoint is State B.</summary>
         public bool IsAtB => atB;
-        /// <summary>Single card represented by this component.</summary>
+        /// <summary>Interaction type used by the workspace and action router.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.TriggerAnimation;
-        /// <summary>Only input activation modes subscribe to a player button.</summary>
+        /// <summary>Whether the trigger uses a player button.</summary>
         public override bool UsesInput => settings.UsesInput;
         /// <summary>Reach and aiming configuration used by the shared input driver.</summary>
         public override TransferTargetSettings Target => settings.Target;
-        /// <summary>Animation length offered to automatic start-effect timing.</summary>
+        /// <summary>Duration used to time the effect for the current movement.</summary>
         internal override float VfxDuration => automatic ? settings.AutoReturnDuration : settings.Duration;
         /// <summary>Whether a start effect still belongs to an active transition.</summary>
         internal override bool VfxRunning => running || paused;
@@ -78,32 +78,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Registers input and initializes one validated target before its first interaction.</summary>
+        /// <summary>Registers the interaction and loads its starting pose when enabled in Play Mode.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Runtime initialization never changes a prefab while its edit workspace is open.
             base.OnEnable();
             if (Application.isPlaying && reset == null)
                 Initialize();
         }
 
-        /// <summary>Cancels ownership and restores the activation pose when the component leaves play.</summary>
+        /// <summary>Stops movement and releases its item reservation when disabled.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // A cancelled transition emits no completion event.
             Release();
             base.OnDisable();
         }
 
-        /// <summary>Resets retained managed state when entering Play without scene reload.</summary>
+        /// <summary>Restarts active animations at Play Mode entry, including when scene reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void ResetSession()
         {
-            // Find once per Play session, never during the input or animation loop.
             foreach (ObjectTriggerAnimation interaction in FindObjectsByType<ObjectTriggerAnimation>(FindObjectsInactive.Include))
             {
                 interaction.reset?.Dispose();
@@ -116,10 +113,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
         /// <summary>Captures the original pose and applies the configured initial endpoint.</summary>
-        /// <param name="preservePose">Keep the live transform when releasing an externally driven reset.</param>
+        /// <param name="preservePose">Keep the current transform after a day reset releases it.</param>
         private void Initialize(bool preservePose = false)
         {
-            // A missing target leaves this component dormant until it is re-enabled with valid settings.
+            // Leave the animation idle until its settings and target pass.
             if (!TryValidate(settings, out string warning))
             {
                 Debug.LogWarning(warning, this);
@@ -132,7 +129,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 (atB ? settings.StateB : settings.StateA).Apply(animated);
             initialized = true;
             SceneAnimationRegistry.Register(this);
-            // Resolve once per activation; unrelated interaction events perform only a reference comparison.
+            // Look up the source on activation so event handling compares the component directly.
             if (settings.Activation == TriggerAnimationActivation.Interaction)
             {
                 source = settings.Source.Resolve(gameObject);
@@ -141,7 +138,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Restores only the transform owned by this animation and releases its temporary item reservation.</summary>
+        /// <summary>Clears requests and returns the animated transform to its original pose.</summary>
         private void Release()
         {
             SceneAnimationRegistry.Unregister(this);
@@ -150,7 +147,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             interactionPending = requestedCycle = false;
             playback?.Cancel();
             playback = null;
-            // Disabling other interactions never restores unrelated parent or camera transforms.
+            // Leave the pose under the day manager's control while a reset is active.
             if (initialized && animated != null && reset == null)
                 original.Apply(animated);
             Item?.Release(this);
@@ -163,22 +160,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Uses the same endpoint and ownership checks as the detached editor proposal.</summary>
+        /// <summary>Checks the applied animation settings and transform target.</summary>
         /// <param name="warning">Receives the first unusable setting or target.</param>
         /// <returns>True when runtime input can bind this animation.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            // Input validation is provided by the shared single-interaction base.
             return TryValidate(settings, out warning);
         }
 
-        /// <summary>Checks destination hierarchy ownership and rejects competing dynamic-body animation.</summary>
-        /// <param name="configuration">Detached or applied animation settings.</param>
+        /// <summary>Checks the animation's settings, source and transform on this item.</summary>
+        /// <param name="configuration">Animation settings to check.</param>
         /// <param name="warning">Receives missing targets or a conflicting dynamic Rigidbody.</param>
         /// <returns>True when the selected transform can be controlled directly.</returns>
         public bool TryValidate(TriggerAnimationSettings configuration, out string warning)
         {
-            // Child visuals under a dynamic object remain usable; moving that dynamic body's own transform does not.
             warning = "Configure the transform animation first.";
             if (configuration == null || !configuration.TryValidate(out warning))
                 return false;
@@ -187,6 +182,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Select an existing source interaction on the same GameObject as Trigger Animation.";
                 return false;
             }
+            // Moving a dynamic body's visual child leaves its physics transform under Unity's control.
             Transform target = PlayerHierarchy.Resolve(transform, configuration.Path);
             if (target == null || Item == null || !Item.Owns(target))
                 warning = "Choose an unambiguous transform owned by this object.";
@@ -199,21 +195,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Execution
 
-        /// <summary>Cancels the current cycle and prepares an event-free return driven by the day manager.</summary>
-        /// <returns>A retained reset handle, or null when return settings or the target are invalid.</returns>
+        /// <summary>Stops the current cycle and prepares a return for Day Flow.</summary>
+        /// <returns>The reset request, or null when the return settings or target are invalid.</returns>
         internal TriggerAnimationReset ResetToInitial()
         {
             if (reset != null)
                 return reset;
-            // Day-end returns also use these values when ordinary Auto Return is disabled.
+            // Day Flow uses Auto Return settings even when Auto Return is off.
             if (!TryValidate(settings, out string warning) || !float.IsFinite(settings.AutoReturnDuration)
                 || settings.AutoReturnDuration < 0f || !TransformRotation.IsValid(settings.AutoReturnRotation))
             {
-                Debug.LogWarning("Day Flow cannot reset Trigger Animation: " + (warning.Length > 0 ? warning
-                    : "Choose a finite non-negative Auto Return Duration and a supported Auto Return Rotation."), this);
+                Debug.LogWarning("Day Flow could not reset Trigger Animation. " + (warning.Length > 0 ? warning
+                    : "Check Auto Return Rotation and use a duration of zero or more."), this);
                 return null;
             }
-            // Invalidate delayed Eject requests before clearing animation ownership.
+            // Cancel pending Eject requests before the day reset takes over.
             running = paused = returnPending = automatic = false;
             interactionPending = requestedCycle = resetPending = proximityInside = proximityCompleted = false;
             TriggerAnimationPlayback request = playback;
@@ -226,7 +222,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return reset;
         }
 
-        /// <summary>Records reset arrival without publishing gameplay completion or scheduling another automatic cycle.</summary>
+        /// <summary>Records arrival at the initial pose when the day reset finishes.</summary>
         /// <param name="request">Reset that reached its initial endpoint.</param>
         internal void CompleteReset(TriggerAnimationReset request)
         {
@@ -234,52 +230,50 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 atB = destinationAtB = settings.StartAtB;
         }
 
-        /// <summary>Allows normal activation again after the day transition or reset cancellation.</summary>
+        /// <summary>Lets ordinary triggers run again once Day Flow releases the reset.</summary>
         /// <param name="request">Reset whose external owner has released it.</param>
         internal void ReleaseReset(TriggerAnimationReset request)
         {
             if (reset != request)
                 return;
             reset = null;
-            // A component re-enabled during its reset initializes only after the live return has finished.
+            // If enabled during the reset, initialize using the pose the reset left behind.
             if (!initialized && isActiveAndEnabled)
                 Initialize(true);
         }
 
-        /// <summary>Checks local locks, current animation ownership and conflicts with root carrying.</summary>
+        /// <summary>Checks whether the animation can start a new move with the current locks and carry state.</summary>
         /// <returns>True when a new endpoint transition may start.</returns>
         internal override bool CanExecute()
         {
-            // Repeated input during a transition cannot flip the destination halfway through it.
             return reset == null && initialized && animated != null && !running && !(playback?.AwaitingEffect ?? false) && Available(InteractionChannels.Animation)
                 && Item != null && !Item.IsReserved && (animated != Item.transform || !Item.IsCarried);
         }
 
-        /// <summary>Captures the live pose and begins travelling to the opposite completed endpoint.</summary>
+        /// <summary>Starts a toggle to the opposite pose if an external request does not own the cycle.</summary>
         /// <returns>True when one transition successfully acquired its item.</returns>
         internal override bool Execute()
         {
-            // Root motion blocks pickup; child-only motion can continue on an already carried item.
             if (requestedCycle)
                 return false;
             return Begin(false);
         }
 
-        /// <summary>Starts one externally requested transition whose completion can safely release an Eject effect.</summary>
-        /// <param name="request">Receives a result tied to this transition, including zero-duration completion.</param>
+        /// <summary>Starts or reuses the outward pose for an Eject request.</summary>
+        /// <param name="request">Receives the playback state for the accepted request.</param>
         /// <param name="waitForReturn">Wait for the scheduled automatic return, if this transition has one.</param>
-        /// <param name="forceAutoReturn">Hold an already reached endpoint until Eject requests the authored return.</param>
+        /// <param name="forceAutoReturn">Hold an already reached endpoint until Eject requests the configured return.</param>
         /// <returns>True when the animation accepted ownership for this request.</returns>
         internal bool TryRequest(out TriggerAnimationPlayback request, bool waitForReturn = false, bool forceAutoReturn = false)
         {
-            // Requests do not join unrelated motion or wait for a proximity entry boundary.
+            // Reject requests while another cycle, pause or hold is active.
             request = null;
-            if (paused || (playback?.Retained ?? false) || returnPending && atB == settings.StartAtB || !CanExecute())
+            if (paused || (playback?.available ?? false) || returnPending && atB == settings.StartAtB || !CanExecute())
                 return false;
             playback = request = new TriggerAnimationPlayback(this, waitForReturn, forceAutoReturn && !waitForReturn);
             requestedCycle = true;
             interactionPending = false;
-            // An already-open endpoint satisfies the prerequisite without toggling it back first.
+            // If the target is already at the outward pose, reuse it and handle any requested return.
             if (atB != settings.StartAtB)
             {
                 if (request.HoldEndpoint)
@@ -306,12 +300,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Accepts one matching local event and defers only while another interaction owns the item.</summary>
+        /// <summary>Starts the move for a matching local signal or queues it until the item is free.</summary>
         /// <param name="interaction">Interaction that emitted the event.</param>
         /// <param name="moment">Actual event phase emitted by that component.</param>
         private void Observe(ObjectInteraction interaction, InteractionMoment moment)
         {
-            // Eject already requests this animation explicitly when its prerequisite is enabled.
+            // Ignore the start signal from an Eject that already requests this animation.
             if (reset != null || interaction != source || moment != settings.Moment || !initialized || running || paused || returnPending || requestedCycle
                 || !isActiveAndEnabled || IsLocked || !ToolAllowed || interaction is ObjectEject eject && eject.Settings.AnimateBeforeEject && eject.Prerequisite == this)
                 return;
@@ -320,12 +314,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Begin(false);
         }
 
-        /// <summary>Starts a manual toggle or a scheduled return through the same ownership boundary.</summary>
+        /// <summary>Reserves the item and begins a toggle or automatic return from the current pose.</summary>
         /// <param name="returning">Whether to use the independent automatic return settings.</param>
         /// <returns>True when the target was acquired and the transition started.</returns>
         private bool Begin(bool returning)
         {
-            // A pending return waits safely while another interaction owns the item.
+            // Root motion blocks pickup. Child motion can run while the item is held.
             if (!CanExecute() || !Item.Acquire(this, animated == Item.transform ? InteractionChannels.Grab : InteractionChannels.None))
                 return false;
             automatic = returning;
@@ -346,13 +340,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Advances only an active transition, pausing game time and independent interaction locks.</summary>
+        /// <summary>Checks proximity and advances pending triggers, return delay and active movement.</summary>
         private void Update()
         {
-            // The day manager advances resets even when this component is disabled and prevents proximity retriggers.
+            // Day Flow advances its own reset and keeps the ordinary triggers idle.
             if (reset != null)
                 return;
-            // Destroying the animated branch cancels its prerequisite instead of retaining Eject indefinitely.
+            // Cancel the request if its animated transform disappeared.
             if (initialized && animated == null)
             {
                 Release();
@@ -363,7 +357,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!requestedCycle && settings.Activation == TriggerAnimationActivation.Proximity
                 && !proximityInside && settings.OnExit is TriggerAnimationExit.Pause or TriggerAnimationExit.Reset)
                 return;
-            // The owner's own reservation blocks competing animations, not this retained operation.
+            // Locks and paused game time suspend movement and return timing.
             if (animated == null || !Available(InteractionChannels.Animation) || Time.deltaTime <= 0f)
                 return;
             if (!running)
@@ -387,10 +381,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 PlayerToolPose.Interpolate(from, destination, Mathf.SmoothStep(0f, 1f, elapsed / duration), direction).Apply(animated);
         }
 
-        /// <summary>Commits the exact endpoint before publishing completion to unlock and spawn rules.</summary>
+        /// <summary>Sets the exact endpoint, schedules any return and publishes completion.</summary>
         private void Complete()
         {
-            // Exact endpoints prevent drift across repeated toggles.
+            // Snap to the endpoint to keep repeated toggles from drifting.
             destination.Apply(animated);
             atB = destinationAtB;
             running = false;
@@ -405,7 +399,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Signal(InteractionMoment.Completed);
         }
 
-        /// <summary>Releases a held request and optionally schedules a return from the live pose.</summary>
+        /// <summary>Releases the Eject request and starts a return if the caller asks for one.</summary>
         /// <param name="request">Playback handle owned by the requesting Eject.</param>
         /// <param name="forceReturn">Whether to return to the configured initial endpoint regardless of Auto Return.</param>
         internal void ReleaseRequest(TriggerAnimationPlayback request, bool forceReturn)
@@ -414,7 +408,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             if (forceReturn && (running || atB != settings.StartAtB))
             {
-                // Interrupt the current leg at its live pose; Begin(true) explicitly targets the initial endpoint.
+                // End the current move at its live pose and queue the return immediately.
                 running = false;
                 paused = false;
                 Item?.Release(this);
@@ -433,7 +427,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Proximity
 
-        /// <summary>Detects range boundaries without scene searches and advances one proximity cycle at a time.</summary>
+        /// <summary>Checks the player's entry or exit distance and starts or resumes a proximity cycle.</summary>
         private void UpdateProximity()
         {
             Transform player = HoverObserver.ActivePlayer;
@@ -448,7 +442,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return;
                 }
                 proximityCompleted = false;
-                // A finishing cycle keeps ownership on reentry; paused cycles may explicitly resume.
+                // Keep a finishing cycle or a pause configured to resume. Otherwise restart the pose.
                 if (!running && !(returnPending && settings.OnExit is TriggerAnimationExit.Finish or TriggerAnimationExit.ReturnToStart)
                     && (settings.OnExit != TriggerAnimationExit.Pause || !settings.ResumeOnReentry || !paused && !returnPending))
                     resetPending = true;
@@ -461,7 +455,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (!inside || proximityCompleted || !Available(InteractionChannels.Animation))
                 return;
-            // Resume only after reacquiring ownership released while the player was away.
+            // Resume paused movement after the item is free again.
             if (paused && CanExecute() && Item.Acquire(this, animated == Item.transform ? InteractionChannels.Grab : InteractionChannels.None))
             {
                 paused = false;
@@ -471,10 +465,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Begin(false);
         }
 
-        /// <summary>Applies the authored exit policy without publishing a false completion.</summary>
+        /// <summary>Pauses, resets, finishes or returns when the player leaves proximity range.</summary>
         private void ExitProximity()
         {
-            // A visit that never acquired the item cannot reset another interaction's transform.
+            // Keep the starting pose if the animation never acquired the item.
             if (!running && !paused && !returnPending && atB == settings.StartAtB)
             {
                 resetPending = false;
@@ -513,7 +507,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             (atB ? settings.StateB : settings.StateA).Apply(animated);
         }
 
-        /// <summary>Draws entry and exit boundaries only for a selected proximity animation.</summary>
+        /// <summary>Draws the entry and exit radii for the selected proximity animation.</summary>
         private void OnDrawGizmosSelected()
         {
             if (settings == null || settings.Activation != TriggerAnimationActivation.Proximity)

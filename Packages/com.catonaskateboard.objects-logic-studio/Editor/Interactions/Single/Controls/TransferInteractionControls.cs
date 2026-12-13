@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shares conditional inventory controls between interaction cards and dedicated presets.</summary>
+    /// <summary>Draws dispenser, container and shared targeting settings in cards and presets.</summary>
     internal static class TransferInteractionControls
     {
         #region State
@@ -21,17 +21,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Settings
 
-        /// <summary>Draws supply controls with mutually exclusive prefab and linked-storage modes.</summary>
-        /// <param name="settings">Detached or preset Dispenser settings.</param>
-        /// <param name="requirement">Draft tool restriction that determines whether weapon batching is available.</param>
-        /// <param name="action">Targeting button assigned in this draft.</param>
-        /// <param name="sections">Persistent foldout state.</param>
+        /// <summary>Draws the supply, outputs and stock steps for the selected dispenser mode.</summary>
+        /// <param name="settings">Dispenser settings in the draft or preset.</param>
+        /// <param name="requirement">Tool rules used to decide which output controls apply.</param>
+        /// <param name="action">Button used to target the dispenser.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void Dispenser(SerializedProperty settings, SerializedProperty requirement, InputActionReference action, ObjectStudioSections sections)
         {
-            // Linked storage restores original instances and has no separate prefab stock.
             Target(settings.FindPropertyRelative("Target"), sections);
             bool scoopOnly = settings.FindPropertyRelative("Mode").enumValueIndex == (int)DispenseMode.ScoopOnly;
-            if (sections.Draw("Dispenser Supply", "Choose a prefab or linked storage.", settings, "UseContainer", "Prefab", "Unlimited", "Stock", "DestroyWhenEmpty", "DispenseSound", "IndirectDispenseSound"))
+            if (sections.Draw("Dispenser Supply", "Set the source, stock and sound for withdrawals.", settings, "UseContainer", "Prefab", "Unlimited", "Stock", "DestroyWhenEmpty", "DispenseSound", "IndirectDispenseSound"))
                 using (new StudioIndentScope())
                 {
                     HoverControls.Field(settings, "DispenseSound");
@@ -49,16 +48,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                             HoverControls.Field(settings, "DestroyWhenEmpty");
                     }
                 }
-            if (sections.Draw("Dispenser Output", "Choose carried pickup or release objects at independently placed outlets.", settings,
+            if (sections.Draw("Dispenser Output", "Choose how items reach the hand or leave the outlets.", settings,
                 "Mode", "SeparateToolOutput", "ToolMode", "Interval", "OutputsPerShot", "ScatterShotOutputs", "ScatterDistanceMultiplier", "Outlets", "PickupDuration", "OutputRotation"))
                 using (new StudioIndentScope())
                     DispenserOutput(settings, requirement, action);
             if (scoopOnly)
             {
+                // Scoop Only updates visible portions instead of running the regular dispense steps.
                 ScoopDisplayControls.Draw(settings, sections);
                 return;
             }
-            if (sections.Draw("Dispense counting", "Choose what advances each step.", settings, "StepCounter"))
+            if (sections.Draw("Dispense counting", "Pick whether steps use items left or items dispensed.", settings, "StepCounter"))
                 using (new StudioIndentScope())
                     HoverControls.Field(settings, "StepCounter");
             if (settings.FindPropertyRelative("UseContainer").boolValue || !settings.FindPropertyRelative("Unlimited").boolValue
@@ -66,12 +66,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 InventoryFillControls.Draw(settings.FindPropertyRelative("FillSteps"), sections, "Dispense Steps");
         }
 
-        /// <summary>Checks whether the current tool restriction permits projectile-triggered withdrawals.</summary>
-        /// <param name="requirement">Pending tool restriction.</param>
-        /// <returns>True when at least one weapon route can reach this dispenser.</returns>
+        /// <summary>Checks whether the allowed tools can trigger a dispense sound through a hit.</summary>
+        /// <param name="requirement">Tool rules in the draft.</param>
+        /// <returns>True when at least one allowed tool can use impact interactions.</returns>
         private static bool SupportsIndirectSound(SerializedProperty requirement)
         {
-            // Scoop Only has no direct projectile route; other modes follow the allowed tools.
             if (requirement.boxedValue is not InteractionToolRequirement configuration)
                 return false;
             return configuration.Mode switch
@@ -83,10 +82,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             };
         }
 
-        /// <summary>Shows shared placement and timing only when at least one route uses them.</summary>
-        /// <param name="settings">Dispenser output properties.</param>
-        /// <param name="requirement">Draft restriction and its specific tool.</param>
-        /// <param name="action">Targeting button configured in the same draft.</param>
+        /// <summary>Draws options used by either the targeting output or the separate tool output.</summary>
+        /// <param name="settings">Dispenser output settings in the draft.</param>
+        /// <param name="requirement">Tool rules and any selected tool.</param>
+        /// <param name="action">Button used to target the dispenser.</param>
         private static void DispenserOutput(SerializedProperty settings, SerializedProperty requirement, InputActionReference action)
         {
             HoverControls.Field(settings, "Mode", "Targeting Output");
@@ -94,7 +93,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             DispenseMode toolMode = mode;
             InteractionToolMode restriction = (InteractionToolMode)requirement.FindPropertyRelative("Mode").enumValueIndex;
             PlayerTool tool = requirement.FindPropertyRelative("Tool").objectReferenceValue as PlayerTool;
-            // Only a distinct Use Tool button can select a second output mode.
+            // Separate tool output needs its own Use Tool button.
             if (DispenserSettings.CanSeparateToolOutput(mode, restriction, tool) && DispenserToolActions.HasDistinctAction(action, tool))
             {
                 HoverControls.Field(settings, "SeparateToolOutput");
@@ -107,7 +106,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     toolMode = (DispenseMode)output.enumValueIndex;
                 }
             }
-            // Each output family keeps its own settings when the other route uses a different mode.
+            // Show hand pickup settings if either output can place an item in the hand.
             if (mode == DispenseMode.ToHand || toolMode == DispenseMode.ToHand)
             {
                 HoverControls.Field(settings, "PickupDuration");
@@ -126,16 +125,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 DispenserOutletControls.Draw(settings);
         }
 
-        /// <summary>Draws a real allowed-flag list and optional visible storage arrangement.</summary>
-        /// <param name="settings">Detached or preset Container settings.</param>
-        /// <param name="sections">Persistent foldout state.</param>
+        /// <summary>Draws container targeting, storage and fill steps for its selected mode.</summary>
+        /// <param name="settings">Container settings in the draft or preset.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void Container(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Hidden inventory retains the same instance; only presentation controls become irrelevant.
             HoverControls.Field(settings, "Mode", "Container Mode");
             if (settings.FindPropertyRelative("Mode").enumValueIndex != (int)ContainerMode.ScoopFromDispenser)
                 Target(settings.FindPropertyRelative("Target"), sections);
-            if (sections.Draw("Container Storage", "Choose accepted flags and storage or scoop settings.", settings, "AllowedFlags", "Match", "Unlimited", "Capacity", "LimitToDispenserSpace", "KeepVisible", "Position", "Rotation", "Spacing", "InitialFill", "ScoopAmount", "ScoopAnimation"))
+            if (sections.Draw("Container Storage", "Set accepted items and the rules for storing or scooping them.", settings, "AllowedFlags", "Match", "Unlimited", "Capacity", "LimitToDispenserSpace", "KeepVisible", "Position", "Rotation", "Spacing", "InitialFill", "ScoopAmount", "ScoopAnimation"))
                 using (new StudioIndentScope())
                     Storage(settings);
             ContainerMode mode = (ContainerMode)settings.FindPropertyRelative("Mode").enumValueIndex;
@@ -144,17 +142,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             InventoryFillControls.Draw(settings.FindPropertyRelative("FillSteps"), sections, "Container Steps", allowItemFill);
         }
 
-        /// <summary>Draws deposit constraints and the optional display of retained originals.</summary>
+        /// <summary>Draws the capacity, placement and scoop fields used by the current mode.</summary>
         /// <param name="settings">Container settings being edited.</param>
         private static void Storage(SerializedProperty settings)
         {
-            // Linked capacity is independent of the Container's own maximum count.
             SerializedProperty flags = settings.FindPropertyRelative("AllowedFlags");
             if (ObjectGroupScope.Allows(flags))
                 ObjectFlagSelector.Draw(flags);
             if (flags.arraySize > 1)
                 HoverControls.Field(settings, "Match");
             ContainerMode mode = (ContainerMode)settings.FindPropertyRelative("Mode").enumValueIndex;
+            // Refill uses the dispenser's stock, so it only needs the accepted item filter here.
             if (mode == ContainerMode.RefillDispenser)
                 return;
             if (mode == ContainerMode.ScoopFromDispenser)
@@ -178,13 +176,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Edits common transfer targeting while preserving independent input bindings.</summary>
+        /// <summary>Draws reach, aim and obstacle settings for a targeted action.</summary>
         /// <param name="target">Serialized targeting configuration.</param>
-        /// <param name="sections">Persistent foldout state.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void Target(SerializedProperty target, ObjectStudioSections sections)
         {
-            // Exact cursor mode does not use a screen-centre tolerance.
-            if (!sections.Draw("Action Targeting", "Configure reach, aim and solid obstruction layers.", target))
+            if (!sections.Draw("Action Targeting", "Set the action's range, aim and blocking layers.", target))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             HoverControls.Field(target, "Distance");
@@ -194,13 +191,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             HoverControls.Field(target, "DrawGizmos");
         }
 
-        /// <summary>Shares exact-hit controls across action, Grab and Slice targeting.</summary>
+        /// <summary>Shows the radius or solid-hit options used by the current aiming mode.</summary>
         /// <param name="target">Serialized targeting settings.</param>
         /// <param name="mode">Name of the selected aiming mode field.</param>
         /// <param name="offset">Name of the optional anchor offset field.</param>
         internal static void Aim(SerializedProperty target, string mode, string offset)
         {
-            // Centre-collider hits always use Hover's exact ray policy, including triggers.
+            // Center Collider already tests the cursor against the collider.
             if (target.FindPropertyRelative(mode).enumValueIndex == (int)HoverTargetMode.CenterCollider)
                 return;
             HoverControls.Field(target, "SolidHitOnly");
@@ -213,13 +210,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Allows only prefab assets in a serialized GameObject field.</summary>
-        /// <param name="property">Prefab reference receiving a project asset.</param>
+        /// <summary>Shows a picker for prefab roots in the Project window.</summary>
+        /// <param name="property">Prefab reference in the draft.</param>
         internal static void Prefab(SerializedProperty property)
         {
             if (!ObjectGroupScope.Allows(property))
                 return;
-            // Scene instances cannot enter reusable interaction or spawn settings.
             EditorGUI.BeginChangeCheck();
             GameObject selected = (GameObject)StudioGUI.ObjectField(StudioFieldMenu.Value(property, new GUIContent(property.displayName, property.tooltip)),
                 property.objectReferenceValue, typeof(GameObject), false);

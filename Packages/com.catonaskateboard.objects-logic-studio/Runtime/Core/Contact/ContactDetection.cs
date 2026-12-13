@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Finds touching item roots, including kinematic carried objects that produce no collision callbacks.</summary>
+    /// <summary>Finds nearby items whose shapes are touching, including carried items with no collision callback.</summary>
     internal sealed class ContactDetection
     {
         #region State
@@ -19,11 +19,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Binding
 
-        /// <summary>Captures colliders at activation or an explicit geometry refresh.</summary>
+        /// <summary>Caches the item's own colliders when it activates or its geometry changes.</summary>
         /// <param name="item">Item whose owned collider hierarchy is queried.</param>
         internal void Bind(ObjectItem item)
         {
-            // A collider replacement on a prefab is discovered on its next instance activation.
+            // Stop ownership at child items so their colliders stay with them.
             List<Collider> colliders = new List<Collider>();
             foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
                 if (collider.GetComponentInParent<ObjectItem>() == item)
@@ -35,17 +35,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Queries
 
-        /// <summary>Collects physical item contacts before the modifier evaluates identity eligibility.</summary>
+        /// <summary>Collects physical contacts for a contact rule before checking its target flags.</summary>
         /// <param name="item">Owner excluded from results.</param>
         /// <param name="settings">Distance tolerance and trigger policy.</param>
         /// <param name="contacts">Reusable destination cleared before the query.</param>
         internal void Query(ObjectItem item, ContactModificationRule settings, HashSet<ObjectItem> contacts)
         {
-            // Keep a retained counterpart detectable after a completed effect changes its identity.
+            // Keep checking a touching item after the effect changes its flags.
             Query(item, settings.ContactTolerance, settings.IncludeTriggers, contacts, filters: settings);
         }
 
-        /// <summary>Collects physical item roots in the owner's physics scene for caller-specific filtering.</summary>
+        /// <summary>Collects touching items from the owner's shapes and any extra contact surfaces.</summary>
         /// <param name="item">Owner excluded from the results.</param>
         /// <param name="tolerance">Allowed surface separation.</param>
         /// <param name="includeTriggers">Whether trigger surfaces participate.</param>
@@ -55,7 +55,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void Query(ObjectItem item, float tolerance, bool includeTriggers, HashSet<ObjectItem> contacts,
             IReadOnlyList<Collider> extensions = null, ContactModificationRule filters = null)
         {
-            // Multiple passive features share one scripted-transform synchronization per render frame.
+            // Push transforms into physics once for the frame's passive contact checks.
             contacts.Clear();
             if (synchronizedFrame != Time.frameCount)
             {
@@ -78,7 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
         }
 
-        /// <summary>Collects actual contacts against one station or ingredient surface.</summary>
+        /// <summary>Finds items touching one collider using an overlap search followed by a shape test.</summary>
         /// <param name="scene">Physics scene containing both shapes.</param>
         /// <param name="item">Primary owner excluded from the results.</param>
         /// <param name="surface">Shape temporarily contributing to the owner.</param>
@@ -90,7 +90,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool Scan(PhysicsScene scene, ObjectItem item, Collider surface, float tolerance, bool includeTriggers,
             HashSet<ObjectItem> contacts, ContactModificationRule filters)
         {
-            // Skip excluded source shapes before querying the scene.
             if (!Usable(surface, includeTriggers) || filters != null && ExcludesMotion(surface, item, filters))
                 return true;
             Bounds bounds = surface.bounds;
@@ -99,7 +98,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (count == buffer.Length)
                 return false;
 
-            // A compound ingredient contributes only one contact, even when several shapes touch.
+            // Record an item once even if multiple colliders are touching it.
             int layer = surface.gameObject.layer;
             for (int index = 0; index < count; index++)
             {
@@ -115,14 +114,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Applies the same motion filters to measured contact and collision callbacks.</summary>
+        /// <summary>Checks whether gravity or Black Hole motion excludes this body from the rule.</summary>
         /// <param name="shape">Collider on either side of the contact.</param>
         /// <param name="item">Item owning this contact shape and its release history.</param>
         /// <param name="settings">Independent exclusions and the Gravity Generator release grace.</param>
         /// <returns>True when an enabled filter excludes the current physical owner.</returns>
         internal static bool ExcludesMotion(Collider shape, ObjectItem item, ContactModificationRule settings)
         {
-            // Skip body lookups for unfiltered rules. The release exception applies only to gravity.
+            // The release grace applies to the Gravity Generator filter only.
             if (!settings.IgnoreBlackHole && !settings.IgnoreGravityGenerator)
                 return false;
             Rigidbody body = shape.attachedRigidbody;
@@ -131,7 +130,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     && (settings.GravityReleaseGrace <= 0f || Time.timeAsDouble - item.LastPlayerReleaseTime >= settings.GravityReleaseGrace));
         }
 
-        /// <summary>Checks collider availability and supported exact-distance geometry.</summary>
+        /// <summary>Checks whether a collider is active and supported by the contact test.</summary>
         /// <param name="collider">Potential contact shape.</param>
         /// <param name="triggers">Whether trigger shapes are eligible.</param>
         /// <returns>True for active primitive, convex or static concave mesh geometry.</returns>
@@ -140,7 +139,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Supported(collider, triggers) && ActiveHierarchy(collider.transform);
         }
 
-        /// <summary>Checks stored collider configuration without requiring an isolated preview to be active.</summary>
+        /// <summary>Checks supported shapes inside a prefab or staged root using local activation.</summary>
         /// <param name="collider">Collider inside the interaction owner.</param>
         /// <param name="triggers">Whether trigger surfaces are accepted.</param>
         /// <param name="root">Owner whose external activation is ignored.</param>
@@ -150,25 +149,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Supported(collider, triggers) && InteractionHierarchy.ActiveWithin(collider.transform, root);
         }
 
-        /// <summary>Checks shape support without changing collider geometry or activation.</summary>
+        /// <summary>Checks whether the collider type and body can take part in the contact test.</summary>
         /// <param name="collider">Proposed contact shape.</param>
         /// <param name="triggers">Whether trigger surfaces are accepted.</param>
         /// <returns>True for supported primitive, convex or static concave geometry.</returns>
         private static bool Supported(Collider collider, bool triggers)
         {
-            // Concave surfaces use virtual penetration probes instead of unsupported closest points.
+            // Concave meshes must be solid and either static or on a kinematic body.
             return collider != null && collider.enabled && (triggers || !collider.isTrigger)
                 && (collider is BoxCollider or SphereCollider or CapsuleCollider
                     || collider is MeshCollider { sharedMesh: not null } mesh
                         && (mesh.convex || !mesh.isTrigger && (mesh.attachedRigidbody == null || mesh.attachedRigidbody.isKinematic)));
         }
 
-        /// <summary>Checks live activation or the stored active path of a prefab asset during editor validation.</summary>
+        /// <summary>Checks scene activation or the saved parent switches of a prefab asset.</summary>
         /// <param name="target">Collider transform being validated.</param>
         /// <returns>True for an active hierarchy, including an enabled prefab asset outside a scene.</returns>
         private static bool ActiveHierarchy(Transform target)
         {
-            // Prefab assets have no active scene hierarchy; their saved switches still need validation.
             if (target.gameObject.activeInHierarchy)
                 return true;
             if (Application.isPlaying || target.gameObject.scene.IsValid())
@@ -179,17 +177,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Measures actual shape proximity instead of accepting broad-phase bounds as contact.</summary>
+        /// <summary>Checks shape overlap or a surface gap within the configured tolerance.</summary>
         /// <param name="first">Owned shape.</param>
         /// <param name="second">Matching participant's shape.</param>
         /// <param name="tolerance">Maximum contact separation in metres.</param>
         /// <returns>True when shapes overlap or their surface points are within tolerance.</returns>
         internal static bool Touches(Collider first, Collider second, float tolerance)
         {
-            // A furnace may retain its open concave compartment as the real contact surface.
+            // Concave surfaces need penetration probes because ClosestPoint cannot sample them.
             if (first is MeshCollider { convex: false } || second is MeshCollider { convex: false })
                 return ContactMeshProximity.Touches(first, second, tolerance);
-            // Exact penetration handles overlap; closest-point refinement handles solver and carry clearance.
+            // Check overlap first. Refine closest points to find small gaps between separate shapes.
             if (Physics.ComputePenetration(first, first.transform.position, first.transform.rotation,
                 second, second.transform.position, second.transform.rotation, out _, out _))
                 return true;

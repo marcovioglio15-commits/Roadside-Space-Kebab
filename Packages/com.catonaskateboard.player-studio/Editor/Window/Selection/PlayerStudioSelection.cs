@@ -4,22 +4,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Keeps the editing route stable while preset sessions prepare their drafts for shared confirmation.</summary>
+    /// <summary>Keeps the master and Body drafts tied to the presets that opened them.</summary>
     [Serializable]
     internal sealed class PlayerStudioSelection
     {
         #region Serialized State
 
         [Header("Source")]
-        [Tooltip("Whether to open a Body directly or resolve it through a master.")]
+        [Tooltip("Chooses a Body directly or reads it from a master preset.")]
         [SerializeField]
         private PlayerStudioSourceMode mode = PlayerStudioSourceMode.Master;
 
-        [Tooltip("Master whose active Body was opened. Apply checks that the slot still points to that Body.")]
+        [Tooltip("Master that opened the Body draft. Apply checks that its Body slot still matches.")]
         [SerializeField]
         private PlayerMasterPreset master;
 
-        [Tooltip("Pending Body assignment, kept separate from the Body dimension draft.")]
+        [Tooltip("Pending module slot assignments for the selected master.")]
         [SerializeField]
         private PlayerMasterEditSession masterSession = new PlayerMasterEditSession();
 
@@ -27,13 +27,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>The route currently used to select the Body.</summary>
+        /// <summary>How the Body was selected.</summary>
         public PlayerStudioSourceMode Mode => mode;
 
-        /// <summary>The selected master, or null when editing a Body directly.</summary>
+        /// <summary>Selected master, or null when editing a Body directly.</summary>
         public PlayerMasterPreset Master => master;
 
-        /// <summary>The master slot draft; dimensions remain owned by the separate Body session.</summary>
+        /// <summary>Draft for the master's module slots.</summary>
         public PlayerMasterEditSession MasterSession => masterSession;
 
         #endregion
@@ -42,16 +42,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Selection
 
-        /// <summary>Changes the route only after the Body session accepts the new persistent target.</summary>
-        /// <param name="newMode">Requested route to the editing target.</param>
-        /// <param name="newMaster">Master to resolve when the requested route uses a master.</param>
-        /// <param name="newBody">Body to open when the requested route uses a Body directly.</param>
-        /// <param name="session">Existing draft whose pending edits must be preserved.</param>
-        /// <param name="warning">Receives the reason selection was refused.</param>
-        /// <returns>True when both the selection and its Body target have been updated.</returns>
+        /// <summary>Switches sources after the Body draft accepts the new preset.</summary>
+        /// <param name="newMode">Whether to open a Body or a master.</param>
+        /// <param name="newMaster">Master to open in Master mode.</param>
+        /// <param name="newBody">Body to open in Body mode.</param>
+        /// <param name="session">Body draft that must accept the new source.</param>
+        /// <param name="warning">Receives the reason the source could not change.</param>
+        /// <returns>True when the selected presets have been loaded.</returns>
         public bool TrySelect(PlayerStudioSourceMode newMode, PlayerMasterPreset newMaster, PlayerBodyPreset newBody, PlayerBodyEditSession session, out string warning)
         {
-            // A source switch must not replace either kind of pending edit.
+            // Require Apply or Discard when either draft has edits.
             warning = string.Empty;
             if (HasChanges(session))
             {
@@ -59,7 +59,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             }
 
-            // Resolve only the reference; invalid dimensions remain editable in the draft.
+            // Find the Body preset. Keep its saved dimensions available to edit even if invalid.
             switch (newMode)
             {
                 case PlayerStudioSourceMode.Body:
@@ -79,43 +79,41 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     return false;
             }
 
-            // The Body session rejects a switch with pending edits or a temporary target.
+            // Let the Body session check its new source before changing the selection.
             if (!session.TryOpen(newBody, out warning))
                 return false;
 
-            // Commit the route only after opening succeeded, so a refusal changes neither.
             mode = newMode;
             master = newMaster;
             masterSession.Open(master);
             return true;
         }
 
-        /// <summary>Reports either pending operation without treating panel visibility as a data change.</summary>
-        /// <param name="session">Body dimension session paired with this selection.</param>
-        /// <returns>True when dimensions or the master assignment are pending.</returns>
+        /// <summary>Checks for pending Body dimensions or master slot assignments.</summary>
+        /// <param name="session">Body draft for this selection.</param>
+        /// <returns>True when either draft has edits.</returns>
         public bool HasChanges(PlayerBodyEditSession session)
         {
-            // The window uses one pending indicator and one close-save path for both operations.
             return session.HasChanges || masterSession.HasChanges;
         }
 
-        /// <summary>Checks the master still identifies the draft's target before showing or applying it.</summary>
+        /// <summary>Checks that the Body draft still points to the selected source.</summary>
         /// <param name="session">Body draft to compare with the current master slot.</param>
         /// <param name="warning">Receives a missing-source or changed-slot warning.</param>
-        /// <returns>True when the selected route still leads to an existing draft target.</returns>
+        /// <returns>True when the Body exists and still matches its source.</returns>
         public bool TryValidateTarget(PlayerBodyEditSession session, out string warning)
         {
-            // Compare asset identity even when both Bodies contain identical dimensions.
+            // Compare the asset itself. Two Body presets can have the same dimensions.
             warning = string.Empty;
             if (mode == PlayerStudioSourceMode.Master)
             {
                 if (master == null)
                     warning = "The master is unavailable. Discard the draft before choosing another source.";
                 else if (master.BodyPreset != session.Source)
-                    warning = "The master's Body slot changed. Discard to load its current Body; the draft is retained until then.";
+                    warning = "The master's Body slot changed. Discard to load the Body now assigned.";
             }
 
-            // An empty or deleted Body cannot receive an Apply through either route.
+            // A deleted or empty preset has no destination for Apply.
             if (warning.Length == 0 && session.Source == null)
                 warning = "No Body is available. Assign one in the master Inspector, or select a Body directly.";
 
@@ -124,14 +122,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #endregion
 
-        #region Synchronization
+        #region Refresh
 
-        /// <summary>Reloads the current route only when doing so cannot replace pending edits.</summary>
-        /// <param name="session">Clean drafts follow current assets; dirty drafts remain untouched.</param>
-        /// <param name="warning">Receives any target-opening warning.</param>
+        /// <summary>Reloads the current preset selection when both drafts are clean.</summary>
+        /// <param name="session">Body draft paired with this selection.</param>
+        /// <param name="warning">Receives the reason the source could not reload, if any.</param>
         public void Refresh(PlayerBodyEditSession session, out string warning)
         {
-            // Focus, project changes and Undo use this same non-destructive refresh.
+            // Keep drafts across changes from focus, Project edits and Undo.
             warning = string.Empty;
             if (!masterSession.HasChanges && masterSession.Source != master)
                 masterSession.Open(master);
@@ -140,12 +138,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 TrySelect(mode, master, session.Source, session, out warning);
         }
 
-        /// <summary>Abandons the Body draft and resolves the master's current slot, without writing assets.</summary>
-        /// <param name="session">Draft to discard and reopen through the current route.</param>
-        /// <param name="warning">Receives any warning from reopening the current target.</param>
+        /// <summary>Drops Body and slot edits and reloads the current preset selection.</summary>
+        /// <param name="session">Body draft to discard.</param>
+        /// <param name="warning">Receives the reason the source could not reload, if any.</param>
         public void Discard(PlayerBodyEditSession session, out string warning)
         {
-            // Clear pending dimensions before following a slot changed outside this window.
+            // Clear pending edits before following a slot changed outside the window.
             session.Discard();
             masterSession.Discard();
             Refresh(session, out warning);

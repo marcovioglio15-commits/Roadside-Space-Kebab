@@ -3,40 +3,40 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Configures optional crouching next to jumping without changing the standing body preset.</summary>
+    /// <summary>Sets crouch input, capsule size, camera movement, and clearance checks.</summary>
     [Serializable]
     public sealed class PlayerCrouchSettings
     {
         #region Fields
 
         [Header("Crouch")]
-        [Tooltip("Enable crouching through the Input preset's Crouch Button action.")]
+        [Tooltip("Use the Crouch Button action from the Input preset.")]
         public bool Enabled;
-        [Tooltip("Press once to crouch and again to stand. Disable to crouch only while the button is held.")]
+        [Tooltip("Press to switch between crouching and standing. Turn off to hold the button to crouch.")]
         public bool Toggle = true;
-        [Tooltip("Crouched capsule height as a fraction of standing height. Must still fit twice the body radius.")]
+        [Tooltip("Crouched height as a fraction of standing height. The capsule must stay at least two radii tall.")]
         [Range(0.25f, 0.95f)]
         public float HeightRatio = 0.65f;
-        [Tooltip("Planar speed while fully crouched as a fraction of normal movement speed.")]
+        [Tooltip("Movement speed while fully crouched, as a fraction of standing speed.")]
         [Range(0f, 1f)]
         public float SpeedMultiplier = 0.5f;
-        [Tooltip("Seconds for a full transition between standing and crouched height. Zero changes height immediately.")]
+        [Tooltip("Seconds to change between standing and crouched height. Use 0 for an instant change.")]
         [Range(0f, 1f)]
         public float Transition = 0.18f;
         [Tooltip("Lower the camera with the capsule while crouching.")]
         public bool LowerCamera = true;
-        [Tooltip("Allow Jump while crouched. Standing is still blocked by overhead obstacles.")]
+        [Tooltip("Allow jumping with the crouched capsule.")]
         public bool AllowJump;
-        [Tooltip("Solid layers that prevent standing. Trigger colliders and the player's own hierarchy are ignored.")]
+        [Tooltip("Layers that can block standing up. The check skips triggers and the player's own colliders.")]
         public LayerMask ClearanceLayers = ~0;
 
         #endregion
         #region Methods
         #region Validation
 
-        /// <summary>Reports invalid active values without changing the authored configuration.</summary>
-        /// <param name="warning">Receives incompatible ratios or timing.</param>
-        /// <returns>True when the disabled or enabled configuration is usable.</returns>
+        /// <summary>Checks size, speed, and timing when crouch is enabled.</summary>
+        /// <param name="warning">Explains an invalid ratio or transition time.</param>
+        /// <returns>True when crouch is disabled or its numeric settings are valid.</returns>
         public bool TryValidate(out string warning)
         {
             warning = string.Empty;

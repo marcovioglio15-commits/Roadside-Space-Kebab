@@ -4,23 +4,23 @@ using UnityEditor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Confirms the preset, affected controllers and optional Transform draft in one Undo group.</summary>
+    /// <summary>Applies preset, scene and prefab changes together in Player Studio.</summary>
     internal static class PlayerPresetSaveUtility
     {
         #region Methods
 
         #region Saving
 
-        /// <summary>Confirms all prepared modules and scene proposals within one validation and Undo boundary.</summary>
-        /// <param name="batch">Independent unapplied properties for every changed preset.</param>
-        /// <param name="transformSession">Root pose proposal.</param>
-        /// <param name="cameraSession">Selected camera binding proposal.</param>
-        /// <param name="warning">Receives a validation or save failure while retaining the drafts.</param>
-        /// <returns>True after all preset writes and scene changes have completed.</returns>
+        /// <summary>Checks and saves all pending changes, with Undo and file recovery on failure.</summary>
+        /// <param name="batch">Pending properties for the changed presets.</param>
+        /// <param name="transformSession">Player Transform draft.</param>
+        /// <param name="cameraSession">Selected player's scene camera draft.</param>
+        /// <param name="warning">Receives the first problem and any file recovery error.</param>
+        /// <returns>True when the preset, scene and prefab changes are saved.</returns>
         public static bool TrySaveBatch(PlayerPresetBatch batch, PlayerTransformEditSession transformSession,
             PlayerCameraSceneSession cameraSession, out string warning)
         {
-            // The caller validates the draft and baseline before preparing these properties.
+            // Check that every preset file is writable before changing the scene.
             warning = string.Empty;
             foreach (SerializedObject serialized in batch.Items)
                 if (!AssetDatabase.IsOpenForEdit(serialized.targetObject)
@@ -30,23 +30,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     return false;
                 }
 
-            // Reject incompatible scene instances before saving the preset or changing any capsule.
+            // Prepare each scene change against the pending preset values.
             if (!PlayerPrefabConfiguration.TryPrepare(batch, cameraSession, out PlayerPrefabConfiguration prefabChange, out warning)
                 || !transformSession.TryValidate(null, out warning, batch)
                 || !PlayerBodySceneChange.TryPrepare(batch, transformSession, out PlayerBodySceneChange sceneChange, out warning)
                 || !PlayerCameraSceneChange.TryPrepare(batch, cameraSession, out PlayerCameraSceneChange cameraChange, out warning))
                 return false;
 
-            // Isolate this asset edit from previous and subsequent Undo operations.
+            // Give Apply one Undo group for all its scene and asset changes.
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
             PlayerPresetSaveSnapshot snapshot = null;
             try
             {
-                // File rollback complements native Undo if a later prefab or preset save fails.
+                // Back up disk files before Undo or prefab writes can affect them.
                 snapshot = new PlayerPresetSaveSnapshot(batch);
                 prefabChange.CaptureFiles(snapshot);
-                // The pose is confirmed before configuring bodies against their validated final pose.
+                // Move the player first so the Body uses the checked final pose.
                 Undo.SetCurrentGroupName("Apply Player Session");
                 transformSession.ApplyValidated();
                 foreach (SerializedObject serialized in batch.Items)
@@ -54,7 +54,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 prefabChange.Configure();
                 sceneChange?.Apply();
                 cameraChange.Apply();
-                // Finish deferred scene snapshots before prefab application remaps component references.
+                // Flush Undo records before prefab updates can replace instance references.
                 Undo.FlushUndoRecordObjects();
                 prefabChange.Save(snapshot);
                 foreach (SerializedObject serialized in batch.Items)
@@ -69,7 +69,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             catch (Exception exception)
             {
-                // Restore the in-memory preset and scene snapshots while the caller retains its draft.
+                // Undo scene and preset changes, then restore their disk files.
                 Undo.RevertAllDownToGroup(undoGroup);
                 warning = "Session was not applied: " + exception.Message;
                 try
@@ -84,7 +84,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             finally
             {
-                // A later Inspector edit must not join this save's Undo group.
+                // Close this group before the next Inspector edit.
                 Undo.IncrementCurrentGroup();
             }
         }

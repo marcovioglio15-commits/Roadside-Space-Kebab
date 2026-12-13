@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Tracks distinct completion events from one spawned visitor's selected interactions.</summary>
+    /// <summary>Tracks which cards or dialogue steps still need to finish on the current visitor.</summary>
     internal sealed class SpawnFlowCompletion
     {
         #region State
@@ -17,14 +17,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Progress
 
-        /// <summary>Maps prefab references to their exact generated components before activating the visitor.</summary>
-        /// <param name="step">Authored sources and any/all policy.</param>
-        /// <param name="original">Prefab components in hierarchy order.</param>
-        /// <param name="generated">Corresponding components on the inactive clone.</param>
-        /// <returns>True when every selected interaction maps to its clone component.</returns>
+        /// <summary>Links the required prefab cards to their copies before the visitor activates.</summary>
+        /// <param name="step">Visit settings with its completion list and match mode.</param>
+        /// <param name="original">Cards on the prefab, in hierarchy order.</param>
+        /// <param name="generated">Cards in the same order on the visitor instance.</param>
+        /// <returns>True if there is at least one condition and every card was found.</returns>
         internal bool Bind(SpawnFlowStep step, ObjectInteraction[] original, ObjectInteraction[] generated)
         {
-            // No progress or component reference survives a visitor change.
+            // Each visitor starts with a fresh list of required completions.
             Clear();
             requireAll = step.RequireAll;
             for (int selected = 0; selected < step.Completions.Length; selected++)
@@ -38,15 +38,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return pending.Count > 0;
         }
 
-        /// <summary>Counts each selected checkpoint once, including several branches on one dialogue.</summary>
-        /// <param name="source">Component that completed on the current visitor.</param>
-        /// <param name="moment">Whole interaction or entry checkpoint boundary.</param>
-        /// <returns>True when this completion satisfies the visit's any/all policy.</returns>
+        /// <summary>Marks all outstanding conditions matched by this event.</summary>
+        /// <param name="source">Card that published the signal.</param>
+        /// <param name="moment">Signal type, such as a dialogue step or card completion.</param>
+        /// <returns>True if this event meets the visit's Any or All requirement.</returns>
         internal bool Observe(ObjectInteraction source, InteractionMoment moment)
         {
-            // Other visitors and repeated notifications cannot satisfy outstanding conditions.
             bool matched = false;
-            // One boundary can satisfy overlapping block and entry selections without counting either twice.
+            // One dialogue event can match both an entry and its broader block. Remove each match once.
             for (int index = pending.Count - 1; index >= 0; index--)
                 if (pending[index].Source == source && (pending[index].Step?.Matches(source, moment) ?? moment == InteractionMoment.Completed))
                 {
@@ -56,10 +55,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return matched && (!requireAll || pending.Count == 0);
         }
 
-        /// <summary>Releases component references when the visitor leaves or the run stops.</summary>
+        /// <summary>Clears the required cards when the visitor leaves or the day stops.</summary>
         internal void Clear()
         {
-            // Keep collection capacity for the next spawn.
             pending.Clear();
         }
 

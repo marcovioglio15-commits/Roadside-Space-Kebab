@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Offers synchronization directions after the workspace has recovered its player and drafts.</summary>
+    /// <summary>Prompts to apply saved presets when the scene uses different settings.</summary>
     internal sealed class PlayerSynchronizationPrompt : IDisposable
     {
         #region State
@@ -19,11 +19,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Methods
 
-        /// <summary>Retains callbacks without capturing a stale workspace after Undo or Play recovery.</summary>
-        /// <param name="owner">Window recorded when differences become a proposal.</param>
-        /// <param name="state">Resolves the currently restored workspace.</param>
-        /// <param name="apply">Shared confirmation action used only after the popup is accepted.</param>
-        /// <param name="report">Displays validation issues in the ordinary window footer.</param>
+        /// <summary>Connects the saved preset prompt to the window's current session.</summary>
+        /// <param name="owner">Window to record for Undo when the settings enter the draft.</param>
+        /// <param name="state">Returns the current session, including after Undo or Play Mode.</param>
+        /// <param name="apply">Runs the window's Apply action when the prompt is accepted.</param>
+        /// <param name="report">Shows warnings in the window footer.</param>
         internal PlayerSynchronizationPrompt(UnityEngine.Object owner, Func<PlayerStudioState> state, Action apply, Action<string> report)
         {
             this.owner = owner;
@@ -32,10 +32,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             this.report = report;
         }
 
-        /// <summary>Coalesces opening and selection events into one comparison after the current Editor event.</summary>
+        /// <summary>Queues one scene comparison after the current Editor event.</summary>
         internal void Schedule()
         {
-            // No polling is needed; reopening or selecting a player supplies the next comparison boundary.
+            // Opening the window and changing selection can ask for the same check.
             if (scheduled)
                 return;
             scheduled = true;
@@ -49,18 +49,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             scheduled = false;
         }
 
-        /// <summary>Stages saved preset values through the explicit Player menu action.</summary>
+        /// <summary>Loads the saved values into the draft. The user can review them before clicking Apply.</summary>
         internal void StagePresets()
         {
             PlayerSceneSynchronization.TryStage(state(), owner, out string warning);
             report(warning);
         }
-
-
-
-        /// <summary>Offers both synchronization directions without changing anything when cancelled.</summary>
+        /// <summary>Offers to apply the presets or keep the current scene settings.</summary>
         private void Check()
         {
+            // Compare only in an interactive Edit Mode window.
             scheduled = false;
             if (owner == null || EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode)
                 return;
@@ -68,8 +66,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             report(warning);
             if (!differs)
                 return;
-            if (EditorUtility.DisplayDialog("Synchronize Player", "The scene differs from the saved presets: " + differences
-                + ". Apply Saved Presets updates the configured components and the player prefab.", "Apply Saved Presets", "Cancel"))
+            // Stage and apply only after the user chooses the saved settings.
+            if (EditorUtility.DisplayDialog("Choose Player Settings", "These parts differ from the saved setup. " + differences
+                + ". Apply Saved Presets updates the player and its prefab.", "Apply Saved Presets", "Cancel"))
             {
                 if (PlayerSceneSynchronization.TryStage(state(), owner, out warning))
                     apply();

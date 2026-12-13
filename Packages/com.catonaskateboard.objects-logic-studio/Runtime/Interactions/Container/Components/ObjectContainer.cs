@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Deposits carried instances by flag and exposes recovery only through a linked Dispenser.</summary>
+    /// <summary>Stores carried items, refills a linked dispenser or scoops stock while held.</summary>
     [AddComponentMenu("Objects Logic Studio/Object Container")]
     public sealed class ObjectContainer : ObjectInventoryInteraction
     {
         #region Serialized Fields
 
         [Header("Container")]
-        [Tooltip("Allowed flags, capacity and appearance of stored objects.")]
+        [Tooltip("Choose accepted items, capacity and how the contents appear.")]
         [SerializeField]
         private ContainerSettings settings = new ContainerSettings();
 
@@ -33,21 +33,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Configuration used by each successful deposit.</summary>
+        /// <summary>Settings for deposits, scoops and fill display.</summary>
         public ContainerSettings Settings => settings;
-        /// <summary>Number of retained inventory entries.</summary>
+        /// <summary>Number of originals held in storage.</summary>
         public int StoredCount => stored.Count;
-        /// <summary>Logical portions in Scoop mode, or retained original count in storage mode.</summary>
+        /// <summary>Number of portions in scoop mode or originals in storage mode.</summary>
         public int FillCount => settings.ScoopFromDispenser ? fillInitialized ? fillCount : settings.InitialFill : stored.Count;
         /// <summary>Limits one scoop to the available space and the amount configured for this ingredient.</summary>
         internal int ScoopSpace => Mathf.Min(settings.ScoopAmount, settings.Capacity - FillCount);
         /// <summary>Whether a scoop currently owns this held object's movement.</summary>
         internal bool IsScooping => scoop != null && scoop.Active;
-        /// <summary>Scoop mode receives the dispenser's input instead of binding another Button.</summary>
+        /// <summary>Whether the container binds input. Scoop mode uses its binding only when assigned.</summary>
         public override bool UsesInput => !settings.ScoopFromDispenser || Action != null;
-        /// <summary>Identifies this single interaction card.</summary>
+        /// <summary>Interaction type used by the workspace and action router.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.Container;
-        /// <summary>Selection settings shared by deposits and normal object targeting.</summary>
+        /// <summary>Range and aim checks for targeting the container.</summary>
         public override TransferTargetSettings Target => settings.Target;
 
         #endregion
@@ -56,11 +56,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Session
 
-        /// <summary>Clears transient inventory counters when a new Play session retains managed scene fields.</summary>
+        /// <summary>Clears stored entries, scoops and fill models when Play Mode starts.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetSession()
         {
-            // Ordinary pooling keeps stock; only a new Play session resets these instance counters.
+            // Reset the inventory even if Unity keeps the scene objects.
             foreach (ObjectContainer container in FindObjectsByType<ObjectContainer>(FindObjectsInactive.Include))
             {
                 container.stored.Clear();
@@ -78,29 +78,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks configuration before input is bound.</summary>
-        /// <param name="warning">Receives an invalid flag or setting.</param>
-        /// <returns>True when the container can accept configured items.</returns>
+        /// <summary>Checks the applied setup before the container binds input.</summary>
+        /// <param name="warning">Receives the first setting or dependency to fix.</param>
+        /// <returns>True when the current settings pass.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            // The same validation path is used by the detached editor draft.
             return TryValidate(settings, out warning);
         }
 
-        /// <summary>Checks project flag existence without rewriting authored values.</summary>
-        /// <param name="configuration">Proposed settings.</param>
-        /// <param name="warning">Receives an invalid flag or setting.</param>
-        /// <returns>True for a complete storage configuration.</returns>
+        /// <summary>Checks the settings, fill steps and components the selected mode needs.</summary>
+        /// <param name="configuration">Container settings to check.</param>
+        /// <param name="warning">Receives the first setting or dependency to fix.</param>
+        /// <returns>True when the setup passes for this object.</returns>
         public bool TryValidate(ContainerSettings configuration, out string warning)
         {
-            // Asset references remain valid after display names change.
+            // Check the preset settings and resolve its fill targets on the item.
             warning = "Container settings are missing.";
             if (configuration == null || !configuration.TryValidate(out warning)
                 || !InventoryFillStep.CanBind(configuration.FillSteps, Item, out warning))
                 return false;
             if (configuration.ScoopFromDispenser)
             {
-                warning = "Scoop From Dispenser requires Grab on this object and cannot supply stored originals to a local Dispenser.";
+                warning = "Scoop From Dispenser needs Grab. Clear stored supply on the local Dispenser if it is enabled.";
                 if (GetComponent<ObjectGrab>() == null || GetComponent<ObjectDispenser>() is ObjectDispenser local && local.Settings.StoredSupply)
                     return false;
                 return ScoopRun.ValidateVisual(transform, configuration.ScoopAnimation, out warning);
@@ -118,24 +117,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Inventory
 
-        /// <summary>Recognizes suspended inventory bodies when the container itself is grabbable.</summary>
-        /// <param name="body">Nested body encountered during compound-grab validation.</param>
-        /// <returns>True when this body's item is retained in this inventory.</returns>
+        /// <summary>Checks whether a child Rigidbody belongs to stored contents.</summary>
+        /// <param name="body">Nested body found while checking a grab of the container.</param>
+        /// <returns>True when the body is under a stored original.</returns>
         internal bool OwnsStoredBody(Rigidbody body)
         {
-            // Stored contents move with their container but never participate in independent physics.
             foreach (StoredObject entry in stored)
                 if (entry.Grab != null && body.transform.IsChildOf(entry.Grab.transform))
                     return true;
             return false;
         }
 
-        /// <summary>Checks capacity, ownership and the currently carried root's flag before changing any state.</summary>
+        /// <summary>Checks whether the container can accept the carried item.</summary>
         /// <param name="grab">Object occupying the observer's carry slot.</param>
-        /// <returns>True when a deposit can be committed.</returns>
+        /// <returns>True when the item matches, fits and can be moved into storage or used for refill.</returns>
         internal bool CanStore(ObjectGrab grab)
         {
-            // Reserved objects must finish contact changes before their interaction hierarchy is suspended.
+            // Clear missing entries before checking free space and the carried item's flags.
             Prune();
             if (settings.ScoopFromDispenser || transferring || !Available(InteractionChannels.Transfer) || Item.IsReserved || grab == null || !grab.IsHeld
                 || transform.IsChildOf(grab.transform) || grab.transform.IsChildOf(transform)
@@ -144,18 +142,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || settings.RefillDispenser && (Dispenser == null || !Dispenser.CanRefill(grab.Units))
                 || grab.Identity == null || !grab.Identity.Matches(settings.AllowedFlags, settings.Match))
                 return false;
+            // Keep the entire item available to its current interactions if any part is reserved.
             foreach (ObjectItem item in grab.GetComponentsInChildren<ObjectItem>(true))
                 if (item.IsReserved || item.IsBlocked(InteractionChannels.Transfer))
                     return false;
             return true;
         }
 
-        /// <summary>Transfers the occupied carry slot into inventory without cloning or consuming its contents.</summary>
+        /// <summary>Moves the carried item into storage or consumes it to refill the linked dispenser.</summary>
         /// <param name="grab">Eligible carried item.</param>
-        /// <returns>True after the original instance is safely stored.</returns>
+        /// <returns>True after storage or refill succeeds.</returns>
         internal bool Store(ObjectGrab grab)
         {
-            // Commit before publishing events so dependent spawn/unlock rules observe the updated inventory.
+            // Recheck the deposit before releasing Grab and changing the inventory.
             if (!CanStore(grab))
                 return false;
             transferring = true;
@@ -173,6 +172,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     entry.Suspend(this, stored.Count);
                     stored.Add(entry);
                 }
+                // Publish events after updating stock and appearance.
                 RefreshFill();
                 Signal(InteractionMoment.Started);
                 Signal(InteractionMoment.Completed);
@@ -184,7 +184,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Consumes one complete refill only after both participant reservations succeed.</summary>
+        /// <summary>Reserves the two items and consumes the deposit before refilling stock.</summary>
         /// <param name="grab">Accepted item released from the player's carry slot.</param>
         /// <returns>True when the dispenser stock was replenished.</returns>
         private bool Refill(ObjectGrab grab)
@@ -206,28 +206,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Checks stock while preserving the Container's independent deposit lock.</summary>
+        /// <summary>Checks whether stored items can be taken out by the dispenser.</summary>
         /// <returns>True when a linked Dispenser can attempt recovery.</returns>
         internal bool HasStoredItem()
         {
-            // Deposit and recovery have separate interaction locks; both respect shared item restrictions.
+            // Recovery ignores the deposit lock and still checks the shared Transfer restrictions.
             Prune();
             return !transferring && gameObject.activeInHierarchy && !Item.IsReserved
                 && !Item.IsBlocked(InteractionChannels.Transfer) && stored.Count > 0;
         }
 
-        /// <summary>Returns the most recently deposited instance and rolls back if its Grab cannot start.</summary>
+        /// <summary>Returns the last stored original and puts it back if pickup fails.</summary>
         /// <param name="observer">Player receiving the stored object.</param>
         /// <param name="position">World output position.</param>
         /// <param name="rotation">World output orientation.</param>
-        /// <param name="grab">Receives the recovered carried instance on success.</param>
+        /// <param name="grab">Receives the Grab component of the recovered item.</param>
         /// <param name="source">Dispenser root ignored during the pickup transition.</param>
         /// <param name="duration">Seconds spent travelling from the dispenser to the carry pose.</param>
         /// <param name="carry">Whether to acquire the player's carry slot or release the original at the output pose.</param>
-        /// <returns>True when recovery acquired the empty carry slot.</returns>
+        /// <returns>True when the original is held or was released at the outlet.</returns>
         internal bool TryTake(HoverObserver observer, Vector3 position, Quaternion rotation, out ObjectGrab grab, Transform source, float duration, bool carry)
         {
-            // A failed pickup never drops an item out of the retained inventory.
+            // Check the carry slot only when direct pickup is requested.
             grab = null;
             if (!HasStoredItem() || carry && (observer == null || observer.HeldObject != null))
                 return false;
@@ -243,6 +243,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     RefreshFill();
                     return true;
                 }
+                // Restore storage state when the hand could not take the item.
                 entry.Suspend(this, stored.Count - 1);
                 return false;
             }
@@ -252,10 +253,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Removes externally destroyed contents only when inventory is queried or changed.</summary>
+        /// <summary>Clears missing originals when the inventory is queried or changed.</summary>
         private void Prune()
         {
-            // Destruction outside this system cannot permanently occupy a limited storage slot.
+            // Recheck the capacity and visuals after another system removes a stored original.
             bool changed = false;
             for (int index = stored.Count - 1; index >= 0; index--)
                 if (stored[index].Grab == null)
@@ -271,41 +272,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Scoop
 
-        /// <summary>Returns the next original without activating or removing it.</summary>
-        /// <returns>The last retained item, or null when empty.</returns>
+        /// <summary>Gets the next original for dispenser checks while it stays stored.</summary>
+        /// <returns>The last available item, or null when empty.</returns>
         internal ObjectItem PeekStored()
         {
             Prune();
             return stored.Count > 0 ? stored[stored.Count - 1].Grab.Item : null;
         }
 
-        /// <summary>Consumes one reserved stored output without making it visible.</summary>
+        /// <summary>Consumes a stored original that still sits at the top of the stack.</summary>
         /// <param name="expected">Exact original selected when the dispenser reserved supply.</param>
         /// <returns>True when the same original was removed.</returns>
         internal bool ConsumeStored(ObjectItem expected)
         {
-            // Keep consumed bodies outside the dispenser hierarchy so future compound grabs remain valid.
+            // Match the exact last entry so a scoop cannot consume a different item.
             if (stored.Count == 0 || stored[stored.Count - 1].Grab.Item != expected)
                 return false;
             stored.RemoveAt(stored.Count - 1);
+            // Detach it so its suspended body does not remain under a grabbable dispenser.
             expected.transform.SetParent(null, true);
             expected.ConsumeSelf();
             RefreshFill();
             return true;
         }
 
-        /// <summary>Reserves the first compatible portion and starts one scoop for the configured batch.</summary>
+        /// <summary>Reserves compatible supply for the held container and starts its scoop.</summary>
         /// <param name="source">Targeted dispenser supplying the portions.</param>
         /// <param name="grab">Grab currently carrying this container.</param>
-        /// <returns>True when the transfer started or committed immediately.</returns>
+        /// <returns>True when the scoop started, even if it runs without animation.</returns>
         internal bool TryScoop(ObjectDispenser source, ObjectGrab grab)
         {
-            // Capacity and ownership precede any flag or pose change.
+            // Check room and availability before asking the dispenser to reserve a portion.
             if (!settings.ScoopFromDispenser || IsScooping || grab == null || !grab.CanScoop || grab.gameObject != gameObject
                 || !Available(InteractionChannels.Transfer) || Item.IsReserved || FillCount >= settings.Capacity
                 || source == null || source.transform.IsChildOf(transform) || transform.IsChildOf(source.transform)
                 || !source.MatchesScoop(this) || !source.TryReserveScoop(this, out ObjectItem output))
                 return false;
+            // Keep the container held and release both reservations if setup fails.
             if (!Item.Acquire(this, InteractionChannels.Release | InteractionChannels.Transfer))
             {
                 source.ReleaseScoop(this);
@@ -326,11 +329,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Advances logical fill after the source commits the withdrawal.</summary>
+        /// <summary>Adds the scooped portions after the dispenser has withdrawn them.</summary>
         /// <param name="amount">Portions successfully withdrawn during this scoop.</param>
         internal void CommitScoop(int amount)
         {
-            // Initialize only when the source successfully commits its first portion.
+            // Start the first successful scoop from the configured initial fill.
             if (!fillInitialized)
             {
                 fillCount = settings.InitialFill;
@@ -340,14 +343,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshFill();
         }
 
-        /// <summary>Releases only this scoop's temporary restrictions.</summary>
+        /// <summary>Clears the scoop and releases the container's temporary reservation.</summary>
         internal void EndScoop()
         {
             Item.Release(this);
             scoop = null;
         }
 
-        /// <summary>Configures actual fill support before the first appearance refresh.</summary>
+        /// <summary>Checks visual fill support before registering the interaction.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -356,18 +359,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             base.OnEnable();
         }
 
-        /// <summary>Detects whether this configuration can show copied ingredient meshes.</summary>
+        /// <summary>Checks if any active fill step can show copies of the ingredients.</summary>
         internal void CheckItemFill()
         {
             hasItemFill = settings.SupportsItemFill && settings.FillSteps != null
                 && Array.Exists(settings.FillSteps, step => step is { Mode: InventoryFillMode.ActualItemFill });
         }
 
-        /// <summary>Retains a withdrawn portion's recipe provenance and optional fill appearance.</summary>
-        /// <param name="source">Original item or prefab supplying ingredients and appearance.</param>
+        /// <summary>Records the recipe flags and optionally the look of a scooped portion.</summary>
+        /// <param name="source">Scooped item or its supply prefab.</param>
         internal void RecordScoopPortion(GameObject source)
         {
-            // Recipe variants survive packaging even when the box shows only its own mesh.
+            // Keep ingredient flags for recipes even when the container shows no copies.
             if (source.TryGetComponent(out ObjectItem portion) && portion.CaptureRecipeFlags() is ObjectFlag[] ingredients)
                 Item.ApplyIngredient(ingredients);
             if (!hasItemFill)
@@ -376,7 +379,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             itemFill.Record(source);
         }
 
-        /// <summary>Applies the visual layout only after the logical fill or stored stock changes.</summary>
+        /// <summary>Updates the fill models for the current step or hides them when unused.</summary>
         /// <param name="index">Selected fill step, or minus one below the first threshold.</param>
         internal void RefreshItemFill(int index)
         {
@@ -396,7 +399,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             itemFill.Update(step.ItemFill, FillCount, settings.InitialFill, settings.ScoopFromDispenser ? null : stored);
         }
 
-        /// <summary>Suppresses Container Step objects without changing their fill count, identity or stored originals.</summary>
+        /// <summary>Temporarily hides fill models while an assembly preview is visible.</summary>
         /// <param name="suppressed">Whether a provisional assembly mesh replaces those visual copies.</param>
         internal void SetItemFillSuppressed(bool suppressed)
         {
@@ -406,13 +409,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             itemFill?.SetSuppressed(suppressed);
         }
 
-        /// <summary>Releases mesh copies if this component is removed from a live box.</summary>
+        /// <summary>Removes the fill models when the container is destroyed.</summary>
         private void OnDestroy()
         {
             itemFill?.Clear();
         }
 
-        /// <summary>Stops an unfinished movement before this interaction unregisters.</summary>
+        /// <summary>Cancels the scoop and hides fill models before unregistering the interaction.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)

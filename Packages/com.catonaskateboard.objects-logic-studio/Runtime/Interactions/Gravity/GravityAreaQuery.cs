@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Reuses overlap storage when an active gravity area admits moving participants.</summary>
+    /// <summary>Finds colliders that may join an active gravity field.</summary>
     internal sealed class GravityAreaQuery
     {
         #region State
@@ -15,13 +15,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Query
 
-        /// <summary>Collects local colliders and grows only when an actual overlap exceeds the retained buffer.</summary>
-        /// <param name="owner">Generator receiving eligible late participants.</param>
+        /// <summary>Checks the field area and offers nearby bodies and player motors to the generator.</summary>
+        /// <param name="owner">Generator that decides which overlaps can join.</param>
         internal void Scan(ObjectGravityGenerator owner)
         {
             GravityArea area = owner.Settings.Area;
             int count;
-            // Repeat a saturated query so a dense area never silently omits compatible objects.
+            // Grow and retry only when the query fills the buffer.
             while (true)
             {
                 count = area.Overlap(owner.transform, hits);
@@ -29,6 +29,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     break;
                 Array.Resize(ref hits, checked(hits.Length * 2));
             }
+            // Offer each hit, then clear the stored collider reference.
             for (int index = 0; index < count; index++)
             {
                 Collider hit = hits[index];

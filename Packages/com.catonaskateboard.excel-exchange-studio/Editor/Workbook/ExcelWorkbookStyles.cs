@@ -7,7 +7,7 @@ using System.Xml.Linq;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Reuses styles with wrapping disabled without altering unrelated cells.</summary>
+    /// <summary>Supplies styles for exported cells while keeping template styles available.</summary>
     internal sealed class ExcelWorkbookStyles
     {
         #region Fields
@@ -22,11 +22,11 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #region Methods
         #region Lifetime
 
-        /// <summary>Opens the existing style part or creates the standard minimal style table.</summary>
+        /// <summary>Loads the template's style table or creates one for a new workbook.</summary>
         /// <param name="archive">Writable XLSX package.</param>
         internal ExcelWorkbookStyles(ZipArchive archive)
         {
-            // Resolve the workbook's own style part before creating one for a new file.
+            // The workbook relationship can point to a different style path than the default.
             this.archive = archive;
             XDocument relations = ExcelOpenXml.Read(archive, "xl/_rels/workbook.xml.rels");
             XElement relation = relations.Root.Elements().FirstOrDefault(entry => ((string)entry.Attribute("Type"))?.EndsWith("/styles", StringComparison.Ordinal) ?? false);
@@ -35,6 +35,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             formats = document.Root.Element(ExcelOpenXml.Main + "cellXfs");
             if (relation != null)
                 return;
+            // Register the new part so Excel can find and open it.
             relations.Root.Add(new XElement(ExcelOpenXml.Package + "Relationship", new XAttribute("Id", "styles" + Guid.NewGuid().ToString("N")),
                 new XAttribute("Type", ExcelOpenXml.Relationships.NamespaceName + "/styles"), new XAttribute("Target", "styles.xml")));
             ExcelOpenXml.Write(archive, "xl/_rels/workbook.xml.rels", relations);
@@ -45,10 +46,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             ExcelOpenXml.Write(archive, "[Content_Types].xml", content);
         }
 
-        /// <summary>Saves appended styles after every managed cell has been assigned.</summary>
+        /// <summary>Writes the style table after export finishes assigning cell styles.</summary>
         internal void Save()
         {
-            // Keep the style count in sync with appended copies.
             formats.SetAttributeValue("count", formats.Elements().Count());
             ExcelOpenXml.Write(archive, path, document);
         }
@@ -56,21 +56,21 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Formatting
 
-        /// <summary>Clones each base style at most once to disable wrapping and text shrinking.</summary>
+        /// <summary>Finds or makes a copy of the cell style with wrapping and shrinking turned off.</summary>
         /// <param name="style">Existing cell style index, or empty for the default style.</param>
-        /// <returns>A style index with wrapping disabled and the original font, fill and number format.</returns>
+        /// <returns>Style index to use for the exported cell.</returns>
         internal int NoWrap(string style)
         {
-            // Reuse the original style when it already leaves text at its natural width.
             int index = string.IsNullOrEmpty(style) ? 0 : int.Parse(style, CultureInfo.InvariantCulture);
             if (unwrapped.TryGetValue(index, out int cached))
                 return cached;
             XElement original = formats.Elements().ElementAtOrDefault(index)
                 ?? throw new FormatException("The template contains a missing cell style. Save it again in Excel and retry.");
             XElement alignment = original.Element(ExcelOpenXml.Main + "alignment");
+            // Reuse styles that already display text at its natural width.
             if (!Enabled(alignment?.Attribute("wrapText")) && !Enabled(alignment?.Attribute("shrinkToFit")))
                 return unwrapped[index] = index;
-            // Copy only the affected style so other template cells keep their formatting.
+            // Copy before editing so template cells using the same style keep their formatting.
             XElement copy = new XElement(original);
             alignment = copy.Element(ExcelOpenXml.Main + "alignment");
             if (alignment == null)
@@ -91,20 +91,18 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return result;
         }
 
-        /// <summary>Accepts both valid XML spellings of an enabled formatting option.</summary>
+        /// <summary>Reads an optional XML toggle used by cell formatting.</summary>
         /// <param name="attribute">Optional boolean attribute.</param>
         /// <returns>True for 1 or true.</returns>
         private static bool Enabled(XAttribute attribute)
         {
-            // XML booleans allow both numeric and word forms.
             return (string)attribute == "1" || string.Equals((string)attribute, "true", StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Creates the standard Normal style with a readable default font.</summary>
+        /// <summary>Creates the Normal style and default formatting for a workbook without a template.</summary>
         /// <returns>A valid style part for a new workbook.</returns>
         private static XDocument Create()
         {
-            // Supply the standard Normal style for workbooks created without a template.
             return new XDocument(new XElement(ExcelOpenXml.Main + "styleSheet",
                 new XElement(ExcelOpenXml.Main + "fonts", new XAttribute("count", 1), new XElement(ExcelOpenXml.Main + "font",
                     new XElement(ExcelOpenXml.Main + "sz", new XAttribute("val", 11)), new XElement(ExcelOpenXml.Main + "name", new XAttribute("val", "Calibri")))),

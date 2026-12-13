@@ -7,28 +7,29 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Connects observer references inside one prefab without mixing asset and scene instances.</summary>
+    /// <summary>Saves a Hover Observer with references to its own player prefab.</summary>
     internal static class ObjectObserverAssets
     {
         #region Methods
 
         #region Persistence
 
-        /// <summary>Updates a selected player prefab using its open stage or an isolated prefab-content scope.</summary>
-        /// <param name="camera">Camera component in the selected prefab asset.</param>
-        /// <param name="player">Flagged player root in that same asset.</param>
-        /// <param name="flag">Project flag assigned to the player.</param>
-        /// <param name="existing">Optional existing observer in the same asset.</param>
-        /// <returns>The saved observer component in the persistent prefab asset.</returns>
+        /// <summary>Updates the player prefab from the open Prefab Stage or a temporary edit.</summary>
+        /// <param name="camera">Camera this observer will use.</param>
+        /// <param name="player">Player object in the same prefab.</param>
+        /// <param name="flag">Flag to assign to the player.</param>
+        /// <param name="existing">Observer to update, if already present.</param>
+        /// <returns>The observer on the saved prefab asset.</returns>
         internal static HoverObserver Apply(Camera camera, GameObject player, ObjectFlag flag, HoverObserver existing)
         {
-            // An already open stage remains authoritative, including its unsaved collider and hierarchy edits.
+            // Use the open stage so saving includes any edits already made there.
             string path = AssetDatabase.GetAssetPath(player);
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
             bool opened = stage != null && stage.assetPath == path;
             GameObject root = opened ? stage.prefabContentsRoot : PrefabUtility.LoadPrefabContents(path);
             try
             {
+                // Map the asset references into the hierarchy being edited.
                 Camera view = Resolve<Camera>(root, camera);
                 GameObject target = Resolve<GameObject>(root, player);
                 HoverObserver observer = existing != null ? Resolve<HoverObserver>(root, existing) : null;
@@ -38,7 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     observer = HoverAuthoring.SetupObserver(view, target, flag, observer);
                 else
                 {
-                    // Isolated contents are temporary, so no Undo entry may retain references to their destroyed scene.
+                    // Save directly because Unity unloads these temporary contents after Apply.
                     ObjectIdentityAuthoring.EnsureFlag(target, flag, false);
                     if (observer == null)
                         observer = view.GetComponent<HoverObserver>();
@@ -59,7 +60,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (!saved)
                         throw new InvalidOperationException("The observer prefab could not be saved.");
                 }
-                // Reconnect by stable camera identity, which also disambiguates duplicate child names.
+                // Return the saved component by ID, even when children share a name.
                 GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 Camera savedView = Resolve<Camera>(asset, camera);
                 if (existing != null)
@@ -73,14 +74,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Maps an asset reference to the same component or object inside loaded prefab contents.</summary>
-        /// <typeparam name="T">Expected Unity reference type.</typeparam>
+        /// <summary>Finds the object or component with the same prefab file ID.</summary>
+        /// <typeparam name="T">Type of object or component to find.</typeparam>
         /// <param name="root">Loaded prefab root.</param>
-        /// <param name="source">Persistent asset object.</param>
-        /// <returns>The matching local reference, or null when removed.</returns>
+        /// <param name="source">Asset object whose ID is used for the search.</param>
+        /// <returns>The matching reference under the root, or null if absent.</returns>
         private static T Resolve<T>(GameObject root, UnityEngine.Object source) where T : UnityEngine.Object
         {
-            // Stable local IDs also distinguish components and children with identical names.
             long identity = ObjectWorkspaceTarget.FileId(source);
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
             {

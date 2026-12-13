@@ -4,16 +4,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Groups alternative identity flags under one quantity, counting each physical item once.</summary>
+    /// <summary>Sets the required unit count for a group of accepted flags.</summary>
     [Serializable]
     public class ItemFlagRequirement
     {
         #region Fields
 
         [Header("Flag and Quantity")]
-        [Tooltip("Alternative identity flags accepted by this condition. Any selected flag qualifies an item.")]
+        [Tooltip("Flags accepted by this row. An item can qualify with any one of them.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Positive whole number of matching units required. A Grab contributes its configured Units; other items count as one.")]
+        [Tooltip("Number of matching units needed. Use the item's Grab Units, or one if it has no Grab.")]
         public int Count = 1;
 
         #endregion
@@ -22,12 +22,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks an alternative group before recipe or dialogue evaluation.</summary>
+        /// <summary>Checks that the row asks for positive units and names at least one valid flag.</summary>
         /// <param name="warning">Receives invalid membership or quantity.</param>
         /// <returns>True when the alternatives are distinct and the quantity is positive.</returns>
         public bool TryValidate(out string warning)
         {
-            // An empty group never acts as an unrestricted condition.
             warning = "Use a positive whole-number quantity.";
             return Count > 0 && ObjectFlagRules.TryValidate(Flags, false, out warning);
         }

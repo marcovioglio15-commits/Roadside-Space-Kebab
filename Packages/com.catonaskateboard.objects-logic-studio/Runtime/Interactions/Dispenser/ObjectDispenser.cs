@@ -7,14 +7,14 @@ using Guid = System.Guid;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Supplies a prefab or stored original to the carry slot or an authored world outlet.</summary>
+    /// <summary>Dispenses prefabs or stored items and supplies portions to held containers.</summary>
     [AddComponentMenu("Objects Logic Studio/Object Dispenser")]
     public sealed class ObjectDispenser : ObjectInventoryInteraction
     {
         #region Serialized Fields
 
         [Header("Dispenser")]
-        [Tooltip("Prefab supply or linked container, stock limit and output pose.")]
+        [Tooltip("Choose the stock source and how items leave the dispenser.")]
         [SerializeField]
         private DispenserSettings settings = new DispenserSettings();
 
@@ -33,6 +33,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private ScoopDisplay display;
         private ContactScoopMotion batchMotion;
         private ScoopDisplayAnchor scoopAnchor;
+        /// <summary>Raised when Scoop Only stock is empty and no scoop owns it.</summary>
         internal event System.Action<ObjectDispenser> ScoopEmptied;
 
         #endregion
@@ -41,38 +42,38 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Supply and placement configuration.</summary>
         public DispenserSettings Settings => settings;
-        /// <summary>Whether the configuration supports separate output for a specific tool with a distinct action.</summary>
+        /// <summary>Whether a specific tool can use its own output mode.</summary>
         public bool HasSeparateToolOutput => settings.SeparateToolOutput && ToolRequirement != null
             && DispenserSettings.CanSeparateToolOutput(settings.Mode, ToolRequirement.Mode, ToolRequirement.Tool);
-        /// <summary>Prefab withdrawals, or logical scoops and other original departures in Scoop Only.</summary>
+        /// <summary>Prefab portions used, or portions withdrawn from the Scoop Only display.</summary>
         public int DispensedCount => settings.ScoopOnly ? display?.WithdrawnCount ?? 0 : dispensed;
-        /// <summary>Counter supplied to the authored appearance thresholds.</summary>
+        /// <summary>Stock counter used by the appearance steps.</summary>
         internal int StepCount => settings.StepCounter == DispenseStepCounter.Remaining ? RemainingCount
             : settings.StoredSupply || settings.Unlimited ? withdrawals : Mathf.Max(0, settings.Stock - RemainingCount);
-        /// <summary>Actual recoverable instances plus unused prefab stock; minus one represents unbounded prefab supply.</summary>
+        /// <summary>Stored and unused prefab stock, or the displayed scoop stock. Minus one means unlimited prefab stock.</summary>
         public int RemainingCount => settings.ScoopOnly ? display?.Count ?? 0 : !settings.StoredSupply && settings.Unlimited ? -1
             : (settings.StoredSupply ? 0 : Mathf.Max(0, settings.Stock - dispensed))
                 + (UsesStored && Container != null ? Container.StoredCount : 0);
-        /// <summary>Whether originals are supplied from a linked Container before creating a prefab.</summary>
+        /// <summary>Whether to try the linked Container before creating a prefab output.</summary>
         private bool UsesStored => !settings.ScoopOnly && (settings.UseContainer || Container != null && Container.Settings.LimitToDispenserSpace && !Container.Settings.RefillDispenser);
-        /// <summary>Identifies this single interaction card.</summary>
+        /// <summary>Interaction type used by the workspace and action router.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.Dispenser;
-        /// <summary>Scoop Only uses the held container's input rather than its own binding.</summary>
+        /// <summary>Whether the dispenser takes its own input. Scoop Only uses the held container's action.</summary>
         public override bool UsesInput => !settings.ScoopOnly;
         /// <summary>Range and aiming configuration.</summary>
         public override TransferTargetSettings Target => settings.Target;
-        /// <summary>Owned geometry including the currently floating portions.</summary>
+        /// <summary>Aim targets on the dispenser and its displayed portions.</summary>
         internal Collider[] AimColliders => display?.Targets() ?? Colliders;
-        /// <summary>Floating shapes excluded from their source's visibility checks.</summary>
+        /// <summary>Displayed portion colliders to skip when checking whether their dispenser is visible.</summary>
         internal ISet<Collider> FloatingColliders => display?.SupplyColliders;
-        /// <summary>Captured contact pose used by the active supply, in dispenser-local coordinates.</summary>
+        /// <summary>Supply origin in local space, taken from the loading contact when configured.</summary>
         internal Pose ScoopOrigin => settings.ScoopDisplay.Placement == ScoopMagnetMode.ContactMagnet ? scoopAnchor.LocalPose : new Pose(Vector3.zero, Quaternion.identity);
-        /// <summary>Whether an idle, empty Scoop Only card may yield to a new recipe.</summary>
+        /// <summary>Whether an empty Scoop Only display can give way to a new supply.</summary>
         internal bool CanYieldSupply => settings.ScoopOnly && !transferring && RemainingCount == 0;
-        /// <summary>Whether a completed contact may load a fresh supply cycle.</summary>
+        /// <summary>Whether a contact can load stock into this Scoop Only display.</summary>
         internal bool SupportsScoopLoading => settings.ScoopOnly && (settings.ScoopDisplay.RestockForNewContainer
             || settings.ScoopDisplay.Placement == ScoopMagnetMode.ContactMagnet);
-        /// <summary>Whether contact may reload this empty card with its initial portion prefab.</summary>
+        /// <summary>Whether the current display can reload its original portion prefab on contact.</summary>
         internal bool CanReloadScoopSupply => isActiveAndEnabled && !IsLocked && display != null
             && SupportsScoopLoading && CanYieldSupply;
 
@@ -82,11 +83,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Session
 
-        /// <summary>Clears transient inventory counters when a new Play session retains managed scene fields.</summary>
+        /// <summary>Resets dispenser stock and reservations at Play Mode entry.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetSession()
         {
-            // Ordinary pooling keeps stock; only a new Play session resets these instance counters.
+            // Start a new stock cycle even if Unity kept the existing scene objects.
             foreach (ObjectDispenser dispenser in FindObjectsByType<ObjectDispenser>(FindObjectsInactive.Include))
             {
                 dispenser.batchMotion?.Stop();
@@ -104,7 +105,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Starts retained scene dispensers whose normal activation did not run at Play entry.</summary>
+        /// <summary>Starts Scoop Only displays that did not initialize before the scene loaded.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void RestoreDisplays()
         {
@@ -117,7 +118,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Floating Supply
 
-        /// <summary>Starts a pristine set of portions whenever Scoop Only becomes active.</summary>
+        /// <summary>Registers the interaction and starts its display if Scoop Only is active.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -126,9 +127,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshDisplay();
         }
 
-        /// <summary>Rebuilds floating stock when a committed preset changes the dispenser mode or magnets.</summary>
+        /// <summary>Rebuilds displayed stock after mode or magnet settings change.</summary>
         internal void RefreshDisplay()
         {
+            // Clear previous stock before starting a display with the applied settings.
             batchMotion?.Stop();
             display?.Stop();
             display = null;
@@ -145,16 +147,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning(warning, this);
         }
 
-        /// <summary>Begins a new pack cycle while retaining the display that accepts previously withdrawn originals.</summary>
+        /// <summary>Loads a new stock pack into the existing display and restarts its movement.</summary>
         internal void ReloadScoopSupply()
         {
-            // A deposited pack uses initial stock. Scoop-triggered restock can still use its own prefab.
+            // A loading pack uses the starting prefab. A scoop refill may use a different one.
             batchMotion?.Stop();
             display.Restock(initialSupply: true);
             BeginBatchMotion();
         }
 
-        /// <summary>Uses the colocated contact card's keyframes when it has configured batch motion.</summary>
+        /// <summary>Starts the supply lift from this object's Modify By Contact settings when enabled.</summary>
         private void BeginBatchMotion()
         {
             if (display.Count > 0 && TryGetComponent(out ObjectContactModifier modifier) && modifier.isActiveAndEnabled
@@ -162,8 +164,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 (batchMotion ??= new ContactScoopMotion()).Begin(transform, display, animation);
         }
 
-        /// <summary>Receives the loading contact's pose before the deferred edit enables or reloads stock.</summary>
-        /// <param name="anchor">Contact slot captured before its trigger was consumed.</param>
+        /// <summary>Sets the slot used by a Contact Magnet display before loading its stock.</summary>
+        /// <param name="anchor">Contact slot saved before the loading item was consumed.</param>
         internal void SetScoopAnchor(ScoopDisplayAnchor anchor)
         {
             if (settings.ScoopDisplay.Placement != ScoopMagnetMode.ContactMagnet)
@@ -172,7 +174,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             display?.SetAnchor(anchor);
         }
 
-        /// <summary>Stops floating supply without touching already withdrawn originals.</summary>
+        /// <summary>Stops the display and releases its stock when the dispenser is disabled.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -184,25 +186,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             base.OnDisable();
         }
 
-        /// <summary>Releases availability rules when the last portion and its active transfer are gone.</summary>
+        /// <summary>Notifies availability rules when the display is empty and idle.</summary>
         internal void NotifyScoopEmpty()
         {
             if (CanYieldSupply)
                 ScoopEmptied?.Invoke(this);
         }
 
-        /// <summary>Adds temporary collision exclusions for portions along the scoop path.</summary>
-        /// <param name="pairs">Collision exclusions owned by the carried container.</param>
-        /// <param name="colliders">Container's owned colliders.</param>
+        /// <summary>Ignores collisions between the scooping container and displayed portions.</summary>
+        /// <param name="pairs">Temporary collision exclusions for this scoop.</param>
+        /// <param name="colliders">Colliders belonging to the scooping container.</param>
         internal void IgnoreScoopSupply(CarryCollisions pairs, Collider[] colliders)
         {
             display?.Ignore(pairs, colliders);
         }
 
-        /// <summary>Updates only the active display's floating transforms.</summary>
+        /// <summary>Advances the supply lift and moves the portions at the end of the frame.</summary>
         private void LateUpdate()
         {
-            // Update the owner before the portions sample their local magnets.
+            // Move the dispenser first so its stock uses this frame's magnet poses.
             batchMotion?.Tick(Time.deltaTime);
             display?.Tick();
         }
@@ -211,23 +213,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks the local supply dependency before input binding.</summary>
-        /// <param name="warning">Receives a missing dependency or invalid setting.</param>
-        /// <returns>True when this dispenser can participate.</returns>
+        /// <summary>Checks the applied supply settings before this interaction binds to input.</summary>
+        /// <param name="warning">Receives the first setting or component to fix.</param>
+        /// <returns>True when the applied setup passes.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            // The editor draft uses the same dependency check before Apply.
             return TryValidate(settings, out warning);
         }
 
-        /// <summary>Validates reusable settings and a same-object Container when linked storage is selected.</summary>
-        /// <param name="configuration">Proposed supply settings.</param>
-        /// <param name="warning">Receives the first missing dependency.</param>
-        /// <param name="requirement">Optional proposed tool restriction. Defaults to the applied restriction.</param>
-        /// <returns>True for a complete dispenser setup.</returns>
+        /// <summary>Checks supply settings and the Container or contact magnet links they use.</summary>
+        /// <param name="configuration">Settings to check.</param>
+        /// <param name="warning">Receives the first setting or component to fix.</param>
+        /// <param name="requirement">Tool filter to check. Null uses the current filter.</param>
+        /// <returns>True when the settings and their local dependencies pass.</returns>
         public bool TryValidate(DispenserSettings configuration, out string warning, InteractionToolRequirement requirement = null)
         {
-            // Prefab mode and inventory mode have no hidden fallback into one another.
+            // Check the preset before resolving dependencies on this object.
             warning = "Dispenser settings are missing.";
             if (configuration == null || !configuration.TryValidate(out warning, requirement ?? ToolRequirement))
                 return false;
@@ -237,10 +238,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Contact Magnet supply needs an enabled Modify By Contact with valid magnets on this object.";
             else if (!configuration.ScoopOnly && GetComponent<ObjectContainer>() is ObjectContainer refill && refill.Settings.RefillDispenser
                 && (configuration.StoredSupply || configuration.Unlimited))
-                warning = "A refill Container requires finite prefab supply, not stored-only or unlimited supply.";
+                warning = "A refill Container needs finite stock from a prefab.";
             else if (!configuration.ScoopOnly && configuration.Unlimited && GetComponent<ObjectContainer>() is ObjectContainer container
                 && container.Settings.LimitToDispenserSpace)
-                warning = "This Container limits storage to Dispenser spaces. Keep finite Stock or remove that link first.";
+                warning = "The linked Container needs finite dispenser stock to count free spaces.";
             else if (configuration.SupportsSteps && !InventoryFillStep.CanBind(configuration.FillSteps, Item, out warning))
                 return false;
             return warning.Length == 0;
@@ -250,14 +251,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Supply
 
-        /// <summary>Resolves output from the action that won input arbitration.</summary>
-        /// <param name="action">Actual action ID from the buffered press or captured contact.</param>
+        /// <summary>Chooses the output mode for the accepted press or weapon hit.</summary>
+        /// <param name="action">Action ID saved with the press or hit.</param>
         /// <returns>The output mode for this use.</returns>
         internal DispenseMode OutputMode(Guid action) => UsesSeparateOutput(action) ? settings.ToolMode : settings.Mode;
 
-        /// <summary>Checks that this request came from the specific tool's distinct action.</summary>
-        /// <param name="action">Action ID selected by the input router.</param>
-        /// <returns>True when the tool route overrides the targeting output.</returns>
+        /// <summary>Checks whether the request uses the required tool's own action.</summary>
+        /// <param name="action">Action ID supplied by the input router.</param>
+        /// <returns>True when the request uses the tool's separate output mode.</returns>
         internal bool UsesSeparateOutput(Guid action)
         {
             // A delayed hit retains the weapon and action that produced it.
@@ -268,57 +269,56 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 : HoverObserver.ActiveTools is PlayerTools tools && tools.ActiveTool == ToolRequirement.Tool && tools.UseActionId == action;
         }
 
-        /// <summary>Checks an entire refill against missing finite prefab stock.</summary>
-        /// <param name="units">Logical units carried by the deposited item.</param>
-        /// <returns>True when every deposited unit fits without discarding a remainder.</returns>
+        /// <summary>Checks whether the whole refill fits in the missing prefab stock.</summary>
+        /// <param name="units">Stock units supplied by the deposited item.</param>
+        /// <returns>True when the dispenser is idle and has room for every unit.</returns>
         internal bool CanRefill(int units)
         {
             return !transferring && !settings.StoredSupply && !settings.Unlimited && units > 0 && units <= dispensed;
         }
 
-        /// <summary>Restores stock after the Container successfully consumes its reserved refill item.</summary>
-        /// <param name="units">Previously validated deposited quantity.</param>
+        /// <summary>Restores stock and updates appearance after the Container consumes the refill item.</summary>
+        /// <param name="units">Checked number of units to add back.</param>
         internal void Refill(int units)
         {
-            // Count and appearance change only at a successful deposit boundary.
             dispensed -= units;
             RefreshFill();
         }
 
-        /// <summary>Checks supply before creating or activating an item.</summary>
-        /// <returns>True when the available interaction has stock.</returns>
+        /// <summary>Checks whether a transfer can start and has available stock.</summary>
+        /// <returns>True when the dispenser can release or reserve a portion.</returns>
         internal bool CanTake()
         {
-            // Empty linked storage remains unavailable until a deposit succeeds.
+            // Use the display count for Scoop Only and check stored or prefab stock for other modes.
             return CanWithdraw() && (settings.ScoopOnly ? display is { Count: > 0 } : UsesStored && Container != null && Container.HasStoredItem()
                     || !settings.StoredSupply && (settings.Unlimited || dispensed < settings.Stock));
         }
 
-        /// <summary>Checks the common transfer gate before using stock or restocking.</summary>
-        /// <returns>True when this dispenser can reserve the transfer channel.</returns>
+        /// <summary>Checks availability before taking or restocking supply.</summary>
+        /// <returns>True when the Transfer channel is available and the item is free.</returns>
         private bool CanWithdraw()
         {
             return !transferring && Available(InteractionChannels.Transfer) && !Item.IsReserved;
         }
 
-        /// <summary>Checks unoccupied spaces without treating a previously returned object as a second free slot.</summary>
-        /// <param name="stored">Actual originals already retained by the Container.</param>
-        /// <returns>True when the finite supply has a vacancy for another deposit.</returns>
+        /// <summary>Checks whether the linked Container has a free dispenser space.</summary>
+        /// <param name="stored">Items already stored in the Container.</param>
+        /// <returns>True when finite stock leaves space for another deposit.</returns>
         internal bool HasStorageSpace(int stored)
         {
-            // Stored-only supply begins empty; finite prefab supply frees one space per successful withdrawal.
+            // Stored supply starts with Stock spaces. Prefab stock frees one space per withdrawal.
             return !transferring && !settings.Unlimited && stored < (settings.UseContainer ? settings.Stock : dispensed);
         }
 
-        /// <summary>Releases the outputs requested by one captured weapon contact in the same frame.</summary>
+        /// <summary>Releases one or more items for a weapon hit in the same frame.</summary>
         /// <param name="observer">Player whose interaction reached this dispenser.</param>
         /// <param name="mode">World output mode resolved for the captured action.</param>
-        /// <param name="tool">Weapon that fired the shot, retained even if the player switched tools.</param>
+        /// <param name="tool">Tool that fired the shot, even if the player has switched tools.</param>
         /// <param name="velocity">Incoming shot velocity captured at contact.</param>
         /// <returns>True when at least one output succeeded.</returns>
         internal bool TryTakeShot(HoverObserver observer, DispenseMode mode, PlayerTool tool, Vector3 velocity)
         {
-            // Each withdrawal retains its stock, outlet and completion rules.
+            // Only the required tool can use the configured batch and scatter.
             InteractionToolRequirement requirement = ToolRequirement;
             bool batch = requirement != null && DispenserSettings.UsesWeaponBatch(mode, requirement.Mode, requirement.Tool)
                 && requirement.Tool == tool;
@@ -326,7 +326,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bool scatter = batch && settings.ScatterShotOutputs;
             DispenserShotSpread spread = scatter ? new DispenserShotSpread(velocity, settings.ScatterDistanceMultiplier) : default;
             int taken = 0;
-            // Keep the batch in this input pulse and stop as soon as supply becomes unavailable.
+            // Stop the batch at the first failed withdrawal.
             while (taken < outputs && this != null && TryTake(observer, mode, out ObjectGrab output, spread, taken, outputs))
             {
                 if (scatter && output != null)
@@ -336,24 +336,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return taken > 0;
         }
 
-        /// <summary>Commits stock only after carrying succeeds or an item is released at the selected world outlet.</summary>
+        /// <summary>Tries to dispense one item to the hand or an outlet.</summary>
         /// <param name="observer">Player receiving one object.</param>
         /// <param name="mode">Output selected by the actual input route.</param>
         /// <param name="grab">Receives the new or restored object.</param>
-        /// <returns>True for a successful atomic withdrawal.</returns>
+        /// <returns>True when one item was delivered.</returns>
         internal bool TryTake(HoverObserver observer, DispenseMode mode, out ObjectGrab grab) => TryTake(observer, mode, out grab, default, 0, 1);
 
-        /// <summary>Withdraws one item using the selected outlet and optional shot spread.</summary>
+        /// <summary>Takes one stored item or prefab portion, with optional launch spread.</summary>
         /// <param name="observer">Player receiving the output.</param>
         /// <param name="mode">Output mode selected by the actual request.</param>
         /// <param name="grab">Receives the new or restored object.</param>
         /// <param name="spread">Optional launch fan for this shot.</param>
         /// <param name="index">Slot of this output inside the fan.</param>
         /// <param name="count">Total slots requested for the shot.</param>
-        /// <returns>True after one withdrawal commits.</returns>
+        /// <returns>True after the item is held or released into the scene.</returns>
         private bool TryTake(HoverObserver observer, DispenseMode mode, out ObjectGrab grab, DispenserShotSpread spread, int index, int count)
         {
-            // A second button event cannot re-enter this transaction through lifecycle events.
+            // Check carry capacity only for To Hand and block other requests while transferring.
             grab = null;
             if (mode == DispenseMode.ScoopOnly)
                 return false;
@@ -367,11 +367,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Quaternion rotation = transform.rotation * Quaternion.Euler(settings.OutputRotation);
                 if (!carry)
                 {
-                    // Only the successful withdrawal path samples an outlet; held objects never block world output.
+                    // Pick an outlet for world output. To Hand starts at the dispenser root.
                     DispenserOutlet outlet = settings.Outlets[Random.Range(0, settings.Outlets.Length)];
                     position = transform.TransformPoint(outlet.Position);
                     rotation = transform.rotation * Quaternion.Euler(outlet.Rotation);
                 }
+                // Return an original when linked storage has one. Otherwise use allowed prefab stock.
                 if (UsesStored && Container != null && Container.HasStoredItem())
                 {
                     if (!Container.TryTake(observer, position, rotation, out grab, transform, settings.PickupDuration, carry))
@@ -393,6 +394,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     grab = candidate;
                     dispensed++;
                 }
+                // Apply the world launch before listeners receive the completion signals.
                 if (!carry)
                 {
                     spread.GetLaunch(transform.position, position, transform.forward, index, count, out Vector3 velocity, out Vector3 tumble);
@@ -414,49 +416,50 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Scoop
 
-        /// <summary>Anchors contact-driven scoop movement to the selected portion instead of the source pivot.</summary>
+        /// <summary>Gets the world pose used to start the scoop animation.</summary>
         /// <param name="receiver">Container selecting or already reserving a portion.</param>
-        /// <returns>The portion's world pose for Contact Magnet, or the stock pivot for other supply modes.</returns>
+        /// <returns>The portion or contact pose in Contact Magnet, or the supply pivot in other modes.</returns>
         internal Pose ScoopPose(ObjectContainer receiver)
         {
-            // Custom layouts retain their existing animation frame, including multi-portion baskets.
+            // Custom layouts use the supply pivot, including when several portions are visible.
             if (!settings.ScoopOnly || settings.ScoopDisplay.Placement != ScoopMagnetMode.ContactMagnet)
                 return display?.SupplyPose ?? new Pose(transform.position, transform.rotation);
             ObjectItem portion = scoopOwner == receiver ? scoopOutput : display?.Find(receiver, false);
-            // A live reservation captures drift and per-portion offsets once before movement begins.
+            // Use the chosen portion's current drift and offset when it is available.
             return portion != null ? new Pose(portion.transform.position, portion.transform.rotation)
                 : new Pose(transform.TransformPoint(ScoopOrigin.position), transform.rotation * ScoopOrigin.rotation);
         }
 
-        /// <summary>Checks output identity without creating a prefab or revealing stored supply.</summary>
+        /// <summary>Checks whether the held container can target this supply.</summary>
         /// <param name="receiver">Held container whose accepted flags are checked.</param>
-        /// <returns>True for a compatible next output; empty stored supply remains a handled scoop target.</returns>
+        /// <returns>True for a compatible portion or restock. Stored-only supply also accepts targeting when empty.</returns>
         internal bool MatchesScoop(ObjectContainer receiver)
         {
             // Live portions can change identity without leaving their magnets.
             if (settings.ScoopOnly)
                 return display != null && (display.Find(receiver, false) != null || display.CanRestock(receiver));
-            // Exhausted supply must not turn the same press into a Drop.
+            // Keep empty stored-only supply as a scoop target so the press does not become Drop.
             ObjectItem stored = UsesStored && Container != null ? Container.PeekStored() : null;
             CatOnASkateboard.StudioIdentity.ObjectIdentity identity = stored != null ? stored.Identity
                 : settings.UseContainer ? null : settings.Prefab != null ? settings.Prefab.GetComponent<CatOnASkateboard.StudioIdentity.ObjectIdentity>() : null;
             return identity != null ? identity.Matches(receiver.Settings.AllowedFlags, receiver.Settings.Match) : settings.UseContainer;
         }
 
-        /// <summary>Claims one output until the scoop reaches its fill keyframe.</summary>
+        /// <summary>Reserves the dispenser and, if needed, a portion for the scoop's fill step.</summary>
         /// <param name="receiver">Container owning the reservation.</param>
-        /// <param name="output">Receives the stored original, or null for prefab supply.</param>
-        /// <returns>True when supply is reserved without instantiation.</returns>
+        /// <param name="output">Receives a displayed or stored item, or null for ordinary prefab stock.</param>
+        /// <returns>True when the scoop owns the supply it needs.</returns>
         internal bool TryReserveScoop(ObjectContainer receiver, out ObjectItem output)
         {
             output = null;
-            // Empty supply may restock only for a fresh compatible box that won targeting.
+            // Refill an empty display only after a compatible container reserves the dispenser.
             bool restock = settings.ScoopOnly && display != null && display.CanRestock(receiver);
             if (!(restock ? CanWithdraw() : CanTake())
                 || !Item.Acquire(receiver, InteractionChannels.Transfer))
                 return false;
             if (restock)
                 display.Restock();
+            // Reserve the first output before giving control to the scoop animation.
             output = settings.ScoopOnly ? display?.Find(receiver, true) : UsesStored && Container != null ? Container.PeekStored() : null;
             if (settings.ScoopOnly && output == null || output != null && !output.Acquire(receiver, settings.ScoopOnly ? InteractionChannels.Grab : InteractionChannels.None))
             {
@@ -470,13 +473,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Commits a batch under the original scoop reservation.</summary>
+        /// <summary>Fills the held container at the scoop keyframe if it still owns the reservation.</summary>
         /// <param name="receiver">Current reservation owner.</param>
-        /// <param name="output">Stored original captured at reservation, or null.</param>
-        /// <returns>Number of logical portions withdrawn.</returns>
+        /// <param name="output">Displayed or stored item reserved first, or null for prefab stock.</param>
+        /// <returns>Number of portions added to the container.</returns>
         internal int CommitScoop(ObjectContainer receiver, ObjectItem output)
         {
-            // Keep the source reserved even if the fill keyframe withdraws several portions.
+            // Recheck the dispenser and first item before consuming any stock.
             if (scoopOwner != receiver || !isActiveAndEnabled || IsLocked || !Item.IsOwnedBy(receiver)
                 || output != scoopOutput || scoopStored && (output == null || !output.IsOwnedBy(receiver)))
                 return 0;
@@ -489,7 +492,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return count;
             }
 
-            // Stored outputs keep their stack order. Stop at an incompatible original.
+            // Consume stored outputs in stack order and stop at an incompatible item.
             int taken = 0;
             while (taken < limit && this != null && isActiveAndEnabled && !IsLocked)
             {
@@ -514,8 +517,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return taken;
         }
 
-        /// <summary>Releases this scoop's source and original reservations.</summary>
-        /// <param name="receiver">Owner ending its request.</param>
+        /// <summary>Releases the dispenser and reserved item when the scoop ends.</summary>
+        /// <param name="receiver">Container that owned the scoop.</param>
         internal void ReleaseScoop(ObjectContainer receiver)
         {
             if (scoopOwner != receiver)
@@ -531,31 +534,30 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             DestroyIfExhausted();
         }
 
-        /// <summary>Updates appearance and queues optional destruction only after a successful withdrawal.</summary>
+        /// <summary>Updates the stock count and appearance after a successful withdrawal.</summary>
         /// <param name="amount">Number of portions taken by this action.</param>
         private void CompleteWithdrawal(int amount = 1)
         {
-            // Supply and fill steps change before completion listeners inspect the dispenser.
+            // Update stock before notifying listeners and queue removal if finite supply is empty.
             withdrawals += amount;
             PlayDispenseSound();
             RefreshFill();
             destructionPending = settings.DestroyWhenEmpty && !settings.Unlimited && RemainingCount == 0;
         }
 
-        /// <summary>Announces successful output without stacking cues from a batch in the same frame.</summary>
+        /// <summary>Plays the dispense cue at most once per frame and respects the projectile sound setting.</summary>
         private void PlayDispenseSound()
         {
-            // A captured projectile remains identifiable until its withdrawal transaction completes.
             if (!settings.DispenseSound || !settings.IndirectDispenseSound && InteractionProjectileInput.Active || soundFrame == Time.frameCount)
                 return;
             soundFrame = Time.frameCount;
             StudioAudio.Play("sfx_ingredientbox", transform);
         }
 
-        /// <summary>Removes exhausted finite supply after movement and reservations release it.</summary>
+        /// <summary>Removes the empty dispenser once its last transfer has ended.</summary>
         private void DestroyIfExhausted()
         {
-            // A refill during completion callbacks can make this dispenser usable again.
+            // Check stock again in case a completion callback refilled the dispenser.
             if (!destructionPending || transferring || RemainingCount != 0)
                 return;
             destructionPending = false;

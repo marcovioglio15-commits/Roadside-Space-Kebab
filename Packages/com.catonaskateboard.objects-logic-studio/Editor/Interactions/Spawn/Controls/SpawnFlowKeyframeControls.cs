@@ -4,29 +4,27 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shares nested keyframe controls between travel paths and local character tracks.</summary>
+    /// <summary>Draws keyframes for Day Flow paths and character tracks.</summary>
     internal static class SpawnFlowKeyframeControls
     {
         #region Methods
         #region Sections
 
-        /// <summary>Draws a themed foldout without changing its serialized values.</summary>
-        /// <param name="property">Settings retaining the expansion state.</param>
-        /// <param name="label">Section caption.</param>
-        /// <returns>True when its controls should be displayed.</returns>
+        /// <summary>Draws a foldout and saves whether it is open.</summary>
+        /// <param name="property">Settings that own the foldout.</param>
+        /// <param name="label">Name of the section in the tool.</param>
+        /// <returns>True if the foldout is open.</returns>
         internal static bool Section(SerializedProperty property, string label)
         {
-            // Expansion changes visibility without modifying animation settings.
             property.isExpanded = StudioArrayGUI.Foldout(property, new GUIContent(label, property.tooltip));
             return property.isExpanded;
         }
 
-        /// <summary>Shows an optional travel path with its own nested keyframes.</summary>
+        /// <summary>Shows pose space and keyframes when the travel path is enabled.</summary>
         /// <param name="animation">Walk-in or walk-out settings.</param>
-        /// <param name="label">Section caption.</param>
+        /// <param name="label">Name of the path in the tool.</param>
         internal static void Path(SerializedProperty animation, string label)
         {
-            // Disabled paths retain their saved destinations without showing unused controls.
             if (!Section(animation, label))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
@@ -40,15 +38,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #endregion
         #region Keyframes
 
-        /// <summary>Edits destinations with axis sliders and shared delay and interpolation controls.</summary>
-        /// <param name="animation">Path supplying interpolation and keyframes.</param>
-        /// <param name="offsets">Whether poses represent additive local character offsets.</param>
+        /// <summary>Shows sliders for each pose and fields for its timing and rotation.</summary>
+        /// <param name="animation">Path or track being edited.</param>
+        /// <param name="offsets">True to label the poses as local offsets and scale multipliers.</param>
         private static void Frames(SerializedProperty animation, bool offsets)
         {
-            // Travel and character tracks use the same timing and destination controls.
             HoverControls.Field(animation, "Interpolation");
             SerializedProperty frames = animation.FindPropertyRelative("Keyframes");
-            // Structural changes stop drawing before stale serialized handles are reused.
+            // Stop drawing old entries after a keyframe moves or is removed.
             for (int index = 0; index < frames.arraySize; index++)
             {
                 if (StudioArrayGUI.Header(frames, index, new GUIContent("Keyframe " + (index + 1), frames.tooltip)))
@@ -69,14 +66,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             StudioArrayGUI.Add(frames, "Add Keyframe", () => new SpawnFlowKeyframe());
         }
 
-        /// <summary>Draws independent root or child tracks for one character animation.</summary>
+        /// <summary>Shows the target and keyframes for each track in this role.</summary>
         /// <param name="role">Animation role using transform keyframes.</param>
-        /// <param name="prefab">Visitor hierarchy supplying track targets.</param>
-        /// <param name="looping">Whether independent loop timing is relevant for this role.</param>
+        /// <param name="prefab">Visitor prefab that supplies the track targets.</param>
+        /// <param name="looping">True if tracks can loop on their own.</param>
         internal static void Tracks(SerializedProperty role, GameObject prefab, bool looping)
         {
             SerializedProperty tracks = role.FindPropertyRelative("Tracks");
-            // Each track owns its own destinations while the role shares one playback cycle.
             for (int index = 0; index < tracks.arraySize; index++)
             {
                 SerializedProperty track = tracks.GetArrayElementAtIndex(index);
@@ -98,12 +94,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #endregion
         #region Targets
 
-        /// <summary>Offers only this prefab's transforms and retains exact references for duplicate names.</summary>
-        /// <param name="property">Optional prefab transform; null selects the root.</param>
-        /// <param name="prefab">Hierarchy supplying the menu.</param>
+        /// <summary>Lets a track pick the prefab root or one of its child transforms.</summary>
+        /// <param name="property">Saved child reference. An empty value selects the root.</param>
+        /// <param name="prefab">Prefab whose transforms appear in the menu.</param>
         private static void Target(SerializedProperty property, GameObject prefab)
         {
-            // Exact component references distinguish siblings sharing the same name.
             Transform current = property.objectReferenceValue as Transform;
             using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("Target", property.tooltip));
             Rect rect = field.ValueRect(field.GetRect(EditorGUIUtility.singleLineHeight));
@@ -112,7 +107,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             GenericMenu menu = new GenericMenu();
             menu.AddItem(new GUIContent("Root"), current == null || prefab != null && current == prefab.transform,
                 StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = null));
-            // Hierarchy discovery happens only when the selector opens.
+            // List children on demand. The index distinguishes entries with the same path.
             if (prefab != null)
             {
                 Transform[] candidates = prefab.GetComponentsInChildren<Transform>(true);

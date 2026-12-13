@@ -2,7 +2,7 @@ using UnityEditor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Uses the same compatible action menus in the asset Inspector and Player Studio.</summary>
+    /// <summary>Shows movement, camera, and tool action pickers on the saved Input preset.</summary>
     [CustomEditor(typeof(PlayerInputPreset))]
     internal sealed class PlayerInputPresetEditor : UnityEditor.Editor
     {
@@ -10,10 +10,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Inspector
 
-        /// <summary>Edits action identities with native Undo and displays only invalid configuration warnings.</summary>
+        /// <summary>Edits saved input actions and reports invalid assignments.</summary>
         public override void OnInspectorGUI()
         {
-            // Shared controls keep both authoring entry points consistent.
             serializedObject.Update();
             PlayerInputActionMenu.Draw(serializedObject, "movementAction");
             PlayerInputActionMenu.Draw(serializedObject, "jumpAction");

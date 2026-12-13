@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Enables edge glow on original renderers through a shared depth-tested URP pass.</summary>
+    /// <summary>Shows an edge glow on the item's renderers, including ingredients added to an assembly.</summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(300)]
     [AddComponentMenu("Objects Logic Studio/Outline")]
@@ -13,10 +13,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Edge Glow")]
-        [Tooltip("Silhouette color, inner pixel width and intensity.")]
+        [Tooltip("Set the glow colour, width and brightness, and choose when it shows.")]
         [SerializeField]
         private OutlineSettings settings = new OutlineSettings();
-        [Tooltip("Original renderers collected by prefab authoring. No duplicate shell geometry is required.")]
+        [Tooltip("Mesh renderers collected from this object by Objects Logic Studio.")]
         [SerializeField]
         private Renderer[] renderers = Array.Empty<Renderer>();
 
@@ -34,11 +34,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Saved glow parameters shown in the passive card.</summary>
+        /// <summary>Saved glow settings shown in the Outline card.</summary>
         public OutlineSettings Settings => settings;
-        /// <summary>Original renderers referenced by this object's authored glow.</summary>
+        /// <summary>Renderers on this item that the card can outline.</summary>
         public Renderer[] Renderers => renderers;
-        /// <summary>Identifies this passive feature.</summary>
+        /// <summary>Identifies the Outline card in the interaction stack.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.Outline;
 
         #endregion
@@ -47,38 +47,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Prepares source registration without creating meshes, renderers or materials.</summary>
+        /// <summary>Refreshes the renderer list and glow settings when enabled.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Explicit refresh also handles settings changed while the component was disabled.
             Refresh();
         }
 
-        /// <summary>Restores registrations once for retained objects when entering Play.</summary>
+        /// <summary>Refreshes active outlines when Play starts, including without scene reload.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // Ordinary frames use cached bindings only.
             foreach (ObjectOutline outline in FindObjectsByType<ObjectOutline>())
                 if (outline.isActiveAndEnabled)
                     outline.Refresh();
         }
 
-        /// <summary>Releases only this interaction's rendering membership.</summary>
+        /// <summary>Takes the item's renderers out of the glow pass when the card is disabled.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Original surface rendering remains enabled.
             SetVisible(false);
         }
 
-        /// <summary>Changes rendering membership only when locks or restrictions change availability.</summary>
+        /// <summary>Updates glow when settings, availability or the hover selection change.</summary>
         private void LateUpdate()
         {
-            // URP performs camera culling, LOD selection, skinning and depth testing on the original renderers.
+            // Hover Only uses the cached labels. An item without Hover can still glow.
             bool show = ready && settings.Thickness > 0f && settings.Intensity > 0f && settings.Color.a > 0f
                 && Available(InteractionChannels.Passive) && (!settings.HoverOnly || hovers.Length == 0 || IsHovered());
             if (visible != show)
@@ -89,21 +86,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Configuration
 
-        /// <summary>Reads cached Hover state without scanning the hierarchy during rendering.</summary>
-        /// <returns>True when any enabled Hover on this object currently passes its targeting checks.</returns>
+        /// <summary>Checks the cached Hover cards for a visible, available target.</summary>
+        /// <returns>True if any Hover on the item currently qualifies.</returns>
         private bool IsHovered()
         {
-            // Independent Hover modes can each activate the same outline.
             foreach (ObjectHover hover in hovers)
                 if (hover != null && hover.IsHovered && hover.Available(InteractionChannels.Hover))
                     return true;
             return false;
         }
 
-        /// <summary>Applies explicit settings changes to cached source renderers.</summary>
+        /// <summary>Rebuilds renderer bindings after changing the item or its settings.</summary>
         public void Refresh()
         {
-            // This boundary allocates binding state once, never while the effect animates.
+            // Remove the previous marks before reading the new renderer list.
             SetVisible(false);
             renderers = CollectRenderers();
             hovers = GetComponents<ObjectHover>();
@@ -119,11 +115,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     binding.Apply(settings);
         }
 
-        /// <summary>Collects this item's current geometry at authoring or activation boundaries.</summary>
-        /// <returns>Original owned mesh renderers, excluding nested items and temporary effects.</returns>
+        /// <summary>Finds renderers for Apply or activation.</summary>
+        /// <returns>Mesh renderers owned by this item, excluding temporary effects.</returns>
         public Renderer[] CollectRenderers()
         {
-            // Empty utility objects are valid; assembled ingredients register their geometry separately.
+            // Assembly adds child items separately. This list can be empty until then.
             List<Renderer> sources = new List<Renderer>();
             foreach (Renderer source in GetComponentsInChildren<Renderer>(true))
                 if (source is MeshRenderer or SkinnedMeshRenderer && source.GetComponentInParent<ObjectItem>(true) == Item
@@ -132,51 +128,50 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return sources.ToArray();
         }
 
-        /// <summary>Prepares one group of original source renderers.</summary>
-        /// <param name="sources">Original static or skinned geometry.</param>
-        /// <returns>Cached membership and property state for those renderers.</returns>
+        /// <summary>Sets up glow state for the item or one attached piece.</summary>
+        /// <param name="sources">Renderers to check for glow.</param>
+        /// <returns>Glow bindings for the supported mesh renderers.</returns>
         private OutlineRendererState[] Bind(Renderer[] sources)
         {
-            // No source mesh access is required, including meshes with Read/Write disabled.
             List<OutlineRendererState> result = new List<OutlineRendererState>(sources.Length);
             foreach (Renderer source in sources)
                 if (source is MeshRenderer or SkinnedMeshRenderer && source.GetComponentInParent<InteractionVfxInstance>(true) == null)
                 {
                     OutlineRendererState binding = new OutlineRendererState(source);
-                    binding.Apply(settings);
+                    // Keep the part registered even if the current settings cannot be applied yet.
+                    if (ready)
+                        binding.Apply(settings);
                     binding.SetVisible(visible);
                     result.Add(binding);
                 }
             return result.ToArray();
         }
 
-        /// <summary>Includes an actual ingredient's visuals after its own interactions are suspended.</summary>
+        /// <summary>Lets the product outline an ingredient while the ingredient's cards are suspended.</summary>
         /// <param name="part">Ingredient joining this product.</param>
         internal void AddPart(ObjectAssemblyPart part)
         {
-            // Membership changes once per insertion; the existing renderer keeps its materials and LOD membership.
             if (!assembly.ContainsKey(part))
                 assembly.Add(part, Bind(part.GetComponentsInChildren<Renderer>(true)));
             if (!ready)
                 Refresh();
         }
 
-        /// <summary>Releases product-owned glow before an ingredient restores standalone interactions.</summary>
+        /// <summary>Removes the product's glow from an ingredient before it becomes independent again.</summary>
         /// <param name="part">Ingredient leaving the product.</param>
         internal void RemovePart(ObjectAssemblyPart part)
         {
-            // Detached items can restore their own independent outline settings afterward.
             if (assembly.Remove(part, out OutlineRendererState[] group))
                 foreach (OutlineRendererState binding in group)
                     binding.SetVisible(false);
         }
 
-        /// <summary>Validates settings and original source references without generating replacement geometry.</summary>
-        /// <param name="warning">Receives a missing renderer or invalid glow setting.</param>
-        /// <returns>True when this effect can register its source geometry.</returns>
+        /// <summary>Checks glow settings and stored mesh renderer references.</summary>
+        /// <param name="warning">First invalid glow setting or renderer reference.</param>
+        /// <returns>True if the component can register its renderers.</returns>
         public override bool TryValidate(out string warning)
         {
-            // Geometry may be absent on a utility object or arrive later through assembly.
+            // An empty renderer list is valid. An ingredient can provide the first mesh later.
             warning = "Assign outline settings.";
             if (settings == null || !settings.TryValidate(out warning))
                 return false;
@@ -188,24 +183,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (Renderer source in renderers)
                 if (source == null || source is not (MeshRenderer or SkinnedMeshRenderer) || !source.transform.IsChildOf(transform))
                 {
-                    warning = "An outline source changed. Collect the current renderers in Objects Logic Studio.";
+                    warning = "An outline renderer is missing or belongs outside this item. Collect the renderers again in Objects Logic Studio.";
                     return false;
                 }
             warning = string.Empty;
             return true;
         }
 
-        /// <summary>Publishes successful activation and updates every owned source's rendering membership.</summary>
-        /// <param name="value">Requested glow availability.</param>
+        /// <summary>Marks all item and ingredient renderers and signals when the glow becomes visible.</summary>
+        /// <param name="value">True to show the glow.</param>
         private void SetVisible(bool value)
         {
-            // There is no completion on cancellation or loss of availability.
             visible = value;
             foreach (OutlineRendererState binding in bindings)
                 binding.SetVisible(value);
             foreach (OutlineRendererState[] group in assembly.Values)
                 foreach (OutlineRendererState binding in group)
                     binding.SetVisible(value);
+            // The two signals mark a successful show. Hiding only removes the render marks.
             if (value)
             {
                 Signal(InteractionMoment.Started);

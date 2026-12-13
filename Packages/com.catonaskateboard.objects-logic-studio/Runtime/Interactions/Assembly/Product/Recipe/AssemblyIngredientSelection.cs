@@ -4,7 +4,7 @@ using CatOnASkateboard.StudioIdentity;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares deterministic magnet selection between insertion and competing recipe proposals.</summary>
+    /// <summary>Picks magnets and recipe flags for live insertions and station recipe previews.</summary>
     internal sealed class AssemblyIngredientSelection
     {
         #region State
@@ -19,13 +19,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Eligibility
 
-        /// <summary>Checks recipe membership before the first insertion makes later ordered magnets available.</summary>
+        /// <summary>Checks whether an ingredient could belong to the recipe, even if its slot is not due yet.</summary>
         /// <param name="settings">Validated destination recipe.</param>
         /// <param name="grab">Ingredient whose identity and units may satisfy a recipe row.</param>
         /// <returns>True when at least one row accepts the ingredient's units and flags.</returns>
         internal static bool Matches(AssemblyProductSettings settings, ObjectGrab grab)
         {
-            // Order is checked when choosing the actual pair; it must not prevent the second ingredient from waiting.
+            // Save the order check for slot selection so later ingredients can wait nearby.
             foreach (AssemblyIngredient ingredient in settings.Ingredients)
                 if (grab.Units > 0 && grab.Units <= ingredient.Count)
                     foreach (ObjectFlag flag in ingredient.Flags)
@@ -40,7 +40,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>The row that owns this flag, or null if the category is absent.</returns>
         internal static AssemblyIngredient FindRow(AssemblyProductSettings settings, ObjectFlag flag)
         {
-            // Validation assigns each accepted flag to at most one recipe row.
             foreach (AssemblyIngredient ingredient in settings.Ingredients)
                 if (Array.IndexOf(ingredient.Flags, flag) >= 0)
                     return ingredient;
@@ -51,7 +50,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Selection
 
-        /// <summary>Assigns one recipe flag and magnet without changing ingredient ownership.</summary>
+        /// <summary>Picks a magnet and the single flag that will count for this ingredient.</summary>
         /// <param name="settings">Validated recipe and magnets.</param>
         /// <param name="counts">Units already inserted, or a proposed first ingredient.</param>
         /// <param name="occupied">Occupied magnets, or null for an empty product.</param>
@@ -59,12 +58,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="grab">Eligible incoming ingredient.</param>
         /// <param name="magnet">Receives the selected magnet index.</param>
         /// <param name="flag">Receives the single recipe flag counted for this ingredient.</param>
-        /// <param name="enforceOrder">False only when checking whether a competing recipe can wait for earlier magnets.</param>
-        /// <returns>True when order, capacity and appearance bindings permit insertion.</returns>
+        /// <param name="enforceOrder">True for actual insertions. False to test a waiting recipe alternative.</param>
+        /// <returns>True if the ingredient fits in a slot and leaves enough room to finish the recipe.</returns>
         internal bool TrySelect(AssemblyProductSettings settings, IReadOnlyDictionary<ObjectFlag, int> counts,
             bool[] occupied, int insertion, ObjectGrab grab, out int magnet, out ObjectFlag flag, bool enforceOrder = true)
         {
-            // Prefer restricted magnets; recipe order resolves generic alternatives consistently.
+            // Try restricted magnets before generic ones. Within a pass, use the saved layout order.
             magnet = -1;
             flag = null;
             for (int pass = 0; pass < 2; pass++)
@@ -91,11 +90,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Clears scratch progress before evaluating a possible recipe without creating a product.</summary>
+        /// <summary>Clears the temporary counts and slots before testing a possible recipe.</summary>
         /// <param name="settings">Validated recipe whose slots will be simulated.</param>
         internal void Begin(AssemblyProductSettings settings)
         {
-            // Reuse buffers across contact queries and competing recipe checks.
             proposedCounts.Clear();
             if (proposedSlots == null || proposedSlots.Length != settings.Magnets.Length)
                 proposedSlots = new bool[settings.Magnets.Length];
@@ -103,18 +101,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Array.Clear(proposedSlots, 0, proposedSlots.Length);
         }
 
-        /// <summary>Appends an eligible ingredient to scratch progress without taking ownership.</summary>
+        /// <summary>Adds an ingredient to the possible recipe if it fits after the previous ones.</summary>
         /// <param name="settings">Recipe being simulated.</param>
         /// <param name="grab">Next independent ingredient.</param>
         /// <param name="insertion">One-based proposed insertion number.</param>
         /// <param name="magnet">Receives the chosen magnet.</param>
         /// <param name="flag">Receives the counted recipe flag.</param>
-        /// <param name="enforceOrder">Keep insertion order for actual proposals; disable it only for pending alternatives.</param>
+        /// <param name="enforceOrder">Whether the proposed insertion must use the next numbered slot.</param>
         /// <returns>True when the ingredient fits after every previously proposed insertion.</returns>
         internal bool Append(AssemblyProductSettings settings, ObjectGrab grab, int insertion, out int magnet, out ObjectFlag flag,
             bool enforceOrder = true)
         {
-            // A rejected candidate leaves scratch progress unchanged for the next alternative.
+            // Record the slot and quantity only after selection succeeds.
             if (!TrySelect(settings, proposedCounts, proposedSlots, insertion, grab, out magnet, out flag, enforceOrder))
                 return false;
             proposedSlots[magnet] = true;
@@ -123,16 +121,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Checks whether proposed ingredients finish the recipe instead of only matching a shared prefix.</summary>
+        /// <summary>Checks whether the proposed ingredients are enough to finish the recipe.</summary>
         /// <param name="settings">Recipe whose required quantities and ordered slots are checked.</param>
         /// <returns>True when every mandatory requirement is satisfied.</returns>
         internal bool Completes(AssemblyProductSettings settings)
         {
-            // Scratch and live products share the same mandatory quantity and ordered-slot rules.
             return Completes(settings, proposedCounts, proposedSlots, proposedCounts.Count > 0);
         }
 
-        /// <summary>Evaluates completion for either proposed or actually attached ingredients.</summary>
+        /// <summary>Checks completion from the counts and occupied slots in a preview or a live product.</summary>
         /// <param name="settings">Validated recipe.</param>
         /// <param name="counts">Logical units per recipe flag.</param>
         /// <param name="occupied">Occupied physical magnet slots.</param>
@@ -141,7 +138,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal static bool Completes(AssemblyProductSettings settings, IReadOnlyDictionary<ObjectFlag, int> counts,
             bool[] occupied, bool hasIngredients)
         {
-            // Optional rows may remain empty; numbered slots still require their physical ingredient.
+            // A recipe needs at least one ingredient, all required quantities and all numbered slots.
             if (!hasIngredients)
                 return false;
             foreach (AssemblyIngredient ingredient in settings.Ingredients)

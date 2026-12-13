@@ -3,41 +3,41 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Maps one player-selectable station to a local FMOD channel value.</summary>
+    /// <summary>Pairs a station name with the value sent to this radio's FMOD event.</summary>
     [Serializable]
     public sealed class RadioChannel
     {
         #region Fields
 
-        [Tooltip("Name identifying this entry in the radio's channel cycle.")]
+        [Tooltip("Name of this entry in the station list.")]
         public string Name = "Channel";
-        [Tooltip("Local FMOD channel value. Zero stops this radio; values above zero select its authored channel regions.")]
+        [Tooltip("Zero turns the radio off. Values above zero select a station in FMOD.")]
         [Range(0f, 3f)]
         public float Value;
 
         #endregion
     }
 
-    /// <summary>Configures a spatial radio's local parameter, initial station and player targeting.</summary>
+    /// <summary>Sets the stations, sound and player input for one radio.</summary>
     [Serializable]
     public sealed class RadioSettings
     {
         #region Fields
 
         [Header("Radio")]
-        [Tooltip("Keep the main background music independent of this radio, including its OFF channel. Disable to mute it while this radio is available.")]
+        [Tooltip("Keep background music playing. Turn this off to mute it while the radio is available, even on the OFF station.")]
         public bool SeparateBackgroundMusic = true;
-        [Tooltip("Panning strength when this radio starts. Zero centers playback. One uses full 3D panning. Radius applies at every blend.")]
+        [Tooltip("Zero centres the sound. One pans it in 3D. Distance still changes the volume at zero.")]
         [Range(0f, 1f)]
         public float SpatialBlend = 0.65f;
-        [Tooltip("Play sfx_radiobutton after a successful channel change, including OFF.")]
+        [Tooltip("Play a button click when the station value changes, including when it turns off.")]
         public bool ChannelSound = true;
-        [Tooltip("Local parameter controlling mus_radio. The current banks expose Channels from zero to three.")]
+        [Tooltip("FMOD parameter that picks the station. The current bank uses Channels, from 0 to 3.")]
         public string Parameter = "Channels";
-        [Tooltip("Entry selected when gameplay begins. Ordinary disable and enable preserves the selected channel.")]
+        [Tooltip("Station index at the start of Play Mode. Zero is the first entry. Disabling the radio keeps the current station.")]
         [Range(0, 16)]
         public int InitialChannel = 1;
-        [Tooltip("Ordered entries cycled by the bound Button action. Their values define the splits between authored FMOD channel regions.")]
+        [Tooltip("Stations in button-press order. The last entry wraps back to the first.")]
         public RadioChannel[] Channels =
         {
             new RadioChannel { Name = "OFF", Value = 0f },
@@ -45,7 +45,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             new RadioChannel { Name = "TWO", Value = 2f },
             new RadioChannel { Name = "THREE", Value = 3f }
         };
-        [Tooltip("Reach, aiming and obstruction requirements for changing this radio's channel.")]
+        [Tooltip("How close the player must be and how they aim at the radio to change station.")]
         public TransferTargetSettings Target = new TransferTargetSettings();
 
         #endregion
@@ -53,9 +53,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks active channel entries and targeting without altering their authored values.</summary>
-        /// <param name="warning">Receives an invalid channel, initial index or target setting.</param>
-        /// <returns>True when the radio can start and cycle its configured channels.</returns>
+        /// <summary>Checks station values and targeting before registering the radio for input.</summary>
+        /// <param name="warning">First setting that needs a correction.</param>
+        /// <returns>True if the radio can start and cycle stations.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Radio Spatial Blend must be finite and between zero and one.";
@@ -65,6 +65,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (string.IsNullOrWhiteSpace(Parameter) || Channels == null || Channels.Length < 1 || Channels.Length > 17
                 || InitialChannel < 0 || InitialChannel >= Channels.Length)
                 return false;
+            // Check each station before the button can select it.
             foreach (RadioChannel channel in Channels)
                 if (channel == null || string.IsNullOrWhiteSpace(channel.Name) || !float.IsFinite(channel.Value) || channel.Value < 0f || channel.Value > 3f)
                     return false;

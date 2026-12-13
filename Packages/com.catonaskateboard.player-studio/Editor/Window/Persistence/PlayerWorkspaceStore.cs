@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Stores workspace data with persistent object identities instead of session-specific instance IDs.</summary>
+    /// <summary>Saves Player Studio workspace data and reconnects its object references when loaded.</summary>
     internal static class PlayerWorkspaceStore
     {
         #region Storage
@@ -21,37 +21,37 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Data
 
-        /// <summary>Retains one referenced asset or scene object across Editor restarts.</summary>
+        /// <summary>Pairs an ID in the draft JSON with a Unity global object ID.</summary>
         [Serializable]
         internal sealed class Reference
         {
-            [Tooltip("Instance ID used inside this saved JSON only.")]
+            [Tooltip("Instance ID to replace in the saved draft JSON.")]
             public ulong Instance;
-            [Tooltip("Stable Unity asset or saved scene identity.")]
+            [Tooltip("Global ID used to find the asset or saved scene object again.")]
             public string Global;
         }
 
-        /// <summary>Stores the proposal independently of native SceneView internals and Undo history.</summary>
+        /// <summary>Stores the draft, its object IDs and the window layout.</summary>
         [Serializable]
         internal sealed class Snapshot
         {
-            [Tooltip("Storage schema version; unsupported versions are not overwritten.")]
+            [Tooltip("Format version used to check whether the workspace can be loaded.")]
             public int Version = 1;
-            [Tooltip("Editor process identity used only to recover unsaved objects during the same session.")]
+            [Tooltip("Editor session ID used when resolving objects by instance ID.")]
             public string Process;
-            [Tooltip("Serialized proposals including outside-edit baselines.")]
+            [Tooltip("Draft values and saved comparison values as JSON.")]
             public string State;
-            [Tooltip("Persistent identity for every referenced Unity object.")]
+            [Tooltip("Global ID lookup for the objects referenced by the draft.")]
             public List<Reference> References = new List<Reference>();
             [Tooltip("Window position used when reopened as a floating window.")]
             public Rect Position;
-            [Tooltip("Native preview orbit center.")]
+            [Tooltip("Preview camera pivot.")]
             public Vector3 Pivot;
-            [Tooltip("Native preview orientation.")]
+            [Tooltip("Preview camera rotation.")]
             public Quaternion Rotation;
-            [Tooltip("Native preview zoom.")]
+            [Tooltip("Scene view size used for preview zoom.")]
             public float Size;
-            [Tooltip("Native orthographic preview mode.")]
+            [Tooltip("Whether the preview uses an orthographic camera.")]
             public bool Orthographic;
             [Tooltip("Width or height of the controls pane.")]
             public float Split = 320f;
@@ -67,13 +67,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Capture
 
-        /// <summary>Captures the complete proposal and camera without saving an asset or scene.</summary>
-        /// <param name="state">Retained session and layout choices.</param>
-        /// <param name="window">Native preview providing its view pose.</param>
-        /// <returns>A self-contained workspace snapshot.</returns>
+        /// <summary>Captures the session, object references and preview camera for recovery.</summary>
+        /// <param name="state">Current Player Studio session.</param>
+        /// <param name="window">Scene view that supplies the window and camera settings.</param>
+        /// <returns>The snapshot to save or keep through Play Mode.</returns>
         internal static Snapshot Capture(PlayerStudioState state, SceneView window)
         {
-            // Only explicit save boundaries serialize the workspace; rendering performs no disk writes.
             Snapshot snapshot = new Snapshot
             {
                 State = JsonUtility.ToJson(state),
@@ -84,6 +83,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 Size = window.size,
                 Orthographic = window.orthographic
             };
+            // Record the global ID for each distinct object ID in the draft JSON.
             HashSet<ulong> found = new HashSet<ulong>();
             foreach (Match match in references.Matches(snapshot.State))
             {
@@ -100,11 +100,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return snapshot;
         }
 
-        /// <summary>Writes a replacement atomically while retaining the previous snapshot on failure.</summary>
-        /// <param name="snapshot">Already captured proposal and layout.</param>
+        /// <summary>Writes the workspace to a temporary file before replacing the previous copy.</summary>
+        /// <param name="snapshot">Captured session and layout.</param>
         internal static void Save(Snapshot snapshot)
         {
-            // The project-local UserSettings folder is separate from reusable package content.
+            // Write the complete new JSON before replacing the workspace in UserSettings.
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
             string temporary = FilePath + ".tmp";
             File.WriteAllText(temporary, JsonUtility.ToJson(snapshot, true));
@@ -118,11 +118,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Recovery
 
-        /// <summary>Reads an existing snapshot without altering it if parsing or schema validation fails.</summary>
+        /// <summary>Loads the saved workspace and checks its format version.</summary>
         /// <returns>The stored snapshot, or null before the first saved workspace.</returns>
         internal static Snapshot Load()
         {
-            // Corrupt or newer files must remain available for recovery rather than being silently replaced.
+            // A missing file means there is no workspace to restore yet.
             if (!File.Exists(FilePath))
                 return null;
             Snapshot snapshot = JsonUtility.FromJson<Snapshot>(File.ReadAllText(FilePath));
@@ -131,13 +131,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return snapshot;
         }
 
-        /// <summary>Resolves stored identities, preserving drafts while reporting unavailable targets.</summary>
+        /// <summary>Resolves saved references and rebuilds the draft using current Unity IDs.</summary>
         /// <param name="snapshot">Disk or pre-Play snapshot to recover.</param>
-        /// <param name="warning">Receives missing scene or asset identities.</param>
+        /// <param name="warning">Receives instructions when some scenes or assets are unavailable.</param>
         /// <returns>Recovered session with unresolved references left unassigned.</returns>
         internal static PlayerStudioState Restore(Snapshot snapshot, out string warning)
         {
-            // Scene loading remains explicit; a missing source never redirects a draft by object name.
+            // Try the global ID first. Instance IDs are valid only in the same Editor session.
             Dictionary<ulong, ulong> resolved = new Dictionary<ulong, ulong>();
             int missing = 0;
             foreach (Reference reference in snapshot.References)
@@ -151,18 +151,19 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     missing++;
                 resolved[reference.Instance] = target != null ? EntityId.ToULong(target.GetEntityId()) : 0;
             }
+            // Replace old IDs before loading the draft fields.
             string json = references.Replace(snapshot.State, match =>
             {
                 ulong previous = ulong.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
                 return match.Groups[1].Value + (resolved.TryGetValue(previous, out ulong current) ? current : 0)
                     .ToString(CultureInfo.InvariantCulture);
             });
-            warning = missing > 0 ? "Some workspace sources are unavailable. Load their saved scenes and retry recovery, or explicitly discard the saved workspace." : string.Empty;
+            warning = missing > 0 ? "Some workspace references are missing. Load their scenes or restore their assets, then retry. You can also discard the saved workspace." : string.Empty;
             return JsonUtility.FromJson<PlayerStudioState>(json);
         }
 
-        /// <summary>Returns an Editor-session token that survives reload but changes after a process restart.</summary>
-        /// <returns>Opaque token preventing reuse of another process's instance IDs.</returns>
+        /// <summary>Gets the ID for this Editor process and keeps it across script reloads.</summary>
+        /// <returns>The session ID used to check saved instance IDs.</returns>
         private static string Process()
         {
             // Unsaved scene objects can only be reconnected inside their original Editor process.

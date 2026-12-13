@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Offers this independent object for offscreen cleanup when its identity population exceeds its cap.</summary>
+    /// <summary>Lets cleanup remove this object when a matching flag is over its limit.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Presence Cap")]
     public sealed class ObjectPresenceCap : ObjectExtendedInteraction
@@ -13,7 +13,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Presence Cap")]
-        [Tooltip("Population limit and offscreen removal policy.")]
+        [Tooltip("Flag limits and how long this object must stay offscreen before cleanup.")]
         [SerializeField]
         private PresenceCapSettings settings = new PresenceCapSettings();
         private Renderer[] renderers;
@@ -26,18 +26,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Applied per-object population policy.</summary>
+        /// <summary>Applied cap and offscreen settings for this object.</summary>
         public PresenceCapSettings Settings => settings;
-        /// <summary>Passive preset identifier.</summary>
+        /// <summary>Interaction type used by presets and filters.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.PresenceCap;
-        /// <summary>Flags defining independent population groups for this object.</summary>
+        /// <summary>Flags checked against the shared population counts.</summary>
         internal IEnumerable<ObjectFlag> Flags => settings.UseOwnFlags ? Identity.ActiveFlags : settings.Flags;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Caches presentation bounds and joins the shared cleanup schedule.</summary>
+        /// <summary>Finds the components used for visibility and registers this cap.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -54,21 +54,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning(warning, this);
         }
 
-        /// <summary>Withdraws pooled, stored and assembled ingredients from cleanup candidates.</summary>
+        /// <summary>Stops considering this object for cleanup when it is disabled.</summary>
         private void OnDisable() => PresenceCapRegistry.Unregister(this);
 
-        /// <summary>Lets one shared interval service every registered cap without per-object scene scans.</summary>
+        /// <summary>Lets the shared registry check whether the next cleanup is due.</summary>
         private void Update() => PresenceCapRegistry.Tick();
 
         #endregion
         #region Selection
 
-        /// <summary>Protects gameplay ownership and any geometry still inside the actual gameplay camera frame.</summary>
+        /// <summary>Checks whether the object is free to remove and has stayed offscreen long enough.</summary>
         /// <param name="view">Active observer camera.</param>
-        /// <param name="planes">Reused camera frustum planes.</param>
+        /// <param name="planes">Planes that bound the camera's view.</param>
         /// <returns>True after this removable object's offscreen delay elapses.</returns>
         internal bool Removable(Camera view, Plane[] planes)
         {
+            // Restart the timer if the object is visible or becomes protected.
             if (!Available(InteractionChannels.Passive) || player || transform == HoverObserver.ActivePlayer
                 || !settings.IncludeFixedObjects && fixedObject
                 || Item.IsReserved || grab != null && grab.IsHeld || !PresenceCapRegistry.Independent(Identity) || Visible(view, planes))
@@ -81,10 +82,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Time.time - outsideSince >= settings.OffscreenDelay;
         }
 
-        /// <summary>Tests authored visual bounds, falling back to collision geometry or the root point.</summary>
-        /// <param name="view">Gameplay camera, excluding unrelated editor and reflection cameras.</param>
+        /// <summary>Checks renderers, then uses colliders or the root if no renderer can be drawn.</summary>
+        /// <param name="view">Gameplay camera used for cleanup.</param>
         /// <param name="planes">Current camera frustum.</param>
-        /// <returns>True when any visible branch can appear in the viewport.</returns>
+        /// <returns>True when the object overlaps the camera view.</returns>
         private bool Visible(Camera view, Plane[] planes)
         {
             bool geometry = false;
@@ -97,6 +98,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
             if (geometry)
                 return false;
+            // Objects with no drawable renderer still have a world position to protect.
             foreach (Collider shape in colliders)
                 if (shape != null && shape.enabled && shape.gameObject.activeInHierarchy && GeometryUtility.TestPlanesAABB(planes, shape.bounds))
                     return true;
@@ -104,7 +106,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return point.z >= view.nearClipPlane && point.z <= view.farClipPlane && point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
         }
 
-        /// <summary>Shares configuration validation with presets and detached tool proposals.</summary>
+        /// <summary>Checks the applied cap before registration.</summary>
         /// <param name="warning">Receives invalid limits.</param>
         /// <returns>True when the configured cap is usable.</returns>
         public override bool TryValidate(out string warning) => settings.TryValidate(out warning);

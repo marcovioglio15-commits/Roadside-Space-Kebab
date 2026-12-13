@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects a nearby screen anchor, cursor collider hit or fixed centre-reticle collider hit.</summary>
+    /// <summary>Chooses an anchor near the reticle, a mouse hit or a reticle hit.</summary>
     public enum HoverTargetMode
     {
         ViewCenter,
@@ -11,104 +11,104 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         CenterCollider
     }
 
-    /// <summary>Selects immediate appearance or movement outward from the object's projected anchor.</summary>
+    /// <summary>Chooses whether the Hover label appears at once or pops up.</summary>
     public enum HoverAppearance
     {
         Instant,
         PopUp
     }
 
-    /// <summary>Stores detection and motion settings independently for each hover interaction.</summary>
+    /// <summary>Sets how the observer finds this Hover target and where its label goes.</summary>
     [Serializable]
     public sealed class HoverSettings
     {
         #region Serialized Fields
 
         [Header("Detection")]
-        [Tooltip("View Center selects the nearest screen anchor. Cursor hits a collider with the mouse pointer. Center Collider hits a root or child collider with the fixed centre reticle, even with a locked mouse.")]
+        [Tooltip("View Center checks an anchor near the reticle. Cursor checks a collider under the mouse. Center Collider checks a collider at the reticle.")]
         [SerializeField]
         private HoverTargetMode targetMode;
 
-        [Tooltip("Maximum distance from the flagged player root to the anchor in View Center mode, or to the hit surface in collider modes.")]
+        [Tooltip("Maximum reach in metres from the player root to the anchor or hit surface.")]
         [SerializeField]
         [Range(0.1f, 20f)]
         private float playerDistance = 3f;
 
-        [Tooltip("Screen radius as a fraction of camera viewport height: 0.08 means 8%. Independent of resolution and aspect ratio.")]
+        [Tooltip("Radius around the reticle as a share of viewport height. 0.08 is 8%.")]
         [SerializeField]
         [Range(0f, 1f)]
         private float centerRadius = 0.08f;
 
-        [Tooltip("Seconds between detection queries. Zero evaluates every frame; label motion still updates every visible frame.")]
+        [Tooltip("Seconds between aim checks. Zero checks every frame. Label motion still updates every visible frame.")]
         [SerializeField]
         [Range(0f, 0.5f)]
         private float queryInterval = 0.05f;
 
-        [Tooltip("Seconds an acquired target may briefly miss detection before hover ends. Reduces flicker on moving edges.")]
+        [Tooltip("Seconds to keep the label after a brief aim miss. Helps stop flicker along edges.")]
         [SerializeField]
         [Range(0f, 1f)]
         private float releaseDelay = 0.08f;
 
         [Header("Suspension")]
-        [Tooltip("Suspend this hover while its item is carried, including when Grab otherwise allows hover.")]
+        [Tooltip("Hide this label while the object is held, even when Grab allows hover.")]
         [SerializeField]
         private bool suspendCarried;
 
-        [Tooltip("Suspend hover while the object's world speed exceeds the configured threshold.")]
+        [Tooltip("Hide this label while the object moves faster than Speed Threshold.")]
         [SerializeField]
         private bool suspendMoving;
 
-        [Tooltip("World speed in metres per second that suspends hover. It resumes below 85% of this speed to avoid boundary flicker.")]
+        [Tooltip("Hide above this speed in metres per second. Show again below 85% of that speed.")]
         [SerializeField]
         [Range(0.01f, 10f)]
         private float speedThreshold = 0.5f;
 
-        [Tooltip("Solid collider layers that block visibility. Include walls and other interactive objects; triggers never block sight.")]
+        [Tooltip("Solid collider layers that can block sight to the target.")]
         [SerializeField]
         private LayerMask obstacleMask = Physics.DefaultRaycastLayers;
 
         [Header("Placement")]
-        [Tooltip("Keep the label at Screen Offset from the camera viewport centre. Detection is unchanged; entry and exit animate scale only.")]
+        [Tooltip("Keep the label near the reticle. Show and hide animations change only its size.")]
         [SerializeField]
         private bool fixedHud;
 
-        [Tooltip("Local offset from the optional anchor, or from the object root when no anchor is assigned.")]
+        [Tooltip("Offset in the anchor's local space. Uses the object root if no anchor is set.")]
         [SerializeField]
         private Vector3 anchorOffset;
 
-        [Tooltip("World-space displacement of the label above or beside the detection anchor.")]
+        [Tooltip("Moves the label from the anchor along world axes, in metres.")]
         [SerializeField]
         private Vector3 worldOffset = new Vector3(0f, 0.25f, 0f);
 
-        [Tooltip("Screen-pixel displacement from the object label, or from the viewport centre in Fixed HUD mode. Scaled against a 1080-pixel viewport height.")]
+        [Tooltip("Offset from the projected label or Fixed HUD centre. Pixels are relative to a 1080-pixel viewport.")]
         [SerializeField]
         private Vector2 screenOffset = new Vector2(0f, 35f);
 
-        [Tooltip("Seconds of world-anchor smoothing for uneven physics motion. Zero follows the transform exactly; camera projection still updates every frame.")]
+        [Tooltip("Seconds to smooth the moving label anchor. Zero follows its position directly.")]
         [SerializeField]
         [Range(0f, 1f)]
         private float followSmoothing = 0.035f;
 
         [Header("Appearance")]
-        [Tooltip("Instant displays the final label. Pop Up grows it and, outside Fixed HUD mode, moves it from the object anchor.")]
+        [Tooltip("Instant shows the label at once. Pop Up grows it and can move it out from the anchor.")]
         [SerializeField]
         private HoverAppearance appearance = HoverAppearance.PopUp;
 
-        [Tooltip("Pop-up duration in unscaled seconds. Must be greater than zero.")]
+        [Tooltip("Seconds for the pop-up to reach its final pose, in unscaled time.")]
         [SerializeField]
         [Range(0.01f, 2f)]
         private float duration = 0.18f;
 
-        [Tooltip("Initial pop-up scale, between zero and one. Final size is the authored label size.")]
+        [Tooltip("Starting label scale from 0 to 1. One is full size.")]
         [SerializeField]
         [Range(0f, 1f)]
         private float startScale = 0.2f;
 
-        [Tooltip("Shrink the label when hover ends, also returning it to the object outside Fixed HUD mode. Re-entering reverses the current animation.")]
+        [Tooltip("Shrink the label when Hover ends. A new hit can reverse the exit before it finishes.")]
         [SerializeField]
         private bool popIn;
 
-        [Tooltip("Exit animation duration in unscaled seconds.")]
+        [Tooltip("Seconds for the exit animation, in unscaled time.")]
         [SerializeField]
         [Range(0.01f, 2f)]
         private float exitDuration = 0.16f;
@@ -117,37 +117,37 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Detection route chosen for this interaction.</summary>
+        /// <summary>Method the observer uses to aim at this label.</summary>
         public HoverTargetMode TargetMode => targetMode;
         /// <summary>Maximum player-to-target distance in metres.</summary>
         public float PlayerDistance => playerDistance;
-        /// <summary>Center tolerance relative to viewport height.</summary>
+        /// <summary>Allowed distance from the reticle as a share of viewport height.</summary>
         public float CenterRadius => centerRadius;
         /// <summary>Minimum time between visibility queries.</summary>
         public float QueryInterval => queryInterval;
-        /// <summary>Grace interval for brief targeting misses.</summary>
+        /// <summary>How long a brief aim miss can keep the label.</summary>
         public float ReleaseDelay => releaseDelay;
-        /// <summary>Whether carrying suppresses this label independently of Grab settings.</summary>
+        /// <summary>Hides this label during carry even if Grab allows it.</summary>
         public bool SuspendCarried => suspendCarried;
-        /// <summary>Whether movement speed suppresses this label.</summary>
+        /// <summary>Hides this label when the object moves too fast.</summary>
         public bool SuspendMoving => suspendMoving;
         /// <summary>Speed above which detection is suspended.</summary>
         public float SpeedThreshold => speedThreshold;
-        /// <summary>Time constant used to smooth world-anchor motion.</summary>
+        /// <summary>Smoothing time for the label's world anchor.</summary>
         public float FollowSmoothing => followSmoothing;
-        /// <summary>Whether an exit keeps rendering while returning to the object.</summary>
+        /// <summary>Allows a closing animation when hover ends.</summary>
         public bool PopIn => popIn;
         /// <summary>Exit length in unscaled seconds.</summary>
         public float ExitDuration => exitDuration;
         /// <summary>Layers included in obstruction queries.</summary>
         public int ObstacleMask => obstacleMask;
-        /// <summary>Local displacement of the detection anchor.</summary>
+        /// <summary>Offset from the transform used for the aim point.</summary>
         public Vector3 AnchorOffset => anchorOffset;
         /// <summary>World displacement of the final label.</summary>
         public Vector3 WorldOffset => worldOffset;
-        /// <summary>Additional label displacement at reference viewport height.</summary>
+        /// <summary>Label offset in pixels at a 1080-pixel viewport height.</summary>
         public Vector2 ScreenOffset => screenOffset;
-        /// <summary>Whether presentation stays at a fixed viewport-centred HUD position.</summary>
+        /// <summary>Keeps the label at a fixed offset from the reticle.</summary>
         public bool FixedHud => fixedHud;
         /// <summary>Selected entry animation.</summary>
         public HoverAppearance Appearance => appearance;
@@ -162,17 +162,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Construction
 
-        /// <summary>Supplies initial values for new presets without reading assets or scene state.</summary>
+        /// <summary>Uses the field defaults for a new Hover setup.</summary>
         public HoverSettings()
         {
-            // Field initializers define the authored defaults.
         }
 
-        /// <summary>Captures independent runtime settings when an interaction activates.</summary>
-        /// <param name="source">Validated saved settings to copy.</param>
+        /// <summary>Copies settings for this activation so later preset edits stay separate.</summary>
+        /// <param name="source">Saved settings to copy after validation.</param>
         public HoverSettings(HoverSettings source)
         {
-            // Shared preset changes cannot mutate a running interaction's captured configuration.
             targetMode = source.targetMode;
             playerDistance = source.playerDistance;
             centerRadius = source.centerRadius;
@@ -198,21 +196,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Rejects invalid active settings without rewriting authored values.</summary>
-        /// <param name="warning">Receives the first actionable configuration issue.</param>
-        /// <returns>True when the selected detection and appearance can run.</returns>
+        /// <summary>Checks values used by the selected targeting, placement and animation modes.</summary>
+        /// <param name="warning">First setting that needs a correction.</param>
+        /// <returns>True if the observer and label can use these settings.</returns>
         public bool TryValidate(out string warning)
         {
-            // Hidden fields are checked only when their mode uses them.
             warning = string.Empty;
             if (targetMode is not (HoverTargetMode.ViewCenter or HoverTargetMode.Cursor or HoverTargetMode.CenterCollider))
                 warning = "Choose a supported hover target mode.";
             else if (!float.IsFinite(playerDistance) || playerDistance <= 0f || playerDistance > 100000f)
-                warning = "Player Distance must be greater than zero and at most 100000 world units.";
+                warning = "Set Player Distance above 0 and at most 100000 metres.";
             else if (!float.IsFinite(queryInterval) || queryInterval < 0f)
-                warning = "Query Interval must be a finite, non-negative number.";
+                warning = "Set Query Interval to a finite value of 0 or more.";
             else if (!float.IsFinite(releaseDelay) || releaseDelay < 0f || !fixedHud && (!float.IsFinite(followSmoothing) || followSmoothing < 0f))
-                warning = "Release Delay and Follow Smoothing must be finite and non-negative.";
+                warning = "Set Release Delay and any Follow Smoothing to finite values of 0 or more.";
             else if (suspendMoving && !InteractionValues.Positive(speedThreshold))
                 warning = "Speed Threshold must be positive and finite.";
             else if (popIn && !InteractionValues.Positive(exitDuration))
@@ -221,23 +218,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Center Radius must be between zero and one.";
             else if (obstacleMask.value == 0)
                 warning = "Obstacle Mask must include the layers that can block sight.";
-            else if (!IsFinite(anchorOffset) || !fixedHud && !IsFinite(worldOffset) || !IsFinite(screenOffset))
+            else if (!InteractionValues.Finite(anchorOffset) || !fixedHud && !InteractionValues.Finite(worldOffset) || !InteractionValues.Finite(screenOffset))
                 warning = "All offset coordinates must be finite.";
-            else if (appearance != HoverAppearance.Instant && appearance != HoverAppearance.PopUp)
+            else if (appearance is not (HoverAppearance.Instant or HoverAppearance.PopUp))
                 warning = "Choose a supported hover appearance.";
             else if (appearance == HoverAppearance.PopUp && (!float.IsFinite(duration) || duration <= 0f
                 || !float.IsFinite(startScale) || startScale < 0f || startScale > 1f))
                 warning = "Pop Up requires a positive duration and Start Scale between zero and one.";
             return warning.Length == 0;
-        }
-
-        /// <summary>Checks serialized coordinates before projection or physics uses them.</summary>
-        /// <param name="value">World, local or screen displacement.</param>
-        /// <returns>True when every coordinate is finite.</returns>
-        private static bool IsFinite(Vector3 value)
-        {
-            // Vector2 implicitly converts to Vector3 with a finite zero Z coordinate.
-            return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
         }
 
         #endregion

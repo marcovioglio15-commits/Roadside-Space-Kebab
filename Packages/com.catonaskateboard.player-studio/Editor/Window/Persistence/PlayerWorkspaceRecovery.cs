@@ -5,12 +5,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Coordinates durable workspace recovery while protecting snapshots with missing sources.</summary>
+    /// <summary>Restores the Player Studio workspace or asks you to resolve missing references.</summary>
     internal sealed class PlayerWorkspaceRecovery
     {
         #region State
 
-        private PlayerWorkspaceStore.Snapshot retained;
+        private PlayerWorkspaceStore.Snapshot available;
         private string warning = string.Empty;
         internal bool IsBlocked => warning.Length > 0;
 
@@ -18,23 +18,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Methods
 
-        /// <summary>Loads and resolves a saved workspace before clean sessions refresh their baselines.</summary>
-        /// <param name="window">Preview whose native pose is restored.</param>
-        /// <param name="state">Receives recovered data only when all identities can be resolved.</param>
+        /// <summary>Loads the saved workspace and restores the preview camera when all references resolve.</summary>
+        /// <param name="window">Scene view to restore.</param>
+        /// <param name="state">Receives the recovered session when the references are available.</param>
         internal void Load(SceneView window, ref PlayerStudioState state)
         {
-            // A failed restore retains the file untouched and blocks editing until an explicit decision.
+            // Hold the saved file for Retry or Discard when recovery cannot finish.
             try
             {
-                retained = PlayerWorkspaceStore.Load();
-                if (retained == null)
+                available = PlayerWorkspaceStore.Load();
+                if (available == null)
                     return;
-                PlayerStudioState restored = PlayerWorkspaceStore.Restore(retained, out warning);
+                PlayerStudioState restored = PlayerWorkspaceStore.Restore(available, out warning);
                 if (IsBlocked)
                     return;
                 state = restored;
-                window.position = retained.Position;
-                window.LookAt(retained.Pivot, retained.Rotation, retained.Size, retained.Orthographic, true);
+                window.position = available.Position;
+                window.LookAt(available.Pivot, available.Rotation, available.Size, available.Orthographic, true);
             }
             catch (Exception exception)
             {
@@ -42,29 +42,28 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Restores splitter and scroll after the native workspace has been built.</summary>
-        /// <param name="workspace">Newly constructed Editor panels.</param>
+        /// <summary>Restores the splitter size and scroll positions once the panels are ready.</summary>
+        /// <param name="workspace">Player Studio layout to restore.</param>
         internal void RestoreLayout(PlayerStudioWorkspace workspace)
         {
-            // Failed recovery never applies a partial layout to an unrelated session.
-            if (retained != null && !IsBlocked)
-                workspace.Restore(retained);
+            if (available != null && !IsBlocked)
+                workspace.Restore(available);
         }
 
-        /// <summary>Persists the session at close or a graceful Editor shutdown.</summary>
-        /// <param name="state">Current proposals and their baselines.</param>
-        /// <param name="window">Native preview state.</param>
-        /// <param name="workspace">Optional live panels supplying splitter and scroll.</param>
+        /// <summary>Saves the draft and layout when the window closes in Edit Mode.</summary>
+        /// <param name="state">Current Player Studio session.</param>
+        /// <param name="window">Scene view that supplies the camera pose.</param>
+        /// <param name="workspace">Layout with splitter and scroll positions, if built.</param>
         internal void Save(PlayerStudioState state, SceneView window, PlayerStudioWorkspace workspace)
         {
-            // Play copies and unresolved snapshots must never replace the editable workspace.
+            // Keep the previous workspace during Play Mode or while recovery is blocked.
             if (IsBlocked || EditorApplication.isPlaying)
                 return;
             try
             {
-                retained = PlayerWorkspaceStore.Capture(state, window);
-                workspace?.Capture(retained);
-                PlayerWorkspaceStore.Save(retained);
+                available = PlayerWorkspaceStore.Capture(state, window);
+                workspace?.Capture(available);
+                PlayerWorkspaceStore.Save(available);
             }
             catch (Exception exception)
             {
@@ -73,22 +72,21 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Provides explicit retry or abandonment when saved references cannot be restored.</summary>
-        /// <param name="window">Window receiving a successful recovery.</param>
-        /// <param name="state">Session replaced after successful recovery or explicit abandonment.</param>
-        /// <returns>True when ordinary controls must remain hidden.</returns>
+        /// <summary>Shows Retry and Discard while the saved workspace cannot load.</summary>
+        /// <param name="window">Scene view to restore if Retry succeeds.</param>
+        /// <param name="state">Receives the restored or cleared session.</param>
+        /// <returns>True when the recovery controls were drawn.</returns>
         internal bool Draw(SceneView window, ref PlayerStudioState state)
         {
-            // This warning is actionable: load the referenced scenes before retrying.
             if (!IsBlocked)
                 return false;
             EditorGUILayout.HelpBox(warning, MessageType.Warning);
-            if (StudioButton.Draw(new GUIContent("Retry Workspace Recovery", "Resolve the saved references after loading their scenes or restoring missing assets.")))
+            if (StudioButton.Draw(new GUIContent("Retry Workspace Recovery", "Try again after loading the saved scenes or restoring missing assets.")))
                 Load(window, ref state);
-            if (StudioButton.Draw(new GUIContent("Discard Saved Workspace", "Abandon the saved proposal without modifying any preset or scene.")))
+            if (StudioButton.Draw(new GUIContent("Discard Saved Workspace", "Drop the saved draft and start a fresh workspace.")))
             {
                 warning = string.Empty;
-                retained = null;
+                available = null;
                 state = new PlayerStudioState();
                 Save(state, window, null);
             }

@@ -4,23 +4,23 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects a complete appearance at a storage or remaining-stock threshold.</summary>
+    /// <summary>Changes visuals and flags when stored items or remaining supply reach a set count.</summary>
     [Serializable]
     public sealed class InventoryFillStep
     {
         #region Fields
 
         [Header("Fill Step")]
-        [Tooltip("Minimum item count for this appearance. The highest reached threshold wins, including while the count decreases.")]
+        [Tooltip("Minimum item count for this step. The highest count currently met wins.")]
         [Range(0, 1000)]
         public int Count;
-        [Tooltip("Change the container appearance or display one visual piece for each occupied magnet.")]
+        [Tooltip("Change the container's mesh or show one display piece per occupied magnet.")]
         public InventoryFillMode Mode;
-        [Tooltip("Placement and optional ingredient model for Actual Item Fill.")]
+        [Tooltip("Display positions and an optional model for Actual Item Fill.")]
         public InventoryItemFill ItemFill = new InventoryItemFill();
-        [Tooltip("Mesh and material changes relative to the original object. Below all thresholds the original appearance is restored.")]
+        [Tooltip("Mesh and material changes for this step. Below all steps, the original look returns.")]
         public ItemAppearanceSettings Appearance = new ItemAppearanceSettings();
-        [Tooltip("Optional reversible flag state selected by this threshold.")]
+        [Tooltip("Flag changes to keep while this step is active.")]
         public InventoryFlagSettings Flags = new InventoryFlagSettings();
 
         #endregion
@@ -29,34 +29,40 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks threshold uniqueness and reusable appearance data without sorting or changing the list.</summary>
-        /// <param name="steps">Authored fill thresholds.</param>
-        /// <param name="warning">Receives invalid thresholds or replacements.</param>
-        /// <param name="allowItemFill">Whether these thresholds belong to a container with hidden or scooped contents.</param>
-        /// <returns>True when the configuration can select one unambiguous step for any count.</returns>
+        /// <summary>Checks that each fill count has one usable set of visuals and flags.</summary>
+        /// <param name="steps">Fill steps to check.</param>
+        /// <param name="warning">First invalid step or missing setting.</param>
+        /// <param name="allowItemFill">True for storage with hidden or scooped contents.</param>
+        /// <returns>True if each configured count selects one usable step.</returns>
         internal static bool TryValidate(InventoryFillStep[] steps, out string warning, bool allowItemFill = false)
         {
-            // Empty lists opt out of appearance management entirely.
-            warning = "Fill steps need unique non-negative counts and valid appearance settings.";
+            warning = "Fill steps are missing.";
             if (steps == null)
                 return false;
             HashSet<int> counts = new HashSet<int>();
             foreach (InventoryFillStep step in steps)
             {
+                // Set a fresh warning so an earlier valid step cannot clear this failure.
+                warning = "Give each fill step a unique count of 0 or more and configure its flags.";
                 if (step == null || step.Count < 0 || !counts.Add(step.Count) || step.Flags == null)
                     return false;
                 switch (step.Mode)
                 {
-                    case InventoryFillMode.Appearance when step.Appearance != null:
-                        if (!step.Appearance.TryValidate(out warning))
+                    case InventoryFillMode.Appearance:
+                        warning = "Configure the mesh and material changes for the Appearance step.";
+                        if (step.Appearance == null || !step.Appearance.TryValidate(out warning))
                             return false;
                         break;
-                    case InventoryFillMode.ActualItemFill when allowItemFill && step.ItemFill != null:
-                        if (!step.ItemFill.TryValidate(step.Count, out warning))
+                    case InventoryFillMode.ActualItemFill when allowItemFill:
+                        warning = "Configure the display pieces for the Actual Item Fill step.";
+                        if (step.ItemFill == null || !step.ItemFill.TryValidate(step.Count, out warning))
                             return false;
                         break;
-                    default:
+                    case InventoryFillMode.ActualItemFill:
                         warning = "Actual Item Fill requires a container with hidden contents or Scoop From Dispenser.";
+                        return false;
+                    default:
+                        warning = "Choose Appearance or Actual Item Fill for each fill step.";
                         return false;
                 }
                 if (!step.Flags.TryValidate(out warning))
@@ -66,15 +72,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Checks that imported targets exist on the destination object before Apply.</summary>
-        /// <param name="steps">Validated threshold list.</param>
-        /// <param name="item">Destination owning mesh and renderer branches.</param>
-        /// <param name="warning">Receives the first unavailable binding.</param>
-        /// <returns>True when every threshold can be applied to this hierarchy.</returns>
+        /// <summary>Checks that the appearance steps point to renderers owned by this item.</summary>
+        /// <param name="steps">Fill steps that passed settings validation.</param>
+        /// <param name="item">Item whose hierarchy will receive the changes.</param>
+        /// <param name="warning">Message shown when a target is missing or owned by another item.</param>
+        /// <returns>True if all appearance steps can apply to this item.</returns>
         internal static bool CanBind(InventoryFillStep[] steps, ObjectItem item, out string warning)
         {
-            // Bindings are checked at activation or explicit authoring boundaries, never per frame.
-            warning = "A fill-step target is missing or belongs to a different item. Rebind it using the hierarchy selector.";
+            warning = "A fill step points to a missing target or a different item. Pick the target again.";
             foreach (InventoryFillStep step in steps)
                 if (step.Mode == InventoryFillMode.Appearance && !step.Appearance.CanBind(item))
                     return false;

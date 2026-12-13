@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Measures contact with static concave surfaces through virtual convex poses.</summary>
+    /// <summary>Tests a convex shape against a concave surface, such as a furnace opening.</summary>
     internal static class ContactMeshProximity
     {
         #region State
@@ -13,14 +13,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Geometry
 
-        /// <summary>Checks concave contact without calling unsupported closest-point queries or moving colliders.</summary>
+        /// <summary>Tests overlap at the current pose and at sample positions inside the tolerance.</summary>
         /// <param name="first">First contact surface.</param>
         /// <param name="second">Second contact surface.</param>
         /// <param name="tolerance">Maximum virtual translation allowed to establish contact.</param>
         /// <returns>True when a supported convex participant overlaps the surface within tolerance.</returns>
         internal static bool Touches(Collider first, Collider second, float tolerance)
         {
-            // PhysX requires at least one convex participant for penetration queries.
+            // Put the convex shape first. Two concave meshes cannot use this penetration test.
             if (first is MeshCollider { convex: false })
                 (first, second) = (second, first);
             if (first is MeshCollider { convex: false })
@@ -29,14 +29,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return true;
             if (tolerance <= 0f)
                 return false;
-            // All probes remain inside the allowed distance and never modify live transforms.
+            // Test temporary poses at the tolerance distance without moving either collider.
             foreach (Vector3 direction in directions)
                 if (Overlaps(first, second, direction * tolerance))
                     return true;
             return false;
         }
 
-        /// <summary>Tests one virtual translation of the convex participant.</summary>
+        /// <summary>Tests overlap as if the convex shape moved by this offset.</summary>
         /// <param name="first">Convex participant.</param>
         /// <param name="second">Static or kinematic concave surface.</param>
         /// <param name="offset">Virtual world translation.</param>
@@ -47,7 +47,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 second, second.transform.position, second.transform.rotation, out _, out _);
         }
 
-        /// <summary>Caches axis, edge and corner directions once for tolerance probes.</summary>
+        /// <summary>Builds the 26 directions used to search around the contact.</summary>
         /// <returns>Unit directions covering the surrounding cube.</returns>
         private static Vector3[] CreateDirections()
         {

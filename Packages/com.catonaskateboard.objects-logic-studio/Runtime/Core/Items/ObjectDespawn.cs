@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Removes a physical object's owning root without leaving active interactions until end of frame.</summary>
+    /// <summary>Finds and removes the whole item when a collider enters a despawn zone.</summary>
     internal static class ObjectDespawn
     {
         #region Methods
         #region Removal
 
-        /// <summary>Finds the independent object represented by a contacted collider.</summary>
+        /// <summary>Finds the item that owns the contacted collider.</summary>
         /// <param name="shape">Contacted collider or trigger.</param>
         /// <returns>The item, identity or body root; otherwise the contacted GameObject.</returns>
         internal static GameObject Root(Collider shape)
@@ -21,13 +21,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return identity != null ? identity.gameObject : root.gameObject;
         }
 
-        /// <summary>Withdraws an object immediately and schedules normal Unity destruction.</summary>
+        /// <summary>Recycles a sauce drop or disables the item before scheduling destruction.</summary>
         /// <param name="target">Independent object being removed from gameplay.</param>
         internal static void Remove(GameObject target)
         {
             if (target == null || !target.activeSelf)
                 return;
-            // Deathboxes and respawn cleanup return pooled liquid instead of destroying its reusable body.
+            // Return sauce drops to the pool so its bodies can be reused.
             if (target.TryGetComponent(out LiquidDroplet droplet))
             {
                 droplet.Recycle();

@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Indexes project references once per type and rejects ambiguous labels.</summary>
+    /// <summary>Converts asset references to spreadsheet text and back.</summary>
     [InitializeOnLoad]
     public static class ExcelReferenceCache
     {
@@ -20,7 +20,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #region Methods
         #region Lifecycle
 
-        /// <summary>Invalidates reference labels only when project assets change.</summary>
+        /// <summary>Clears cached asset labels after project changes.</summary>
         static ExcelReferenceCache()
         {
             EditorApplication.projectChanged += labels.Clear;
@@ -29,14 +29,16 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Conversion
 
-        /// <summary>Resolves an exact GUID, asset path or unique tool label.</summary>
+        /// <summary>Finds the expected asset from a GUID and local ID, path, or unique label.</summary>
         /// <param name="text">Spreadsheet reference text.</param>
         /// <param name="type">Expected project asset type.</param>
-        /// <returns>The matching asset or an actionable conversion exception.</returns>
+        /// <returns>The matching asset, or null for a blank cell.</returns>
+        /// <exception cref="FormatException">The reference is invalid, missing, or ambiguous.</exception>
         public static Object Read(string text, Type type)
         {
             if (text.Length == 0)
                 return null;
+            // A GUID and local ID can address a subasset without relying on its name.
             if (text.StartsWith("guid:", StringComparison.Ordinal))
             {
                 string[] parts = text.Split(':');
@@ -49,6 +51,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
             if (text.StartsWith("Assets/", StringComparison.Ordinal) || text.StartsWith("Packages/", StringComparison.Ordinal))
                 return AssetDatabase.LoadAssetAtPath(text, type) ?? throw new FormatException("No matching asset at " + text);
+            // A label is accepted only when exactly one asset of this type matches.
             Dictionary<string, List<Object>> index = Index(type);
             if (!index.TryGetValue(text, out List<Object> found))
                 throw new FormatException("No project item named '" + text + "' was found.");
@@ -57,9 +60,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return found[0];
         }
 
-        /// <summary>Uses an unambiguous tool label or a stable GUID for duplicate labels.</summary>
+        /// <summary>Exports a unique asset label, or a GUID and local ID when the label is not unique.</summary>
         /// <param name="asset">Referenced project asset.</param>
-        /// <returns>Spreadsheet text that resolves to the same asset.</returns>
+        /// <returns>Asset reference text, or an empty string for no reference.</returns>
+        /// <exception cref="FormatException">The object belongs to a scene instead of an asset.</exception>
         public static string Write(Object asset)
         {
             if (asset == null)
@@ -73,14 +77,15 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return "guid:" + guid + ":" + localId.ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>Loads compatible asset labels once, including subassets.</summary>
+        /// <summary>Builds or reuses the label lookup for one asset type.</summary>
         /// <param name="type">Expected reference type.</param>
-        /// <returns>An exact-label index retaining duplicates for diagnostics.</returns>
+        /// <returns>All matching assets by label, including duplicate labels.</returns>
         private static Dictionary<string, List<Object>> Index(Type type)
         {
             if (labels.TryGetValue(type, out Dictionary<string, List<Object>> cached))
                 return cached;
             Dictionary<string, List<Object>> result = new Dictionary<string, List<Object>>(StringComparer.Ordinal);
+            // Read subassets as well as main assets so each can be resolved by label.
             foreach (string guid in AssetDatabase.FindAssets("t:" + type.Name))
                 foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(guid)))
                     if (asset != null && type.IsInstanceOfType(asset))

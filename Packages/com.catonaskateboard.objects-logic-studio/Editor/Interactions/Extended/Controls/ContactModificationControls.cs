@@ -4,43 +4,43 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Assigns independently reusable modification assets without editing shared data implicitly.</summary>
+    /// <summary>Lets a contact card reference reusable modification assets.</summary>
     internal static class ContactModificationControls
     {
         #region Methods
         #region Controls
 
-        /// <summary>Draws safe per-element controls and opens each shared definition in its own transaction.</summary>
-        /// <param name="settings">Interaction proposal containing the modification references.</param>
+        /// <summary>Lists the modifications in order and lets the user open or create each asset.</summary>
+        /// <param name="settings">Contact settings that hold the modification references.</param>
         internal static void Draw(SerializedProperty settings)
         {
             SerializedProperty modifications = settings.FindPropertyRelative("Modifications");
             modifications.isExpanded = StudioArrayGUI.Foldout(modifications, new GUIContent("Modifications", modifications.tooltip));
             if (!modifications.isExpanded)
                 return;
-            using StudioIndentScope listContent = new StudioIndentScope();
+            using StudioIndentScope listIndent = new StudioIndentScope();
             for (int index = 0; index < modifications.arraySize; index++)
             {
                 SerializedProperty entry = modifications.GetArrayElementAtIndex(index);
                 ContactModificationDefinition definition = entry.objectReferenceValue as ContactModificationDefinition;
                 string name = definition != null && definition.Settings != null ? definition.Settings.Name : "Modification " + (index + 1);
-                if (StudioArrayGUI.Header(modifications, index, new GUIContent(name, "Reusable flag-filtered contact modification.")))
+                if (StudioArrayGUI.Header(modifications, index, new GUIContent(name, "Open the preset for this contact rule.")))
                     break;
                 if (!entry.isExpanded)
                     continue;
                 using StudioIndentScope indent = new StudioIndentScope();
-                StudioFieldGUI.PropertyField(entry, new GUIContent("Preset", "Shared modification asset referenced by this interaction."));
+                StudioFieldGUI.PropertyField(entry, new GUIContent("Preset", "Modification asset to run from this card."));
                 using StudioButton.RowScope row = new StudioButton.RowScope();
                 using (new EditorGUI.DisabledScope(definition == null))
-                    if (StudioButton.Draw(new GUIContent("Edit", "Open this modification's independent Apply/Discard session.")))
+                    if (StudioButton.Draw(new GUIContent("Edit", "Edit this modification in its own window.")))
                         ContactModificationWindow.Open(definition);
-                if (StudioButton.Draw(new GUIContent("New", "Create and assign a reusable modification asset.")))
+                if (StudioButton.Draw(new GUIContent("New", "Create a modification and assign it to this row.")))
                     Create(entry);
             }
             StudioArrayGUI.Add(modifications, "Add Modification", () => null);
         }
 
-        /// <summary>Creates a shared asset and assigns it only to the pending interaction.</summary>
+        /// <summary>Saves a new modification asset, assigns it to the draft and opens its editor.</summary>
         /// <param name="entry">Draft reference receiving the new definition.</param>
         private static void Create(SerializedProperty entry)
         {

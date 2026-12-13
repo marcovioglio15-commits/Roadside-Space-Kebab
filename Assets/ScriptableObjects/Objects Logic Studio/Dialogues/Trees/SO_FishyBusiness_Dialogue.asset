@@ -289,7 +289,7 @@ MonoBehaviour:
     Entries: []
   - Id: 25b2590e96eb433c834a89a547fe8e46
     Name: Awaiting Consumtion
-    Position: {x: 968.60736, y: -73.366554}
+    Position: {x: 971.5596, y: -73.366554}
     HasPosition: 1
     End: 0
     Routing: 1

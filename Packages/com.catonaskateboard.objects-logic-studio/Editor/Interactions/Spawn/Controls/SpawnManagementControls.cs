@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Draws prefab-linked completion requirements and conditional random output controls.</summary>
+    /// <summary>Draws the Day Flow link or the completion rules for spawning prefabs.</summary>
     internal static class SpawnManagementControls
     {
         #region State
@@ -23,26 +23,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Catalog
 
-        /// <summary>Invalidates the source-name cache after asset changes.</summary>
+        /// <summary>Listens for project edits that can change the list of source cards.</summary>
         [InitializeOnLoadMethod]
         private static void Initialize()
         {
-            // Repaint reuses existing labels; project changes rebuild them on the next relevant draw.
             EditorApplication.projectChanged += Invalidate;
         }
 
-        /// <summary>Requests a source catalog refresh without searching during unrelated editor events.</summary>
+        /// <summary>Marks source labels for a refresh next time their picker draws.</summary>
         private static void Invalidate()
         {
-            // Deleted or renamed source interactions appear correctly on the next draw.
             dirty = true;
         }
 
-        /// <summary>Captures existing source names while retaining real component references as identity.</summary>
-        /// <param name="prefab">Linked persistent source root.</param>
+        /// <summary>Rebuilds labels and references for cards on the current source prefab.</summary>
+        /// <param name="prefab">Source prefab whose cards can trigger spawning.</param>
         private static void Refresh(GameObject prefab)
         {
-            // A source prefab change invalidates cached names even when no project event was emitted yet.
+            // Reuse the picker list until the prefab or an asset changes.
             if (!dirty && cachedPrefab == prefab)
                 return;
             dirty = false;
@@ -54,23 +52,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         found.Add(source);
             sources = found.ToArray();
             names = new GUIContent[sources.Length + 1];
-            names[0] = new GUIContent("Select an existing interaction", "Choose a configured interaction on the linked prefab.");
+            names[0] = new GUIContent("Select an existing interaction", "Choose a card on the source prefab.");
             for (int index = 0; index < sources.Length; index++)
                 names[index + 1] = new GUIContent(sources[index].InteractionName + " (" + sources[index].GetType().Name.Replace("Object", string.Empty)
                     + ", " + AnimationUtility.CalculateTransformPath(sources[index].transform, prefab.transform) + ", " + (index + 1) + ")",
-                    "Successful completions of this exact component; starts and interruptions do not count.");
+                    "Count completions from this card.");
         }
 
         #endregion
 
         #region Drawing
 
-        /// <summary>Edits completion conditions and only the settings used by the chosen output mode.</summary>
-        /// <param name="settings">Detached card or reusable preset settings.</param>
-        /// <param name="sections">Retained section visibility.</param>
+        /// <summary>Shows the settings used by the selected spawn mode.</summary>
+        /// <param name="settings">Spawn Management draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Day plans have their own focused editor while completion rules retain their independent settings.
             if (sections.Draw("Spawn mode", "Choose completion rules or a day flow.", settings, "Mode"))
                 using (new StudioIndentScope())
                     HoverControls.Field(settings, "Mode", "Spawn Mode");
@@ -81,8 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         SpawnFlowPlanEditor.Link(settings.FindPropertyRelative("Flow"));
                 return;
             }
-            // Each rule observes one source prefab; multiple rules can observe different prefabs independently.
-            if (sections.Draw("Spawn Conditions", "Each instance of the linked prefab must meet its own completion quantities.", settings, "SourcePrefab", "Conditions", "RequireAll", "Repeat", "CyclesPerInstance"))
+            if (sections.Draw("Spawn Conditions", "Choose which cards each source instance must complete.", settings, "SourcePrefab", "Conditions", "RequireAll", "Repeat", "CyclesPerInstance"))
                 using (new StudioIndentScope())
                 {
                     TransferInteractionControls.Prefab(settings.FindPropertyRelative("SourcePrefab"));
@@ -94,7 +90,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (settings.FindPropertyRelative("Repeat").boolValue)
                         HoverControls.Field(settings, "CyclesPerInstance");
                 }
-            if (sections.Draw("Spawn Draw", "Choose weighted probability, equal probability or a sequence of prefab outputs.", settings, "Selection", "Choices", "Draws", "WithoutReplacement", "Chance", "FixedSeed", "Seed"))
+            if (sections.Draw("Spawn Draw", "Choose which prefabs can spawn and how to pick them.", settings, "Selection", "Choices", "Draws", "WithoutReplacement", "Chance", "FixedSeed", "Seed"))
                 using (new StudioIndentScope())
                 {
                     HoverControls.Field(settings, "Selection");
@@ -108,7 +104,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         HoverControls.Field(settings, "Seed");
                 }
             Animation(settings.FindPropertyRelative("Animation"), sections);
-            if (sections.Draw("Spawn Placement", "Configure local output placement, delayed execution and surviving object capacity.", settings, "MinimumDelay", "MaximumDelay", "Position", "Rotation", "Radius", "RandomYaw", "LimitAlive", "MaximumAlive"))
+            if (sections.Draw("Spawn Placement", "Set where and when objects appear, and how many can exist at once.", settings, "MinimumDelay", "MaximumDelay", "Position", "Rotation", "Radius", "RandomYaw", "LimitAlive", "MaximumAlive"))
                 using (new StudioIndentScope())
                 {
                     HoverControls.Field(settings, "MinimumDelay");
@@ -123,13 +119,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
         }
 
-        /// <summary>Shows transform arrival controls only when the object should animate before interaction.</summary>
-        /// <param name="animation">Detached arrival settings.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Shows the arrival pose, duration and curve when animation is on.</summary>
+        /// <param name="animation">Arrival settings in the draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
         private static void Animation(SerializedProperty animation, ObjectStudioSections sections)
         {
-            // Finishing the animation restores original enabled states and leaves all independent locks in place.
-            if (!sections.Draw("Spawn Animation", "Animate the generated object before any of its interactions or collisions become available.", animation))
+            if (!sections.Draw("Spawn Animation", "Move the object into place before restoring its collisions and interactions.", animation))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             HoverControls.Field(animation, "Enabled");
@@ -142,13 +137,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             HoverControls.Field(animation, "Progress");
         }
 
-        /// <summary>Draws explicit completion rows with named source selectors and integer quantities.</summary>
-        /// <param name="conditions">Serialized condition array.</param>
+        /// <summary>Shows each source card, required count and optional dialogue step.</summary>
+        /// <param name="conditions">List of completion conditions.</param>
         private static void Conditions(SerializedProperty conditions)
         {
             if (!ObjectGroupScope.Allows(conditions))
                 return;
-            // Missing references stay visible until explicitly replaced instead of selecting a different component.
+            // Keep a warning on any link that is no longer in the chosen prefab.
             for (int index = 0; index < conditions.arraySize; index++)
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
@@ -161,8 +156,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         int selected = StudioGUI.Popup(StudioFieldMenu.Value(source, new GUIContent("Interaction", source.tooltip)), current, names);
                         if (EditorGUI.EndChangeCheck())
                         {
+                            // A new card needs a new binding and its own dialogue step.
                             source.objectReferenceValue = selected > 0 ? sources[selected - 1] : null;
                             row.FindPropertyRelative("SourceId").stringValue = string.Empty;
+                            row.FindPropertyRelative("Step").boxedValue = new DialogueStepReference();
                         }
                         if (GUILayout.Button(new GUIContent("−", "Remove this completion condition."), GUILayout.Width(28f)))
                         {
@@ -175,24 +172,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (source.objectReferenceValue != null && Array.IndexOf(sources, source.objectReferenceValue as ObjectInteraction) < 0)
                         EditorGUILayout.LabelField("Choose an interaction from the current source prefab.", EditorStyles.miniLabel);
                 }
-            if (StudioButton.Draw(new GUIContent("+ Add Completion Condition", "Require an existing interaction to complete on the same source instance.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Completion Condition", "Add a card that must complete on the source instance.")))
             {
                 conditions.arraySize++;
-                SerializedProperty added = conditions.GetArrayElementAtIndex(conditions.arraySize - 1);
-                added.FindPropertyRelative("Source").objectReferenceValue = null;
-                added.FindPropertyRelative("SourceId").stringValue = string.Empty;
-                added.FindPropertyRelative("Count").intValue = 1;
+                conditions.GetArrayElementAtIndex(conditions.arraySize - 1).boxedValue = new SpawnCondition();
             }
         }
 
-        /// <summary>Draws prefab-only output rows with weights limited to the weighted random mode.</summary>
-        /// <param name="choices">Serialized output choice array.</param>
-        /// <param name="weighted">Whether relative weights affect the selected mode.</param>
+        /// <summary>Shows output prefabs and their weights when Weighted Random is on.</summary>
+        /// <param name="choices">List of possible output prefabs.</param>
+        /// <param name="weighted">True if the draw uses weights.</param>
         private static void Choices(SerializedProperty choices, bool weighted)
         {
             if (!ObjectGroupScope.Allows(choices))
                 return;
-            // Each output is a prefab reference; scene instances never enter the saved recipe.
             for (int index = 0; index < choices.arraySize; index++)
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
@@ -209,7 +202,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (weighted)
                         HoverControls.Field(row, "Weight");
                 }
-            if (StudioButton.Draw(new GUIContent("+ Add Output Prefab", "Add another eligible prefab to this rule's output choices.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Output Prefab", "Add another prefab choice.")))
             {
                 choices.arraySize++;
                 SerializedProperty added = choices.GetArrayElementAtIndex(choices.arraySize - 1);

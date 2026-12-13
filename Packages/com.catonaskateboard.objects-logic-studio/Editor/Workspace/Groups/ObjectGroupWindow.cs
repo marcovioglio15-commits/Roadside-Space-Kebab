@@ -6,25 +6,25 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Edits one detached settings group with independent preset and Apply actions.</summary>
+    /// <summary>Edits one settings group or its preset in a separate window.</summary>
     internal sealed class ObjectGroupWindow : EditorWindow
     {
         #region Fields
 
         [Header("Group")]
-        [Tooltip("Interaction draft receiving these changes.")]
+        [Tooltip("ID of the workspace draft that receives these edits.")]
         [SerializeField]
         private string sourceKey;
         [Tooltip("Settings group opened in this window.")]
         [SerializeField]
         private ObjectGroupInfo group;
-        [Tooltip("Independent working copy for this group.")]
+        [Tooltip("Draft edited by this window.")]
         [SerializeField]
         private ObjectWorkspace document;
-        [Tooltip("Group values before this window was opened.")]
+        [Tooltip("Group values at the last open, save or reload.")]
         [SerializeField]
         private string baseline;
-        [Tooltip("Retained proposal used to merge changes made while this window is open.")]
+        [Tooltip("Shared draft from the last open or save. Used to check for conflicts.")]
         [SerializeReference]
         private ObjectWorkspaceDraft opening;
         [Tooltip("Preset linked to this group before editing.")]
@@ -33,16 +33,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         [Tooltip("Preset selected for this group.")]
         [SerializeField]
         private ObjectGroupPreset preset;
-        [Tooltip("Preset values before editing.")]
+        [Tooltip("Saved preset version used to check for conflicts.")]
         [SerializeField]
         private string presetBaseline;
         [Tooltip("Scroll position in this group editor.")]
         [SerializeField]
         private Vector2 scroll;
-        [Tooltip("Edit the saved preset directly instead of an object's draft.")]
+        [Tooltip("Edit the saved preset directly.")]
         [SerializeField]
         private bool assetOnly;
-        [Tooltip("Show preset selection and transfer commands. Detailed fields stay in the parent editor.")]
+        [Tooltip("Show preset commands. Edit the fields in the parent window.")]
         [SerializeField]
         private bool presetOptionsOnly;
         [Tooltip("Temporary object used to preview this preset.")]
@@ -51,7 +51,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         [Tooltip("Interaction used to preview this preset's object links.")]
         [SerializeField]
         private ObjectInteraction sample;
-        [Tooltip("Whether the preset's object links are available.")]
+        [Tooltip("Allow saving once the preset's links have resolved.")]
         [SerializeField]
         private bool canSavePreset = true;
         [Tooltip("Setting selected from the tree preview.")]
@@ -76,10 +76,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Properties
 
-        /// <summary>Whether the detached proposal still belongs to an existing interaction or preset preview.</summary>
+        /// <summary>Whether this draft still has a component to edit.</summary>
         internal bool CanEdit => document != null && ObjectWorkspaceDrafts.Selected(document) != null;
 
-        /// <summary>Whether group values or its preset link differ from the last Apply or Discard.</summary>
+        /// <summary>Whether the group or its preset link has unsaved edits.</summary>
         internal bool HasChanges => pendingChanges;
 
         #endregion
@@ -88,15 +88,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Lifetime
 
-        /// <summary>Reuses an already open group window or creates one independent proposal.</summary>
-        /// <param name="state">Persistent workspace supplying the current draft.</param>
+        /// <summary>Focuses an open group window or opens a draft for that group.</summary>
+        /// <param name="state">Workspace with the current interaction draft.</param>
         /// <param name="settings">Group to edit.</param>
         /// <param name="field">Optional setting selected from the tree.</param>
         /// <param name="label">Selected field or section caption.</param>
-        /// <param name="optionsOnly">Opens preset management without drawing the interaction's controls.</param>
+        /// <param name="optionsOnly">Show preset commands only.</param>
         internal static void Open(ObjectWorkspace state, ObjectGroupInfo settings, string field = null, string label = null, bool optionsOnly = false)
         {
-            // Preset management and detailed field editing keep separate windows for the same group.
+            // The preset commands and full group editor can be open at the same time.
             foreach (ObjectGroupWindow existing in Resources.FindObjectsOfTypeAll<ObjectGroupWindow>())
                 if (existing.sourceKey == state.DraftKey && existing.group?.Key == settings.Key
                     && existing.presetOptionsOnly == optionsOnly && existing.TryFocus(field, label))
@@ -126,7 +126,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             window.Show();
         }
 
-        /// <summary>Reconnects the serialized wrapper after a script reload.</summary>
+        /// <summary>Restores the view and listens for Undo, preset writes and picker edits.</summary>
         private void OnEnable()
         {
             exchangeContext = CaptureExchangeContext;
@@ -142,7 +142,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Releases only the temporary wrapper during a window or script reload.</summary>
+        /// <summary>Unhooks editor callbacks before a close or script reload.</summary>
         private void OnDisable()
         {
             Undo.undoRedoPerformed -= RefreshChanges;
@@ -153,7 +153,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             data = null;
         }
 
-        /// <summary>Releases the detached proposal when the editor is deliberately closed.</summary>
+        /// <summary>Releases the draft and sample unless a layout window still needs them.</summary>
         private void OnDestroy()
         {
             if (assetOnly && ObjectLayoutSource.KeepPreset(document, preview, preset, group, presetBaseline, canSavePreset))
@@ -167,7 +167,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Opens a reusable group preset without requiring a selected gameplay object.</summary>
+        /// <summary>Opens a group preset on a temporary component so it can be edited directly.</summary>
         /// <param name="preset">Group preset to edit.</param>
         internal static void OpenPreset(ObjectGroupPreset preset)
         {
@@ -209,7 +209,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Drawing
 
-        /// <summary>Shows preset commands and, in the detailed view, the group's conditional fields.</summary>
+        /// <summary>Draws the preset controls, available fields and save actions.</summary>
         private void OnGUI()
         {
             if (document == null || group == null)
@@ -224,17 +224,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (assetOnly)
             {
                 EditorGUI.BeginChangeCheck();
-                ObjectInteraction selected = (ObjectInteraction)StudioFieldGUI.ObjectField(new GUIContent("Sample interaction", "Choose a matching interaction to preview object links."), sample,
+                ObjectInteraction selected = (ObjectInteraction)StudioFieldGUI.ObjectField(new GUIContent("Sample interaction", "Use a matching interaction to resolve this preset's links."), sample,
                     ObjectStructureChanges.ResolveType(group.TypeName) ?? typeof(ObjectInteraction), true);
                 if (EditorGUI.EndChangeCheck() && selected != null)
                 {
                     if (ObjectLayoutSource.PendingPreset(document) != null)
                         status = "Apply or discard the open layout before changing the sample.";
                     else
-                    {
-                        sample = selected;
-                        Run(LoadSample);
-                    }
+                        Run(() => LoadSample(selected));
                 }
             }
             using (EditorGUILayout.ScrollViewScope content = new EditorGUILayout.ScrollViewScope(scroll))
@@ -256,18 +253,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             using (new StudioButton.RowScope())
             {
                 using (new EditorGUI.DisabledScope(!CanEdit))
-                    if (StudioButton.Footer(new GUIContent("Apply", "Save this settings group now.")))
+                    if (StudioButton.Footer(new GUIContent("Apply", "Save the settings and preset link for this group.")))
                         ApplyChanges();
-                if (StudioButton.Footer(new GUIContent("Discard", "Reload the applied settings for this group.")))
+                if (StudioButton.Footer(new GUIContent("Discard", "Restore the saved settings for this group.")))
                     Reload();
             }
         }
 
-        /// <summary>Draws detailed fields only for editors opened from a preset or settings node.</summary>
-        /// <param name="locked">Whether Play Mode currently prevents editing.</param>
+        /// <summary>Draws the group and links to the control that makes a hidden field available.</summary>
+        /// <param name="locked">Whether Play Mode prevents editing.</param>
         private void DrawSettings(bool locked)
         {
-            // Preset-options windows share the transfer commands without entering this field editor.
             Rect selection = default;
             if (!string.IsNullOrEmpty(focusLabel))
             {
@@ -302,8 +298,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Exposes typed group settings instead of portable storage records.</summary>
-        /// <returns>A context restricted to this group's existing field paths.</returns>
+        /// <summary>Lets preset transfer tools read and edit this group's fields.</summary>
+        /// <returns>Transfer context for the current group and preset.</returns>
         private StudioPresetContext CaptureExchangeContext()
         {
             ObjectGroupPreset source = preset;
@@ -312,14 +308,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 () => preset == source && group.Key == key);
         }
 
-        /// <summary>Refreshes cached serialized controls after an external preset action updates the document.</summary>
+        /// <summary>Refreshes the group after a preset transfer edits its draft.</summary>
         private void ExchangeChanged()
         {
             data?.Update();
             RefreshChanges();
         }
 
-        /// <summary>Edits the group preset source without changing another settings group.</summary>
+        /// <summary>Draws preset selection, import, save and comparison actions.</summary>
         private void DrawPreset()
         {
             EditorGUI.BeginChangeCheck();
@@ -355,10 +351,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Transactions
 
-        /// <summary>Updates buttons after fields, Undo or an independent layout preview change this document.</summary>
+        /// <summary>Updates the save buttons and close prompt after an edit.</summary>
         internal void RefreshChanges()
         {
-            // Compare values only after an edit; repaint and navigation do not allocate snapshots.
+            // Check whether the prefab fields or the preset asset have unsaved edits.
             pendingChanges = document != null && group != null && (assetOnly
                 ? ObjectGroupPresetStore.Stamp(document, group) != baseline
                 : preset != originalPreset || ObjectSectionChanges.HasPending(document, group.Paths));
@@ -367,7 +363,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Repaint();
         }
 
-        /// <summary>Refreshes clean groups without replacing edits retained in this or the main workspace.</summary>
+        /// <summary>Reloads saved data if neither window has pending edits to this group.</summary>
         private void SourcesChanged()
         {
             if (document == null || group == null)
@@ -378,15 +374,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Reload();
         }
 
-        /// <summary>Refreshes a group changed through a delayed field context menu.</summary>
-        /// <param name="edited">Document receiving the edit.</param>
+        /// <summary>Refreshes the group if a picker changed its draft.</summary>
+        /// <param name="edited">Draft changed by the picker.</param>
         private void FieldChanged(UnityEngine.Object edited)
         {
             if (edited == document)
                 RefreshChanges();
         }
 
-        /// <summary>Checks whether a detached group still has edits for a component being removed.</summary>
+        /// <summary>Checks for unsaved groups before replacing or removing a component.</summary>
         /// <param name="prefabGuid">Prefab containing the component.</param>
         /// <param name="componentId">Exact component, or zero for the whole prefab.</param>
         /// <returns>True when a group would lose its source.</returns>
@@ -399,8 +395,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return ObjectBranchWindow.HasPendingFor(prefabGuid, componentId);
         }
 
-        /// <summary>Reconnects group controls after a layout preview writes into their detached document.</summary>
-        /// <param name="changed">Document updated by a layout preview.</param>
+        /// <summary>Refreshes the owner of a draft changed by a layout window.</summary>
+        /// <param name="changed">Draft changed by the layout.</param>
         internal static void RefreshDocument(ObjectWorkspace changed)
         {
             ObjectBranchWindow.RefreshDocument(changed);
@@ -413,10 +409,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ObjectsLogicStudioWindow.RefreshOpen();
         }
 
-        /// <summary>Reuses a live proposal or closes a stale window restored without its working copy.</summary>
+        /// <summary>Focuses an open group and closes it if its draft is missing.</summary>
         /// <param name="field">Optional setting selected from the tree.</param>
-        /// <returns>True when an existing proposal received focus.</returns>
         /// <param name="label">Selected field or section caption.</param>
+        /// <returns>True if the window was focused.</returns>
         private bool TryFocus(string field = null, string label = null)
         {
             if (document == null)
@@ -429,7 +425,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return true;
         }
 
-        /// <summary>Locates a requested setting without changing its value or enabling any option.</summary>
+        /// <summary>Opens the foldouts needed to focus a setting from the tree.</summary>
         /// <param name="path">Field path or empty for normal group editing.</param>
         /// <param name="label">Selected field or section caption.</param>
         private void SetFocus(string path, string label)
@@ -446,7 +442,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 fieldFocus.Configure(data, focusPath);
         }
 
-        /// <summary>Commits this group's values and preset link while retaining every other proposal.</summary>
+        /// <summary>Saves this group's fields and preset link to the original interaction.</summary>
         private void ApplyChanges()
         {
             if (assetOnly)
@@ -476,12 +472,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             });
         }
 
-        /// <summary>Merges the detached edits with independent changes made to its retained draft.</summary>
-        /// <param name="state">Latest retained interaction proposal.</param>
+        /// <summary>Merges the group's edits into the latest workspace draft before saving.</summary>
+        /// <param name="state">Workspace holding the latest draft for the interaction.</param>
         private void ApplyReconciled(ObjectWorkspace state)
         {
             if (opening == null)
-                throw new InvalidOperationException("This group changed in another window. Review its retained draft or discard to reload it.");
+                throw new InvalidOperationException("This group changed in another window. Review that draft or use Discard to reload.");
             ObjectWorkspace combined = CreateInstance<ObjectWorkspace>();
             try
             {
@@ -489,7 +485,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ObjectSectionChanges.Combine(opening, document, combined, group.Paths);
                 if (!ObjectSectionChanges.Apply(combined, state, group.Paths, out string warning))
                     throw new InvalidOperationException(warning);
-                ObjectSectionChanges.Synchronize(combined, document, group.Paths);
+                ObjectSectionChanges.CopyFields(combined, document, group.Paths);
             }
             finally
             {
@@ -497,15 +493,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Retains the latest shared proposal after applying or explicitly reloading this group.</summary>
-        /// <param name="state">Workspace holding the latest retained values.</param>
+        /// <summary>Records the shared draft for the next conflict check.</summary>
+        /// <param name="state">Workspace with the latest draft.</param>
         private void ReadOpening(ObjectWorkspace state)
         {
             opening = ObjectWorkspaceDraft.Capture(state);
             baseline = ObjectGroupPresetStore.Stamp(state, group);
         }
 
-        /// <summary>Reloads this group from the prefab or preset without discarding other sections.</summary>
+        /// <summary>Restores saved values for this group from its prefab or preset.</summary>
         private void Reload()
         {
             if (assetOnly)
@@ -526,7 +522,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 if (CanEdit && ObjectWorkspaceDrafts.Edit(state, sourceKey, () =>
                 {
                     ObjectSectionChanges.Reload(state, group.Paths);
-                    ObjectSectionChanges.Synchronize(state, document, group.Paths);
+                    ObjectSectionChanges.CopyFields(state, document, group.Paths);
                     ReadOpening(state);
                     preset = originalPreset = ObjectGroupPresetStore.Assignment(state, group)?.Preset;
                 }))
@@ -535,12 +531,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     ObjectsLogicStudioWindow.RefreshOpen();
                     return;
                 }
-                // A deleted source can still be closed after explicitly discarding its detached changes.
+                // Discard can still close the window if its component was removed.
                 CloseAfterDiscard();
             });
         }
 
-        /// <summary>Releases a draft whose source was removed after its window opened.</summary>
+        /// <summary>Releases the draft when the user discards edits for a missing component.</summary>
         private void CloseAfterDiscard()
         {
             data?.Dispose();
@@ -550,7 +546,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             base.DiscardChanges();
         }
 
-        /// <summary>Handles Unity's close prompt and aborts closing if validation rejects Apply.</summary>
+        /// <summary>Saves the group on close and keeps it open if the save fails.</summary>
         public override void SaveChanges()
         {
             ApplyChanges();
@@ -559,7 +555,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             base.SaveChanges();
         }
 
-        /// <summary>Handles Unity's close prompt without writing the other sections.</summary>
+        /// <summary>Reloads this group when the user chooses Discard on close.</summary>
         public override void DiscardChanges()
         {
             Reload();
@@ -568,26 +564,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             base.DiscardChanges();
         }
 
-        /// <summary>Updates a group after a child preview saved only its own layout.</summary>
-        /// <param name="changed">Document that launched the preview.</param>
-        /// <param name="retained">Current proposal in the main workspace.</param>
-        internal static void LayoutSaved(ObjectWorkspace changed, ObjectWorkspace retained)
+        /// <summary>Updates the group's draft view and conflict check after a layout saves.</summary>
+        /// <param name="changed">Draft that opened the layout window.</param>
+        /// <param name="available">Updated shared draft.</param>
+        internal static void LayoutSaved(ObjectWorkspace changed, ObjectWorkspace available)
         {
-            ObjectBranchWindow.LayoutSaved(changed, retained);
+            ObjectBranchWindow.LayoutSaved(changed, available);
             foreach (ObjectGroupWindow window in Resources.FindObjectsOfTypeAll<ObjectGroupWindow>())
                 if (window.document == changed)
                 {
-                    window.ReadOpening(retained);
+                    window.ReadOpening(available);
                     window.data?.Update();
                     window.RefreshChanges();
                 }
         }
 
-        /// <summary>Saves a standalone preset preview’s layout without applying the rest of the preset window.</summary>
-        /// <param name="document">Preset working copy which opened the layout.</param>
-        /// <param name="proposal">Working copy with the layout change.</param>
-        /// <param name="paths">Fields owned by the layout.</param>
-        /// <param name="fillThreshold">Optional Actual Item Fill step to update.</param>
+        /// <summary>Saves just the layout fields to the group preset.</summary>
+        /// <param name="document">Preset draft that opened the layout.</param>
+        /// <param name="proposal">Draft with the layout edits.</param>
+        /// <param name="paths">Fields this layout can save.</param>
+        /// <param name="fillThreshold">Container threshold that the layout edits, if any.</param>
         internal static void SavePresetLayout(ObjectWorkspace document, ObjectWorkspace proposal, string[] paths, int fillThreshold)
         {
             foreach (ObjectGroupWindow window in Resources.FindObjectsOfTypeAll<ObjectGroupWindow>())
@@ -600,7 +596,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             throw new InvalidOperationException("Reopen the layout from its preset window.");
         }
 
-        /// <summary>Updates an explicitly selected preset only if its saved values still match the opened version.</summary>
+        /// <summary>Saves the group into its preset if the asset has not changed elsewhere.</summary>
         private void UpdatePreset()
         {
             presetBaseline = ObjectGroupPresetStore.Write(preset, group, document, presetBaseline, canSavePreset);
@@ -609,12 +605,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             status = "Group preset updated.";
         }
 
-        /// <summary>Rebuilds an isolated sample without changing the selected interaction or its prefab.</summary>
-        private void LoadSample()
+        /// <summary>Copies the sample hierarchy so the preset can resolve its local links.</summary>
+        /// <param name="selected">Interaction picked as the new sample.</param>
+        private void LoadSample(ObjectInteraction selected)
         {
-            string path = AnimationUtility.CalculateTransformPath(sample.transform, sample.transform.root);
-            Type type = sample.GetType();
-            int index = Array.IndexOf(sample.GetComponents(type), sample);
+            string path = AnimationUtility.CalculateTransformPath(selected.transform, selected.transform.root);
+            Type type = selected.GetType();
+            int index = Array.IndexOf(selected.GetComponents(type), selected);
+            GameObject next = ObjectPresetCapture.Preview(selected.transform.root.gameObject);
+            Transform node = ObjectPresetHierarchy.Find(next.transform, path);
+            Component[] matches = node != null ? node.GetComponents(type) : Array.Empty<Component>();
+            if (index < 0 || index >= matches.Length || matches[index] is not ObjectInteraction feature)
+            {
+                DestroyImmediate(next);
+                throw new InvalidOperationException("Choose a sample with a matching interaction path.");
+            }
+            // Keep the old preview until the sample component has been found.
             data?.Dispose();
             if (document != null)
                 DestroyImmediate(document);
@@ -623,11 +629,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ObjectPreviewIdentity.Unregister(preview);
                 DestroyImmediate(preview);
             }
-            preview = ObjectPresetCapture.Preview(sample.transform.root.gameObject);
-            Transform node = ObjectPresetHierarchy.Find(preview.transform, path);
-            ObjectInteraction feature = node != null && index >= 0 ? node.GetComponents(type)[index] as ObjectInteraction : null;
-            if (feature == null)
-                throw new InvalidOperationException("Choose an unambiguous sample interaction.");
+            preview = next;
+            sample = selected;
             document = ObjectPresetCapture.Document(feature);
             data = new SerializedObject(document);
             canSavePreset = false;
@@ -638,13 +641,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             status = string.Empty;
         }
 
-        /// <summary>Keeps validation errors visible without closing or clearing the group proposal.</summary>
-        /// <param name="operation">Explicit edit or preset command.</param>
+        /// <summary>Finishes field edits, runs a command and shows any error in the window.</summary>
+        /// <param name="operation">Group or preset command to run.</param>
         private void Run(Action operation)
         {
             try
             {
-                // Finish pending serialized edits before commands capture or replace this proposal.
+                // Commit GUI field edits before a command reads or replaces the draft.
                 data?.ApplyModifiedProperties();
                 operation();
             }

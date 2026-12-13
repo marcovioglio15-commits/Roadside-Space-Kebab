@@ -5,20 +5,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Edits player audio in the same pending session as locomotion and gravity.</summary>
+    /// <summary>Edits footsteps and collision sounds in the locomotion draft.</summary>
     internal static class PlayerAudioControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Draws conditional audio settings with native serialized Undo on the owning window.</summary>
-        /// <param name="owner">Player Studio window retaining the pending session.</param>
-        /// <param name="sections">Persistent section visibility.</param>
+        /// <summary>Shows active audio settings and saves edits to the Player Studio draft.</summary>
+        /// <param name="owner">Player Studio window that owns the draft.</param>
+        /// <param name="sections">Saved foldouts for the audio groups.</param>
         /// <param name="headTilt">Whether the applied camera supplies step timing.</param>
         /// <returns>True when a serialized audio setting changed.</returns>
         internal static bool Draw(Object owner, PlayerStudioSections sections, bool headTilt)
         {
-            // Changes remain in the draft until the shared Apply or Discard command.
             using SerializedObject data = new SerializedObject(owner);
             SerializedProperty audio = data.FindProperty("state.Locomotion.audio");
             if (sections.Draw("Locomotion.Footsteps", "Footsteps"))
@@ -27,6 +26,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     Field(audio, "Footsteps", "Enabled");
                     if (audio.FindPropertyRelative("Footsteps").boolValue)
                     {
+                        // Head Tilt provides step timing, so the fixed interval is only useful without it.
                         if (!headTilt)
                             Field(audio, "Interval");
                         Field(audio, "MinimumSpeed", "Min Speed");
@@ -48,13 +48,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return data.ApplyModifiedProperties();
         }
 
-        /// <summary>Retains field tooltips while keeping editor captions compact.</summary>
+        /// <summary>Draws an audio field with its saved tooltip and optional label.</summary>
         /// <param name="parent">Settings being edited.</param>
         /// <param name="name">Serialized field.</param>
-        /// <param name="label">Optional compact caption.</param>
+        /// <param name="label">Label to show instead of the field's own name, if supplied.</param>
         private static void Field(SerializedProperty parent, string name, string label = null)
         {
-            // Nested layer mappings use Unity's native LayerMask selector.
             SerializedProperty property = parent.FindPropertyRelative(name);
             StudioGUI.PropertyField(property, new GUIContent(label ?? property.displayName, property.tooltip), true);
         }

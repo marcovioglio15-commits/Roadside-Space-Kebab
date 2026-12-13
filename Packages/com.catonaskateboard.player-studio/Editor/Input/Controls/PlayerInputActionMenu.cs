@@ -5,7 +5,7 @@ using CatOnASkateboard.StudioInput.Editor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Supplies Player Studio's role-specific filters to the shared map/action menu.</summary>
+    /// <summary>Filters the action picker by the type of player input being assigned.</summary>
     internal static class PlayerInputActionMenu
     {
         #region Filters
@@ -21,12 +21,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Controls
 
-        /// <summary>Lists imported actions compatible with one player input role.</summary>
-        /// <param name="serialized">Preset or detached draft containing the action field.</param>
-        /// <param name="name">Serialized input role.</param>
+        /// <summary>Opens a picker showing actions that can fill this input field.</summary>
+        /// <param name="serialized">Preset or draft containing the action field.</param>
+        /// <param name="name">Serialized input field name.</param>
         internal static void Draw(SerializedObject serialized, string name)
         {
-            // The shared menu caches asset discovery; compatibility is evaluated only on rebuilds.
             StudioInputActionMenu.Draw(serialized, name, name, name switch
             {
                 "jumpAction" or "crouchAction" or "cursorToggleAction" => buttons,
@@ -36,13 +35,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             });
         }
 
-        /// <summary>Preserves button, movement and look-unit compatibility rules.</summary>
+        /// <summary>Checks the action type and whether Look uses delta or rate input.</summary>
         /// <param name="action">Imported action configuration.</param>
         /// <param name="role">Requested player input field.</param>
-        /// <returns>True when the action supplies the role's expected value and units.</returns>
+        /// <returns>True when the action can supply the input the field expects.</returns>
         private static bool IsCompatible(InputAction action, string role)
         {
-            // Binding inspection also supports controls on devices that are currently disconnected.
+            // Check saved bindings so a device can be assigned while disconnected.
             if (role is "jumpAction" or "crouchAction" or "cursorToggleAction")
                 return action.type == InputActionType.Button;
             if (action.type == InputActionType.Button || action.expectedControlType != "Vector2"

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity
 {
-    /// <summary>Finds active identities through a registration set instead of repeated scene scans.</summary>
+    /// <summary>Keeps the active identities available for observer and object lookups.</summary>
     public static class ObjectIdentityRegistry
     {
         #region State
@@ -14,7 +14,7 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Properties
 
-        /// <summary>Registered active identities for allocation-free population queries.</summary>
+        /// <summary>Registered identities on active objects.</summary>
         public static IReadOnlyCollection<ObjectIdentity> Items => active;
 
         #endregion
@@ -23,11 +23,10 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Lifecycle
 
-        /// <summary>Rebuilds scene identities once after entering Play, including retained scene objects.</summary>
+        /// <summary>Rebuilds the active list after entering Play, even if the scene was kept loaded.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // Components reset their membership lazily before their first query in this session.
             active.Clear();
             foreach (ObjectIdentity identity in Object.FindObjectsByType<ObjectIdentity>(FindObjectsInactive.Include))
                 if (identity.isActiveAndEnabled)
@@ -38,7 +37,6 @@ namespace CatOnASkateboard.StudioIdentity
         /// <param name="identity">Component becoming available.</param>
         internal static void Register(ObjectIdentity identity)
         {
-            // Hash-set insertion tolerates repeated activation callbacks.
             active.Add(identity);
         }
 
@@ -46,7 +44,6 @@ namespace CatOnASkateboard.StudioIdentity
         /// <param name="identity">Component leaving the active scene set.</param>
         internal static void Unregister(ObjectIdentity identity)
         {
-            // Membership on the component itself remains unchanged.
             active.Remove(identity);
         }
 
@@ -54,12 +51,12 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Queries
 
-        /// <summary>Resolves an unambiguous active object when no matching camera ancestor exists.</summary>
+        /// <summary>Finds the observer's player when its camera has no matching parent.</summary>
         /// <param name="flag">Required player or object flag.</param>
         /// <returns>The sole active matching identity, or null for zero or multiple matches.</returns>
         public static ObjectIdentity FindUnique(ObjectFlag flag)
         {
-            // A cached registry avoids allocating scene-query arrays during observer recovery.
+            // A second match leaves the player ambiguous, so let the observer wait for a unique match.
             ObjectIdentity selected = null;
             foreach (ObjectIdentity identity in active)
                 if (identity != null && identity.isActiveAndEnabled && identity.Has(flag))

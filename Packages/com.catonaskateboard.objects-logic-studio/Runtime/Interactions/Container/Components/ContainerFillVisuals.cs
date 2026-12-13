@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Updates visual-only container contents when a fill step or its count changes.</summary>
+    /// <summary>Shows render copies of ingredients in the container's active fill layout.</summary>
     internal sealed class ContainerFillVisuals
     {
         #region State
 
-        /// <summary>Caches a visible unit and the source that determines its geometry.</summary>
+        /// <summary>Keeps the model and source used by one fill slot.</summary>
         private sealed class Unit
         {
             internal Transform Root;
@@ -29,24 +29,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Content
 
-        /// <summary>Retains the box transform used by the visual units.</summary>
+        /// <summary>Sets the parent for fill models.</summary>
         /// <param name="owner">Container whose local coordinates define its fill layout.</param>
         internal ContainerFillVisuals(Transform owner)
         {
             this.owner = owner;
         }
 
-        /// <summary>Captures the look of a scooped item before its original disappears.</summary>
-        /// <param name="source">Actual output object or its prefab for a virtual portion.</param>
+        /// <summary>Saves a scooped portion's look before the original is consumed.</summary>
+        /// <param name="source">Scooped item or its prefab when the stock has no scene instance.</param>
         internal void Record(GameObject source)
         {
             scooped.Add(source != null ? new InventoryPortionLook(source) : null);
         }
 
-        /// <summary>Applies the reached layout using one reusable unit per occupied magnet.</summary>
+        /// <summary>Shows the filled slots, reusing existing models when their source stays the same.</summary>
         /// <param name="step">Active step or null when no items should show.</param>
         /// <param name="count">Committed content count.</param>
-        /// <param name="initial">Number of scooped units present before any live receipt.</param>
+        /// <param name="initial">Number of portions already in the container at startup.</param>
         /// <param name="stored">Existing stored originals, or null for scoop mode.</param>
         internal void Update(InventoryItemFill step, int count, int initial, IReadOnlyList<StoredObject> stored)
         {
@@ -56,7 +56,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (index == units.Count)
                     units.Add(new Unit());
                 Unit unit = units[index];
-                // An explicit ingredient model also supplies a look for initial fill.
+                // Use the step's model first. Otherwise copy the stored or scooped item.
                 GameObject source = step.VisualPrefab;
                 InventoryPortionLook look = null;
                 if (source != null)
@@ -75,7 +75,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 else if (index >= initial && index - initial < scooped.Count)
                     look = scooped[index - initial];
 
-                // Build only when this slot first appears or receives a different mesh source.
+                // Rebuild only when the slot's look changes.
                 if (unit.Look != look)
                 {
                     Release(unit);
@@ -91,6 +91,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     SetVisible(unit, true);
                 }
             }
+            // Hide unfilled slots so their models can be reused later.
             for (int index = visible; index < units.Count; index++)
                 SetVisible(units[index], false);
         }
@@ -99,11 +100,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Temporarily hides step objects while retaining their requested fill visibility.</summary>
+        /// <summary>Hides fill models while an assembly preview shows its own contents.</summary>
         /// <param name="value">Whether an assembly preview replaces the container's visible contents.</param>
         internal void SetSuppressed(bool value)
         {
-            // Repeated preview checks never toggle objects or overwrite their fill state.
             if (suppressed == value)
                 return;
             suppressed = value;
@@ -111,14 +111,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 ApplyVisibility(unit);
         }
 
-        /// <summary>Hides copies while their container interaction is disabled.</summary>
+        /// <summary>Hides all fill models when their container is disabled.</summary>
         internal void Hide()
         {
             foreach (Unit unit in units)
                 SetVisible(unit, false);
         }
 
-        /// <summary>Releases generated meshes and captured looks when the interaction is removed or reset.</summary>
+        /// <summary>Removes generated render objects and clears the saved looks.</summary>
         internal void Clear()
         {
             foreach (Unit unit in units)
@@ -128,17 +128,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             models.Clear();
         }
 
-        /// <summary>Changes visibility only when the unit crosses a fill or activation boundary.</summary>
-        /// <param name="unit">Reusable mesh instance.</param>
+        /// <summary>Stores whether the fill step wants to show a slot.</summary>
+        /// <param name="unit">Reusable fill model.</param>
         /// <param name="visible">Whether this position is occupied.</param>
         private void SetVisible(Unit unit, bool visible)
         {
-            // Count changes remain authoritative even while the copies are temporarily suppressed.
+            // Keep the fill state current while the assembly preview hides the model.
             unit.Visible = visible;
             ApplyVisibility(unit);
         }
 
-        /// <summary>Combines the selected fill step with temporary assembly suppression.</summary>
+        /// <summary>Shows the model only when the slot is filled and the assembly preview allows it.</summary>
         /// <param name="unit">Existing visual copy whose activation may need to change.</param>
         private void ApplyVisibility(Unit unit)
         {
@@ -147,7 +147,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 unit.Root.gameObject.SetActive(visible);
         }
 
-        /// <summary>Hides and removes the render objects before replacing their geometry.</summary>
+        /// <summary>Hides and destroys the render objects for one slot.</summary>
         /// <param name="unit">Visual instance being replaced or cleared.</param>
         private void Release(Unit unit)
         {

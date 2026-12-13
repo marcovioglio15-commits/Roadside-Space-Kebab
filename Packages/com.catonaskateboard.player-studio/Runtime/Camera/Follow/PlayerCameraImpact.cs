@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Plays an overhead camera impact after the rig computes its ordinary pose.</summary>
+    /// <summary>Moves the camera into an overhead strike for an assembly hit, then returns to the player view.</summary>
     public static class PlayerCameraImpact
     {
         #region Types
 
-        /// <summary>Captures one flight from the current view to a fixed impact point.</summary>
+        /// <summary>Stores the start and hit poses, timing and callback for one camera strike.</summary>
         private sealed class Flight
         {
             internal readonly Pose Start;
@@ -20,11 +20,11 @@ namespace CatOnASkateboard.PlayerStudio
             internal bool Struck;
             private Action<bool> resolution;
 
-            /// <summary>Prepares a downward impact with the camera's heading preserved from above.</summary>
+            /// <summary>Builds the overhead pose with clearance for the camera's near plane.</summary>
             /// <param name="view">Camera supplying the starting pose and near clip.</param>
             /// <param name="target">World point on the dish.</param>
             /// <param name="duration">Seconds for the flight and return.</param>
-            /// <param name="arcHeight">Height added at the middle of the flight.</param>
+            /// <param name="arcHeight">Height added at the middle of the approach.</param>
             /// <param name="clearance">Minimum distance above the target at impact.</param>
             /// <param name="resolution">Optional callback for a strike or cancellation.</param>
             internal Flight(Camera view, Vector3 target, float duration, float arcHeight, float clearance, Action<bool> resolution)
@@ -44,7 +44,7 @@ namespace CatOnASkateboard.PlayerStudio
                 this.resolution = resolution;
             }
 
-            /// <summary>Transfers the pending callback so the same flight can resolve only once.</summary>
+            /// <summary>Takes the callback and clears it so the strike can report its result once.</summary>
             /// <returns>Callback to invoke after the pose is applied, or during cancellation.</returns>
             internal Action<bool> TakeResolution()
             {
@@ -68,7 +68,7 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Playback
 
-        /// <summary>Starts or replaces the directed feedback on one gameplay camera.</summary>
+        /// <summary>Starts a strike on this camera and cancels any earlier strike on it.</summary>
         /// <param name="view">Camera controlled by the player rig.</param>
         /// <param name="target">World point under the strike.</param>
         /// <param name="duration">Seconds for the complete effect.</param>
@@ -86,7 +86,7 @@ namespace CatOnASkateboard.PlayerStudio
             return true;
         }
 
-        /// <summary>Clears feedback when a rig releases its camera.</summary>
+        /// <summary>Stops the strike and reports cancellation if it had not reached the hit.</summary>
         /// <param name="view">Camera leaving the rig.</param>
         public static void Stop(Camera view)
         {
@@ -94,14 +94,14 @@ namespace CatOnASkateboard.PlayerStudio
                 flight.TakeResolution()?.Invoke(false);
         }
 
-        /// <summary>Clears retained animation state before a new Play session.</summary>
+        /// <summary>Clears saved strikes from the previous Play session.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
             flights.Clear();
         }
 
-        /// <summary>Composes an arcing approach, downward strike and recoil over the live rig.</summary>
+        /// <summary>Applies this frame's approach, strike, recoil or return pose.</summary>
         /// <param name="view">Camera receiving the pose.</param>
         /// <param name="position">Current rig position, replaced while the effect is active.</param>
         /// <param name="rotation">Current rig orientation, restored during recovery.</param>
@@ -112,7 +112,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return null;
             float progress = (Time.time - flight.Started) / flight.Duration;
 
-            // Apply the exact bottom pose for one frame even when a long frame crosses the strike.
+            // Show the exact hit pose even if a long frame crosses the strike time.
             if (!flight.Struck && progress >= strikeAt)
             {
                 flight.Struck = true;
@@ -126,7 +126,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return null;
             }
 
-            // Horizontal speed reaches zero above the dish. The vertical parabola keeps accelerating into the strike.
+            // Slow the horizontal approach while the camera drops toward the dish.
             if (progress < strikeAt)
             {
                 float time = progress / strikeAt;
@@ -138,7 +138,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return null;
             }
 
-            // A short vertical recoil sells the hit, then the camera catches up with current player input.
+            // Rebound briefly above the dish, then blend to the latest player view.
             Vector3 rebound = flight.Impact.position + Vector3.up * (flight.ArcHeight * 0.23f);
             if (progress < recoilAt)
             {

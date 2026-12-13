@@ -6,22 +6,21 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors object-local hover configuration and one reusable scene label.</summary>
+    /// <summary>Sets up Hover cards, the scene observer and its shared label in the editor.</summary>
     internal static class HoverAuthoring
     {
         #region Methods
 
         #region Interactions
 
-        /// <summary>Adds an independent hover interaction to the selected prefab stage and saves its asset.</summary>
-        /// <param name="root">Editable object receiving the new hover component.</param>
-        /// <returns>The newly configured hover interaction.</returns>
+        /// <summary>Adds a Hover card to the open prefab and saves it.</summary>
+        /// <param name="root">Object in Prefab Mode that receives the card.</param>
+        /// <returns>New Hover card.</returns>
         internal static ObjectHover AddHover(GameObject root)
         {
-            // Only the native prefab stage may receive structural interaction edits.
+            // Add components to the open prefab, where Undo can track the edit.
             if (!ObjectAuthoringSave.TryValidate(root, out string warning) || EditorUtility.IsPersistent(root))
                 throw new System.InvalidOperationException(warning.Length > 0 ? warning : "Open the prefab workspace before adding Hover.");
-            // One Undo group restores the complete hierarchy and binding.
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Add object hover");
@@ -36,11 +35,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return hover;
         }
 
-        /// <summary>Removes the selected interaction while preserving the shared scene UI.</summary>
-        /// <param name="hover">Interaction selected in the workspace.</param>
+        /// <summary>Removes the selected Hover card and saves the open prefab.</summary>
+        /// <param name="hover">Card chosen in the workspace.</param>
         internal static void RemoveHover(ObjectHover hover)
         {
-            // Never remove unrelated or shared UI after a manually edited binding.
             if (!ObjectAuthoringSave.TryValidate(hover.gameObject, out string warning) || EditorUtility.IsPersistent(hover))
                 throw new System.InvalidOperationException(warning.Length > 0 ? warning : "Open the prefab workspace before removing Hover.");
             GameObject target = hover.gameObject;
@@ -53,12 +51,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #endregion
 
-        #region UI Construction
+        #region HUD Setup
 
-        /// <summary>Builds one scene label reused by all object-local hover configurations.</summary>
-        /// <param name="parent">Shared scene UI root.</param>
-        /// <param name="canvas">Existing Canvas used by every gameplay panel.</param>
-        /// <returns>The fully connected shared label.</returns>
+        /// <summary>Builds the label that all Hover cards reuse during play.</summary>
+        /// <param name="parent">Root of the scene HUD.</param>
+        /// <param name="canvas">Canvas shared by the gameplay panels.</param>
+        /// <returns>Shared label with its panel, text and background wired up.</returns>
         internal static HoverLabel BuildLabel(Transform parent, Canvas canvas)
         {
             RectTransform root = ObjectUiAuthoring.CreateRect("Hover HUD", parent);
@@ -69,7 +67,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             background.color = new Color(0.04f, 0.06f, 0.08f, 0.88f);
             background.raycastTarget = false;
 
-            // Text and background are existing native graphics; no runtime builder is necessary.
+            // Stretch the text inside the panel and keep both graphics out of pointer raycasts.
             RectTransform textRect = ObjectUiAuthoring.CreateRect("Text", panel);
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
@@ -104,15 +102,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Observer
 
-        /// <summary>Connects an existing scene camera and flags an explicitly selected player root.</summary>
-        /// <param name="view">Gameplay camera to observe.</param>
-        /// <param name="player">Scene player root selected by the user.</param>
-        /// <param name="flag">Existing project flag used for runtime discovery.</param>
-        /// <param name="existing">Optional observer to reconnect without adding a second scene observer.</param>
-        /// <returns>The connected observer, ready to be saved with the scene.</returns>
+        /// <summary>Connects the observer to the selected camera and flags the player it should find.</summary>
+        /// <param name="view">Gameplay camera used for aim tests.</param>
+        /// <param name="player">Scene player root chosen in the editor.</param>
+        /// <param name="flag">Flag used to find the player in Play Mode.</param>
+        /// <param name="existing">Observer to update, if one was selected.</param>
+        /// <returns>Observer ready to save with the scene.</returns>
         internal static HoverObserver SetupObserver(Camera view, GameObject player, ObjectFlag flag, HoverObserver existing = null)
         {
-            // This changes only the explicitly chosen camera and player; Undo restores both.
+            // Record the camera setup and player identity in the same Undo step.
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Set up hover observer");

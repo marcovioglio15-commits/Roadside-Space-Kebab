@@ -2,7 +2,7 @@ using System;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Input-driven actions that may take a shared button press before Dialogue.</summary>
+    /// <summary>Actions that can get first use of a button shared with Dialogue.</summary>
     [Flags]
     public enum DialogueActionPriority
     {
@@ -11,19 +11,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         GravityGenerator = 512, SpraySauce = 1024, AssemblyProduct = 2048, Radio = 4096, All = 8191
     }
 
-    /// <summary>Maps input participants to priority choices without changing their ordinary dispatch order.</summary>
+    /// <summary>Matches each input card to the actions that can go before Dialogue.</summary>
     internal static class DialogueActionRules
     {
         #region Methods
         #region Selection
 
-        /// <summary>Checks the selected types before performing targeting or changing carry ownership.</summary>
-        /// <param name="feature">Bound input participant.</param>
-        /// <param name="allowed">Types selected on the dialogue, or All for ordinary dispatch.</param>
-        /// <returns>True when this feature may compete for the pending press.</returns>
+        /// <summary>Checks whether the input card can try the shared press before Dialogue.</summary>
+        /// <param name="feature">Interaction connected to the button.</param>
+        /// <param name="allowed">Actions set to go first, or All for normal input routing.</param>
+        /// <returns>True if the card is allowed to try the press.</returns>
         internal static bool Allows(ObjectInteraction feature, DialogueActionPriority allowed)
         {
-            // The assembly pickup proxy also represents Grab on products waiting for finalization.
+            // An assembly product can handle Grab while the finished item is still on the station.
             DialogueActionPriority kind = feature switch
             {
                 ObjectGrab => DialogueActionPriority.Grab,

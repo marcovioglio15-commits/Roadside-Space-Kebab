@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Retains a contact slot across deferred interaction edits and consumption of their trigger.</summary>
+    /// <summary>Stores the loading object's contact slot and ingredient flags before it is consumed.</summary>
     internal readonly struct ScoopDisplayAnchor
     {
         #region Fields
@@ -17,11 +17,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Capture
 
-        /// <summary>Stores the selected slot in the receiving item's local frame.</summary>
-        /// <param name="source">Contact docking manager retaining this slot.</param>
+        /// <summary>Records the slot, pose and flags passed to the dispenser's supply display.</summary>
+        /// <param name="source">Contact magnet run that owns the slot.</param>
         /// <param name="index">Selected contact magnet.</param>
         /// <param name="localPose">Pose relative to the dispenser's owning item.</param>
-        /// <param name="ingredients">Recipe provenance captured before the loading item is consumed.</param>
+        /// <param name="ingredients">Ingredient flags read before the loading item is consumed.</param>
         internal ScoopDisplayAnchor(ContactMagnetRun source, int index, Pose localPose, ObjectFlag[] ingredients)
         {
             Source = source;
@@ -30,13 +30,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Ingredients = ingredients;
         }
 
-        /// <summary>Captures the trigger's actual slot before deferred edits release or consume it.</summary>
-        /// <param name="owner">Item receiving the interaction changes.</param>
-        /// <param name="trigger">Counterpart that caused those changes.</param>
-        /// <returns>A retained contact anchor, or an empty value when no compatible setup exists.</returns>
+        /// <summary>Finds the contact slot to use before interaction edits remove or consume the loading object.</summary>
+        /// <param name="owner">Item receiving the interaction change.</param>
+        /// <param name="trigger">Object loading the supply.</param>
+        /// <returns>The chosen anchor, or an empty value if no slot matches.</returns>
         internal static ScoopDisplayAnchor Capture(ObjectItem owner, ObjectItem trigger)
         {
-            // Prefer an existing lease before considering another compatible local slot.
+            // Look for a slot already holding the object, then try another compatible slot.
             if (owner == null || trigger == null)
                 return default;
             ObjectContactModifier[] modifiers = owner.GetComponents<ObjectContactModifier>();
@@ -48,12 +48,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return default;
         }
 
-        /// <summary>Checks docking dependencies without requiring a live trigger in an editor draft.</summary>
+        /// <summary>Checks that the dispenser has a valid contact magnet setup.</summary>
         /// <param name="owner">Dispenser receiving a contact-driven supply.</param>
         /// <returns>True when an enabled local modifier defines valid contact magnets.</returns>
         internal static bool HasSetup(ObjectDispenser owner)
         {
-            // Prefab contents may be inactive while their enabled settings remain available.
+            // Check the component's enabled setting so inactive prefab contents can still be validated.
             foreach (ObjectContactModifier modifier in owner.GetComponents<ObjectContactModifier>())
                 if (modifier.enabled && modifier.Settings.MagnetLock is { Enabled: true } magnets && magnets.TryValidate(out _))
                     return true;

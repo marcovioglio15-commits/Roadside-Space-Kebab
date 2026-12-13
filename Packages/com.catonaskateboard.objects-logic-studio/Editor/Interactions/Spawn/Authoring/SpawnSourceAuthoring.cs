@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Prepares stable cross-prefab completion links inside the workspace's existing Undo transaction.</summary>
+    /// <summary>Saves the prefab links that let a spawn rule track each source instance.</summary>
     internal sealed class SpawnSourceAuthoring
     {
         #region State
@@ -18,31 +18,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Validation
 
-        /// <summary>Checks source assets before any prefab or preset is written.</summary>
-        /// <param name="settings">Proposed spawn settings.</param>
-        /// <param name="warning">Receives a missing stable identity or unwritable source.</param>
-        /// <returns>True when source bindings can be saved as part of Apply.</returns>
+        /// <summary>Checks that Apply can save and link the selected source prefab.</summary>
+        /// <param name="settings">Spawn draft to check.</param>
+        /// <param name="warning">First missing card ID or asset that cannot be edited.</param>
+        /// <returns>True if the settings can be applied and the source saved.</returns>
         internal static bool Validate(SpawnManagementSettings settings, out string warning)
         {
-            // Source references always point to saved prefab components, never temporary stage objects.
             if (!settings.TryValidate(out warning))
                 return false;
             if (settings.Mode == SpawnManagementMode.DayFlow)
                 return true;
             if (!AssetDatabase.IsOpenForEdit(settings.SourcePrefab))
-                warning = "The source prefab is not writable; its completion links cannot be prepared.";
+            {
+                warning = "The source prefab must be writable to save its completion links.";
+                return false;
+            }
+            // Each condition must point to a saved card with a file ID.
             foreach (SpawnCondition condition in settings.Conditions)
                 if (!EditorUtility.IsPersistent(condition.Source) || ObjectWorkspaceTarget.FileId(condition.Source) == 0)
                     warning = "Save the source prefab and select its existing interaction again.";
             return warning.Length == 0;
         }
 
-        /// <summary>Copies settings with deterministic identities while preserving all selected prefab references.</summary>
-        /// <param name="settings">Detached source settings.</param>
-        /// <returns>A separate snapshot containing the identities to write to the rule and source prefab.</returns>
+        /// <summary>Copies the rule and fills in the saved ID of each source card.</summary>
+        /// <param name="settings">Draft with the chosen source cards.</param>
+        /// <returns>Copy ready to write to the rule and source prefab.</returns>
         internal static SpawnManagementSettings Resolve(SpawnManagementSettings settings)
         {
-            // Identities are metadata, not editable names; renaming a source interaction cannot break its link.
+            // Use asset GUID and local file ID so a card rename keeps its link.
             SpawnManagementSettings result = ObjectWorkspace.Copy(settings);
             if (settings.Mode == SpawnManagementMode.DayFlow)
                 return result;
@@ -56,14 +59,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Transaction
 
-        /// <summary>Adds missing source bindings with Undo and tracks external assets requiring a save.</summary>
-        /// <param name="settings">Applied rule containing resolved prefab component identities.</param>
+        /// <summary>Writes links on the source cards with Undo and records which prefabs need saving.</summary>
+        /// <param name="settings">Rule containing IDs for its source cards.</param>
         internal void Prepare(SpawnManagementSettings settings)
         {
-            // Day flow resolves the exact component on its inactive clone and needs no source metadata writes.
+            // Day Flow links cards on its own visitor when it spawns.
             if (settings.Mode == SpawnManagementMode.DayFlow)
                 return;
-            // An already open source stage receives edits directly so its later save cannot erase this binding.
+            // Write into an open source prefab so saving that stage keeps the new link.
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
             foreach (SpawnCondition condition in settings.Conditions)
             {
@@ -82,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                             break;
                         }
                     if (source == null)
-                        throw new System.InvalidOperationException("The selected source interaction was removed from the open prefab. Save it and select an existing source before Apply.");
+                        throw new System.InvalidOperationException("The source card was removed from the open prefab. Save the prefab and choose a current card.");
                 }
                 using SerializedObject data = new SerializedObject(source);
                 SerializedProperty bindings = data.FindProperty("completionBindings");
@@ -109,10 +112,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Persists touched external source prefabs after commit or after Undo has restored a failed transaction.</summary>
+        /// <summary>Saves external source prefabs after Apply or after rolling back a failed Apply.</summary>
         internal void Save()
         {
-            // The main workspace saves its own open prefab; only external source assets are handled here.
+            // The workspace saves its open prefab separately.
             foreach (GameObject asset in assets)
                 PrefabUtility.SavePrefabAsset(asset);
         }

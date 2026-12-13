@@ -3,49 +3,49 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses how suspended objects rotate during continuous floating.</summary>
+    /// <summary>Chooses whether a floating object keeps its rotation, spins, or orbits.</summary>
     public enum GravityFloatRotation { None, Spin, Orbit }
 
-    /// <summary>Places an orbit center and its local up axis in the generator's frame.</summary>
+    /// <summary>Sets an orbit center and axis relative to the generator.</summary>
     [Serializable]
     public sealed class GravityOrbitCenter
     {
         #region Fields
 
         [Header("Orbit Center")]
-        [Tooltip("Center position in the generator's local space.")]
+        [Tooltip("Orbit center relative to the generator.")]
         public Vector3 Position;
-        [Tooltip("Local Euler angles in degrees. The rotated Y axis is the orbit axis.")]
+        [Tooltip("Tilt the orbit axis in degrees. The rotated Y axis is the axis of the orbit.")]
         public Vector3 Rotation;
 
         #endregion
     }
 
-    /// <summary>Configures continuous floating and optional rotation within an active gravity area.</summary>
+    /// <summary>Sets the floating path for bodies in a continuous gravity field.</summary>
     [Serializable]
     public sealed class GravityFloatSettings
     {
         #region Fields
 
         [Header("Continuous Floating")]
-        [Tooltip("Vertical travel above and below the floating height, in metres.")]
+        [Tooltip("Distance the body moves above or below its floating height, in metres.")]
         [Range(0f, 1f)]
         public float Height = 0.12f;
-        [Tooltip("Vertical oscillations per second.")]
+        [Tooltip("Number of up-and-down cycles per second.")]
         [Range(0.1f, 3f)]
         public float Frequency = 0.6f;
-        [Tooltip("Maximum acceleration toward the floating path. Lower values let contacts push bodies farther away.")]
+        [Tooltip("Maximum acceleration back toward the path. Lower values let hits push the body farther away.")]
         [Range(0.5f, 60f)]
         public float Acceleration = 14f;
-        [Tooltip("Spin around each object's center or orbit the closest configured center.")]
+        [Tooltip("Choose no rotation, spin in place, or orbit the nearest center.")]
         public GravityFloatRotation Rotation;
-        [Tooltip("Spin speed in degrees per second around the generator's up axis. Negative reverses direction.")]
+        [Tooltip("Spin around the generator's up axis, in degrees per second. Use a negative value to reverse.")]
         [Range(-180f, 180f)]
         public float SpinSpeed = 45f;
-        [Tooltip("Orbit speed in degrees per second around each center's up axis. Negative reverses direction.")]
+        [Tooltip("Orbit around the chosen center's up axis, in degrees per second. Use a negative value to reverse.")]
         [Range(-120f, 120f)]
         public float OrbitSpeed = 24f;
-        [Tooltip("Local centers available to entering bodies. Each body orbits the center nearest when it begins floating.")]
+        [Tooltip("Available orbit centers. Each body chooses the nearest one when it starts floating.")]
         public GravityOrbitCenter[] Centers = { new GravityOrbitCenter() };
 
         #endregion
@@ -54,9 +54,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Validates only the enabled float settings and chosen rotation mode.</summary>
-        /// <param name="warning">Receives the first invalid motion setting.</param>
-        /// <returns>True when the configuration can drive continuous motion.</returns>
+        /// <summary>Checks the active path and rotation settings before a continuous field starts.</summary>
+        /// <param name="warning">Explains invalid height, acceleration, rotation, or orbit setup.</param>
+        /// <returns>True when bodies can use the requested floating path.</returns>
         internal bool TryValidate(out string warning)
         {
             warning = "Use a non-negative height and positive frequency and acceleration for continuous floating.";
@@ -83,9 +83,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Allows motion in either direction at a finite nonzero speed.</summary>
-        /// <param name="speed">Configured degrees per second.</param>
-        /// <returns>True when the chosen rotation will move.</returns>
+        /// <summary>Checks that a spin or orbit has a speed it can use.</summary>
+        /// <param name="speed">Speed in degrees per second.</param>
+        /// <returns>True when the speed is finite and nonzero.</returns>
         private static bool ValidSpeed(float speed)
         {
             return float.IsFinite(speed) && speed != 0f;

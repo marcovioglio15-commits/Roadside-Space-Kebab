@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Shares the exact prefab fields owned by Player Studio between comparison and saving.</summary>
+    /// <summary>Lists the prefab fields Player Studio checks and saves during Apply.</summary>
     internal static class PlayerPrefabProperties
     {
         #region State
@@ -26,13 +26,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Ownership
 
-        /// <summary>Resolves only fields configured by this tool; unrelated camera scripts and rendering options remain authored.</summary>
+        /// <summary>Lists Player Studio fields for a root module or the linked camera.</summary>
         /// <param name="component">Component being compared or saved.</param>
-        /// <param name="host">Player that owns the root modules and selected camera.</param>
-        /// <returns>The managed property paths, or an empty array for an unrelated component.</returns>
+        /// <param name="host">Player whose module and camera fields are being checked.</param>
+        /// <returns>Serialized field paths, or an empty array for components outside the setup.</returns>
         private static string[] Fields(Component component, PlayerHost host)
         {
-            // The root placement and third-party components are never part of module synchronization.
+            // Root placement is separate from the module settings listed here.
             if (component == null)
                 return Array.Empty<string>();
             if (component.gameObject == host.gameObject)
@@ -47,6 +47,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     PlayerTools => enabledFields,
                     _ => Array.Empty<string>()
                 };
+            // Camera fields belong to the exact view linked on this player.
             PlayerCameraRig rig = host.GetComponent<PlayerCameraRig>();
             if (rig == null || rig.View == null || component.gameObject != rig.View.gameObject)
                 return Array.Empty<string>();
@@ -59,13 +60,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             };
         }
 
-        /// <summary>Detects unsaved managed additions or overrides without treating rendering and audio customization as preset changes.</summary>
-        /// <param name="component">Scene component returned by Unity's override inspection.</param>
-        /// <param name="host">Player defining field ownership.</param>
-        /// <returns>True when a managed field or component needs to be saved to the player prefab.</returns>
+        /// <summary>Checks for a Player Studio component or field waiting to be saved to the prefab.</summary>
+        /// <param name="component">Scene component to check.</param>
+        /// <param name="host">Player that owns the setup.</param>
+        /// <returns>True when a supported component is new or has a supported field override.</returns>
         internal static bool HasOverrides(Component component, PlayerHost host)
         {
-            // Added managed components have no source properties to compare yet.
+            // A supported component with no prefab source counts as an addition.
             string[] fields = Fields(component, host);
             if (fields.Length == 0)
                 return false;
@@ -82,23 +83,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Application
 
-        /// <summary>Captures configured fields before the first prefab write can propagate older instance overrides.</summary>
+        /// <summary>Records instance values before applying any changes to the prefab.</summary>
         /// <param name="component">Configured component on the player root or its camera.</param>
-        /// <param name="host">Player defining field ownership.</param>
+        /// <param name="host">Player that owns the setup.</param>
         internal static void Record(Component component, PlayerHost host)
         {
-            // Native controller assignments need explicit recording before any camera property is applied.
+            // Record script and native fields, including direct Character Controller edits.
             if (Fields(component, host).Length > 0)
                 PrefabUtility.RecordPrefabInstancePropertyModifications(component);
         }
 
-        /// <summary>Saves individual managed properties without submitting hierarchy data or whole camera components to native ApplyObjectOverride.</summary>
-        /// <param name="component">Configured scene component, or null when its module is absent.</param>
-        /// <param name="host">Player defining field ownership.</param>
+        /// <summary>Saves a new component or applies the listed field overrides one at a time.</summary>
+        /// <param name="component">Scene component to save, if the module is present.</param>
+        /// <param name="host">Player that owns the setup.</param>
         /// <param name="path">Destination player prefab.</param>
         internal static void Apply(Component component, PlayerHost host, string path)
         {
-            // Apply additions before field references; never touch components owned by other tools.
+            // An added component must exist in the prefab before its fields can be applied.
             string[] fields = Fields(component, host);
             if (fields.Length == 0)
                 return;
@@ -110,7 +111,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             using SerializedObject serialized = new SerializedObject(component);
             foreach (string field in fields)
             {
-                // Prefab propagation can change serialized state after each applied property.
+                // Read the latest value after Unity updates the instance from the prefab.
                 serialized.Update();
                 SerializedProperty property = serialized.FindProperty(field);
                 if (IsOverride(property))
@@ -118,12 +119,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Ignores unchanged values and instance-only defaults when examining a managed field.</summary>
-        /// <param name="property">Property from the managed field catalog.</param>
-        /// <returns>True only for a property that Unity can apply to its source prefab.</returns>
+        /// <summary>Checks whether a listed field has an override that can be saved to the prefab.</summary>
+        /// <param name="property">Serialized field to check.</param>
+        /// <returns>True for an override outside Unity's instance defaults.</returns>
         private static bool IsOverride(SerializedProperty property)
         {
-            // Fail clearly if a serialized field is renamed instead of silently losing synchronization.
+            // Stop Apply if a listed field could no longer be found.
             if (property == null)
                 throw new InvalidOperationException("A managed Player Studio prefab field could not be resolved.");
             return property.prefabOverride && !property.isDefaultOverride;

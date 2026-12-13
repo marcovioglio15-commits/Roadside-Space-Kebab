@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Checks recipe capacity, magnet compatibility and existing product interaction references.</summary>
+    /// <summary>Checks that a recipe can finish and that its magnets and interactions can be used on the product.</summary>
     public static class AssemblyValidation
     {
         #region Methods
@@ -14,18 +14,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Validates an entire product recipe before ingredients can be accepted.</summary>
         /// <param name="owner">Product root containing its existing interactions.</param>
-        /// <param name="settings">Recipe and product-local layout proposal.</param>
+        /// <param name="settings">Recipe and magnet layout to check.</param>
         /// <param name="warning">Receives an invalid quantity, impossible layout or missing interaction.</param>
         /// <returns>True when the recipe has compatible physical slots and attainable unit requirements.</returns>
         public static bool TryValidate(GameObject owner, AssemblyProductSettings settings, out string warning)
         {
-            // Runtime and prefab Apply require an actual destination; presets use the portable overload.
             warning = "Select an existing product object.";
             return owner != null && Validate(settings, owner, out warning);
         }
 
-        /// <summary>Checks reusable recipe data without requiring destination geometry or interaction instances.</summary>
-        /// <param name="settings">Portable recipe with interaction targets stored as separate mappings.</param>
+        /// <summary>Checks a preset before it is assigned to a product.</summary>
+        /// <param name="settings">Recipe whose local interaction targets will be assigned afterward.</param>
         /// <param name="warning">Receives invalid recipe, magnet or threshold data.</param>
         /// <returns>True when destination-independent settings are valid.</returns>
         public static bool TryValidate(AssemblyProductSettings settings, out string warning)
@@ -33,14 +32,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Validate(settings, null, out warning);
         }
 
-        /// <summary>Shares recipe validation between portable presets and bound products.</summary>
+        /// <summary>Checks recipe data first, then any targets on the assigned product.</summary>
         /// <param name="settings">Recipe to validate without modifying its values.</param>
         /// <param name="owner">Destination product, or null to defer local binding checks.</param>
-        /// <param name="warning">Receives the first invalid setting.</param>
+        /// <param name="warning">Gets the first warning about the settings.</param>
         /// <returns>True when recipe data and any supplied destination are valid.</returns>
         private static bool Validate(AssemblyProductSettings settings, GameObject owner, out string warning)
         {
-            // Validate physical slots separately from unit quantities, which depend on each incoming Grab.
             warning = "Configure at least one ingredient and enough compatible magnets.";
             if (settings == null || settings.Ingredients == null || settings.Ingredients.Length == 0
                 || settings.Magnets == null || settings.Magnets.Length == 0 || settings.InteractionRules == null)
@@ -48,12 +46,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             warning = "Recipe Price must be finite and between zero and ten thousand.";
             if (settings.PriceEnabled && !CollectedPrice.Valid(settings.Price))
                 return false;
-            // Both commands share targeting but require distinct input actions.
+            // Dismantle needs a different action from assembly charge.
             warning = "Configure the assembly hold and dismantle settings.";
             if (settings.Charge == null || !settings.Charge.TryValidate(out warning)
                 || settings.Dismantle == null || !settings.Dismantle.TryValidate(settings.Charge.Action, out warning))
                 return false;
-            // Completed recipes retire ingredient colliders, so carry geometry must exist on the product itself.
+            // Once complete, the product needs its own grab body and colliders.
             if (owner != null && owner.TryGetComponent(out ObjectGrab _) && !ObjectGrab.ValidateBody(owner, out warning))
             {
                 warning = "Product Physics: " + warning;
@@ -73,6 +71,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
                 total += ingredient.Count;
             }
+            // A magnet name will be used for an attached child, so check against existing children too.
             HashSet<string> names = new HashSet<string>();
             HashSet<int> orders = new HashSet<int>();
             if (owner != null)
@@ -117,7 +116,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Add compatible magnets or quantity capacity for all mandatory ingredients and numbered slots.";
                 return false;
             }
-            // Final appearance belongs to this prefab, so invalid targets must fail before Apply or spawning.
+            // With a product assigned, also check that the completed appearance can bind to its objects.
             if (settings.CompletedAppearance == null)
             {
                 warning = "Configure the completed appearance lists.";
@@ -136,7 +135,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Availability
 
-        /// <summary>Rejects ambiguous targets and ingredient thresholds that the recipe cannot satisfy.</summary>
+        /// <summary>Checks that each interaction rule has its own target and can be met by the recipe.</summary>
         /// <param name="owner">Root of the assembled product.</param>
         /// <param name="settings">Recipe and per-feature ingredient requirements.</param>
         /// <param name="quantities">Maximum recipe quantity for each distinct flag.</param>
@@ -146,7 +145,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private static bool ValidateRules(GameObject owner, AssemblyProductSettings settings, Dictionary<ObjectFlag, int> quantities,
             long total, out string warning)
         {
-            // A feature has one assembly rule; independent Unlock Interactions may add their own restrictions.
             warning = string.Empty;
             HashSet<ObjectInteraction> targets = new HashSet<ObjectInteraction>();
             foreach (AssemblyInteractionRule rule in settings.InteractionRules)
@@ -187,12 +185,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Checks a magnet pose before physics insertion or editor preview rendering.</summary>
+        /// <summary>Checks a magnet's position, rotation and scale for placement or preview.</summary>
         /// <param name="magnet">Placement slot proposed by the tool.</param>
         /// <returns>True for finite position and rotation with positive finite scale.</returns>
         public static bool ValidMagnet(AssemblyMagnet magnet)
         {
-            // Invalid input remains editable but never reaches a rendering or physics matrix.
             return magnet != null && InteractionValues.Finite(magnet.Position) && InteractionValues.Finite(magnet.Rotation)
                 && InteractionValues.Positive(magnet.Scale.x) && InteractionValues.Positive(magnet.Scale.y)
                 && InteractionValues.Positive(magnet.Scale.z);

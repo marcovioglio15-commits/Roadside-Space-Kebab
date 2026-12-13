@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Routes captured weapon contacts through normal interaction arbitration as isolated button pulses.</summary>
+    /// <summary>Lets a tool hit act as one press for the interaction on the hit target.</summary>
     internal static class InteractionProjectileInput
     {
         #region State
@@ -24,9 +24,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Whether interaction arbitration currently processes an actual bullet contact.</summary>
+        /// <summary>Whether the observer is handling a tool contact instead of normal input.</summary>
         internal static bool Active => active;
-        /// <summary>Whether this pulse represents an exact pointer contact.</summary>
+        /// <summary>Whether the current request came directly from the cursor.</summary>
         internal static bool CursorUse => active && current.Hit.IsCursorUse && !current.IsArea;
         /// <summary>Whether the captured shot bypasses the target interaction's reach limit.</summary>
         internal static bool IgnoreRange => active && current.Hit.IgnoreInteractionRange;
@@ -38,15 +38,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal static Collider TargetCollider => current.Collider;
         /// <summary>Point on the current target used for range and visibility checks.</summary>
         internal static Vector3 TargetPoint => current.Point;
-        /// <summary>Unique pulse identity used by each private input router's consumption state.</summary>
+        /// <summary>Request number used to consume this hit once per action.</summary>
         internal static int Serial => serial;
         /// <summary>Shared impact identity for all output bursts created by the same shot.</summary>
         internal static int Impact => active ? current.Impact : 0;
-        /// <summary>Use Tool action captured by this contact, independent of the current loadout.</summary>
+        /// <summary>Use Tool action ID saved at launch.</summary>
         internal static Guid ActionId => current.Hit.ActionId;
         /// <summary>Tool captured when the active projectile was fired.</summary>
         internal static PlayerTool Tool => current.Hit.Tool;
-        /// <summary>Captured incoming velocity, available only during the current matching impact pulse.</summary>
+        /// <summary>Incoming velocity during this hit, or zero in normal input.</summary>
         internal static Vector3 Velocity => active ? current.Hit.Velocity : Vector3.zero;
 
         #endregion
@@ -55,11 +55,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Subscribes after Player Studio clears static listeners for the new Play session.</summary>
+        /// <summary>Resets old contacts and reconnects the observer after Player Studio resets its events.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Initialize()
         {
-            // Domain and scene reload options share the same single subscription.
             pending.Clear();
             targets.Clear();
             active = false;
@@ -71,12 +70,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             PlayerTools.CarriedTargetShapes += HoverObserver.CarriedTargetShapes;
         }
 
-        /// <summary>Queues the direct target and each nearby interaction hierarchy once.</summary>
+        /// <summary>Queues the direct hit and one request per nearby item.</summary>
         /// <param name="hit">Captured weapon and primary contact.</param>
         /// <param name="area">Nearby contacts in order of distance from the impact.</param>
         private static void Enqueue(PlayerToolHit hit, IReadOnlyList<PlayerToolAreaContact> area)
         {
-            // Misses and unbound scripted shots cannot invent an interaction action.
+            // A hit needs a player, tool and action ID to enter the input pass.
             if (!hit.TriggersInteractions || hit.Shooter == null || hit.Tool == null || hit.ActionId == Guid.Empty)
                 return;
             int impact = ++impactSequence;
@@ -86,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 pending.Enqueue(new Pulse(hit, primary, hit.Contact.point, root, impact, false));
             if (area == null || area.Count == 0)
                 return;
-            // Keep distinct cards on different items separate even when their shapes share an impact.
+            // Several colliders on one item share an area request. The direct hit counts for its item too.
             if (root != null)
                 targets.Add(root);
             foreach (PlayerToolAreaContact contact in area)
@@ -95,7 +94,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             targets.Clear();
         }
 
-        /// <summary>Finds the interaction owner shared by an object's compound colliders.</summary>
+        /// <summary>Finds the item or interaction root used to group area colliders.</summary>
         /// <param name="collider">Shape reached by the impact.</param>
         /// <returns>Nearest item or standalone interaction root.</returns>
         private static Transform TargetRoot(Collider collider)
@@ -112,7 +111,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when a live collider and the correct shooter still exist.</returns>
         internal static bool TryTake(HoverObserver observer, out Pulse hit)
         {
-            // Discard stale contacts after a respawn or target removal instead of retargeting them.
+            // Skip a hit if its shooter or original collider is gone.
             while (pending.Count > 0)
             {
                 hit = pending.Dequeue();
@@ -129,7 +128,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Eligibility
 
-        /// <summary>Matches the original Use Tool identity against a player's private action copy.</summary>
+        /// <summary>Checks whether the action matches the ID saved for this hit.</summary>
         /// <param name="action">Interaction action being evaluated.</param>
         /// <returns>True only for the currently dispatched projectile action.</returns>
         internal static bool Matches(InputAction action)
@@ -137,19 +136,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return active && action != null && action.id == ActionId;
         }
 
-        /// <summary>Suppresses direct use presses only while the equipped weapon opts into impact interactions.</summary>
+        /// <summary>Reserves an impact weapon's Use Tool action for contact dispatch.</summary>
         /// <param name="action">Interaction action from the player's private input asset.</param>
         /// <returns>True when a physical button press must wait for a real bullet impact.</returns>
         internal static bool Blocks(InputAction action)
         {
-            // Other actions on the same physical control retain their independent action identities.
+            // Compare action IDs so a different action can still use the same physical button.
             PlayerTools tools = HoverObserver.ActiveTools;
             return !active && action != null && tools != null
                 && (tools.AdditionalWeaponActionId == action.id
                     || tools.ActiveTool is { UsesImpactInteractions: true } && tools.UseActionId == action.id);
         }
 
-        /// <summary>Limits projectile selection to the exact struck hierarchy without considering range or camera aim.</summary>
+        /// <summary>Checks that the current hit lies within the requested hierarchy.</summary>
         /// <param name="root">Interaction or target hierarchy being evaluated.</param>
         /// <returns>True during normal input, or when this hierarchy contains the struck collider.</returns>
         internal static bool Allows(Transform root)
@@ -158,19 +157,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 && (current.Root == null || root.IsChildOf(current.Root));
         }
 
-        /// <summary>Requires the input card to belong to the physical hit and accept the original fired tool.</summary>
+        /// <summary>Checks the interaction's tool requirement and the hit hierarchy.</summary>
         /// <param name="feature">Interaction being considered for this pulse.</param>
-        /// <returns>True when normal input applies, or the hit owns and permits this feature.</returns>
+        /// <returns>True if the tool is allowed and the current hit, if any, belongs to the interaction.</returns>
         internal static bool Allows(ObjectInteraction feature)
         {
             return feature != null && feature.RequestToolAllowed && Allows(feature.transform);
         }
 
-        /// <summary>Confirms impact feedback once when a matching interaction reaches a successful lifecycle boundary.</summary>
+        /// <summary>Plays cursor impact feedback once after a matching interaction succeeds.</summary>
         /// <param name="feature">Interaction accepting the currently dispatched pointer contact.</param>
         internal static void Confirm(ObjectInteraction feature)
         {
-            // Confirmation precedes callbacks that can replace the target or disable its collider.
+            // Confirm before callbacks can replace or disable the collider.
             if (!active || !current.Hit.IsCursorUse || confirmedImpact == current.Impact || !Allows(feature.transform) || current.Hit.Shooter == null)
                 return;
             confirmedImpact = current.Impact;
@@ -183,7 +182,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Scope
 
-        /// <summary>Retains a distinct interaction target and the original shot for feedback and tool filtering.</summary>
+        /// <summary>Stores one target and the shot details used to dispatch its request.</summary>
         internal readonly struct Pulse
         {
             internal readonly PlayerToolHit Hit;
@@ -228,7 +227,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
             #region Methods
 
-            /// <summary>Starts one synchronous pulse without mutating or enabling Input System actions.</summary>
+            /// <summary>Sets the current hit and assigns it a request number for this scope.</summary>
             /// <param name="hit">Physical contact currently being dispatched.</param>
             internal Scope(Pulse hit)
             {
@@ -240,7 +239,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 serial = ++sequence;
             }
 
-            /// <summary>Restores outer routing even if a target disables itself or throws from a callback.</summary>
+            /// <summary>Restores the previous input context when this hit ends.</summary>
             public void Dispose()
             {
                 current = previous;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Releases the held body with aim-relative launch strength, elevation, yaw and spin.</summary>
+    /// <summary>Throws a held object or one piece from a held slice group.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ObjectGrab))]
     [AddComponentMenu("Objects Logic Studio/Object Throw")]
@@ -12,7 +12,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Throw")]
-        [Tooltip("Launch strength, aim-relative direction and angular velocity.")]
+        [Tooltip("Sets how hard the object is thrown, where it goes and how it spins.")]
         [SerializeField]
         private ThrowSettings trajectory = new ThrowSettings();
 
@@ -20,9 +20,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Identifies the Throw feature in the tool.</summary>
+        /// <summary>Identifies the Throw card in the interaction stack.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.Throw;
-        /// <summary>Launch parameters applied after the common release transition.</summary>
+        /// <summary>Launch settings used after Grab releases the body.</summary>
         public ThrowSettings Trajectory => trajectory;
 
         #endregion
@@ -31,12 +31,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Validates the launch in addition to its Grab dependency and release profile.</summary>
-        /// <param name="warning">Receives the first invalid setting.</param>
-        /// <returns>True when the complete Throw configuration is usable.</returns>
+        /// <summary>Checks Grab, release physics and the launch settings.</summary>
+        /// <param name="warning">First missing component or invalid setting.</param>
+        /// <returns>True if the object can be thrown.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            // Shared release validation keeps Drop and Throw requirements consistent.
             if (!base.TryValidateSettings(out warning))
                 return false;
             warning = "Throw trajectory settings are missing.";
@@ -47,14 +46,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Launch
 
-        /// <summary>Launches once from rest after release physics has established mass and constraints.</summary>
-        /// <param name="view">Gameplay camera defining the launch frame.</param>
+        /// <summary>Releases the held body and applies one throw from the current camera aim.</summary>
+        /// <param name="view">Camera that sets launch direction and spin axes.</param>
         internal override void Execute(Transform view)
         {
             Quaternion aim = view.rotation;
             Vector3 direction = trajectory.Direction(aim);
             SliceCarryGroup group = GetComponent<SliceCarryGroup>();
-            // A sequential throw launches the actual output while the carrier keeps the other pieces.
+            // Throw one piece when the slice group can keep the others held.
             if (Grab.IsHeld && group != null && group.TryReleasePiece(direction, PhysicsSettings, out Rigidbody piece))
             {
                 if (piece.TryGetComponent(out ObjectGrab output))
@@ -63,7 +62,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             }
 
-            // Use an impulse or velocity change without multiplying a one-shot action by frame time.
+            // Launch only after the shared release removes the item from the player's hand.
             bool carried = Grab.IsHeld;
             base.Execute(view);
             if (!carried || Grab.IsHeld)
@@ -72,16 +71,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Launch(Grab.Body, direction, aim, group != null);
         }
 
-        /// <summary>Applies the configured launch to the body already restored by the release.</summary>
-        /// <param name="body">Released body with its final mass and constraints.</param>
+        /// <summary>Applies the launch, spin and optional sound to the released body.</summary>
+        /// <param name="body">Body after the release settings have set its mass and constraints.</param>
         /// <param name="direction">Normalized throw direction in world space.</param>
         /// <param name="aim">Camera rotation used to orient spin.</param>
-        /// <param name="separatingGroup">Write velocity immediately so a grouped throw can distribute it to its pieces.</param>
+        /// <param name="separatingGroup">True if the launch velocity must be available to pieces in this frame.</param>
         private void Launch(Rigidbody body, Vector3 direction, Quaternion aim, bool separatingGroup)
         {
             Vector3 launch = direction * trajectory.Strength;
             bool impulse = trajectory.Mode == ThrowStrengthMode.Impulse;
-            // A slice carrier separates in this input frame, before PhysX could integrate a queued impulse.
+            // A slice group can split before the next physics step applies queued force.
             if (separatingGroup)
                 body.linearVelocity = launch / (impulse ? body.mass : 1f);
             else

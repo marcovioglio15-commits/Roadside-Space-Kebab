@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Captures only body properties temporarily changed while carrying.</summary>
+    /// <summary>Saves the Rigidbody settings Grab overrides during pickup and carry.</summary>
     internal readonly struct CarryBodyState
     {
         #region Fields
@@ -23,11 +23,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Snapshot
 
-        /// <summary>Remembers the pre-grab motion policy without storing stale velocities.</summary>
+        /// <summary>Saves the pre-grab settings, including gravity before any active field suspended it.</summary>
         /// <param name="body">Body about to be carried.</param>
         internal CarryBodyState(Rigidbody body)
         {
-            // Mass and material are not changed by carrying itself.
             kinematic = body.isKinematic;
             gravity = GravitySuspension.Original(body);
             collisions = body.detectCollisions;
@@ -39,12 +38,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             maxAngularSpeed = body.maxAngularVelocity;
         }
 
-        /// <summary>Restores carry overrides before a release profile is applied.</summary>
-        /// <param name="body">Carried body being restored.</param>
-        /// <param name="release">Make the body dynamic for a deliberate Drop or Throw.</param>
+        /// <summary>Restores the saved settings and clears velocity before Drop or Throw adds motion.</summary>
+        /// <param name="body">Body that just left the carry pose.</param>
+        /// <param name="release">True to enable physics for Drop or Throw. False restores the old kinematic state.</param>
         internal void Restore(Rigidbody body, bool release)
         {
-            // Set a compatible mode before toggling kinematic state.
+            // Switch through Discrete, which works for both dynamic and kinematic bodies.
             body.collisionDetectionMode = CollisionDetectionMode.Discrete;
             body.isKinematic = !release && kinematic;
             GravitySuspension.Set(body, gravity);

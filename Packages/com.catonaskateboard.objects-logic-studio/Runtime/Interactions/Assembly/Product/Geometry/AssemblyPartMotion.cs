@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Interpolates an accepted ingredient and its existing collision proxy in product-local space.</summary>
+    /// <summary>Slides an ingredient and its collider copy into the magnet pose.</summary>
     internal sealed class AssemblyPartMotion
     {
         #region State
@@ -20,9 +20,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Placement
 
-        /// <summary>Captures the settled local pose before restoring the ingredient's incoming world pose.</summary>
+        /// <summary>Saves the magnet pose and converts the incoming pose to the product's coordinates.</summary>
         /// <param name="item">Ingredient already parented to its product.</param>
-        /// <param name="geometry">Existing product-owned collision branch.</param>
+        /// <param name="geometry">Collision copy owned by the product.</param>
         /// <param name="world">Incoming world pose before parenting.</param>
         /// <param name="scale">Incoming scale converted to the new parent.</param>
         /// <param name="duration">Positive station placement duration.</param>
@@ -39,7 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Tick();
         }
 
-        /// <summary>Keeps the collision branch aligned while the ingredient approaches its authored magnet.</summary>
+        /// <summary>Moves the ingredient and keeps its collision copy aligned until it reaches the magnet.</summary>
         /// <returns>True after both visible and physical geometry reach the final pose.</returns>
         internal bool Tick()
         {

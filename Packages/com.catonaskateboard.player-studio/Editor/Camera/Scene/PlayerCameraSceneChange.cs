@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Prepares camera setup and lens updates before the shared preset transaction writes anything.</summary>
+    /// <summary>Checks scene camera changes before Player Studio applies them with preset edits.</summary>
     internal sealed class PlayerCameraSceneChange
     {
         #region State
@@ -18,7 +18,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Types
 
-        /// <summary>Retains one fully validated camera operation until synchronous Apply.</summary>
+        /// <summary>Stores one checked camera change for Apply.</summary>
         private readonly struct Operation
         {
             public readonly PlayerHost Host;
@@ -30,16 +30,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
             #region Methods
 
-            /// <summary>Captures one scene camera proposal without changing its objects.</summary>
+            /// <summary>Saves the references and settings to use during Apply.</summary>
             /// <param name="host">Player receiving the setup.</param>
             /// <param name="view">Existing camera or null for a new child.</param>
             /// <param name="target">Optional focus anchor.</param>
-            /// <param name="model">Optional child used for facing and visibility.</param>
-            /// <param name="settings">Validated configuration snapshot.</param>
-            /// <param name="enabled">Whether the master retains its camera module.</param>
+            /// <param name="model">Optional child the rig can turn or hide.</param>
+            /// <param name="settings">Checked camera settings.</param>
+            /// <param name="enabled">Whether the master preset still has a Camera preset.</param>
             public Operation(PlayerHost host, Camera view, Transform target, Transform model, PlayerCameraSettings settings, bool enabled)
             {
-                // Immutable operation data cannot drift while preset values are being confirmed.
                 Host = host;
                 View = view;
                 Target = target;
@@ -57,22 +56,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Preparation
 
-        /// <summary>Finds loaded players affected by a Camera preset, a slot change or an explicit scene setup.</summary>
-        /// <param name="preset">Pending preset properties, or null for scene-only changes.</param>
-        /// <param name="session">Selected camera setup proposal.</param>
-        /// <param name="change">Receives the validated plan.</param>
-        /// <param name="warning">Receives the first incompatible scene reference.</param>
-        /// <returns>True when camera writes can safely join Apply.</returns>
+        /// <summary>Checks the selected scene camera and any other players affected by preset edits.</summary>
+        /// <param name="preset">Batch that supplies preset edits and slot choices.</param>
+        /// <param name="session">Scene camera draft, if one is open.</param>
+        /// <param name="change">Receives the camera changes to apply.</param>
+        /// <param name="warning">Receives the first problem found.</param>
+        /// <returns>True when every affected camera passes the checks.</returns>
         public static bool TryPrepare(PlayerPresetBatch preset, PlayerCameraSceneSession session,
             out PlayerCameraSceneChange change, out string warning)
         {
-            // Discovery happens once per confirmation, never on each Editor repaint.
+            // Check the selected draft first so it takes priority over preset-only changes.
             change = new PlayerCameraSceneChange();
             warning = string.Empty;
             bool sceneDraft = session != null && session.HasChanges;
             if (sceneDraft && (!session.TryValidate(out warning)
                 || !change.TryAdd(session.Host, session.View, session.Target, session.Model, preset, out warning)))
                 return false;
+            // Include inactive scene players. Skip asset objects and preview scenes.
             foreach (PlayerHost host in Object.FindObjectsByType<PlayerHost>(FindObjectsInactive.Include))
             {
                 if (host.MasterPreset == null || EditorUtility.IsPersistent(host) || !host.gameObject.scene.IsValid()
@@ -88,17 +88,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Validates proposed references and active settings for a single loaded player.</summary>
+        /// <summary>Checks a player's references and queues setup or disablement for Apply.</summary>
         /// <param name="host">Player whose camera will be configured.</param>
         /// <param name="view">Optional existing camera.</param>
         /// <param name="target">Optional focus anchor.</param>
-        /// <param name="model">Optional child used for facing and visibility.</param>
-        /// <param name="preset">Pending asset included in the same Apply.</param>
-        /// <param name="warning">Receives an incompatible reference or setting.</param>
-        /// <returns>True when the operation was prepared or no Camera slot is assigned.</returns>
+        /// <param name="model">Optional child the rig can turn or hide.</param>
+        /// <param name="preset">Batch that supplies the settings and slot to apply.</param>
+        /// <param name="warning">Receives the first problem with a reference or setting.</param>
+        /// <returns>True when the change was queued or the prefab source was already handled.</returns>
         private bool TryAdd(PlayerHost host, Camera view, Transform target, Transform model, PlayerPresetBatch preset, out string warning)
         {
-            // The camera must never move the player root, an asset transform or a target below itself.
+            // Reject asset cameras and cameras whose movement would also move the player or focus anchor.
             warning = string.Empty;
             if (host == null || host.MasterPreset == null || (view != null && (EditorUtility.IsPersistent(view)
                 || host.transform.IsChildOf(view.transform) || (target != null && target.IsChildOf(view.transform))))
@@ -107,12 +107,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 warning = "Use a loaded camera that does not contain the player or its focus anchor.";
                 return false;
             }
-            // An explicit setup is added first; the other instances inherit its one prefab camera.
+            // Queue one camera setup per player prefab source. The selected draft takes priority.
             PlayerHost sourceHost = PrefabUtility.GetCorrespondingObjectFromSource(host);
             foreach (Operation operation in operations)
                 if (operation.Host == host || sourceHost != null
                     && PrefabUtility.GetCorrespondingObjectFromSource(operation.Host) == sourceHost)
                     return true;
+            // Use the Camera slot that will be active after Apply.
             PlayerCameraPreset source = preset.Slot(host.MasterPreset, "cameraPreset", host.MasterPreset.CameraPreset);
             if (source == null)
             {
@@ -127,11 +128,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             if (!settings.TryValidate(out warning))
                 return false;
+            // A model that can turn or hide must sit below the player and keep the camera outside it.
             if ((settings.ModelFacing != PlayerModelFacing.Authored
                 || settings.Mode == PlayerCameraMode.FirstPerson && settings.HideVisualInFirstPerson) && model != null && (model == host.transform || !model.IsChildOf(host.transform)
                 || view != null && view.transform.IsChildOf(model)))
             {
-                warning = "Select a player child that does not contain its camera for model presentation.";
+                warning = "Choose a player child with the camera outside it.";
                 return false;
             }
             operations.Add(new Operation(host, view, target, model, settings, true));
@@ -142,10 +144,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Application
 
-        /// <summary>Creates missing camera objects and applies validated settings inside the caller's Undo group.</summary>
+        /// <summary>Sets up or disables scene cameras in the same Undo group as the preset edits.</summary>
         public void Apply()
         {
-            // All objects are prepared in Editor; no runtime camera or UI construction is needed.
+            // Handle removed Camera slots before setting up active rigs.
             foreach (Operation operation in operations)
             {
                 PlayerCameraRig existingRig = operation.Host.GetComponent<PlayerCameraRig>();
@@ -157,6 +159,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                         SetEnabled(operation.View.GetComponent<AudioListener>(), false);
                     continue;
                 }
+                // Add a child camera and listener when the scene has no view assigned.
                 Camera view = operation.View;
                 if (view == null)
                 {
@@ -166,6 +169,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     Undo.SetTransformParent(cameraObject.transform, operation.Host.transform, "Parent Player Camera");
                     view = cameraObject.GetComponent<Camera>();
                 }
+                // Wire the rig before applying its lens and pose settings.
                 PlayerCameraRig rig = operation.Host.GetComponent<PlayerCameraRig>();
                 if (rig == null)
                     rig = Undo.AddComponent<PlayerCameraRig>(operation.Host.gameObject);
@@ -192,12 +196,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Changes activation with Undo when a Camera slot is explicitly added or cleared.</summary>
-        /// <param name="component">Existing owned camera component, if present.</param>
-        /// <param name="enabled">Requested activation state.</param>
+        /// <summary>Toggles the rig, camera or listener and records the change for Undo.</summary>
+        /// <param name="component">Camera component to toggle, if present.</param>
+        /// <param name="enabled">True to enable the component.</param>
         private static void SetEnabled(Behaviour component, bool enabled)
         {
-            // Clearing a slot leaves authored objects available for reuse and Undo.
+            // Keep the scene object so assigning a Camera preset later can reuse it.
             if (component == null || component.enabled == enabled)
                 return;
             Undo.RecordObject(component, "Change Player Camera Activation");

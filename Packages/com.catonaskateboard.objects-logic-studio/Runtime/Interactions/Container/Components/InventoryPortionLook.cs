@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Retains only the meshes and materials needed to draw one stored ingredient.</summary>
+    /// <summary>Copies an ingredient's visible meshes and materials for a container fill display.</summary>
     internal sealed class InventoryPortionLook
     {
         #region State
 
-        /// <summary>One static render part in ingredient-local space.</summary>
+        /// <summary>One shared mesh and its pose relative to the ingredient root.</summary>
         private readonly struct Part
         {
             internal readonly Mesh Mesh;
@@ -17,7 +17,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
             #region Methods
 
-            /// <summary>Captures the geometry and pose before the ingredient leaves the transfer.</summary>
+            /// <summary>Stores the data needed to draw this part in a fill slot.</summary>
             /// <param name="mesh">Mesh displayed by this part.</param>
             /// <param name="materials">Shared material slots used by the mesh.</param>
             /// <param name="pose">Transform relative to the ingredient root.</param>
@@ -39,11 +39,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Capture
 
-        /// <summary>Copies render descriptors before the original is consumed or hidden in storage.</summary>
+        /// <summary>Records the visible render parts before the original is consumed or stored.</summary>
         /// <param name="source">Original item or the optional visual model.</param>
         internal InventoryPortionLook(GameObject source)
         {
-            // A stored root may be inactive while its original child visibility remains valid.
+            // Read child visibility even when the stored root is hidden.
             Transform root = source.transform;
             Matrix4x4 basis = Matrix4x4.Scale(root.localScale) * root.worldToLocalMatrix;
             foreach (Renderer renderer in source.GetComponentsInChildren<Renderer>(true))
@@ -61,10 +61,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Honors hidden render branches even when their stored root is inactive.</summary>
+        /// <summary>Checks activation along the renderer's branch below the stored root.</summary>
         /// <param name="branch">Renderer transform being captured.</param>
-        /// <param name="root">Ingredient whose activity is ignored during capture.</param>
-        /// <returns>True when all intermediate branches are visible.</returns>
+        /// <param name="root">Ingredient root. Its active state does not affect the check.</param>
+        /// <returns>True when the renderer and its parents below the root are active.</returns>
         private static bool VisibleBranch(Transform branch, Transform root)
         {
             while (branch != root)
@@ -80,15 +80,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Rendering
 
-        /// <summary>Creates one reusable visual unit without copying the ingredient hierarchy or its behaviours.</summary>
-        /// <param name="container">Parent that moves with the box.</param>
-        /// <returns>Marked visual root containing the ingredient's shared render geometry.</returns>
+        /// <summary>Builds a fill model from the saved meshes and materials.</summary>
+        /// <param name="container">Container transform to parent the model to.</param>
+        /// <returns>Root of the render-only fill model.</returns>
         internal Transform Build(Transform container)
         {
-            // Mark generated contents without copying the ingredient's behaviours.
+            // Mark the model so the container's mesh lookup skips its contents.
             Transform unit = new GameObject("Fill Unit", typeof(InventoryVisualInstance)).transform;
             unit.SetParent(container, false);
-            // Mesh and material references stay shared with the original ingredient.
+            // Use one render child for each saved part and reuse its mesh and materials.
             foreach (Part part in parts)
             {
                 GameObject renderPart = new GameObject("Ingredient Mesh", typeof(MeshFilter), typeof(MeshRenderer));

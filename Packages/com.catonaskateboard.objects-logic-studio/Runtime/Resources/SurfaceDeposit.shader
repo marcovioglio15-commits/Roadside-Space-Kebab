@@ -62,7 +62,7 @@ Shader "Objects Logic Studio/Surface Deposit"
                 float Fog : TEXCOORD3;
             };
 
-            // Maps existing surface vertices to the current receiver pose without moving gameplay geometry.
+            // Place the mark mesh in the world and prepare its fog value.
             DepositVaryings DepositVertex(DepositInput input)
             {
                 DepositVaryings output;
@@ -74,13 +74,13 @@ Shader "Objects Logic Studio/Surface Deposit"
                 return output;
             }
 
-            // Produces deterministic cell variation from a per-deposit seed.
+            // Give each cell a fixed value for this mark's seed.
             float Grain(float2 cell)
             {
                 return frac(sin(dot(cell, float2(31.71, 93.43)) + DepositShape.z * 7.13) * 17831.17);
             }
 
-            // Blends neighbouring samples so colour variation does not expose a rectangular grid.
+            // Blend nearby cells to keep the color pattern smooth.
             float Composition(float2 coordinate)
             {
                 float2 cell = floor(coordinate);
@@ -90,7 +90,7 @@ Shader "Objects Logic Studio/Surface Deposit"
                     lerp(Grain(cell + float2(0.0, 1.0)), Grain(cell + 1.0), blend.x), blend.y);
             }
 
-            // Scatters differently rotated fragments inside the patch without requiring texture assets.
+            // Draw small rotated fragments for dry marks.
             float Fragments(float2 coordinate)
             {
                 float2 cell = floor(coordinate);
@@ -104,7 +104,7 @@ Shader "Objects Logic Studio/Surface Deposit"
                 return (1.0 - smoothstep(radius - 0.04, radius, distance)) * smoothstep(0.1, 0.3, random);
             }
 
-            // Shades dry fragments and glossy liquid with the same continuously fading surface mask.
+            // Draw the mark's shape and fade it with age or when the pool retires it.
             half4 DepositFragment(DepositVaryings input) : SV_Target
             {
                 float2 centered = input.UV * 2.0 - 1.0;
@@ -125,7 +125,7 @@ Shader "Objects Logic Studio/Surface Deposit"
                 float fade = DepositTiming.w > 0.5 ? 1.0 : smoothstep(0.0, max(0.001, DepositTiming.z), remaining);
                 if (DepositRetirement.y > 0.0)
                     fade *= 1.0 - smoothstep(0.0, DepositRetirement.y, _Time.y - DepositRetirement.x);
-                // Keep spray mottling around the selected weight and taper it at both endpoints.
+                // Vary the sauce mix across the mark. A pure color stays pure.
                 float pattern = grain * 0.4 + sin(input.UV.x * 7.0 + input.UV.y * 11.0 + DepositShape.z) * 0.3 + 0.3;
                 #if defined(SAUCE_PALETTE)
                 float blend = DepositSurface.z + (pattern - 0.5) * min(DepositSurface.z, 1.0 - DepositSurface.z);
@@ -136,7 +136,7 @@ Shader "Objects Logic Studio/Surface Deposit"
                 half opacity = mask * fade * DepositSurface.w * tint.a;
                 clip(opacity - 0.001);
 
-                // Sauce deposits share the jet's colour response; other marks still use scene lighting.
+                // Match sauce to the jet. Use scene lighting for the other mark types.
                 float wet = DepositSurface.x * DepositSurface.y;
                 #if defined(SAUCE_PALETTE)
                 return half4(ApplySauceGloss(tint.rgb, input.Normal, input.World, wet), opacity);

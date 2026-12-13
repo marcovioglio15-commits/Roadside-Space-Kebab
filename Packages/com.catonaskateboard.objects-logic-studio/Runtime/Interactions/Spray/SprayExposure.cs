@@ -5,11 +5,11 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Accumulates continuous wetting without counting simultaneous droplets as extra exposure time.</summary>
+    /// <summary>Records sauce on hit items and times their surface rules.</summary>
     internal sealed class SprayExposure
     {
         #region State
-        /// <summary>Retains the selected rule and one contact interval for a receiving item.</summary>
+        /// <summary>Tracks the chosen rule and the hit times for one item.</summary>
         private sealed class Contact
         {
             internal SpraySurfaceRule Rule;
@@ -28,8 +28,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Sauce Identity
 
-        /// <summary>Tracks source identity changes without allocating a flag snapshot for every droplet.</summary>
-        /// <param name="source">Emitter identity supplying the next liquid samples.</param>
+        /// <summary>Updates the drop flag cache when the bottle's identity changes.</summary>
+        /// <param name="source">Bottle identity.</param>
         internal void Bind(ObjectIdentity source)
         {
             // Rebinding also covers Play sessions that retain their scene objects.
@@ -39,18 +39,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ObjectIdentity.Changed += IdentityChanged;
         }
 
-        /// <summary>Stops observing a disabled source while emitted samples retain their own immutable flags.</summary>
+        /// <summary>Stops listening when the bottle is disabled. Airborne drops keep their flags.</summary>
         internal void Release()
         {
-            // Static events must never keep a disabled or destroyed emitter alive.
             ObjectIdentity.Changed -= IdentityChanged;
         }
 
-        /// <summary>Reuses one immutable snapshot until this emitter's flags change.</summary>
-        /// <returns>Flags shared by samples emitted with the same source identity.</returns>
+        /// <summary>Shares a copy of the bottle's flags across drops until the flags change.</summary>
+        /// <returns>Flags to store on the next drop.</returns>
         internal ObjectFlag[] CaptureFlags()
         {
-            // Enumerate the identity only at change boundaries, never once per sample or contact.
             if (!refreshFlags)
                 return flags;
             refreshFlags = false;
@@ -64,34 +62,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return flags;
         }
 
-        /// <summary>Invalidates only this emitter's snapshot after a committed flag change.</summary>
-        /// <param name="changed">Identity publishing its new membership.</param>
+        /// <summary>Marks the flag cache for refresh if this bottle changed.</summary>
+        /// <param name="changed">Identity whose flags changed.</param>
         private void IdentityChanged(ObjectIdentity changed)
         {
-            // Other scene identities do not rebuild this source's cached flags.
             if (changed == identity)
                 refreshFlags = true;
         }
 
-        /// <summary>Records a physical sauce application even after its source despawns.</summary>
-        /// <param name="renderer">Collided surface.</param>
-        /// <param name="source">Original emitter item, excluded from its own sauce.</param>
-        /// <param name="applied">Immutable identities captured by this liquid sample.</param>
-        /// <returns>The active receiving item, or null for an unrelated surface or the source itself.</returns>
+        /// <summary>Records sauce on the hit item, including drops whose bottle has despawned.</summary>
+        /// <param name="renderer">Renderer hit by the drop.</param>
+        /// <param name="source">Bottle to exclude from its own hits.</param>
+        /// <param name="applied">Bottle flags copied at launch.</param>
+        /// <returns>The item that received the sauce, or null for scenery or a blocked item.</returns>
         internal static ObjectItem ApplyFlags(Renderer renderer, ObjectItem source, ObjectFlag[] applied)
         {
-            // Sauce on a mounted ingredient contributes to the owning product.
+            // Sauce on an attached ingredient counts for the assembled product.
             ObjectAssemblyProduct product = renderer.GetComponentInParent<ObjectAssemblyProduct>();
             ObjectItem item = product != null ? product.Item : renderer.GetComponentInParent<ObjectItem>();
             if (item == null || item == source || item.IsConsumed || !item.isActiveAndEnabled)
                 return null;
-            item.ApplyIngredient(applied);
+            item.ApplySauce(applied);
             return item;
         }
 
         #endregion
         #region Contact
-        /// <summary>Clears previous Play-session exposure without resetting ordinary disable and enable transitions.</summary>
+        /// <summary>Clears the bottle's exposure records for a new Play session.</summary>
         internal void Clear()
         {
             contacts.Clear();
@@ -99,18 +96,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             cleanup = 0f;
         }
 
-        /// <summary>Starts or advances a matching target's exposure at a physical hit boundary.</summary>
-        /// <param name="source">Emitter owning the short appearance transaction.</param>
-        /// <param name="item">Receiving item already resolved by the physical sample.</param>
-        /// <returns>The exposed rule, or null while exposure is incomplete or no filter matches.</returns>
+        /// <summary>Tracks repeated hits and applies the first matching surface rule once it has enough exposure.</summary>
+        /// <param name="source">Bottle that owns the surface rules.</param>
+        /// <param name="item">Item hit by the drop.</param>
+        /// <returns>The applied rule, or null if no rule is ready.</returns>
         internal SpraySurfaceRule Hit(ObjectSpraySauce source, ObjectItem item)
         {
-            // Recipe applications have already committed independently of this visual transaction.
+            // The drop has already recorded the sauce for recipes and dialogue.
             if (item == null || item == source.Item || item.IsConsumed || !item.isActiveAndEnabled)
                 return null;
             if (!source.Settings.ChangeAppearance)
                 return null;
-            // Keep tracking bounded and remove inactive targets only at contact boundaries.
+            // Clear old items at most once per second while hits arrive.
             if (Time.time >= cleanup)
             {
                 expired.Clear();
@@ -152,7 +149,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (ItemAppearanceChanges.TryPrepare(item, contact.Rule.Appearance, out ItemAppearanceChanges changes, out string warning))
                 {
                     changes.Commit();
-                    // Bind after replacement so the multiplier uses the receiving material's new base color.
+                    // Apply tint after the material change so it uses the new base color.
                     if (ContactEffectRun.TryPrepare(item, contact.Rule.Tint, out ContactEffectRun tint, out warning))
                     {
                         tint.Animate(1f);

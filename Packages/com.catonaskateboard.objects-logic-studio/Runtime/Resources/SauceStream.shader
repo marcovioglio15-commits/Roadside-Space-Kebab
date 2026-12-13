@@ -33,7 +33,7 @@ Shader "Objects Logic Studio/Sauce Stream"
                 half Gloss : TEXCOORD2;
             };
 
-            // Carries the render-space palette and gloss through the connected mesh.
+            // Pass the drop color and gloss from the shared jet mesh to the fragment.
             SauceVaryings SauceVertex(SauceInput input)
             {
                 SauceVaryings output;
@@ -45,7 +45,7 @@ Shader "Objects Logic Studio/Sauce Stream"
                 return output;
             }
 
-            // Uses column normals for the wet highlight and preserves the sample's fading opacity.
+            // Add the wet highlight and keep the opacity set by the drop's lifetime.
             half4 SauceFragment(SauceVaryings input) : SV_Target
             {
                 clip(input.Color.a - 0.001);

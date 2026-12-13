@@ -4,18 +4,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Owns the collapsible preview transform panel and routes manipulation to the chosen player part.</summary>
+    /// <summary>Shows the Transform draft controls and opens them when you pick the player in the preview.</summary>
     [Serializable]
     internal sealed class PlayerPreviewTransformEditor
     {
         #region Serialized Fields
 
         [Header("Preview Editing")]
-        [Tooltip("Show numeric transforms above the preview; closing the panel retains every draft.")]
+        [Tooltip("Shows the local Transform fields above the preview.")]
         [SerializeField]
         private bool expanded;
 
-        [Tooltip("Player transform controls and their retained native handle preferences.")]
+        [Tooltip("Player Transform fields and saved handle options.")]
         [SerializeField]
         private PlayerTransformDraftView playerView = new PlayerTransformDraftView();
 
@@ -23,7 +23,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>Visibility affects presentation only, never whether the session has changes.</summary>
+        /// <summary>Whether the Transform panel is open.</summary>
         public bool Expanded => expanded;
 
         #endregion
@@ -32,22 +32,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Panel
 
-        /// <summary>Toggles the complete panel from the preview toolbar without discarding values.</summary>
+        /// <summary>Opens or closes the Transform panel from the preview toolbar.</summary>
         public void Toggle()
         {
-            // The retained root proposal is independent of panel visibility.
             expanded = !expanded;
         }
-
-
-
-        /// <summary>Draws the proposed player pose without modifying its hierarchy.</summary>
-        /// <param name="root">Player transform proposal.</param>
-        /// <param name="owner">Window owning draft Undo.</param>
-        /// <returns>True when the root proposal changed.</returns>
+        /// <summary>Shows the local Transform fields when the panel is open and a player is loaded.</summary>
+        /// <param name="root">Player Transform draft.</param>
+        /// <param name="owner">Window to record for Undo.</param>
+        /// <returns>True when a field changes the draft.</returns>
         public bool Draw(PlayerTransformEditSession root, UnityEngine.Object owner)
         {
-            // A closed panel leaves the retained proposal untouched.
             return expanded && root.Source != null && playerView.Draw(root, owner);
         }
 
@@ -55,9 +50,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Handles and Picking
 
-        /// <summary>Edits the root through native preview handles.</summary>
-        /// <param name="root">Retained root pose proposal.</param>
-        /// <param name="owner">Window owning draft Undo.</param>
+        /// <summary>Shows scene handles for the Transform draft in Edit Mode.</summary>
+        /// <param name="root">Player Transform draft.</param>
+        /// <param name="owner">Window to record for Undo.</param>
         /// <returns>True when a handle changed the pose.</returns>
         public bool DrawHandles(PlayerTransformEditSession root, UnityEngine.Object owner)
         {
@@ -66,13 +61,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 && playerView.DrawHandles(root, owner);
         }
 
-        /// <summary>Selects the clicked player part only when no handle or navigation gesture owns the mouse.</summary>
-        /// <param name="host">Player currently opened in the tool.</param>
-        /// <param name="root">Player pose used by the preview.</param>
-        /// <returns>True when a click opened the matching transform controls.</returns>
+        /// <summary>Opens the Transform panel when a free click hits the selected player or its Body bounds.</summary>
+        /// <param name="host">Player currently open in Player Studio.</param>
+        /// <param name="root">Transform draft used to position the capsule bounds.</param>
+        /// <returns>True when the click opens the panel.</returns>
         public bool Pick(PlayerHost host, PlayerTransformEditSession root)
         {
-            // The passive default control yields to all visible native handles.
+            // Let navigation and active scene handles take the click first.
             int control = GUIUtility.GetControlID(FocusType.Passive);
             if (host == null || Tools.viewToolActive || Event.current.alt || EditorApplication.isPlayingOrWillChangePlaymode)
                 return false;
@@ -85,7 +80,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             bool pickedPlayer = picked != null && picked.GetComponentInParent<PlayerHost>() == host;
             if (!pickedPlayer)
             {
-                // The player often has no renderer: its body outline still provides a selectable region.
+                // Use the capsule's bounds when the click hits no renderer.
                 if (picked != null || !root.TryValidateNumbers(out _) || !host.TryGetBodySettings(out PlayerBodySettings body, out _))
                     return false;
                 Ray worldRay = HandleUtility.GUIPointToWorldRay(Event.current.mousePosition);

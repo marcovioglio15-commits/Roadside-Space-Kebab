@@ -1,12 +1,12 @@
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Chooses whether the editing target comes directly from a Body or through a master.</summary>
+    /// <summary>Sets which preset opens the Player Studio session.</summary>
     internal enum PlayerStudioSourceMode
     {
-        /// <summary>Edits a Body asset independently of any master.</summary>
+        /// <summary>Opens a Body preset on its own.</summary>
         Body,
 
-        /// <summary>Edits the Body currently assigned to the selected master's active slot.</summary>
+        /// <summary>Opens a master and follows its assigned module presets.</summary>
         Master
     }
 }

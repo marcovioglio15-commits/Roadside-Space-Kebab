@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Keeps the feet anchored while resizing the controller and checks clearance before standing.</summary>
+    /// <summary>Resizes the player capsule for crouch and checks the space needed to stand.</summary>
     internal sealed class PlayerCrouchState
     {
         #region State
@@ -25,24 +25,24 @@ namespace CatOnASkateboard.PlayerStudio
         #endregion
         #region Properties
 
-        /// <summary>Whether the physical capsule is still below its standing height.</summary>
+        /// <summary>Whether the capsule is below its standing height.</summary>
         internal bool Active => fraction > 0f;
-        /// <summary>Speed interpolation follows the actual body transition.</summary>
+        /// <summary>Movement speed multiplier for the current capsule height.</summary>
         internal float Speed => Mathf.Lerp(1f, speed, fraction);
-        /// <summary>Local camera displacement matching the lowered capsule top.</summary>
+        /// <summary>Camera height offset as the capsule lowers.</summary>
         internal float CameraOffset => lowerCamera ? -height * (1f - ratio) * fraction : 0f;
-        /// <summary>Whether the current posture permits a jump request.</summary>
+        /// <summary>Whether the motor can jump at the current height.</summary>
         internal bool CanJump => !Active || allowJump;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Captures standing geometry and immutable numeric choices once at motor initialization.</summary>
-        /// <param name="body">Existing native controller.</param>
-        /// <param name="settings">Validated optional crouch configuration.</param>
-        /// <param name="warning">Receives an incompatible crouched capsule height.</param>
-        /// <returns>True when disabled or compatible with the standing body.</returns>
+        /// <summary>Saves standing dimensions and checks that the smaller capsule can fit.</summary>
+        /// <param name="body">CharacterController that will resize.</param>
+        /// <param name="settings">Crouch settings from the locomotion preset.</param>
+        /// <param name="warning">Explains invalid crouch settings or capsule height.</param>
+        /// <returns>True when crouch is disabled or can use this capsule.</returns>
         internal bool Bind(CharacterController body, PlayerCrouchSettings settings, out string warning)
         {
             Restore();
@@ -67,14 +67,14 @@ namespace CatOnASkateboard.PlayerStudio
             lowerCamera = settings.LowerCamera;
             allowJump = settings.AllowJump;
             layers = settings.ClearanceLayers;
-            // Clearance respects the same layer matrix as the native player capsule.
+            // Skip clearance layers that cannot collide with the player.
             for (int layer = 0; layer < 32; layer++)
                 if (Physics.GetIgnoreLayerCollision(body.gameObject.layer, layer))
                     layers &= ~(1 << layer);
             return true;
         }
 
-        /// <summary>Restores the captured body at disable or explicit reinitialization.</summary>
+        /// <summary>Puts back the standing capsule when the motor stops or starts again.</summary>
         internal void Restore()
         {
             if (controller != null)
@@ -91,8 +91,8 @@ namespace CatOnASkateboard.PlayerStudio
         #endregion
         #region Posture
 
-        /// <summary>Consumes one button edge and changes geometry only during a requested transition.</summary>
-        /// <param name="signal">Cached player-owned crouch input.</param>
+        /// <summary>Reads crouch input and adjusts capsule height while the player changes posture.</summary>
+        /// <param name="signal">Crouch press and held state from the input bridge.</param>
         /// <param name="deltaTime">Positive scaled frame duration.</param>
         internal void Tick(PlayerButtonSignal signal, float deltaTime)
         {
@@ -101,16 +101,17 @@ namespace CatOnASkateboard.PlayerStudio
             if (signal.IsActive && !signal.Interrupted)
                 requested = toggle ? signal.Pressed ? !requested : requested : signal.Held;
             float next = duration > 0f ? Mathf.MoveTowards(fraction, requested ? 1f : 0f, deltaTime / duration) : requested ? 1f : 0f;
+            // Test clearance only when the capsule is growing.
             if (Mathf.Approximately(next, fraction) || next < fraction && !HasClearance(height * Mathf.Lerp(1f, ratio, next)))
                 return;
-            // Preserve the bottom of the capsule and prevent step height from exceeding the shortened body.
+            // Move the center with the height so the feet stay in place. Limit the step to the capsule's straight section.
             fraction = next;
             controller.height = height * Mathf.Lerp(1f, ratio, fraction);
             controller.center = center - Vector3.up * ((height - controller.height) * 0.5f);
             controller.stepOffset = Mathf.Min(step, controller.height - controller.radius * 2f);
         }
 
-        /// <summary>Rejects an expansion that would overlap another solid collider.</summary>
+        /// <summary>Checks the taller capsule against nearby solids before standing.</summary>
         /// <param name="targetHeight">Proposed local capsule height.</param>
         /// <returns>True when the proposed capsule fits without intersecting overhead geometry.</returns>
         private bool HasClearance(float targetHeight)
@@ -123,7 +124,7 @@ namespace CatOnASkateboard.PlayerStudio
             Vector3 up = root.up;
             int count = Physics.OverlapCapsuleNonAlloc(bottom + up * radius,
                 bottom + up * (targetHeight * Mathf.Abs(scale.y) - radius), radius - skin, overlaps, layers, QueryTriggerInteraction.Ignore);
-            // Saturation is conservative: no hidden collider can permit an unsafe stand-up.
+            // Stay crouched if the buffer fills because a blocking shape may have been left out.
             if (count == overlaps.Length)
                 return false;
             for (int index = 0; index < count; index++)

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Retains one process sound and repeats completed one-shots only while that process remains active.</summary>
+    /// <summary>Keeps one sound playing for an ongoing interaction, such as spraying.</summary>
     internal sealed class InteractionAudioLoop
     {
         #region State
@@ -16,10 +16,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Playback
 
-        /// <summary>Changes playback only at process and native voice boundaries; missing backends use a bounded retry.</summary>
+        /// <summary>Restarts a finished sound while the interaction runs and waits one second if no voice was available.</summary>
         /// <param name="active">Whether the process is currently producing its audible effect.</param>
-        /// <param name="key">Audio Studio key retained for this process.</param>
-        /// <param name="source">Moving emitter supplying its final position if destroyed.</param>
+        /// <param name="key">Audio Studio key available for this process.</param>
+        /// <param name="source">Emitter that the voice follows.</param>
         internal void Tick(bool active, string key, Transform source)
         {
             if (!active)
@@ -33,7 +33,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             retry = Time.unscaledTime + (voice == null ? 1f : 0f);
         }
 
-        /// <summary>Releases this process's voice without affecting unrelated emitters.</summary>
+        /// <summary>Stops the current voice and clears the retry timer.</summary>
         internal void Stop()
         {
             voice?.Stop();

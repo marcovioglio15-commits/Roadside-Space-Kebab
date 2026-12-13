@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Matches the Walk state's multiplier to real travel without changing other states or layers.</summary>
+    /// <summary>Matches the visitor's Walk animation speed to its movement.</summary>
     internal sealed class SpawnFlowWalkPlayback
     {
         #region State
@@ -23,14 +23,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Lifecycle
 
-        /// <summary>Captures the selected state's speed control before clone activation.</summary>
-        /// <param name="target">Generated Animator controlled by this visit.</param>
-        /// <param name="root">Generated visitor root used to account for scale changes.</param>
-        /// <param name="prefab">Original visitor root defining the reference scale.</param>
-        /// <param name="settings">Walk clip, controller multiplier and reference travel speed.</param>
+        /// <summary>Saves the Walk speed parameter and reference scale for this visit.</summary>
+        /// <param name="target">Animator on the spawned visitor.</param>
+        /// <param name="root">Spawned root used to read its current scale.</param>
+        /// <param name="prefab">Prefab root that supplies the original scale.</param>
+        /// <param name="settings">Walk state, multiplier and reference speed.</param>
         internal SpawnFlowWalkPlayback(Animator target, Transform root, Transform prefab, SpawnFlowAnimatorSettings settings)
         {
-            // The parameter hash and prefab scale are stable for this visit.
             this.target = target;
             this.root = root;
             referenceScale = prefab.lossyScale.y;
@@ -39,38 +38,37 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             parameter = Animator.StringToHash(parameterName);
         }
 
-        /// <summary>Restores the multiplier when Day Flow releases this Animator.</summary>
+        /// <summary>Restores the Animator's starting multiplier when the visit ends.</summary>
         internal void Restore()
         {
-            // No shared controller asset is modified during playback.
             if (available && target != null)
                 target.SetFloat(parameter, original);
         }
 
         #endregion
-        #region Synchronization
+        #region Walk Speed
 
-        /// <summary>Sets the gait rate from actual movement, preserving the controller's original multiplier.</summary>
-        /// <param name="speed">World metres travelled per scaled second, excluding teleports.</param>
+        /// <summary>Adjusts Walk for the visitor's travel speed and current size.</summary>
+        /// <param name="speed">Path travel in metres per game second, excluding instant moves.</param>
         internal void Apply(float speed)
         {
-            // Resolve parameters only after Unity has initialized the visible clone.
+            // Wait until Unity has enabled the Animator before reading its values.
             if (target == null || !target.isActiveAndEnabled)
                 return;
             Initialize();
             if (!available)
                 return;
             float rate = original * speed * referenceScale / (referenceSpeed * root.lossyScale.y);
-            if (Mathf.Approximately(rate, applied))
+            if (!float.IsFinite(rate) || Mathf.Approximately(rate, applied))
                 return;
             target.SetFloat(parameter, rate);
             applied = rate;
         }
 
-        /// <summary>Checks the configured float once and retains its initial value for cleanup.</summary>
+        /// <summary>Checks the selected float parameter and saves its value before changing it.</summary>
         private void Initialize()
         {
-            // A removed parameter reports one warning instead of logging during every travel frame.
+            // Check once so a missing parameter does not warn on every movement update.
             if (initialized)
                 return;
             initialized = true;

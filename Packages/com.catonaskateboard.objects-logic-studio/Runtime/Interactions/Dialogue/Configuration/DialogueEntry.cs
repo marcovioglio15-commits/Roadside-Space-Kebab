@@ -2,19 +2,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares ordered pages independently of triggers, branching and random selection.</summary>
+    /// <summary>Stores speaker pages and text effects that graph rows can reuse.</summary>
     [CreateAssetMenu(menuName = "Objects Logic Studio/Dialogue Entry Preset")]
     public sealed class DialogueEntry : ScriptableObject
     {
         #region Fields
 
         [Header("Dialogue Entry")]
-        [Tooltip("Name displayed for this reusable page sequence.")]
+        [Tooltip("Name shown for this entry in the tool.")]
         public string Name = "Dialogue";
-        [Tooltip("Pages displayed in order. Closing the final page follows this row's connection.")]
+        [Tooltip("Pages to show in order. Advancing past the last page follows the graph row's output.")]
         public DialogueLine[] Lines = { new DialogueLine() };
         [Header("Text Effects")]
-        [Tooltip("Letter timing and the strength of optional word-effect tokens.")]
+        [Tooltip("Typing speed, colors and other text effects for these pages.")]
         public DialogueTextSettings TextEffects = new DialogueTextSettings();
 
         #endregion
@@ -23,16 +23,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks reusable content without imposing any trigger or order condition.</summary>
-        /// <param name="warning">Receives an empty sequence or text page.</param>
-        /// <returns>True when every page contains text.</returns>
+        /// <summary>Checks the text settings and parses each page before the entry can be used.</summary>
+        /// <param name="warning">First page or effect to fix, or an empty string when valid.</param>
+        /// <returns>True when every page has valid effects and visible text.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Each dialogue entry needs at least one complete text page.";
             if (Lines == null || Lines.Length == 0)
                 return false;
+            warning = "Configure text effects for this dialogue entry.";
             if (TextEffects == null || !TextEffects.TryValidate(out warning))
                 return false;
+            // A page must still contain visible text after its tags are parsed.
             foreach (DialogueLine line in Lines)
             {
                 if (line == null || string.IsNullOrWhiteSpace(line.Text))

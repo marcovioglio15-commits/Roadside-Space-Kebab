@@ -2,19 +2,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Prepares spawned and restored bodies for independent physics on release.</summary>
+    /// <summary>Gives spawned or released bodies launch motion and continuous collision detection.</summary>
     internal static class ObjectSpawnPhysics
     {
         #region Methods
         #region Collision
 
-        /// <summary>Prepares dynamic bodies for world output and applies any one-time launch velocity.</summary>
+        /// <summary>Applies launch and tumble to dynamic output bodies and upgrades Discrete collision detection.</summary>
         /// <param name="created">Spawned or restored root about to begin independent simulation.</param>
         /// <param name="launchVelocity">Optional velocity change in world space.</param>
         /// <param name="tumble">Optional angular velocity change in world space.</param>
         internal static void Protect(GameObject created, Vector3 launchVelocity = default, Vector3 tumble = default)
         {
-            // Keep compound outputs moving together and preserve any stronger collision mode.
+            // Apply the same launch to each dynamic body. Keep any collision mode already set above Discrete.
             bool launch = launchVelocity.sqrMagnitude > 0f;
             foreach (Rigidbody body in created.GetComponentsInChildren<Rigidbody>())
             {
@@ -26,6 +26,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     body.AddTorque(tumble, ForceMode.VelocityChange);
                 if (body.collisionDetectionMode != CollisionDetectionMode.Discrete)
                     continue;
+                // Use Continuous Dynamic only when the body's solid shapes are boxes, capsules or spheres.
                 bool primitive = true;
                 foreach (Collider collider in body.GetComponentsInChildren<Collider>())
                     if (collider.attachedRigidbody == body && collider.enabled && !collider.isTrigger)

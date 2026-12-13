@@ -5,22 +5,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Keeps module visibility independent of the preset proposals and their common Apply footer.</summary>
+    /// <summary>Shows Player Studio module tabs and remembers their open state.</summary>
     [Serializable]
     internal sealed class PlayerStudioModuleTabs
     {
         #region Serialized State
 
         [Header("Tabs")]
-        [Tooltip("Open module tabs; closing one does not discard its values.")]
+        [Tooltip("Saved flags for the open module tabs.")]
         [SerializeField]
         private int openMask = 31;
 
-        [Tooltip("Currently displayed module: Body, Locomotion, Input, Camera or Tools.")]
+        [Tooltip("Index of the selected module tab.")]
         [SerializeField]
         private int active;
 
-        [Tooltip("Collapsed subsections retained when tabs or the window are closed.")]
+        [Tooltip("Closed sections to remember when tabs or the window reopen.")]
         [SerializeField]
         private PlayerStudioSections sections = new PlayerStudioSections();
 
@@ -28,15 +28,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Labels
 
-        private static readonly GUIContent menuLabel = new GUIContent("Modules", "Open or close module tabs without discarding their drafts.");
+        private static readonly GUIContent menuLabel = new GUIContent("Modules", "Choose which module tabs to show.");
         private static readonly GUIContent closeLabel = new GUIContent("×", "Close this tab. Its pending edits remain in the session.");
         private static readonly GUIContent[] labels =
         {
             new GUIContent("Body", "Edit collision dimensions."),
-            new GUIContent("Locomotion", "Edit movement, gravity and jump values."),
-            new GUIContent("Input", "Select compatible actions by map and action name."),
-            new GUIContent("Camera", "Configure the view, follow and movement orientation."),
-            new GUIContent("Tools", "Configure manual tools, switching and visual slots.")
+            new GUIContent("Locomotion", "Set movement, gravity, jump, crouch and movement sounds."),
+            new GUIContent("Input", "Choose the player's Input Actions."),
+            new GUIContent("Camera", "Set the view and how it follows the player."),
+            new GUIContent("Tools", "Set up tools, arms and switching.")
         };
 
         #endregion
@@ -45,7 +45,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Visibility
 
-        /// <summary>Identifies the visible module before giving its controls ownership of preview handles.</summary>
+        /// <summary>Checks whether a module is open and selected.</summary>
         /// <param name="index">Module index in the fixed tab order.</param>
         /// <returns>True when this module is open and currently selected.</returns>
         internal bool IsActive(int index)
@@ -53,12 +53,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return active == index && IsOpen(index);
         }
 
-        /// <summary>Reports whether a tab remains open without inspecting any preset values.</summary>
+        /// <summary>Checks whether a module tab is open.</summary>
         /// <param name="index">Module index in the fixed tab order.</param>
-        /// <returns>True when the corresponding visibility bit is set.</returns>
+        /// <returns>True when that tab is visible.</returns>
         public bool IsOpen(int index)
         {
-            // Visibility is not part of dirty tracking or an asset write.
             return (openMask & (1 << index)) != 0;
         }
 
@@ -67,7 +66,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="open">Whether the tab should be available.</param>
         public void SetOpen(int index, bool open)
         {
-            // No draft object is passed here, so a close cannot discard data.
+            // Select the opened tab or find the first remaining tab after a close.
             openMask = open ? openMask | (1 << index) : openMask & ~(1 << index);
             if (open)
                 active = index;
@@ -80,10 +79,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     }
         }
 
-        /// <summary>Builds the visibility menu only after an explicit click.</summary>
+        /// <summary>Opens the menu for showing or hiding module tabs.</summary>
         private void ShowMenu()
         {
-            // Menu allocations do not occur during the ordinary repaint path.
             GenericMenu menu = new GenericMenu();
             for (int index = 0; index < labels.Length; index++)
             {
@@ -97,14 +95,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Drawing
 
-        /// <summary>Draws one module while retaining independent drafts across all tabs.</summary>
-        /// <param name="state">Workspace proposals and scene bindings.</param>
-        /// <param name="owner">Window recorded by native Undo.</param>
+        /// <summary>Shows the tab bar and fields for the selected module.</summary>
+        /// <param name="state">Player Studio session with the module drafts.</param>
+        /// <param name="owner">Window to record for Undo.</param>
         /// <param name="locked">Whether Play suspends module editing.</param>
         /// <returns>True when the visible module changed a draft.</returns>
         public bool Draw(PlayerStudioState state, UnityEngine.Object owner, bool locked)
         {
-            // Compact tab navigation remains available even when a module's fields are locked.
+            // Keep tab navigation available while editing is locked.
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 if (GUILayout.Button(menuLabel, EditorStyles.toolbarDropDown, GUILayout.Width(75f)))
@@ -123,7 +121,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (!IsOpen(active))
                 return false;
 
-            // A pending edit keeps its original asset even if the master proposes a different slot.
+            // Show the preset the visible draft will update on Apply.
             ScriptableObject source = active switch
             {
                 0 => state.Body.Source,
@@ -137,7 +135,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 EditorGUILayout.LabelField(new GUIContent("Preset", "Asset receiving the edits in this tab."),
                     new GUIContent(source.name, AssetDatabase.GetAssetPath(source)));
 
-            // Every module retains its own draft while the other tabs remain editable.
+            // Draw only the selected module. Other tabs keep their drafts.
             using (new EditorGUI.DisabledScope(locked))
                 switch (active)
                 {
@@ -164,15 +162,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 }
         }
 
-        /// <summary>Edits a temporary module copy and records only the window proposal in Undo.</summary>
-        /// <param name="session">Retained module draft.</param>
-        /// <param name="owner">Window owning the serialized draft.</param>
-        /// <param name="camera">Whether to use conditional Camera controls.</param>
-        /// <param name="switching">Whether the selected player uses tool selection commands.</param>
-        /// <returns>True when serialized draft values changed.</returns>
+        /// <summary>Shows Camera or Input settings and records edits on the window draft.</summary>
+        /// <param name="session">Module draft being edited.</param>
+        /// <param name="owner">Window to record for Undo.</param>
+        /// <param name="camera">True to draw Camera. False to draw Input.</param>
+        /// <param name="switching">Whether Input should show tool switching actions.</param>
+        /// <returns>True when a module field changes.</returns>
         private bool DrawModule(PlayerModuleEditSession session, UnityEngine.Object owner, bool camera, bool switching = true)
         {
-            // Property fields target the temporary copy, never the saved asset.
+            // Edit the temporary preset and capture its values after the controls change.
             SerializedObject serialized = session.GetEditor(owner);
             if (serialized == null)
                 return false;
@@ -184,10 +182,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 if (sections.Draw("Input.Movement", "Movement"))
                     using (new StudioFieldLayout.SectionScope(1))
                         PlayerPresetField.DrawAction(serialized, "movementAction");
-                if (sections.Draw("Input.Jump", "Jump"))
+                if (sections.Draw("Input.Jump", "Jump and Crouch"))
                     using (new StudioFieldLayout.SectionScope(1))
+                    {
                         PlayerPresetField.DrawAction(serialized, "jumpAction");
                         PlayerPresetField.DrawAction(serialized, "crouchAction");
+                    }
                 if (sections.Draw("Input.Tools", "Tool Commands"))
                     using (new StudioFieldLayout.SectionScope(1))
                         PlayerToolsControls.DrawInput(serialized, switching);

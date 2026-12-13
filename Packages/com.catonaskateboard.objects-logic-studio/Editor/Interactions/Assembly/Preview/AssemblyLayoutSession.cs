@@ -4,28 +4,28 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Edits product magnets and commits their layout independently from the rest of the settings.</summary>
+    /// <summary>Tracks a layout draft for recipe, container and contact magnets.</summary>
     [Serializable]
     internal sealed class AssemblyLayoutSession
     {
         #region Fields
 
         [Header("Layout")]
-        [Tooltip("Settings group that opened this preview.")]
+        [Tooltip("Object or preset draft that opened this preview.")]
         [SerializeField]
         private ObjectLayoutSource source = new ObjectLayoutSource();
-        [Tooltip("Ingredient placements shown in the preview.")]
+        [Tooltip("Magnet positions and guides shown in the preview.")]
         public AssemblyProductDraft Draft = new AssemblyProductDraft();
-        [Tooltip("Placements copied when this preview was opened or last applied.")]
+        [Tooltip("Last layout read from the draft, used to detect changes from another window.")]
         [SerializeField]
         private AssemblyProductSettings baseline;
-        [Tooltip("Container count threshold opened by the fill preview. Negative means Assembly Product.")]
+        [Tooltip("Item count that identifies an open fill step. Minus one means recipe or contact layout.")]
         [SerializeField]
         private int fillThreshold = -1;
-        [Tooltip("Whether these poses belong to contact docking rather than a recipe or fill step.")]
+        [Tooltip("Use the contact magnet layout instead of recipe or fill settings.")]
         [SerializeField]
         private bool contactMagnets;
-        [Tooltip("Independent docking layout and background geometry.")]
+        [Tooltip("Contact magnet positions and optional background model.")]
         [SerializeField]
         private ContactMagnetLayout contact = new ContactMagnetLayout();
 
@@ -33,18 +33,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Properties
 
-        /// <summary>Object used for geometry and ingredient guides.</summary>
+        /// <summary>Object whose meshes are shown in the preview.</summary>
         internal ObjectWorkspaceTarget Target => source.Target;
-        /// <summary>Retained source and optional preset sample owned by this layout.</summary>
+        /// <summary>Draft and sample object that opened this layout.</summary>
         internal ObjectLayoutSource Source => source;
-        /// <summary>Whether these placements belong to a container threshold.</summary>
+        /// <summary>True when editing a container fill step.</summary>
         internal bool IsItemFill => fillThreshold >= 0;
-        /// <summary>Whether this layout controls contact docking.</summary>
+        /// <summary>True when editing contact magnets.</summary>
         internal bool IsContact => contactMagnets;
 
-        /// <summary>Whether the preview contains changes beyond its opening draft.</summary>
+        /// <summary>True if the layout has unapplied edits.</summary>
         internal bool HasChanges => IsContact ? contact.HasChanges : baseline != null && Capture(Draft.Settings) != Capture(baseline);
-        /// <summary>Optional contact layout background, independent of individual guides.</summary>
+        /// <summary>Contact layout's optional background prefab.</summary>
         internal GameObject PreviewPrefab => IsContact ? contact.Settings.PreviewPrefab : null;
 
         #endregion
@@ -53,29 +53,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Transactions
 
-        /// <summary>Checks whether a pending layout belongs to a prefab operation’s source.</summary>
-        /// <param name="prefabGuid">Prefab involved in the operation.</param>
-        /// <param name="componentId">Exact component, or zero for the whole prefab.</param>
-        /// <returns>True when unresolved layout edits would be affected.</returns>
+        /// <summary>Checks whether a prefab edit would affect an unapplied layout.</summary>
+        /// <param name="prefabGuid">GUID of the prefab being edited.</param>
+        /// <param name="componentId">File ID of the card, or zero for the whole prefab.</param>
+        /// <returns>True if this layout has edits for that prefab or card.</returns>
         internal bool HasPendingFor(string prefabGuid, long componentId)
         {
             return HasChanges && source.Uses(prefabGuid, componentId);
         }
 
 
-        /// <summary>Follows source draft changes while no local handle edits are pending.</summary>
+        /// <summary>Reloads the layout from the parent draft when the preview has no changes of its own.</summary>
         internal void Refresh()
         {
             if (!HasChanges)
                 Discard();
         }
 
-        /// <summary>Copies pending placements without changing the original group or prefab.</summary>
+        /// <summary>Opens a working copy of the selected product's magnets.</summary>
         /// <param name="workspace">Draft that opened the preview.</param>
         /// <param name="product">Product represented by the draft.</param>
         internal void Read(ObjectWorkspace workspace, ObjectAssemblyProduct product)
         {
-            // Reject mismatched callers before retaining their transaction.
+            // Only the selected product card can open its layout.
             if (ObjectWorkspaceDrafts.Selected(workspace) != product)
                 throw new InvalidOperationException("Open this preview from the product's settings.");
             contactMagnets = false;
@@ -84,9 +84,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ReadDraft(workspace);
         }
 
-        /// <summary>Opens the same preview for one container fill threshold.</summary>
-        /// <param name="workspace">Container draft owning the layout.</param>
-        /// <param name="threshold">Unique count identifying the selected step.</param>
+        /// <summary>Opens the magnets that place the display pieces for one fill step.</summary>
+        /// <param name="workspace">Draft of the container that owns the step.</param>
+        /// <param name="threshold">Count that identifies the step.</param>
         internal void ReadFill(ObjectWorkspace workspace, int threshold)
         {
             contactMagnets = false;
@@ -95,8 +95,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ReadDraft(workspace);
         }
 
-        /// <summary>Opens owner-local docking poses from a contact interaction draft.</summary>
-        /// <param name="workspace">Workspace retaining the contact interaction.</param>
+        /// <summary>Opens the magnet poses from a Contact Modification draft.</summary>
+        /// <param name="workspace">Workspace holding the contact draft.</param>
         internal void ReadContact(ObjectWorkspace workspace)
         {
             contactMagnets = true;
@@ -105,16 +105,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ReadDraft(workspace);
         }
 
-        /// <summary>Reloads placements from the original group, including its pending settings.</summary>
+        /// <summary>Discards local layout edits and reloads the latest parent draft.</summary>
         internal void Discard()
         {
             if (!source.Edit(ReadDraft, out _))
                 baseline = null;
         }
 
-        /// <summary>Saves only this preview’s magnets after checking for concurrent layout edits.</summary>
-        /// <param name="warning">Receives missing source, invalid placement or conflict details.</param>
-        /// <returns>True when the selected layout was saved.</returns>
+        /// <summary>Validates and saves the open layout if its source has not changed elsewhere.</summary>
+        /// <param name="warning">Missing source, invalid placement or conflicting edit.</param>
+        /// <returns>True if Apply saved the layout.</returns>
         internal bool Apply(out string warning)
         {
             return source.Apply(workspace =>
@@ -129,11 +129,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     ApplyFill(workspace);
                     return;
                 }
-                // Compare only placements so unrelated group edits remain independent.
+                // Compare the magnets so other edits on this product can stay in the draft.
                 AssemblyProductSettings current = workspace.Extended.Draft.AssemblyProduct.Settings;
                 if (Capture(current) != Capture(baseline))
                     throw new InvalidOperationException("The layout changed in another window. Discard to reload it.");
-                // Resolve stable interaction IDs before validating the destination-bound recipe.
+                // Find the local card references before checking the recipe against its prefab.
                 GameObject owner = workspace.Target.Resolve();
                 AssemblyProductSettings proposal = workspace.Extended.Draft.AssemblyProduct.Resolve(owner.transform);
                 proposal.Magnets = ObjectWorkspace.Copy(Draft).Settings.Magnets;
@@ -147,8 +147,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Snapshots
 
-        /// <summary>Refreshes the independent proposal and its comparison baseline from the caller.</summary>
-        /// <param name="workspace">Exact product draft retained by the preview.</param>
+        /// <summary>Reads the current layout into the preview and saves its starting magnet values.</summary>
+        /// <param name="workspace">Draft that supplied the layout.</param>
         private void ReadDraft(ObjectWorkspace workspace)
         {
             if (IsContact)
@@ -159,31 +159,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             baseline = ObjectWorkspace.Copy(new AssemblyProductSettings { Magnets = Draft.Settings.Magnets });
         }
 
-        /// <summary>Refreshes render projections after the contact form changes.</summary>
+        /// <summary>Updates the drawn guide layout after a contact magnet changes.</summary>
         internal void RefreshContactProjection()
         {
-            // Render values stay separate from the full filter and priority data.
+            // The preview uses the poses and models. Keep contact rules in their own draft.
             Draft.Settings = ContactMagnetControls.Preview(contact.Settings);
         }
 
-        /// <summary>Copies native handle edits into the independent contact settings.</summary>
-        /// <param name="index">Selected docking slot.</param>
-        /// <param name="position">Owner-local position.</param>
-        /// <param name="rotation">Owner-local rotation in degrees.</param>
+        /// <summary>Copies a contact magnet's handle edits into the draft.</summary>
+        /// <param name="index">Selected contact magnet.</param>
+        /// <param name="position">Position in the owner's local space.</param>
+        /// <param name="rotation">Angles in degrees in the owner's local space.</param>
         internal void SetContactPose(int index, Vector3 position, Vector3 rotation)
         {
-            // Mirror handles before the next serialized property pass.
             contact.Settings.Magnets[index].Position = position;
             contact.Settings.Magnets[index].Rotation = rotation;
         }
 
-        /// <summary>Applies a fill layout only if its original step and magnet values still match.</summary>
-        /// <param name="workspace">Container draft receiving these placements.</param>
+        /// <summary>Validates the edited fill positions and copies them into the matching step.</summary>
+        /// <param name="workspace">Container draft receiving the magnets.</param>
         private void ApplyFill(ObjectWorkspace workspace)
         {
             InventoryFillStep step = FindStep(workspace);
             if (Capture(FillPreview(step.ItemFill)) != Capture(baseline))
                 throw new InvalidOperationException("This fill layout changed in another window. Discard to reload it.");
+            // Convert the shared preview poses back into the container's display settings.
             InventoryItemFill proposal = new InventoryItemFill
             {
                 VisualPrefab = step.ItemFill.VisualPrefab,
@@ -199,9 +199,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             step.ItemFill = proposal;
         }
 
-        /// <summary>Finds the same unique container threshold after draft changes.</summary>
-        /// <param name="workspace">Workspace holding the original container.</param>
-        /// <returns>Fill step that owns the layout.</returns>
+        /// <summary>Finds the fill step by its count and checks it can still open this preview.</summary>
+        /// <param name="workspace">Draft that holds the fill steps.</param>
+        /// <returns>Actual Item Fill step with the requested count and layout.</returns>
         private InventoryFillStep FindStep(ObjectWorkspace workspace)
         {
             InventoryFillStep match = null;
@@ -212,14 +212,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         throw new InvalidOperationException("Fill steps need unique counts.");
                     match = step;
                 }
-            if (match is not { Mode: InventoryFillMode.ActualItemFill })
+            if (match is not { Mode: InventoryFillMode.ActualItemFill, ItemFill: { Magnets: not null } })
                 throw new InvalidOperationException("The original Actual Item Fill step is no longer available.");
             return match;
         }
 
-        /// <summary>Projects fill magnets into the existing mesh guide format without touching recipe settings.</summary>
-        /// <param name="fill">Container visual layout and optional guide model.</param>
-        /// <returns>Preview settings with independent positions, rotations and scales.</returns>
+        /// <summary>Converts fill placements into the same guides the recipe preview can draw.</summary>
+        /// <param name="fill">Container magnet layout and guide prefab.</param>
+        /// <returns>Preview settings that display the fill magnets.</returns>
         private static AssemblyProductSettings FillPreview(InventoryItemFill fill)
         {
             return new AssemblyProductSettings
@@ -235,9 +235,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             };
         }
 
-        /// <summary>Compares only layout values so recipe and feedback changes do not cause conflicts.</summary>
-        /// <param name="settings">Configuration containing the placements.</param>
-        /// <returns>Serialized placement values, or empty when no layout exists.</returns>
+        /// <summary>Serializes the magnet layout for comparisons with the parent draft.</summary>
+        /// <param name="settings">Settings that contain the current layout.</param>
+        /// <returns>JSON for the layout, or an empty string if no layout exists.</returns>
         private static string Capture(AssemblyProductSettings settings)
         {
             return settings != null ? JsonUtility.ToJson(new AssemblyProductSettings { Magnets = settings.Magnets }) : string.Empty;

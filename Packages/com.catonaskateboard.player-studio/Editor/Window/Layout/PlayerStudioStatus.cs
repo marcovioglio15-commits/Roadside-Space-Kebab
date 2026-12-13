@@ -2,22 +2,22 @@ using UnityEditor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Evaluates draft warnings and footer availability only when workspace data changes.</summary>
+    /// <summary>Updates Player Studio's footer warning and action buttons after settings change.</summary>
     internal static class PlayerStudioStatus
     {
         #region Methods
 
-        #region Presentation
+        #region Footer
 
-        /// <summary>Updates the shared footer without serializing or validating during viewport repaints.</summary>
+        /// <summary>Checks draft settings and updates Apply, Discard and Quick Play.</summary>
         /// <param name="state">Current module and scene drafts.</param>
-        /// <param name="workspace">Constructed controls, or null before UI initialization.</param>
-        /// <param name="blocked">Whether workspace recovery has an unresolved conflict.</param>
-        /// <param name="operationWarning">Warning from the latest deliberate action.</param>
+        /// <param name="workspace">Player Studio layout, or null before the controls are ready.</param>
+        /// <param name="blocked">Whether recovery needs to finish before changes can be saved.</param>
+        /// <param name="operationWarning">Warning from the last command, if any.</param>
         internal static void Update(PlayerStudioState state, PlayerStudioWorkspace workspace, bool blocked,
             string operationWarning)
         {
-            // Recovery and Play suspend writes, while panel visibility leaves draft ownership unchanged.
+            // Wait for the controls before refreshing their state.
             if (workspace == null)
                 return;
             bool isPlaying = EditorApplication.isPlayingOrWillChangePlaymode;
@@ -35,9 +35,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 ? state.Selection.Master != null && state.Selection.MasterSession.Source == state.Selection.Master
                 : state.Selection.TryValidateTarget(state.Body, out targetWarning);
 
-            // Keep a single actionable warning; Apply performs the complete cross-module preflight.
+            // Show one warning. Apply checks how all the modules work together.
             if (isPlaying)
-                warning = "Preset editing is paused during Play. The draft is retained.";
+                warning = "Preset editing is paused during Play. The draft is available.";
             else if (operationWarning.Length > 0)
                 warning = operationWarning;
             else if (!hasTarget)
@@ -51,14 +51,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Preview
 
-        /// <summary>Resolves the proposed body for framing and gizmos without writing to its asset.</summary>
-        /// <param name="state">Workspace with an independent slot and dimensions draft.</param>
-        /// <param name="settings">Receives the proposed collision dimensions.</param>
-        /// <param name="warning">Receives a missing or invalid Body warning.</param>
-        /// <returns>True when the proposed Body can be represented.</returns>
+        /// <summary>Gets the Body dimensions for framing and the capsule outline.</summary>
+        /// <param name="state">Player Studio session with slot and Body drafts.</param>
+        /// <param name="settings">Receives the checked capsule dimensions.</param>
+        /// <param name="warning">Receives the reason the Body is missing or invalid.</param>
+        /// <returns>True when the capsule can be shown.</returns>
         internal static bool TryGetPreviewSettings(PlayerStudioState state, out PlayerBodySettings settings, out string warning)
         {
-            // A replaced slot uses its selected asset; otherwise the retained dimension draft takes precedence.
+            // Preview the draft dimensions unless a new Body was selected in the master draft.
             return state.Selection.MasterSession.HasChanges && state.Selection.MasterSession.BodyPreset != state.Body.Source
                 ? state.Selection.MasterSession.TryGetSettings(out settings, out warning)
                 : state.Body.TryGetSettings(out settings, out warning);

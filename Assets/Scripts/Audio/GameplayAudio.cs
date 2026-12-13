@@ -4,17 +4,17 @@ using UnityEngine;
 
 namespace RoadsideSpaceKebab.Audio
 {
-    /// <summary>Runs the scene's Audio Studio catalog through the installed FMOD integration.</summary>
+    /// <summary>Plays the scene's Audio Preset events through FMOD and manages its voices and background music.</summary>
     [DefaultExecutionOrder(-10000)]
     public sealed class GameplayAudio : MonoBehaviour, IStudioAudioBackend, IStudioMusicBackend
     {
         #region Fields
 
         [Header("Scene Audio")]
-        [Tooltip("Event keys, parameter defaults and playback options used by gameplay interactions.")]
+        [Tooltip("Catalog the scene uses to look up sound keys and playback settings.")]
         [SerializeField]
         private AudioPreset preset;
-        [Tooltip("Optional music key started when this gameplay scene opens.")]
+        [Tooltip("Background music key for this scene. Leave empty for no scene track.")]
         [SerializeField]
         private string music = "mus_radio";
         private readonly Dictionary<string, AudioBinding> bindings = new Dictionary<string, AudioBinding>();
@@ -35,7 +35,6 @@ namespace RoadsideSpaceKebab.Audio
         /// <summary>Registers the scene catalog before player and interaction initialization.</summary>
         private void OnEnable()
         {
-            // An authored scene component supplies configuration without creating runtime UI.
             Initialize();
         }
 
@@ -43,7 +42,6 @@ namespace RoadsideSpaceKebab.Audio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Restore()
         {
-            // This one-time scan also supports starting directly in the gameplay scene.
             foreach (GameplayAudio audio in FindObjectsByType<GameplayAudio>())
                 if (audio.isActiveAndEnabled)
                     audio.Initialize();
@@ -52,7 +50,7 @@ namespace RoadsideSpaceKebab.Audio
         /// <summary>Indexes keys once and queues music until bank loading completes.</summary>
         private void Initialize()
         {
-            // Multiple scene adapters never silently replace the active catalog.
+            // Keep this catalog if the same component is already registered.
             if (initialized && ReferenceEquals(StudioAudio.Backend, this))
                 return;
             Shutdown();
@@ -71,10 +69,9 @@ namespace RoadsideSpaceKebab.Audio
                 musicVoice = Play(music, null, Vector3.zero, null, null, 0f);
         }
 
-        /// <summary>Updates only live voices and ends startup polling after a bounded bank wait.</summary>
+        /// <summary>Updates active voices, drops expired requests and restarts the scene track when needed.</summary>
         private void Update()
         {
-            // Native voices own their lifetimes even after an emitted item is consumed.
             if (!initialized)
                 return;
             if (preset.Playback.Enabled && localMusicOwners.Count == 0 && !string.IsNullOrEmpty(music) && Time.unscaledTime >= nextMusic
@@ -83,6 +80,7 @@ namespace RoadsideSpaceKebab.Audio
                 musicVoice = Play(music, null, Vector3.zero, null, null, 0f);
                 nextMusic = Time.unscaledTime + 1f;
             }
+            // Skip the bank check when there is no voice to update.
             if (voices.Count == 0)
                 return;
             bool ready = FMODUnity.RuntimeManager.HaveAllBanksLoaded;
@@ -100,17 +98,16 @@ namespace RoadsideSpaceKebab.Audio
                 Warn("banks", "Gameplay audio timed out waiting for FMOD banks.");
         }
 
-        /// <summary>Stops scene-owned music and effects when leaving the scene.</summary>
+        /// <summary>Releases scene audio when this component is disabled or unloaded.</summary>
         private void OnDisable()
         {
-            // Item destruction does not stop sounds; scene adapter teardown does.
             Shutdown();
         }
 
-        /// <summary>Releases handles and registration without changing another scene adapter.</summary>
+        /// <summary>Releases voices, clears the catalog and unregisters this backend.</summary>
         private void Shutdown()
         {
-            // Explicit cleanup supports repeated Play sessions with disabled domain reload.
+            // A one-shot marked to finish on exit can keep playing after its handle is released.
             foreach (GameplayVoice voice in voices)
                 voice.EndScene(this);
             voices.Clear();
@@ -128,23 +125,23 @@ namespace RoadsideSpaceKebab.Audio
         #endregion
         #region Playback
 
-        /// <summary>Starts a fresh music voice for the next day while leaving scene effects and ambience intact.</summary>
+        /// <summary>Restarts the scene track when the day flow starts a new day.</summary>
         public void RestartMusic()
         {
-            // Stop before requesting the same key so single-instance and rate limits cannot suppress the restart.
             musicVoice?.Stop();
             musicVoice = null;
             nextMusic = 0f;
             if (!initialized || localMusicOwners.Count > 0 || string.IsNullOrEmpty(music))
                 return;
+            // The old music request must not count against this day's rate limit.
             history.Remove(music);
             musicVoice = Play(music, null, Vector3.zero, null, null, 0f);
             nextMusic = Time.unscaledTime + 1f;
         }
 
-        /// <summary>Gives local radios exclusive music ownership while preserving independent radio emitters.</summary>
-        /// <param name="owner">Radio retaining ownership through its OFF channel.</param>
-        /// <param name="active">Whether the radio is available.</param>
+        /// <summary>Stops the scene track while any local radio controls music.</summary>
+        /// <param name="owner">Radio claiming or releasing music.</param>
+        /// <param name="active">True while this radio controls music, including on Off.</param>
         public void SetLocalMusicOwner(Object owner, bool active)
         {
             if (active)
@@ -159,18 +156,17 @@ namespace RoadsideSpaceKebab.Audio
                 nextMusic = 0f;
         }
 
-        /// <summary>Queues one configured event, preserving its position if the source is consumed immediately.</summary>
+        /// <summary>Checks the sound key and limits, then starts the voice or queues it until the banks load.</summary>
         /// <param name="key">Unique Audio Studio binding key.</param>
         /// <param name="source">Optional moving emitter.</param>
         /// <param name="position">Initial world position.</param>
-        /// <param name="parameter">Optional labeled local parameter.</param>
+        /// <param name="parameter">Optional local event parameter to set before playback.</param>
         /// <param name="label">FMOD parameter label.</param>
         /// <param name="radius">Optional positive attenuation override.</param>
         /// <param name="value">Optional numeric value supplied before event startup.</param>
-        /// <returns>A queued or playing voice, or null when suppressed.</returns>
+        /// <returns>New voice to control, or null if the request was skipped.</returns>
         public IAudioVoice Play(string key, Transform source, Vector3 position, string parameter, string label, float radius, float? value = null)
         {
-            // Validate configuration at the event boundary, never through runtime reflection.
             if (!initialized || !preset.Playback.Enabled || string.IsNullOrEmpty(key))
                 return null;
             if (!bindings.TryGetValue(key, out AudioBinding binding) || string.IsNullOrEmpty(binding.EventPath))
@@ -179,6 +175,7 @@ namespace RoadsideSpaceKebab.Audio
                     Warn(key, "Assign an Audio Studio event for key: " + key);
                 return null;
             }
+            // A queued or paused voice also counts as the emitter's one instance.
             if (binding.SingleInstance)
                 foreach (GameplayVoice voice in voices)
                     if (voice.Key == key && voice.Source == source && voice.IsPlaying)
@@ -191,12 +188,11 @@ namespace RoadsideSpaceKebab.Audio
             return created;
         }
 
-        /// <summary>Applies the preset's optional per-key repetition window.</summary>
+        /// <summary>Limits requests for one key across all emitters.</summary>
         /// <param name="binding">Event options.</param>
-        /// <returns>True when another instance is permitted.</returns>
+        /// <returns>True if the request fits in the current time window.</returns>
         private bool AcceptRate(AudioBinding binding)
         {
-            // Disabled limits allocate no timing queue.
             if (!binding.LimitRate)
                 return true;
             if (!history.TryGetValue(binding.Key, out Queue<float> times))
@@ -204,6 +200,7 @@ namespace RoadsideSpaceKebab.Audio
                 times = new Queue<float>();
                 history.Add(binding.Key, times);
             }
+            // Freeze the rate window for sounds that pause with gameplay.
             float time = binding.PauseWithGameplay ? Time.time : Time.unscaledTime;
             while (times.Count > 0 && time - times.Peek() >= binding.WindowSeconds)
                 times.Dequeue();
@@ -214,11 +211,10 @@ namespace RoadsideSpaceKebab.Audio
         }
 
         /// <summary>Reports each missing binding or parameter once per scene lifetime.</summary>
-        /// <param name="key">Diagnostic identity.</param>
-        /// <param name="message">Actionable configuration warning.</param>
+        /// <param name="key">Key used to suppress repeated warnings.</param>
+        /// <param name="message">Warning shown in the Console.</param>
         internal void Warn(string key, string message)
         {
-            // Repeated collisions never flood the console with an identical bank error.
             if (warnings.Add(key))
                 Debug.LogWarning(message, this);
         }

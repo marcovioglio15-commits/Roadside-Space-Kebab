@@ -5,16 +5,16 @@ using Object = UnityEngine.Object;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Adapts retained player module sessions to contextual preset actions.</summary>
+    /// <summary>Connects Excel Exchange to the active Player Studio preset draft.</summary>
     internal static class PlayerExcelContext
     {
         #region Methods
         #region Context
 
-        /// <summary>Finds the asset currently opened by a module, independently of proposed slot changes.</summary>
-        /// <param name="state">Player proposals.</param>
-        /// <param name="module">Master is -1; modules use the existing tab order.</param>
-        /// <returns>The exact preset retaining this proposal.</returns>
+        /// <summary>Finds the preset the draft was opened from.</summary>
+        /// <param name="state">Current Player Studio session.</param>
+        /// <param name="module">Tab index, or -1 for the master.</param>
+        /// <returns>The draft's source preset, if one is open.</returns>
         internal static ScriptableObject Source(PlayerStudioState state, int module)
         {
             return module switch
@@ -26,16 +26,18 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             };
         }
 
-        /// <summary>Connects one exact player proposal without bypassing its shared Apply/Discard footer.</summary>
-        /// <param name="state">Current player proposals.</param>
-        /// <param name="owner">Window retaining serialized session values and Undo.</param>
-        /// <param name="module">Master or module index.</param>
-        /// <returns>A context that includes current unsaved values.</returns>
+        /// <summary>Lets Excel commands read and update the window draft.</summary>
+        /// <param name="state">Current Player Studio session.</param>
+        /// <param name="owner">Window that holds the draft and its Undo records.</param>
+        /// <param name="module">Tab index, or -1 for the master.</param>
+        /// <returns>The preset context that reads and writes this draft.</returns>
         internal static StudioPresetContext Create(PlayerStudioState state, PlayerStudioWindow owner, int module)
         {
+            // Keep the command tied to this source if the window selection changes.
             ScriptableObject source = Source(state, module);
             return new StudioPresetContext(source, owner, () => Capture(state, owner, module), proposal =>
             {
+                // Route the imported values to the same draft used by the tab controls.
                 using SerializedObject incoming = new SerializedObject(proposal);
                 switch (module)
                 {
@@ -61,13 +63,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }, () => owner != null && source != null && Source(state, module) == source);
         }
 
-        /// <summary>Copies pending values into the corresponding typed preset.</summary>
-        /// <param name="state">Current player proposals.</param>
-        /// <param name="owner">Window owning cached module editors.</param>
-        /// <param name="module">Master or module index.</param>
-        /// <returns>An isolated typed snapshot.</returns>
+        /// <summary>Copies the draft into a temporary preset for Excel export or comparison.</summary>
+        /// <param name="state">Current Player Studio session.</param>
+        /// <param name="owner">Window that owns the module editor.</param>
+        /// <param name="module">Tab index, or -1 for the master.</param>
+        /// <returns>A separate copy of the preset with the pending values.</returns>
         private static Object Capture(PlayerStudioState state, PlayerStudioWindow owner, int module)
         {
+            // Write the current draft over the cloned preset values.
             ScriptableObject copy = (ScriptableObject)StudioPresetContext.Clone(Source(state, module));
             using SerializedObject values = new SerializedObject(copy);
             switch (module)
@@ -89,10 +92,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return copy;
         }
 
-        /// <summary>Shares the existing cached module sessions for Input, Camera and Tools.</summary>
-        /// <param name="state">Current player proposals.</param>
-        /// <param name="module">Existing module index.</param>
-        /// <returns>The retained module session.</returns>
+        /// <summary>Gets the serialized draft session for Input, Camera or Tools.</summary>
+        /// <param name="state">Current Player Studio session.</param>
+        /// <param name="module">Input, Camera or Tools tab index.</param>
+        /// <returns>The selected module session.</returns>
         private static PlayerModuleEditSession Module(PlayerStudioState state, int module)
         {
             return module switch { 2 => state.Input, 3 => state.Camera, _ => state.Tools };

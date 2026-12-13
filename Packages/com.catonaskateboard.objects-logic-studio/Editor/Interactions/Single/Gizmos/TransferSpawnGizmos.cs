@@ -4,20 +4,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows selected transfer reach, visible storage slots and randomized spawn placement.</summary>
+    /// <summary>Shows transfer reach, storage slots and spawn outputs in the Scene view.</summary>
     internal static class TransferSpawnGizmos
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Draws only the selected object's valid transfer configuration.</summary>
+        /// <summary>Draws transfer reach and the configured dispenser or container outputs.</summary>
         /// <param name="feature">Selected inventory interaction.</param>
         /// <param name="type">Unity selection flags.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Transfer(ObjectTargetedInteraction feature, GizmoType type)
         {
-            // Finite validation keeps invalid authored values out of Handles calculations.
             if (feature.Target == null || !feature.Target.DrawGizmos || !feature.Target.TryValidate(out _))
                 return;
             using Handles.DrawingScope scope = new Handles.DrawingScope(new Color(0.3f, 0.85f, 1f));
@@ -32,6 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         DrawMagnets(dispenser);
                         break;
                     }
+                    // A tool can use a separate output from a hand or input action.
                     DispenseMode mode = dispenser.Settings.Mode;
                     DispenseMode toolMode = dispenser.HasSeparateToolOutput ? dispenser.Settings.ToolMode : mode;
                     if (mode == DispenseMode.ToHand || toolMode == DispenseMode.ToHand)
@@ -54,11 +54,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows the active card's floating envelope around every supply magnet.</summary>
+        /// <summary>Shows how far the scoop supply can drift around each magnet.</summary>
         /// <param name="dispenser">Selected dispenser owning the magnet poses.</param>
         private static void DrawMagnets(ObjectDispenser dispenser)
         {
-            // Disabled alternatives use the separate Magnet Layout preview.
+            // Use Magnet Layout to inspect a dispenser card that is disabled.
             if (!dispenser.enabled)
                 return;
             ScoopDisplaySettings display = dispenser.Settings.ScoopDisplay;
@@ -80,28 +80,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows the spawn centre and uniform horizontal placement radius without drawing prefab duplicates.</summary>
+        /// <summary>Shows the spawn pose and the radius used by Completion Rules.</summary>
         /// <param name="feature">Selected spawn rule.</param>
         /// <param name="type">Unity selection flags.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Spawn(ObjectSpawnManager feature, GizmoType type)
         {
-            // Output radius is measured in world metres and does not inherit parent scale.
             if (!feature.DrawGizmos || feature.Settings == null || feature.Settings.Mode != SpawnManagementMode.CompletionRules || !feature.Settings.TryValidate(out _))
                 return;
             using Handles.DrawingScope scope = new Handles.DrawingScope(new Color(0.5f, 1f, 0.45f));
             Pose(feature.transform, feature.Settings.Position, feature.Settings.Rotation, "Spawn output");
+            // The radius uses world metres regardless of the object's scale.
             Handles.DrawWireDisc(feature.transform.TransformPoint(feature.Settings.Position), feature.transform.up, feature.Settings.Radius);
         }
 
-        /// <summary>Draws a compact orientation marker at an authored local pose.</summary>
-        /// <param name="root">Object defining the output frame.</param>
+        /// <summary>Draws an arrow for a local output pose.</summary>
+        /// <param name="root">Object whose local space the pose uses.</param>
         /// <param name="position">Local output point.</param>
         /// <param name="rotation">Local Euler rotation.</param>
-        /// <param name="label">Concise output or slot label.</param>
+        /// <param name="label">Name shown next to the arrow.</param>
         private static void Pose(Transform root, Vector3 position, Vector3 rotation, string label)
         {
-            // Screen-relative sizes stay readable while navigating the scene.
             Vector3 world = root.TransformPoint(position);
             float size = HandleUtility.GetHandleSize(world) * 0.12f;
             Handles.ArrowHandleCap(0, world, root.rotation * Quaternion.Euler(rotation), size, EventType.Repaint);

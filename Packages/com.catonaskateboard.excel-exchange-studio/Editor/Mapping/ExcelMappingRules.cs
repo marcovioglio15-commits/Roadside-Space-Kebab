@@ -5,17 +5,17 @@ using CatOnASkateboard.StudioColors.Editor;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Rejects ambiguous layouts before a workbook can update a proposal.</summary>
+    /// <summary>Checks cell and field mappings before a preset is imported or exported.</summary>
     internal static class ExcelMappingRules
     {
         #region Methods
         #region Validation
 
-        /// <summary>Checks source identity, property schema and layout consistency.</summary>
-        /// <param name="context">Exact tool proposal receiving values.</param>
-        /// <param name="preset">Linked exchange configuration.</param>
-        /// <param name="fields">Scoped typed fields.</param>
-        /// <param name="export">Whether to validate export-enabled mappings.</param>
+        /// <summary>Checks the active preset, cell addresses, list groups, and required row keys.</summary>
+        /// <param name="context">Tool draft and settings section open for exchange.</param>
+        /// <param name="preset">Exchange preset selected for that draft.</param>
+        /// <param name="fields">Fields available in that section.</param>
+        /// <param name="export">True to check export mappings. False to check imports.</param>
         internal static void Validate(StudioPresetContext context, ExcelExchangePreset preset, List<ExcelField> fields, bool export)
         {
             if (context == null || !context.IsCurrent())
@@ -24,6 +24,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 throw new InvalidOperationException("Choose an exchange preset linked to this exact preset and settings group.");
             if (string.IsNullOrWhiteSpace(preset.Worksheet))
                 throw new InvalidOperationException("Choose a worksheet in Import.");
+            // A list group needs a unique name and a collection in the current preset schema.
             HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
             foreach (ExcelCollectionGroup group in preset.Groups)
                 if (group == null || string.IsNullOrWhiteSpace(group.Name) || !names.Add(group.Name)
@@ -32,6 +33,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             HashSet<string> cells = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             HashSet<string> destinations = new HashSet<string>(StringComparer.Ordinal);
             int count = 0;
+            // Reject duplicate anchors and data targets for this direction.
             foreach (ExcelCellMapping mapping in preset.Mappings.Where(mapping => Enabled(mapping, export)))
             {
                 count++;
@@ -56,7 +58,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
             if (count == 0)
                 throw new InvalidOperationException("Map at least one cell for this operation.");
-            // Related columns always share one worksheet and anchor row.
+            // Columns in a group must start on the same row and provide the keys the list needs.
             foreach (ExcelCollectionGroup group in preset.Groups)
             {
                 ExcelCellMapping[] columns = Columns(preset, group, export);
@@ -77,10 +79,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Checks whether an existing mapping participates in the requested direction.</summary>
+        /// <summary>Checks whether this operation uses the mapping.</summary>
         /// <param name="mapping">Configured cell mapping.</param>
-        /// <param name="export">Requested operation.</param>
-        /// <returns>True when the mapping should be consumed.</returns>
+        /// <param name="export">True for export. False for import.</param>
+        /// <returns>True when the direction matches and the operation supports the cell kind.</returns>
         internal static bool Enabled(ExcelCellMapping mapping, bool export)
         {
             return mapping != null && (mapping.Direction == ExcelDirection.Both
@@ -88,10 +90,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 && (export || mapping.Kind is not (ExcelMappingKind.Literal or ExcelMappingKind.Formula));
         }
 
-        /// <summary>Collects the active columns for one shared row group.</summary>
+        /// <summary>Gets the columns that participate in this group's import or export.</summary>
         /// <param name="preset">Active exchange configuration.</param>
-        /// <param name="group">Collection row policy.</param>
-        /// <param name="export">Requested operation.</param>
+        /// <param name="group">List group whose columns are needed.</param>
+        /// <param name="export">True for export. False for import.</param>
         /// <returns>Columns in mapping order.</returns>
         internal static ExcelCellMapping[] Columns(ExcelExchangePreset preset, ExcelCollectionGroup group, bool export)
         {

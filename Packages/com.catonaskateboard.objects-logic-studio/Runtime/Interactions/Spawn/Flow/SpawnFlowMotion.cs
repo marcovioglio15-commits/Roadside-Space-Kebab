@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Samples a spawn path without creating components or allocating during animation frames.</summary>
+    /// <summary>Moves a Day Flow visitor along its arrival and departure paths.</summary>
     internal sealed class SpawnFlowMotion
     {
         #region State
@@ -20,7 +20,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Actual world travel per scaled second, excluding instant pose changes.</summary>
+        /// <summary>Speed in metres per game second, measured along the path between instant moves.</summary>
         internal float Speed { get; private set; }
 
         #endregion
@@ -28,22 +28,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Animation
 
-        /// <summary>Captures a stable spawn frame used by both entry and exit.</summary>
+        /// <summary>Saves the spawn pose as the origin of local paths.</summary>
         /// <param name="target">Created instance root.</param>
         internal SpawnFlowMotion(Transform target)
         {
-            // Later movement of the manager does not bend an animation already in progress.
+            // Both paths keep the same origin even if the manager moves later.
             this.target = target;
             origin = target.position;
             orientation = target.rotation;
             scale = target.localScale;
         }
 
-        /// <summary>Starts a path from the object's actual pose, including movement during interaction.</summary>
-        /// <param name="animation">Validated walk-in or walk-out settings.</param>
+        /// <summary>Starts the arrival or departure at the visitor's current pose.</summary>
+        /// <param name="animation">Path to play and its coordinate space.</param>
         internal void Begin(SpawnFlowAnimation animation)
         {
-            // Departure begins from the current pose rather than snapping back to the spawn origin.
+            // Convert the live pose to local path coordinates when needed, including any movement during the visit.
             world = animation.Space == SpawnFlowSpace.World;
             enabled = animation.Enabled;
             Speed = 0f;
@@ -61,15 +61,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Tick(0f);
         }
 
-        /// <summary>Consumes elapsed time across keyframe boundaries and applies the current eased pose.</summary>
-        /// <param name="delta">Scaled seconds available for this update.</param>
-        /// <returns>True when every enabled keyframe has finished.</returns>
+        /// <summary>Advances the path and applies its current pose and speed.</summary>
+        /// <param name="delta">Seconds of game time since the last update.</param>
+        /// <returns>True if the path is finished, disabled or has no visitor left.</returns>
         internal bool Tick(float delta)
         {
             Speed = 0f;
-            // Overshoot is retained across delays and zero-duration frames, keeping low frame rates accurate.
             if (target == null || !enabled)
                 return true;
+            // Carry leftover frame time across keyframes so slow frames do not stretch the path.
             bool finished = playback.Tick(delta);
             PlayerToolPose pose = playback.Pose;
             Quaternion rotation = Quaternion.Euler(pose.Rotation);

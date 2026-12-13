@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>
-    /// Draws the selected player's capsule without creating meshes or runtime objects.
-    /// The Editor-only assembly keeps this drawing code out of a game build.
-    /// </summary>
+    /// <summary>Shows the selected player's capsule in the Scene view.</summary>
     internal static class PlayerHostGizmos
     {
         #region Drawing Style
@@ -19,20 +16,18 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Drawing
 
-        /// <summary>
-        /// Draws valid body dimensions only for a selected player with debugging enabled.
-        /// </summary>
-        /// <param name="host">Selected component whose body should be visualized.</param>
-        /// <param name="gizmoType">Selection context supplied by Unity's gizmo callback.</param>
+        /// <summary>Draws the capsule when the selected player has its Body gizmo enabled.</summary>
+        /// <param name="host">Selected player.</param>
+        /// <param name="gizmoType">Selection flags passed by Unity.</param>
         [DrawGizmo(GizmoType.Selected)]
         private static void DrawBody(PlayerHost host, GizmoType gizmoType)
         {
-            // Player Studio owns its outline; ordinary Scene views retain this selection gizmo.
+            // Player Studio draws its own outline for the draft.
             if (SceneView.currentDrawingSceneView is PlayerStudioWindow || !host.DrawBodyGizmo
                 || !host.TryGetBodySettings(out PlayerBodySettings settings, out _))
                 return;
 
-            // Draw in local metres and restore the previous Handles state afterwards.
+            // Use unit scale to show the capsule dimensions in metres.
             PlayerBodyWireGizmo.Draw(Matrix4x4.TRS(host.transform.position, host.transform.rotation, Vector3.one), settings, bodyColor);
         }
         #endregion

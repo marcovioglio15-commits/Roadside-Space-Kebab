@@ -7,15 +7,15 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Converts spreadsheet values without changing culture, ranges or asset identities.</summary>
+    /// <summary>Converts preset fields to and from workbook cells.</summary>
     public static class ExcelValueCodec
     {
         #region Methods
         #region Types
 
-        /// <summary>Recognizes values represented by one spreadsheet cell.</summary>
+        /// <summary>Checks whether a single value can be mapped to one cell.</summary>
         /// <param name="type">Declared field or list element type.</param>
-        /// <returns>True when a symmetric cell conversion is available.</returns>
+        /// <returns>True for types the cell reader and writer support.</returns>
         public static bool Supported(Type type)
         {
             return type.IsEnum || type.IsPrimitive && type != typeof(IntPtr) && type != typeof(UIntPtr)
@@ -25,7 +25,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 || type == typeof(Color32) || type == typeof(Quaternion) || type == typeof(LayerMask);
         }
 
-        /// <summary>Keeps numbers numeric and writes booleans as visible TRUE/FALSE text across spreadsheet apps.</summary>
+        /// <summary>Builds a numeric cell or a text cell for the exported value.</summary>
         /// <param name="value">Typed field value.</param>
         /// <param name="type">Declared field type.</param>
         /// <param name="separator">List separator.</param>
@@ -41,16 +41,17 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Parsing
 
-        /// <summary>Reads a validated typed value, including complete lists stored in one cell.</summary>
+        /// <summary>Reads a cell as the requested field type, including a list stored in one cell.</summary>
         /// <param name="cell">Workbook value and optional formula.</param>
         /// <param name="type">Expected serialized type.</param>
         /// <param name="separator">List separator.</param>
-        /// <param name="formulaResults">Whether cached formula results may be consumed.</param>
+        /// <param name="formulaResults">Whether the import accepts results saved by Excel.</param>
         /// <returns>The converted typed value.</returns>
         public static object Read(ExcelCell cell, Type type, string separator, bool formulaResults)
         {
             if (cell.Kind == ExcelCellKind.Error)
                 throw new FormatException("Excel error: " + cell.Text);
+            // Read only saved results. The importer does not calculate workbook formulas.
             if (cell.Formula.Length > 0 && (!formulaResults || cell.Kind == ExcelCellKind.Blank))
                 throw new FormatException(formulaResults ? "Recalculate and save this formula in Excel first." : "Formula results are disabled for this import.");
             Type element = ExcelPropertyPath.ElementType(type);
@@ -64,13 +65,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return Parse(cell.Text, type);
         }
 
-        /// <summary>Converts one scalar while rejecting non-finite or ambiguous input.</summary>
+        /// <summary>Converts one cell value or list entry to the preset field type.</summary>
         /// <param name="text">Exact cell text or one decoded list item.</param>
         /// <param name="type">Declared scalar type.</param>
         /// <returns>The converted value.</returns>
         private static object Parse(string text, Type type)
         {
-            // Text and asset references retain their exact identities before numeric conversion.
+            // Keep string contents as written and resolve asset labels separately.
             if (type == typeof(string))
                 return text;
             if (typeof(UnityEngine.Object).IsAssignableFrom(type))
@@ -89,7 +90,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                     throw new FormatException("Unknown " + type.Name + ": " + text);
                 return value;
             }
-            // Scalar conversions use the workbook's invariant numeric representation.
+            // Use the workbook's invariant number format regardless of editor locale.
             if (type.IsPrimitive || type == typeof(decimal))
             {
                 object value = Convert.ChangeType(text, type, CultureInfo.InvariantCulture);
@@ -106,7 +107,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             float[] components = Array.ConvertAll(parts, part => float.Parse(part, NumberStyles.Float, CultureInfo.InvariantCulture));
             if (Array.Exists(components, component => !float.IsFinite(component)))
                 throw new FormatException("Use regular numbers separated by |, for example 1|2|3.");
-            // Component counts stay explicit; integer vectors never round decimal input.
+            // Check component counts and parse integer components from the original text.
             return type.Name switch
             {
                 nameof(Vector2) when components.Length == 2 => new Vector2(components[0], components[1]),
@@ -125,11 +126,11 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Formatting
 
-        /// <summary>Formats values for spreadsheets and preview without rounding stored numbers.</summary>
+        /// <summary>Formats values for workbook output and the import preview.</summary>
         /// <param name="value">Current typed value.</param>
         /// <param name="type">Declared type.</param>
         /// <param name="separator">List separator.</param>
-        /// <returns>A symmetric invariant representation.</returns>
+        /// <returns>Cell text using invariant number formatting.</returns>
         public static string Format(object value, Type type, string separator = ";")
         {
             if (value == null)
@@ -141,6 +142,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 foreach (object item in (IList)value)
                 {
                     string text = Format(item, element, separator);
+                    // Quote entries whose contents could be confused with list syntax.
                     parts.Add(text.Length == 0 || text.Contains(separator) || text.Contains('"') || text.Contains('\n')
                         ? "\"" + text.Replace("\"", "\"\"") + "\"" : text);
                 }
@@ -166,7 +168,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             };
         }
 
-        /// <summary>Formats vector components with an unambiguous separator.</summary>
+        /// <summary>Joins vector, color, or rotation components with a pipe.</summary>
         /// <param name="values">Ordered numeric components.</param>
         /// <returns>Invariant component text.</returns>
         private static string Components(params float[] values)
@@ -174,7 +176,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return string.Join("|", Array.ConvertAll(values, value => value.ToString("R", CultureInfo.InvariantCulture)));
         }
 
-        /// <summary>Decodes quoted list cells and retains separators inside quoted values.</summary>
+        /// <summary>Splits a list cell while keeping separators and quotes inside quoted entries.</summary>
         /// <param name="text">Whole cell content.</param>
         /// <param name="separator">Configured non-empty list delimiter.</param>
         /// <returns>Decoded list items, or no items for an empty cell.</returns>
@@ -187,6 +189,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 return result;
             StringBuilder item = new StringBuilder();
             bool quoted = false;
+            // A doubled quote inside a quoted entry represents one literal quote.
             for (int index = 0; index < text.Length; index++)
                 if (text[index] == '"')
                 {

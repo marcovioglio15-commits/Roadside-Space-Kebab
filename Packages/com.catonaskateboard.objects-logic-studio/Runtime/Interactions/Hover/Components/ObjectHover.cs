@@ -2,27 +2,27 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Connects object-local hover detection and style to the scene's shared label.</summary>
+    /// <summary>Lets the observer show this object's style and text on the shared Hover label.</summary>
     [AddComponentMenu("Objects Logic Studio/Object Hover")]
     public sealed class ObjectHover : ObjectInteraction
     {
         #region Serialized Fields
 
         [Header("Binding")]
-        [Tooltip("Optional anchor inside this prefab. Empty uses this object's transform and Anchor Offset.")]
+        [Tooltip("Child transform to use as the anchor. Leave empty to use this object's transform.")]
         [SerializeField]
         private Transform anchor;
 
-        [Tooltip("Local Hover snapshot. Import copies a preset here; later preset edits do not change this interaction.")]
+        [Tooltip("Saved aim and visual settings. Import copies the preset to this object.")]
         [SerializeField]
         private HoverConfiguration configuration = new HoverConfiguration();
 
-        [Tooltip("Optional labels from other local interactions. Hover Text is the fallback.")]
+        [Tooltip("Text rules based on other cards on this object. If none match, use Hover Text.")]
         [SerializeField]
         private HoverInteractionText[] interactionText = System.Array.Empty<HoverInteractionText>();
 
         [Header("Debug")]
-        [Tooltip("Draw the anchor, player range and label world offset only while this object is selected.")]
+        [Tooltip("Show the aim point, reach and world label offset in the Scene view when selected.")]
         [SerializeField]
         private bool drawGizmos = true;
 
@@ -52,24 +52,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Current settings, reread after an explicit Refresh call during Play.</summary>
+        /// <summary>Current runtime copy or the saved settings in Edit Mode.</summary>
         public HoverSettings Settings => Application.isPlaying && settings != null ? settings
             : configuration != null ? configuration.Settings : null;
-        /// <summary>Local settings snapshot, independent of the last selected reusable preset.</summary>
+        /// <summary>Settings saved on the object, including values copied from a preset.</summary>
         public HoverConfiguration Configuration => configuration;
-        /// <summary>Optional local hierarchy anchor retained independently of shared presets.</summary>
+        /// <summary>Optional transform on this item used as the label anchor.</summary>
         public Transform Anchor => anchor;
-        /// <summary>Local labels selected by other interaction states.</summary>
+        /// <summary>Rules that choose text from the state of other cards.</summary>
         public HoverInteractionText[] InteractionText => interactionText;
         /// <summary>Current world point used for range and view-center tests.</summary>
         public Vector3 WorldAnchor => (anchor != null ? anchor : transform).TransformPoint(Settings.AnchorOffset);
-        /// <summary>Whether this interaction owns an active hover after selection and availability checks.</summary>
+        /// <summary>True when the registry selected this object for Hover.</summary>
         public bool IsHovered => hovered;
-        /// <summary>Latest detection result, distinguishing a visible candidate from release-delay grace.</summary>
+        /// <summary>Result of the latest aim test, before the release delay is applied.</summary>
         internal bool Detected => detected;
-        /// <summary>Squared distance of the latest collider hit, used to choose the frontmost centre target.</summary>
+        /// <summary>Squared distance of the last hit, used to pick the nearest collider target.</summary>
         internal float HitDistance => hitDistance;
-        /// <summary>Whether editor debug geometry is requested.</summary>
+        /// <summary>True to draw the Scene view guide when selected.</summary>
         public bool DrawGizmos => drawGizmos;
 
         #endregion
@@ -78,22 +78,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Captures owned colliders once when an interaction becomes active.</summary>
+        /// <summary>Reads settings and colliders before adding this Hover card to the registry.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Components registered before the observer starts need no scene searches.
             Refresh();
             HoverRegistry.Register(this);
         }
 
-        /// <summary>Removes the interaction and its visible text immediately.</summary>
+        /// <summary>Clears the label and unregisters the card when disabled.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Unregistration also supports pooled or destroyed prefab instances.
             Hide();
             HoverRegistry.Unregister(this);
         }
@@ -102,10 +100,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Configuration
 
-        /// <summary>Revalidates an explicit runtime edit and recaches colliders after hierarchy changes.</summary>
+        /// <summary>Rebuilds the aim and text state after enable or an edit in Play Mode.</summary>
         public void Refresh()
         {
-            // Discovery and warnings happen at activation or an explicit refresh, never per frame.
+            // Drop old aim results before taking a new copy of the settings and references.
             Hide();
             colliders = GetComponentsInChildren<Collider>(true);
             body = GetComponentInParent<Rigidbody>();
@@ -128,17 +126,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning(warning, this);
         }
 
-        /// <summary>Checks detection and local style without requiring UI on the object.</summary>
-        /// <param name="warning">Receives the first issue preventing this interaction from running.</param>
-        /// <returns>True when the interaction has valid settings and references.</returns>
+        /// <summary>Checks that the item has usable aim settings, style and references.</summary>
+        /// <param name="warning">First missing reference or invalid setting.</param>
+        /// <returns>True if the item is ready to use the scene's Hover label.</returns>
         public bool TryValidate(out string warning)
         {
-            // Settings validation deliberately leaves invalid authored values unchanged.
             warning = string.Empty;
             if (configuration == null)
                 warning = "Configure Hover settings using Objects Logic Studio.";
             else if (anchor != null && !anchor.IsChildOf(transform))
-                warning = "The hover anchor must belong to this object's prefab hierarchy.";
+                warning = "Choose a Hover anchor inside this object.";
             else if (!configuration.TryValidate(out warning))
                 return false;
             else if (!HoverInteractionText.TryValidate(interactionText, gameObject, out warning))
@@ -150,11 +147,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Resolves the current label without changing its style or animation.</summary>
-        /// <returns>First matching text or the default text.</returns>
+        /// <summary>Checks the cached text rules for the displayed item.</summary>
+        /// <returns>First text that matches, or the default text.</returns>
         internal string ResolveText()
         {
-            // Only the winning hover checks these cached sources.
             for (int index = 0; index < textSources.Length; index++)
                 if (interactionText[index].Matches(textSources[index]))
                     return interactionText[index].Text;
@@ -165,13 +161,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Evaluation
 
-        /// <summary>Queries eligibility without emitting events before the registry chooses a centre target.</summary>
-        /// <param name="observer">Shared observer supplying camera, player and reusable query buffers.</param>
-        /// <param name="time">Current unscaled time.</param>
-        /// <returns>True for a detected candidate or the previous winner within its release delay.</returns>
+        /// <summary>Checks whether the card can enter or keep the current Hover selection.</summary>
+        /// <param name="observer">Observer with the player, camera and aim checks.</param>
+        /// <param name="time">Current time in unscaled seconds.</param>
+        /// <returns>True for an aim match or a previous winner still within its release delay.</returns>
         internal bool Evaluate(HoverObserver observer, float time)
         {
-            // Invalid initialization leaves the component dormant until Refresh.
             if (!ready)
             {
                 Hide();
@@ -180,6 +175,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             UpdateMotion();
             bool suspended = carrySuppressed || settings.SuspendCarried && grab != null && grab.IsHeld
                 || moving || !Available(InteractionChannels.Hover);
+            // Locks and suspension clear aim immediately. Release delay applies only to aim misses.
             if (suspended)
             {
                 detected = false;
@@ -196,11 +192,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return eligible;
         }
 
-        /// <summary>Commits selection and updates entry or exit animation after competing hovers are resolved.</summary>
-        /// <param name="selected">Whether this candidate may activate after centre arbitration.</param>
+        /// <summary>Updates the selection and sends the Hover signals when this card wins.</summary>
+        /// <param name="selected">True if the registry picked this card.</param>
         internal void Present(bool selected)
         {
-            // Callbacks on another selected interaction may have removed this component's UI or availability.
+            // A callback can disable this card after the registry collected its candidates.
             if (!isActiveAndEnabled || !ready)
             {
                 Hide();
@@ -213,17 +209,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Signal(InteractionMoment.Started);
                 Signal(InteractionMoment.Completed);
             }
-            // A rule may lock or replace this hover synchronously from its own start event.
+            // The start signal can lock or replace this card before the label is drawn.
             if (this == null || !isActiveAndEnabled)
                 return;
             if (!Available(InteractionChannels.Hover))
                 hovered = false;
         }
 
-        /// <summary>Tracks physics or authored motion with hysteresis around the configured suspension speed.</summary>
+        /// <summary>Measures speed and waits for it to drop below the lower limit before showing Hover again.</summary>
         private void UpdateMotion()
         {
-            // Dynamic bodies provide continuous velocity between physics ticks; scripted motion uses the live transform.
+            // Use Rigidbody velocity for dynamic motion and position over time for scripted motion.
             if (!settings.SuspendMoving)
                 return;
             float elapsed = Time.time - previousTime;
@@ -237,10 +233,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             moving = speed > settings.SpeedThreshold * (moving ? 0.85f : 1f);
         }
 
-        /// <summary>Clears stale detection whenever the observing camera or player becomes unavailable.</summary>
+        /// <summary>Clears aim and drops the label when the object or observer can no longer show it.</summary>
         internal void Hide()
         {
-            // Reset the query deadline so reacquisition does not wait for an old interval.
+            // A new aim check can run as soon as the card is available again.
             hovered = false;
             detected = false;
             eligible = false;
@@ -248,11 +244,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             HoverRegistry.Release(this);
         }
 
-        /// <summary>Applies carry-only visibility without changing this component's authored enabled state.</summary>
-        /// <param name="suppressed">Whether a carried object requests hidden hover labels.</param>
+        /// <summary>Applies Grab's label setting and marks the aim for a new check.</summary>
+        /// <param name="suppressed">True if Grab should hide this label.</param>
         internal void SetCarrySuppressed(bool suppressed)
         {
-            // Releasing suppression schedules fresh detection rather than reusing a stale hovered result.
             if (carrySuppressed == suppressed)
                 return;
             carrySuppressed = suppressed;

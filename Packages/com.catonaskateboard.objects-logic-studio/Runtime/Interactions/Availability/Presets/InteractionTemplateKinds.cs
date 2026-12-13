@@ -1,21 +1,21 @@
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Identifies local interaction families used by completion selectors.</summary>
+    /// <summary>Lists the interaction types available to preset and completion pickers.</summary>
     public enum InteractionTemplateKind { Hover, Grab, Drop, Throw, Dispenser, Container, Dialogue, Slice, Contact, Outline, Spawn, AssemblyStation, AssemblyProduct, Ambient, AvailableOrders, TriggerAnimation, Eject, ObjectDegradation, GravityGenerator, ElasticDeformation, DirtTrail, SpraySauce, Deathbox, PresenceCap, Knockback, TemporaryWeapon }
 
-    /// <summary>Shares explicit interaction type mappings between local runtime bindings and preset authoring.</summary>
+    /// <summary>Maps components to the interaction types stored by presets and local references.</summary>
     public static class InteractionTemplateKinds
     {
         #region Methods
 
         #region Mapping
 
-        /// <summary>Maps supported components explicitly so presets never depend on runtime reflection.</summary>
-        /// <param name="feature">Existing ordinary interaction.</param>
-        /// <returns>The stable serialized interaction kind, or null for unsupported components.</returns>
+        /// <summary>Gets the saved type for the supplied interaction.</summary>
+        /// <param name="feature">Interaction to look up.</param>
+        /// <returns>The preset type, or null when the component cannot be picked.</returns>
         public static InteractionTemplateKind? Of(ObjectInteraction feature)
         {
-            // Rules cannot reference other rules, matching the existing unlock validation contract.
+            // Keep unlock rules out of the list of selectable interactions.
             return feature switch
             {
                 ObjectHover => InteractionTemplateKind.Hover,

@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Resolves day-specific scene links outside the frame loop and resets scene animation state.</summary>
+    /// <summary>Finds the day's start condition and handles its end-of-day animation resets.</summary>
     internal sealed class SpawnFlowSceneState : IDisposable
     {
         #region State
@@ -17,20 +17,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Boundaries
 
-        /// <summary>Returns the day's gate only when its exact card is available in the active gameplay scene.</summary>
+        /// <summary>Finds the card that must complete before the first visitor can spawn.</summary>
         /// <param name="day">Day about to start its first spawn.</param>
-        /// <param name="interaction">Receives the selected scene card, or null when no gate is required.</param>
-        /// <returns>True when the gate is ready to observe or disabled.</returns>
+        /// <param name="interaction">Scene card to watch, or null if there is no wait condition.</param>
+        /// <returns>True if the card was found or the day can start immediately.</returns>
         internal static bool Bind(SpawnFlowDay day, out ObjectInteraction interaction)
         {
             interaction = day.WaitBeforeFirstSpawn ? day.StartInteraction.Resolve(SceneManager.GetActiveScene()) : null;
             return !day.WaitBeforeFirstSpawn || interaction != null;
         }
 
-        /// <summary>Captures the finishing day's reset targets once, including inactive components.</summary>
-        /// <param name="day">Finishing day's reset selection.</param>
-        /// <param name="owner">Manager used as warning context for missing links.</param>
-        /// <returns>A batch that retains animation suppression until the next day starts.</returns>
+        /// <summary>Starts the selected animation resets before the day changes.</summary>
+        /// <param name="day">Day that is ending.</param>
+        /// <param name="owner">Manager to select from a warning if a scene link is missing.</param>
+        /// <returns>Reset batch that keeps the animations paused until the next day starts.</returns>
         internal static SpawnFlowSceneState Reset(SpawnFlowDay day, ObjectSpawnManager owner)
         {
             SpawnFlowSceneState state = new SpawnFlowSceneState();
@@ -38,7 +38,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             switch (day.ResetAnimations)
             {
                 case DayAnimationReset.All:
-                    // Discovery is confined to day end, including animations currently disabled by other interactions.
+                    // Include animations that another card currently has disabled.
                     foreach (GameObject root in scene.GetRootGameObjects())
                         foreach (ObjectTriggerAnimation animation in root.GetComponentsInChildren<ObjectTriggerAnimation>(true))
                             state.Add(animation);
@@ -54,8 +54,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return state;
         }
 
-        /// <summary>Retains each reset once, even when a selection repeats the same scene animation.</summary>
-        /// <param name="animation">Resolved animation whose live pose must return to its initial endpoint.</param>
+        /// <summary>Starts a return to the initial pose and tracks it once.</summary>
+        /// <param name="animation">Scene animation selected for reset.</param>
         private void Add(ObjectTriggerAnimation animation)
         {
             TriggerAnimationReset reset = animation.ResetToInitial();
@@ -63,19 +63,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 resets.Add(reset);
         }
 
-        /// <summary>Advances all returns together while waiting for the slowest target.</summary>
-        /// <param name="deltaTime">Scaled elapsed time; pause contributes no progress.</param>
-        /// <returns>True once every retained animation has completed or disappeared.</returns>
+        /// <summary>Advances the resets together while the day waits for all of them.</summary>
+        /// <param name="deltaTime">Seconds of game time since the last update.</param>
+        /// <returns>True if every animation has finished or gone away.</returns>
         internal bool Tick(float deltaTime)
         {
             bool complete = true;
-            // Every reset receives the same frame time regardless of its position in the batch.
+            // Tick every reset even if an earlier one is still running.
             foreach (TriggerAnimationReset reset in resets)
                 complete &= reset.Tick(deltaTime);
             return complete;
         }
 
-        /// <summary>Releases day ownership without forcing incomplete animations to an endpoint.</summary>
+        /// <summary>Lets the scene animations run on their own again after the reset batch ends.</summary>
         public void Dispose()
         {
             foreach (TriggerAnimationReset reset in resets)

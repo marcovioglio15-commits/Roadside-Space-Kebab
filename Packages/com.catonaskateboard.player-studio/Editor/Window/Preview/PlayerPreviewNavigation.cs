@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Keeps native SceneView navigation repainting while the pointer is over its viewport.</summary>
+    /// <summary>Repaints the focused Player Studio scene view while the pointer is over it.</summary>
     internal sealed class PlayerPreviewNavigation : IDisposable
     {
         #region State
@@ -20,12 +20,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Lifecycle
 
-        /// <summary>Attaches a bounded repaint clock without replacing Unity's navigation controls.</summary>
-        /// <param name="window">Owning native SceneView.</param>
-        /// <param name="viewport">Actual input surface inside the split workspace.</param>
+        /// <summary>Starts tracking pointer movement and Editor updates for the scene view.</summary>
+        /// <param name="window">Scene view to repaint.</param>
+        /// <param name="viewport">Preview area to watch for pointer entry and exit.</param>
         internal PlayerPreviewNavigation(SceneView window, VisualElement viewport)
         {
-            // Native navigation remains responsible for orbit, pan, fly and their input deltas.
             this.window = window;
             this.viewport = viewport;
             viewport.RegisterCallback<MouseEnterEvent>(Enter);
@@ -33,10 +32,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             EditorApplication.update += Update;
         }
 
-        /// <summary>Detaches the clock and pointer callbacks when the window closes or rebuilds.</summary>
+        /// <summary>Unhooks updates and pointer events when the view closes or rebuilds.</summary>
         public void Dispose()
         {
-            // No scheduled work may keep a discarded SceneView alive.
             EditorApplication.update -= Update;
             viewport.UnregisterCallback<MouseEnterEvent>(Enter);
             viewport.UnregisterCallback<MouseLeaveEvent>(Leave);
@@ -46,26 +44,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Navigation
 
-        /// <summary>Starts continuous presentation when native navigation becomes reachable.</summary>
+        /// <summary>Enables hover repaints when the pointer enters the scene preview.</summary>
         /// <param name="eventData">Pointer entry notification from the viewport.</param>
         private void Enter(MouseEnterEvent eventData)
         {
-            // The sidebar must not request native camera repaints by itself.
             hovering = true;
         }
 
-        /// <summary>Releases continuous presentation when the pointer leaves the native viewport.</summary>
+        /// <summary>Stops hover repaints when the pointer leaves the scene preview.</summary>
         /// <param name="eventData">Pointer exit notification from the viewport.</param>
         private void Leave(MouseLeaveEvent eventData)
         {
-            // Unity still repaints its own camera easing after pointer exit.
             hovering = false;
         }
 
-        /// <summary>Requests at most sixty frames per second only during active edit-mode navigation.</summary>
+        /// <summary>Repaints up to 60 times a second while the focused scene preview is hovered in Edit Mode.</summary>
         private void Update()
         {
-            // No asset serialization, validation or geometry rebuild belongs on this clock.
             if (!hovering || EditorApplication.isPlayingOrWillChangePlaymode || EditorWindow.focusedWindow != window
                 || EditorApplication.timeSinceStartup < nextFrame)
                 return;

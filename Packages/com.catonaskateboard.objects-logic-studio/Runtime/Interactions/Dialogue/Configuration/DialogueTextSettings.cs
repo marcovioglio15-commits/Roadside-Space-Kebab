@@ -3,54 +3,54 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Sets entry-wide reveal timing and the strength of optional text tokens.</summary>
+    /// <summary>Sets typing, color and letter effects for the pages of one entry.</summary>
     [Serializable]
     public sealed class DialogueTextSettings
     {
         #region Fields
 
         [Header("Text Reveal")]
-        [Tooltip("Reveal letters progressively. Advance first reveals the full page, then advances it.")]
+        [Tooltip("Show one letter at a time. Press once to finish typing, then again to advance.")]
         public bool Typewriter;
-        [Tooltip("Letters revealed per scaled second. Speed tokens override this inside their span.")]
+        [Tooltip("Letters per game second. Speed tags can change the pace within a page.")]
         [Range(1f, 120f)]
         public float LettersPerSecond = 35f;
-        [Tooltip("Extra scaled seconds after punctuation while revealing letters.")]
+        [Tooltip("Extra seconds to wait after punctuation.")]
         [Range(0f, 1f)]
         public float PunctuationPause = 0.12f;
         [Header("Letter Arrival")]
-        [Tooltip("Make every letter land from an enlarged pose. The slam token can enable this for selected words instead.")]
+        [Tooltip("Drop every letter into place. Slam tags can also apply the effect to selected words.")]
         public bool Slam;
-        [Tooltip("Initial letter size relative to its final size.")]
+        [Tooltip("Size of a falling letter before it lands. One is normal size.")]
         [Range(1f, 5f)]
         public float SlamScale = 2.5f;
-        [Tooltip("Initial height above the final baseline, relative to the letter height.")]
+        [Tooltip("How high the fall starts, in letter heights.")]
         [Range(0f, 3f)]
         public float SlamHeight = 0.75f;
-        [Tooltip("Scaled seconds spent landing each letter.")]
+        [Tooltip("Game seconds for each letter to fall into place.")]
         [Range(0.01f, 1f)]
         public float SlamDuration = 0.15f;
         [Header("Word Effects")]
-        [Tooltip("Shake displacement relative to letter height. Used by shake tokens.")]
+        [Tooltip("How far letters shake, as a fraction of their height.")]
         [Range(0f, 0.5f)]
         public float ShakeAmount = 0.07f;
-        [Tooltip("Shake changes per scaled second.")]
+        [Tooltip("Shake steps per game second.")]
         [Range(1f, 60f)]
         public float ShakeRate = 20f;
-        [Tooltip("Wave displacement relative to letter height. Used by wave tokens.")]
+        [Tooltip("How far letters wave, as a fraction of their height.")]
         [Range(0f, 0.5f)]
         public float WaveAmount = 0.1f;
-        [Tooltip("Wave cycles per scaled second.")]
+        [Tooltip("Wave cycles per game second.")]
         [Range(0.1f, 12f)]
         public float WaveRate = 2f;
-        [Tooltip("Rainbow cycles per scaled second. Used by rainbow tokens.")]
+        [Tooltip("Rainbow color cycles per game second.")]
         [Range(0.1f, 5f)]
         public float RainbowRate = 0.4f;
-        [Tooltip("Degrees used by rotate tokens without an explicit angle. Positive angles turn counterclockwise.")]
+        [Tooltip("Counterclockwise angle used when a rotate tag has no angle of its own.")]
         [Range(-180f, 180f)]
         public float RotationDegrees = 15f;
         [Header("Text Colors")]
-        [Tooltip("Named colors shared by this entry's pages. Color tokens use these names.")]
+        [Tooltip("Named colors available to tags on each page of this entry.")]
         public DialogueNamedColor[] Colors = Array.Empty<DialogueNamedColor>();
 
         #endregion
@@ -59,12 +59,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks timing and effect domains without changing an unfinished proposal.</summary>
-        /// <param name="warning">Receives the invalid text setting.</param>
-        /// <returns>True when reveal and effect strengths are finite and supported.</returns>
+        /// <summary>Checks typing speed, effect amounts and the palette before text is parsed.</summary>
+        /// <param name="warning">First text effect or palette entry to fix.</param>
+        /// <returns>True if the text effects and named colors can be used.</returns>
         public bool TryValidate(out string warning)
         {
-            warning = "Text effects need finite timing, nonnegative strengths and a slam scale of at least one.";
+            // Text tags can use these values on any page in the entry.
+            warning = "Use finite text effect values, positive speeds, and a slam scale of at least one.";
             if (!InteractionValues.Positive(LettersPerSecond) || !float.IsFinite(PunctuationPause) || PunctuationPause < 0f
                 || !float.IsFinite(SlamScale) || SlamScale < 1f || !float.IsFinite(SlamHeight) || SlamHeight < 0f
                 || !InteractionValues.Positive(SlamDuration) || !float.IsFinite(ShakeAmount) || ShakeAmount < 0f
@@ -84,20 +85,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Sets box transitions once for every entry in this dialogue interaction.</summary>
+    /// <summary>Sets how the dialogue box fades and where it shows the speaker.</summary>
     [Serializable]
     public sealed class DialogueBoxSettings
     {
         #region Fields
 
         [Header("Dialogue Box")]
-        [Tooltip("Scaled seconds for showing the text box. Zero shows it immediately.")]
+        [Tooltip("Game seconds to show the dialogue box. Zero shows it at once.")]
         [Range(0f, 2f)]
         public float FadeIn;
-        [Tooltip("Scaled seconds for hiding the text box. Zero hides it immediately.")]
+        [Tooltip("Game seconds to hide the dialogue box. Zero hides it at once.")]
         [Range(0f, 2f)]
         public float FadeOut;
-        [Tooltip("Horizontal speaker position above the box. Zero aligns left, one aligns right, and 0.5 centers it.")]
+        [Tooltip("Speaker position above the box. Zero is left, 0.5 is center and one is right.")]
         [Range(0f, 1f)]
         public float SpeakerPosition = 0.5f;
 
@@ -107,9 +108,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Rejects invalid transition times while keeping the saved values editable.</summary>
-        /// <param name="warning">Receives an invalid transition time.</param>
-        /// <returns>True for finite nonnegative durations.</returns>
+        /// <summary>Checks fade times and speaker position for the HUD.</summary>
+        /// <param name="warning">Invalid fade or speaker position, or an empty string when valid.</param>
+        /// <returns>True if the HUD can use this box setup.</returns>
         internal bool TryValidate(out string warning)
         {
             warning = "Dialogue box fade times must be finite and nonnegative.";

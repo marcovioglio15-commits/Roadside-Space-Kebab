@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Draws preset fields inside persistent dropdowns without repeating serialized headers.</summary>
+    /// <summary>Draws Hover settings and shares the standard field controls with other cards.</summary>
     internal static class HoverControls
     {
         #region State
@@ -18,13 +18,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Configuration
 
-        /// <summary>Edits a detached workspace proposal or a preset inspector through the same controls.</summary>
-        /// <param name="configuration">Configuration property owned by the caller.</param>
-        /// <param name="sections">Retained dropdown visibility.</param>
-        /// <param name="labels">Optional object-specific label rules.</param>
+        /// <summary>Shows aim, placement and motion settings used by the selected modes.</summary>
+        /// <param name="configuration">Hover draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
+        /// <param name="labels">Text rules, when editing a card on an object.</param>
         internal static void Draw(SerializedProperty configuration, ObjectStudioSections sections, SerializedProperty labels = null)
         {
-            // Closing a section changes only navigation; hidden values remain in the draft.
             SerializedProperty settings = configuration.FindPropertyRelative("settings");
             if (sections.Draw("Detection", "Choose targeting, player range and visibility checks.", settings, "targetMode", "playerDistance", "centerRadius", "queryInterval", "releaseDelay", "obstacleMask"))
                 using (new StudioIndentScope())
@@ -45,7 +44,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (settings.FindPropertyRelative("suspendMoving").boolValue)
                         Field(settings, "speedThreshold");
                 }
-            if (sections.Draw("Placement", "Offset the detection anchor and final label.", settings, "anchorOffset", "fixedHud", "worldOffset", "screenOffset", "followSmoothing"))
+            if (sections.Draw("Placement", "Set the aim point and where the label appears.", settings, "anchorOffset", "fixedHud", "worldOffset", "screenOffset", "followSmoothing"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "anchorOffset");
@@ -57,7 +56,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     }
                     Field(settings, "screenOffset");
                 }
-            if (sections.Draw("Appearance", "Choose instant appearance or an animated pop-up.", settings, "appearance", "duration", "startScale", "popIn", "exitDuration"))
+            if (sections.Draw("Appearance", "Choose how the label opens and closes.", settings, "appearance", "duration", "startScale", "popIn", "exitDuration"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "appearance");
@@ -73,14 +72,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             DrawStyle(configuration.FindPropertyRelative("style"), sections, labels);
         }
 
-        /// <summary>Shows typography, layout and only background options used by the selected style.</summary>
-        /// <param name="style">Reusable appearance data.</param>
-        /// <param name="sections">Retained dropdown visibility.</param>
-        /// <param name="labels">Optional object-specific label rules.</param>
+        /// <summary>Shows text, layout and the background options in use.</summary>
+        /// <param name="style">Label style in the draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
+        /// <param name="labels">Text rules, when editing a card on an object.</param>
         private static void DrawStyle(SerializedProperty style, ObjectStudioSections sections, SerializedProperty labels)
         {
-            // Appearance has one reusable source instead of independent native-graphic edits.
-            if (sections.Draw("Text", "Edit the content, font and text rendering options.", style, "content", "font", "fontSize", "fontStyle", "textColor", "alignment", "richText", "horizontalOverflow", "verticalOverflow"))
+            if (sections.Draw("Text", "Set the label text and how it fits.", style, "content", "font", "fontSize", "fontStyle", "textColor", "alignment", "richText", "horizontalOverflow", "verticalOverflow"))
                 using (new StudioIndentScope())
                 {
                     SerializedProperty content = style.FindPropertyRelative("content");
@@ -103,14 +101,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             else if (labels != null && ObjectGroupScope.Active)
                 HoverInteractionTextControls.Draw(labels, sections);
-            if (sections.Draw("Layout", "Size and inset the preauthored label in reference pixels.", style, "size", "textSizeOffset", "textOffset"))
+            if (sections.Draw("Layout", "Set the label size and the text's position inside it.", style, "size", "textSizeOffset", "textOffset"))
                 using (new StudioIndentScope())
                 {
                     Field(style, "size");
                     Field(style, "textSizeOffset");
                     Field(style, "textOffset");
                 }
-            if (sections.Draw("Background", "Enable and configure the existing background graphic.", style, "showBackground", "backgroundColor", "backgroundSprite", "backgroundType"))
+            if (sections.Draw("Background", "Set the image or colour behind the label text.", style, "showBackground", "backgroundColor", "backgroundSprite", "backgroundType"))
                 using (new StudioIndentScope())
                 {
                     Field(style, "showBackground");
@@ -131,19 +129,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Fields
 
-        /// <summary>Draws a scalar with its configured tooltip and without Header spacing inside a dropdown.</summary>
-        /// <param name="parent">Owning serialized block.</param>
+        /// <summary>Draws a card field with its tooltip and a slider for numeric values.</summary>
+        /// <param name="parent">Serialized settings that own the field.</param>
         /// <param name="name">Serialized field name.</param>
-        /// <param name="caption">Optional compact field caption.</param>
-        /// <param name="tooltip">Optional instructions specific to the current field context.</param>
+        /// <param name="caption">Custom label to use in this panel, if any.</param>
+        /// <param name="tooltip">Custom tooltip to use in this panel, if any.</param>
         internal static void Field(SerializedProperty parent, string name, string caption = null, string tooltip = null)
         {
-            // Native property fields remain available for asset references and layer masks.
             SerializedProperty property = parent.FindPropertyRelative(name);
             if (!ObjectGroupScope.Allows(property))
                 return;
             using ObjectFieldFocus.Marker focus = new ObjectFieldFocus.Marker(property);
             GUIContent label = new GUIContent(caption ?? Label(property), tooltip ?? ObjectFieldText.Tooltip(property));
+            // Use the shared numeric controls first and Unity's property field for other types.
             if (ObjectNumericFields.Draw(property, label))
                 return;
             switch (property.propertyType)
@@ -178,12 +176,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Keeps nested interaction labels concise while tooltips retain the full explanation.</summary>
-        /// <param name="property">Setting whose display name may exceed the shared label column.</param>
-        /// <returns>A compact context-specific label.</returns>
+        /// <summary>Uses shorter panel labels for field names that do not fit the shared column.</summary>
+        /// <param name="property">Setting to label.</param>
+        /// <returns>Panel label or the default Inspector display name.</returns>
         internal static string Label(SerializedProperty property)
         {
-            // Existing serialized names and preset compatibility remain independent of presentation.
             return property.name switch
             {
                 "WhileContact" => "While in Contact",

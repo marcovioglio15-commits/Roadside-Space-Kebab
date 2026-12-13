@@ -3,64 +3,66 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Scales a visual squash response from the velocity change delivered by a collision.</summary>
+    /// <summary>Sets which collisions squash the visual meshes and how they spring back.</summary>
     [Serializable]
     public sealed class ElasticSettings
     {
         #region Fields
 
         [Header("Impact")]
-        [Tooltip("React to physical collision impulses. Spray compression can be used independently.")]
+        [Tooltip("Squash the mesh on collision. Spray Sauce can still squeeze it when this is off.")]
         public bool Collisions = true;
-        [Tooltip("Collision layers that can trigger the response.")]
+        [Tooltip("Layers that can squash the mesh on impact.")]
         public LayerMask Layers = ~0;
-        [Tooltip("Minimum impulse divided by object mass, in metres per second, before deformation starts.")]
+        [Tooltip("Hits below this change in speed do not squash the mesh. Measured in metres per second.")]
         [Range(0f, 20f)]
         public float MinimumImpact = 0.5f;
-        [Tooltip("Velocity change that reaches the maximum compression.")]
+        [Tooltip("Change in speed that applies the full compression, in metres per second.")]
         [Range(0.1f, 50f)]
         public float FullImpact = 6f;
-        [Tooltip("Maximum visual compression along the impact axis. Colliders keep their original shape.")]
+        [Tooltip("Maximum squash along the hit direction. The colliders keep their shape.")]
         [Range(0f, 0.65f)]
         public float Compression = 0.065f;
-        [Tooltip("Seconds before the impact response returns exactly to its original shape.")]
+        [Tooltip("Seconds for the squash and rebound to end.")]
         [Range(0.01f, 3f)]
         public float Duration = 0.35f;
-        [Tooltip("Squash and rebound cycles over the response duration.")]
+        [Tooltip("Number of squash and rebound cycles during that time.")]
         [Range(0.1f, 6f)]
         public float Oscillations = 1.5f;
-        [Tooltip("Exponential decay of the rebound. Higher values settle earlier.")]
+        [Tooltip("How quickly the rebound weakens. Higher values settle sooner.")]
         [Range(0f, 15f)]
         public float Damping = 4f;
-        [Tooltip("Blend toward volume-preserving expansion perpendicular to compression.")]
+        [Tooltip("How much the mesh widens as it squashes. One keeps its volume.")]
         [Range(0f, 1f)]
         public float Volume = 0.7f;
-        [Tooltip("Minimum seconds between accepted impacts, avoiding repeated feedback from resting contacts.")]
+        [Tooltip("Seconds before another collision can start a squash.")]
         [Range(0f, 1f)]
         public float Cooldown = 0.06f;
-        [Tooltip("Keep a stronger current response when a weaker impact arrives.")]
+        [Tooltip("Ignore a weaker hit while the current squash is still stronger.")]
         public bool StrongestWins = true;
         [Header("Geometry")]
-        [Tooltip("Deformation centre relative to the interaction object's pivot.")]
+        [Tooltip("Point the mesh squashes around, relative to this object's pivot.")]
         public Vector3 Pivot;
-        [Tooltip("Optional visual branch relative to this object. Empty includes all owned meshes, without moving physics transforms.")]
+        [Tooltip("Child branch to squash. Leave empty to include all meshes owned by this object.")]
         public string Path = string.Empty;
 
         #endregion
         #region Methods
         #region Validation
 
-        /// <summary>Reports invalid response settings without replacing authored values.</summary>
-        /// <param name="warning">Receives the first invalid setting.</param>
-        /// <returns>True when the response is finite and cannot collapse its geometry.</returns>
+        /// <summary>Checks that impacts can be scaled into a valid squash and rebound.</summary>
+        /// <param name="warning">Settings to check when the response is invalid.</param>
+        /// <returns>True if the mesh can use these settings.</returns>
         public bool TryValidate(out string warning)
         {
-            // Compression is bounded by validation, not silently rewritten during authoring.
-            warning = "Use finite impact thresholds, Full Impact above Minimum Impact, positive duration and oscillations, and compression in [0, 0.65].";
+            warning = "Set Full Impact above Minimum Impact. Use a positive duration and oscillation count, and compression from 0 to 0.65.";
             if (!SurfaceValues.Nonnegative(MinimumImpact) || !float.IsFinite(FullImpact) || FullImpact <= MinimumImpact
                 || !InteractionValues.Positive(Duration) || !InteractionValues.Positive(Oscillations)
-                || !SurfaceValues.Nonnegative(Damping) || !SurfaceValues.Nonnegative(Cooldown)
-                || !SurfaceValues.Unit(Volume) || !SurfaceValues.Unit(Compression) || Compression > 0.65f
+                || !SurfaceValues.Unit(Compression) || Compression > 0.65f)
+                return false;
+            warning = "Use damping and cooldown of 0 or more, volume from 0 to 1, and a finite pivot. Select a layer if collisions are on.";
+            if (!SurfaceValues.Nonnegative(Damping) || !SurfaceValues.Nonnegative(Cooldown)
+                || !SurfaceValues.Unit(Volume)
                 || !InteractionValues.Finite(Pivot) || Collisions && Layers.value == 0)
                 return false;
             warning = string.Empty;

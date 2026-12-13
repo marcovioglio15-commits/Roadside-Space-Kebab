@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Offers attached ingredients' suspended Grab bindings through normal pickup arbitration.</summary>
+    /// <summary>Lets the player pick up the next removable ingredient from a stack.</summary>
     internal sealed class AssemblyIngredientRetrieval
     {
         #region State
@@ -19,12 +19,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Bindings
 
-        /// <summary>Rebuilds only when product composition or input ownership changes.</summary>
+        /// <summary>Adds Grab actions for removable parts when the observer rebuilds its bindings.</summary>
         /// <param name="input">Observer's private action router.</param>
         /// <param name="bindings">Shared pickup candidates receiving suspended ingredient bindings.</param>
         internal void Bind(InteractionInputRouter input, Dictionary<ObjectInteraction, InteractionButton> bindings)
         {
-            // Suspended ingredient components cannot register themselves, but keep their authored action.
+            // Use the original action because the attached part's Grab is suspended.
             parts.Clear();
             foreach (AssemblyPickup pickup in AssemblyPickup.Registered)
             {
@@ -39,7 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Drops retained ingredient references when the observer loses its context.</summary>
+        /// <summary>Clears the remembered parts when the observer disconnects.</summary>
         internal void Clear()
         {
             parts.Clear();
@@ -49,7 +49,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Retrieval
 
-        /// <summary>Distinguishes a suspended ingredient from ordinary active Grab components.</summary>
+        /// <summary>Checks whether the pickup candidate is an attached ingredient.</summary>
         /// <param name="grab">Candidate in the common pickup pass.</param>
         /// <returns>True when this binding represents ingredient retrieval.</returns>
         internal bool Contains(ObjectGrab grab)
@@ -57,7 +57,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return parts.ContainsKey(grab);
         }
 
-        /// <summary>Tests original Grab targeting against the ingredient's current collision proxies.</summary>
+        /// <summary>Checks whether the removable part can be reached by aiming at the assembled stack.</summary>
         /// <param name="grab">Suspended original Grab.</param>
         /// <param name="observer">Current player and gameplay camera.</param>
         /// <param name="targeting">Shared geometry query service.</param>
@@ -65,7 +65,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when the ingredient is reachable and still recoverable.</returns>
         internal bool Eligible(ObjectGrab grab, HoverObserver observer, InteractionTargeting targeting, out float score)
         {
-            // Aim anywhere on the stack to retrieve the highest-priority original.
             score = float.PositiveInfinity;
             ObjectAssemblyPart part = parts[grab];
             if (part == null || !part.CanRetrieve)
@@ -73,7 +72,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Aim(grab, observer, targeting, part.Product.transform, part.Product.Pickup.Colliders, null, out score);
         }
 
-        /// <summary>Offers the newest eligible preview while the station is still choosing a recipe.</summary>
+        /// <summary>Checks whether this docked ingredient is first in the station's retrieval order.</summary>
         /// <param name="grab">Active Grab on a provisionally placed ingredient.</param>
         /// <param name="observer">Player and view supplying the aim.</param>
         /// <param name="targeting">Shared geometry query service.</param>
@@ -88,7 +87,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (grab.Dock != dock)
                 return false;
 
-            // Sibling recipe previews share the same aim surface and withdrawal order.
+            // Share the preview colliders for aim, but let an earlier retrieval candidate take the press.
             surfaces.Clear();
             ownSurfaces.Clear();
             foreach (ObjectGrab ingredient in pending)
@@ -102,7 +101,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Aim(grab, observer, targeting, dock.Station.transform, surfaces, ownSurfaces, out score);
         }
 
-        /// <summary>Applies the selected original's Grab settings to a stack's visible surfaces.</summary>
+        /// <summary>Uses the chosen part's Grab settings to check the whole stack.</summary>
         /// <param name="grab">Ingredient that would leave the stack.</param>
         /// <param name="observer">Current player and camera.</param>
         /// <param name="targeting">Shared reach and visibility checks.</param>

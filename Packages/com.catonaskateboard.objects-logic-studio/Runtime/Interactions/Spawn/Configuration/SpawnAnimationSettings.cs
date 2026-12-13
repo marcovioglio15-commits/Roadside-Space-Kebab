@@ -3,25 +3,25 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Animates a newly generated object into its final pose before releasing its original interactions.</summary>
+    /// <summary>Sets the short animation a spawned object can play before its interactions resume.</summary>
     [Serializable]
     public sealed class SpawnAnimationSettings
     {
         #region Fields
 
         [Header("Spawn Animation")]
-        [Tooltip("Animate generated prefabs before enabling any of their authored interactions or collisions.")]
+        [Tooltip("Move the spawned prefab into place before restoring its collisions and interactions.")]
         public bool Enabled;
-        [Tooltip("Animation duration in game-time seconds. Other interaction locks remain intact after completion.")]
+        [Tooltip("How many game seconds the arrival takes.")]
         [Range(0.01f, 10f)]
         public float Duration = 0.5f;
-        [Tooltip("Starting offset relative to the generated object's final orientation, in metres.")]
+        [Tooltip("Start offset in metres along the object's final axes.")]
         public Vector3 Offset = new Vector3(0f, -0.3f, 0f);
-        [Tooltip("Starting Euler rotation added to the generated object's final rotation.")]
+        [Tooltip("Start angles in degrees relative to the final rotation.")]
         public Vector3 Rotation;
-        [Tooltip("Positive starting scale multiplier relative to the prefab's final scale.")]
+        [Tooltip("Starting scale on each axis relative to the prefab's final size.")]
         public Vector3 Scale = new Vector3(0.05f, 0.05f, 0.05f);
-        [Tooltip("Transform progress over normalized time. The curve must start at (0, 0) and end at (1, 1).")]
+        [Tooltip("Movement over the length of the animation. Start at (0, 0) and end at (1, 1).")]
         public AnimationCurve Progress = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
         #endregion
@@ -30,18 +30,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks animation timing and endpoint continuity without altering the curve.</summary>
-        /// <param name="warning">Receives the first invalid timing, pose or curve endpoint.</param>
-        /// <returns>True when disabled or safe to animate into the final prefab pose.</returns>
+        /// <summary>Checks the animation duration, starting pose and progress curve when enabled.</summary>
+        /// <param name="warning">First timing, pose or curve issue.</param>
+        /// <returns>True if animation is off or its settings can be used.</returns>
         public bool TryValidate(out string warning)
         {
-            // Continuity at the endpoint prevents a visible snap when normal physics resumes.
             warning = string.Empty;
             if (!Enabled)
                 return true;
             if (!InteractionValues.Positive(Duration) || !InteractionValues.Finite(Offset) || !InteractionValues.Finite(Rotation)
                 || !InteractionValues.Finite(Scale) || Scale.x <= 0f || Scale.y <= 0f || Scale.z <= 0f)
                 warning = "Use a positive finite duration and scale multipliers, with finite starting offsets and angles.";
+            // Use exact start and end poses so restoring physics does not cause a visible jump.
             else if (Progress == null || Progress.length < 2 || !Mathf.Approximately(Progress[0].time, 0f)
                 || !Mathf.Approximately(Progress[0].value, 0f) || !Mathf.Approximately(Progress[Progress.length - 1].time, 1f)
                 || !Mathf.Approximately(Progress[Progress.length - 1].value, 1f))

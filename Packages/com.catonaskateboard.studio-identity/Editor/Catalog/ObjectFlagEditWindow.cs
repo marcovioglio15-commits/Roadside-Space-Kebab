@@ -4,16 +4,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Edits one detached definition in the management window's shared proposal.</summary>
+    /// <summary>Edits one flag's name, group, and description in the Studio Identity draft.</summary>
     internal sealed class ObjectFlagEditWindow : EditorWindow
     {
         #region Fields
 
         [Header("Definition")]
-        [Tooltip("Original flag identity being edited.")]
+        [Tooltip("Flag whose definition is being edited.")]
         [SerializeField]
         private ObjectFlag flag;
-        [Tooltip("Management proposal receiving these edits.")]
+        [Tooltip("Studio Identity draft that keeps these edits until Apply.")]
         [SerializeField]
         private ObjectFlagDraftSession session;
 
@@ -21,9 +21,9 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         #region Methods
         #region Window
 
-        /// <summary>Opens current proposed metadata without writing the source asset.</summary>
-        /// <param name="target">Selected flag identity.</param>
-        /// <param name="draft">Shared management proposal.</param>
+        /// <summary>Opens the editable copy of the selected flag.</summary>
+        /// <param name="target">Flag to edit.</param>
+        /// <param name="draft">Draft containing the copy.</param>
         internal static void Open(ObjectFlag target, ObjectFlagDraftSession draft)
         {
             try
@@ -42,10 +42,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             }
         }
 
-        /// <summary>Draws the working copy with native property Undo and a multiline description.</summary>
+        /// <summary>Shows the definition fields and tells the main window when the draft changes.</summary>
         private void OnGUI()
         {
-            // The parent owns the proposal; closing this editor never commits it.
+            // The main window may have released the draft or queued this flag for deletion.
             if (session == null || session.Released || flag == null || session.IsDeleted(flag))
                 return;
             using SerializedObject data = new SerializedObject(session.Editable(flag));
@@ -57,7 +57,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             if (data.ApplyModifiedProperties())
                 session.Notify();
             EditorGUILayout.LabelField("Changes remain in the main draft.", EditorStyles.miniLabel);
-            if (GUILayout.Button(new GUIContent("Done", "Close this editor and keep the pending changes.")))
+            if (GUILayout.Button(new GUIContent("Done", "Close and keep the edits in the draft.")))
                 Close();
         }
 

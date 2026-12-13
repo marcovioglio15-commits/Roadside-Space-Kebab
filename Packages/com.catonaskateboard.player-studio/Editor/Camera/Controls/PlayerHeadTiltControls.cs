@@ -2,18 +2,17 @@ using UnityEditor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Shares conditional footstep controls between the Camera preset and the retained tool draft.</summary>
+    /// <summary>Shows first-person Head Tilt settings in the camera preset and draft.</summary>
     internal static class PlayerHeadTiltControls
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Exposes only settings used by the active first-person effect.</summary>
+        /// <summary>Shows the controls used by enabled head motion and step variation.</summary>
         /// <param name="settings">Head Tilt block inside the Camera preset.</param>
         internal static void Draw(SerializedProperty settings)
         {
-            // The caller owns the First Person condition and the outer foldout.
             PlayerPresetField.Draw(settings, "Enabled");
             if (!settings.FindPropertyRelative("Enabled").boolValue)
                 return;
@@ -27,6 +26,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 PlayerPresetField.Draw(settings, "RollAmplitude");
             PlayerPresetField.Draw(settings, "Response");
             PlayerPresetField.Draw(settings, "Irregular");
+            // Variation rate and seed matter only when a variation amount is above zero.
             if (!settings.FindPropertyRelative("Irregular").boolValue)
                 return;
             PlayerPresetField.Draw(settings, "AmplitudeVariation");

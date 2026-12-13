@@ -4,19 +4,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Performs explicit structural edits on open prefab objects and saves them with Undo.</summary>
+    /// <summary>Adds and removes extended interaction cards in an open prefab with Undo.</summary>
     internal static class ExtendedInteractionAuthoring
     {
         #region Methods
 
         #region Structure
 
-        /// <summary>Adds shared item state so a prefab can participate in contact and retain consumption receipts.</summary>
+        /// <summary>Adds the Object Item used for contacts, state and consumption receipts.</summary>
         /// <param name="target">Selected editable prefab branch.</param>
         /// <returns>The existing or newly added item component.</returns>
         internal static ObjectItem Prepare(GameObject target)
         {
-            // A passive counterpart needs item state even when it owns no interaction component.
+            // A passive contact target can use Object Item on its own.
             Validate(target);
             ObjectItem item = target.GetComponent<ObjectItem>();
             if (item == null)
@@ -25,19 +25,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return item;
         }
 
-        /// <summary>Adds a separate contact or dialogue card without replacing existing interactions.</summary>
+        /// <summary>Adds the requested card and prepares any components it needs.</summary>
         /// <param name="target">Open prefab branch receiving the component.</param>
-        /// <param name="kind">Requested interaction category feature.</param>
-        /// <returns>The saved component with its required item state and optional authored HUD.</returns>
+        /// <param name="kind">Type of card to add.</param>
+        /// <returns>New card saved on the prefab.</returns>
         internal static ObjectExtendedInteraction Add(GameObject target, ExtendedInteractionKind kind)
         {
-            // Group dependencies and presentation into the same reversible structural operation.
             Validate(target);
             if (kind == ExtendedInteractionKind.TemporaryWeapon && !ObjectStructureChanges.CanAdd(target, typeof(ObjectTemporaryWeapon), out string warning))
                 throw new InvalidOperationException(warning);
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Add object interaction");
+            // The card and any new dependencies share one Undo step.
             if (target.GetComponent<ObjectItem>() == null)
                 Undo.AddComponent<ObjectItem>(target);
             ObjectExtendedInteraction feature = kind switch
@@ -80,22 +80,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return feature;
         }
 
-        /// <summary>Removes only the requested feature, preserving shared state and manually editable HUD content.</summary>
+        /// <summary>Removes the selected card and saves the open prefab.</summary>
         /// <param name="feature">Component represented by the selected card.</param>
         internal static void Remove(ObjectExtendedInteraction feature)
         {
-            // A shared HUD may still belong to another dialogue and remains available for later reuse.
             Validate(feature.gameObject);
             GameObject target = feature.gameObject;
             Undo.DestroyObjectImmediate(feature);
             ObjectAuthoringSave.Save(target);
         }
 
-        /// <summary>Rejects structural edits outside a writable native prefab workspace.</summary>
-        /// <param name="target">Object requested by an authoring action.</param>
+        /// <summary>Checks that Prefab Mode is open on an editable object.</summary>
+        /// <param name="target">Object that will receive the structural edit.</param>
         private static void Validate(GameObject target)
         {
-            // Runtime instances and unopened source assets never become edit targets.
             if (!ObjectAuthoringSave.TryValidate(target, out string warning) || EditorUtility.IsPersistent(target)
                 || EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException(warning.Length > 0 ? warning : "Open the prefab workspace in Edit mode first.");

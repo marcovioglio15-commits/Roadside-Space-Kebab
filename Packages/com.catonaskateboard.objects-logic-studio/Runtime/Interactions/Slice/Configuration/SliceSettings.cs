@@ -3,78 +3,78 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Matches the Ingredient labels authored in FMOD.</summary>
+    /// <summary>Chooses the ingredient label sent to the FMOD slice event.</summary>
     public enum SliceIngredient { Bread, Crunchy, Full }
 
-    /// <summary>Chooses the cue emitted by a successful Slice step.</summary>
+    /// <summary>Chooses the cut or bottle-opening sound for a successful step.</summary>
     public enum SliceSound { IngredientSlice, BottleOpen }
 
-    /// <summary>Places one independent prefab when its slice step succeeds.</summary>
+    /// <summary>Sets the prefab and pose of one cut output.</summary>
     [Serializable]
     public sealed class SliceSpawn
     {
         #region Fields
 
-        [Tooltip("Active prefab root generated once when this step is performed.")]
+        [Tooltip("Active prefab to spawn when the step runs.")]
         public GameObject Prefab;
-        [Tooltip("Spawn position relative to the sliced object's current transform.")]
+        [Tooltip("Spawn offset in the sliced object's local space.")]
         public Vector3 Position;
-        [Tooltip("Spawn rotation in degrees relative to the sliced object's current rotation.")]
+        [Tooltip("Spawn angles in degrees relative to the sliced object.")]
         public Vector3 Rotation;
 
         #endregion
     }
 
-    /// <summary>Groups the appearance changes and prefab outputs committed by one input press.</summary>
+    /// <summary>Holds the visual changes, new pieces and consumption choice for one cut.</summary>
     [Serializable]
     public sealed class SliceStep
     {
         #region Fields
 
-        [Tooltip("Name identifying this step in the ordered sequence.")]
+        [Tooltip("Name shown for this step in the sequence.")]
         public string Name = "Slice";
-        [Tooltip("Deactivate the sliced item after this final step. Prefab outputs and running VFX keep their own lifetime.")]
+        [Tooltip("Remove the original item at the final cut. Spawned pieces and running effects keep their own lifetime.")]
         public bool Consume;
-        [Tooltip("When this consuming cut replaces a held item, keep its outputs in hand. Overlapping shapes separate before carrying starts.")]
+        [Tooltip("Keep the new pieces in hand when a held item is consumed. Move overlapping pieces apart before carrying them.")]
         public bool KeepOutputsHeld;
-        [Tooltip("Throw one held output per press and recenter the rest. Drop still releases all remaining outputs together.")]
+        [Tooltip("Throw one piece per press and centre the rest in the hand. Drop releases every remaining piece.")]
         public bool ThrowAsShuriken = true;
-        [Tooltip("Mesh substitutions on existing branches, optionally updating their MeshColliders.")]
+        [Tooltip("Meshes to swap on the original item. Each swap can update its MeshCollider too.")]
         public ContactMeshReplacement[] Meshes = Array.Empty<ContactMeshReplacement>();
-        [Tooltip("Complete material-slot replacements on existing renderers.")]
+        [Tooltip("Replacement lists of materials for existing renderers.")]
         public ItemMaterialReplacement[] Materials = Array.Empty<ItemMaterialReplacement>();
-        [Tooltip("Independent prefab outputs created once during this step. Empty generates no objects.")]
+        [Tooltip("Prefabs to spawn when this step runs.")]
         public SliceSpawn[] Spawns = Array.Empty<SliceSpawn>();
 
         #endregion
     }
 
-    /// <summary>Configures a finite sequence that advances by one step for each eligible input press.</summary>
+    /// <summary>Sets the cut order, targeting and sound for a Slice card.</summary>
     [Serializable]
     public sealed class SliceSettings
     {
         #region Fields
 
         [Header("Targeting")]
-        [Tooltip("Reach, aim and obstruction settings for each slice press.")]
+        [Tooltip("How the player must aim and how far they can reach to cut.")]
         public TransferTargetSettings Target = new TransferTargetSettings();
-        [Tooltip("Higher priority wins when multiple Slice interactions can handle the same press. Equal priorities use distance.")]
+        [Tooltip("Higher priority wins between eligible cuts. If tied, the closer cut wins.")]
         public int Priority;
-        [Tooltip("Optional direct-contact requirement evaluated before accepting each cut.")]
+        [Tooltip("If enabled, a matching object must touch the item when each cut starts.")]
         public FlagContactRequirement Contact = new FlagContactRequirement();
         [Header("Sequence")]
-        [Tooltip("Minimum seconds between accepted presses. Zero allows one step on each performed input event.")]
+        [Tooltip("Seconds to wait between cuts. Zero allows the next button press immediately.")]
         [Range(0f, 5f)]
         public float Interval = 0.15f;
-        [Tooltip("Ordered slice steps. Started is emitted on the first step and Completed after the final step. Finished sequences cannot run again on this instance.")]
+        [Tooltip("Cuts in order. The first sends Started. The last sends Completed.")]
         public SliceStep[] Steps = Array.Empty<SliceStep>();
 
         [Header("Slice Audio")]
-        [Tooltip("Play the slice cue for each successfully committed cut.")]
+        [Tooltip("Play a sound after each successful cut.")]
         public bool Sound = true;
-        [Tooltip("Play an ingredient cut or the bottle-opening event for each committed step.")]
+        [Tooltip("Choose the ingredient cut or bottle-opening sound.")]
         public SliceSound SoundEvent;
-        [Tooltip("Ingredient parameter label supplied to the slice event.")]
+        [Tooltip("Ingredient label for the cut sound.")]
         public SliceIngredient Ingredient = SliceIngredient.Full;
 
         #endregion
@@ -83,15 +83,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks reusable data without modifying values, source prefabs or materials.</summary>
-        /// <param name="warning">Receives the first incomplete or invalid step.</param>
-        /// <returns>True when targeting and every step contain usable settings.</returns>
+        /// <summary>Checks targeting, audio and each cut before the item looks up its own renderers.</summary>
+        /// <param name="warning">First incomplete or invalid setting.</param>
+        /// <returns>True if the sequence data is ready to use on an item.</returns>
         public bool TryValidate(out string warning)
         {
-            // Component paths are checked separately on the destination item.
             warning = "Slice targeting is missing.";
             if (Target == null || !Target.TryValidate(out warning))
                 return false;
+            warning = "Configure Slice contact settings.";
             if (Contact == null || !Contact.TryValidate(out warning))
                 return false;
             warning = "Choose a supported Slice sound and ingredient label for the enabled cue.";
@@ -100,9 +100,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             if (!InteractionValues.Finite(Interval) || Interval < 0f || Steps == null || Steps.Length == 0)
             {
-                warning = "Slice needs a nonnegative finite interval and at least one step.";
+                warning = "Set a finite interval of 0 or more and add at least one step.";
                 return false;
             }
+            // Only the last cut can consume the source. Held replacements need usable bodies.
             for (int index = 0; index < Steps.Length; index++)
             {
                 SliceStep step = Steps[index];
@@ -114,7 +115,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
                 if (step.Consume && index != Steps.Length - 1)
                 {
-                    warning = "Consumption must be the last Slice step; a consumed item cannot perform later cuts.";
+                    warning = "Move the step that consumes the item to the end of the sequence.";
                     return false;
                 }
                 if (step.Consume && step.KeepOutputsHeld && step.Spawns.Length == 0)
@@ -124,6 +125,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
                 if (!step.Consume && !ItemAppearanceSettings.TryValidate(step.Meshes, step.Materials, out warning))
                     return false;
+                // Every output needs a prefab and a valid local pose.
                 foreach (SliceSpawn spawn in step.Spawns)
                 {
                     if (spawn == null || !SpawnManagementSettings.Prefab(spawn.Prefab) || !spawn.Prefab.activeSelf

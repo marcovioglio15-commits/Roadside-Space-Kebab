@@ -1,23 +1,23 @@
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Transfers latched button edges to one consumer, including a press and release between motor ticks.</summary>
+    /// <summary>Passes a button's press, release and held state to the motor.</summary>
     public readonly struct PlayerButtonSignal
     {
         #region Properties
 
-        /// <summary>The action and its owner were active when this signal was consumed.</summary>
+        /// <summary>Whether the action was active when the motor read it.</summary>
         public bool IsActive { get; }
 
-        /// <summary>The action was disabled or reconnected since consumption; drop older buffered requests.</summary>
+        /// <summary>Whether the action was disabled or reconnected. The motor drops older buffered requests.</summary>
         public bool Interrupted { get; }
 
-        /// <summary>At least one new press was received since the preceding consumption.</summary>
+        /// <summary>Whether at least one press arrived since the last read.</summary>
         public bool Pressed { get; }
 
-        /// <summary>At least one release was received in the same interval.</summary>
+        /// <summary>Whether at least one release arrived since the last read.</summary>
         public bool Released { get; }
 
-        /// <summary>Most recent held state; it never causes a new jump by itself.</summary>
+        /// <summary>Whether the button is currently down. A new jump needs a press.</summary>
         public bool Held { get; }
 
         #endregion
@@ -26,14 +26,14 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Construction
 
-        /// <summary>Copies edge flags before the bridge clears them for the next motor tick.</summary>
+        /// <summary>Copies the pending button changes before the bridge clears them.</summary>
         /// <param name="pressed">Whether a press occurred.</param>
         /// <param name="released">Whether a release occurred.</param>
         /// <param name="held">Current held state.</param>
-        /// <param name="interrupted">Whether an ownership interruption invalidated older requests.</param>
+        /// <param name="interrupted">Whether a disconnect or disabled action made old requests stale.</param>
         public PlayerButtonSignal(bool pressed, bool released, bool held, bool interrupted)
         {
-            // A quick tap can set both edge flags while leaving Held false.
+            // A quick tap can set both Pressed and Released while Held is false.
             IsActive = true;
             Interrupted = interrupted;
             Pressed = pressed;

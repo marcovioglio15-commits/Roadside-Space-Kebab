@@ -5,19 +5,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows only the completion and progress settings used by the selected assembly mode.</summary>
+    /// <summary>Draws assembly holds, dismantle controls and the progress HUD settings.</summary>
     internal static class AssemblyFinalizationControls
     {
         #region Methods
 
         #region Controls
 
-        /// <summary>Draws independent prolonged input or the existing immediate/pickup completion policy.</summary>
-        /// <param name="settings">Detached product configuration or preset.</param>
-        /// <param name="sections">Retained foldout states used by the assembly tool.</param>
+        /// <summary>Shows the inputs and options for finalizing or dismantling a product.</summary>
+        /// <param name="settings">Product draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (!sections.Draw("Assembly completion", "Set the hold to complete a ready recipe or bind a dismantle command.", settings, "Charge", "Dismantle"))
+            if (!sections.Draw("Assembly completion", "Set how to finish or take apart a recipe.", settings, "Charge", "Dismantle"))
                 return;
             using StudioIndentScope sectionContent1 = new StudioIndentScope();
             GameObject source = HierarchyPathMenu.Source(settings);
@@ -27,6 +27,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 "ObjectsLogicStudio.Assembly.Charge", ExtendedInteractionControls.Button);
             HoverControls.Field(charge, "Duration");
             HoverControls.Field(charge, "CompleteOnRelease");
+            // Only a product with Grab can go straight into the player's hand.
             if (hasGrab)
                 HoverControls.Field(charge, "GrabOnComplete");
             TransferInteractionControls.Target(charge.FindPropertyRelative("Target"), sections);
@@ -34,8 +35,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             DrawDismantle(settings.FindPropertyRelative("Dismantle"));
         }
 
-        /// <summary>Shows the dismantle options enabled by its assigned action and switches.</summary>
-        /// <param name="settings">Detached dismantle settings.</param>
+        /// <summary>Shows dismantle controls when a button is assigned, with hold and camera options when enabled.</summary>
+        /// <param name="settings">Dismantle draft.</param>
         private static void DrawDismantle(SerializedProperty settings)
         {
             SerializedProperty action = settings.FindPropertyRelative("Action");
@@ -43,6 +44,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 "ObjectsLogicStudio.Assembly.Dismantle", ExtendedInteractionControls.Button);
             if (action.objectReferenceValue == null)
                 return;
+            HoverControls.Field(settings, "AllowUnfinished");
             HoverControls.Field(settings, "Hold");
             if (settings.FindPropertyRelative("Hold").boolValue)
                 HoverControls.Field(settings, "Duration");
@@ -57,19 +59,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Exposes visual details only while the configured charge HUD is requested.</summary>
-        /// <param name="charge">Active prolonged assembly configuration.</param>
-        /// <param name="sections">Shared foldout state.</param>
+        /// <summary>Shows the progress ring settings when the product uses the HUD.</summary>
+        /// <param name="charge">Hold and progress display settings.</param>
+        /// <param name="sections">Saved foldout state.</param>
         private static void DrawHud(SerializedProperty charge, ObjectStudioSections sections)
         {
             HoverControls.Field(charge, "ShowHud");
             if (!charge.FindPropertyRelative("ShowHud").boolValue
-                || !sections.Draw("Assembly Progress", "Appearance of the observer's existing shared charge indicator.", charge,
+                || !sections.Draw("Assembly Progress", "Set the progress ring and optional icon shown during the hold.", charge,
                     "Icon", "IconColor", "RingColor", "TrackColor", "Size", "Thickness", "OffsetX", "OffsetY", "Drain", "Clockwise"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             HoverControls.Field(charge, "Icon");
-            HoverControls.Field(charge, "IconColor");
+            if (charge.FindPropertyRelative("Icon").objectReferenceValue != null)
+                HoverControls.Field(charge, "IconColor");
             HoverControls.Field(charge, "RingColor");
             HoverControls.Field(charge, "TrackColor");
             HoverControls.Field(charge, "Size");

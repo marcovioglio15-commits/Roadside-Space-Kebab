@@ -6,18 +6,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Connects prefab Eject settings to exact gameplay-scene animations through persistent identities.</summary>
+    /// <summary>Draws the animation that Eject can play before launch, including links to a scene.</summary>
     internal static class EjectAnimationControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Shows connection and completion choices only when Eject requests an animation.</summary>
-        /// <param name="settings">Eject proposal or reusable preset settings.</param>
-        /// <param name="sections">Retained section expansion state.</param>
+        /// <summary>Shows animation timing and links when Animate Before Trigger is on.</summary>
+        /// <param name="settings">Eject draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (!sections.Draw("Before Ejection", "Request an exact animation before applying the physical effect.", settings,
+            if (!sections.Draw("Before Ejection", "Play an animation before starting the launch or pull.", settings,
                 "AnimateBeforeEject", "ExternalAnimation", "AnimationIdentity", "WaitForAnimationReturn", "ForceAutoReturn", "AnimationOverlap", "ReturnOverlap"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
@@ -34,6 +34,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 HoverControls.Field(settings, "ForceAutoReturn");
                 forceReturnAvailable = settings.FindPropertyRelative("ForceAutoReturn").boolValue;
             }
+            // Only a Black Hole run lasts long enough to overlap the animation.
             if ((EjectBehavior)settings.FindPropertyRelative("Behavior").enumValueIndex != EjectBehavior.BlackHole)
                 return;
             HoverControls.Field(settings, "AnimationOverlap", "Start Overlap (%)");
@@ -41,12 +42,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 HoverControls.Field(settings, "ReturnOverlap", "Return Overlap (%)");
         }
 
-        /// <summary>Selects a scene component even while the source prefab is isolated in Prefab Mode.</summary>
-        /// <param name="property">Identity stored in detached or reusable Eject settings.</param>
+        /// <summary>Shows the saved scene animation and opens its picker in Prefab Mode.</summary>
+        /// <param name="property">Scene animation ID stored by the draft or preset.</param>
         private static void Connection(SerializedProperty property)
         {
             ObjectTriggerAnimation current = Resolve(property.stringValue);
-            using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("Scene Animation", "Select the exact animation from a loaded gameplay scene; its identity is safe to store in a prefab."));
+            using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("Scene Animation", "Choose an animation in an open scene. The prefab stores its ID."));
             Rect rect = field.GetRect(EditorGUIUtility.singleLineHeight);
             StudioFieldMenu.Context(rect, property);
             using StudioFieldColors colors = new StudioFieldColors(rect, StudioFieldColors.Key(property));
@@ -57,13 +58,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Menu(property, current).DropDown(rect);
             if (current != null && current.gameObject.scene.isDirty)
                 EditorGUILayout.LabelField(new GUIContent("Save the scene to retain its animation connection.",
-                    "The prefab stores the selected identity; the scene stores its matching animation component."), EditorStyles.miniLabel);
+                    "Save the scene so the animation keeps the ID used by this prefab."), EditorStyles.miniLabel);
         }
 
-        /// <summary>Builds the scene inventory only when its selection menu is opened.</summary>
-        /// <param name="property">Destination identity field.</param>
-        /// <param name="current">Currently resolved selection.</param>
-        /// <returns>A menu of exact animation components with guarded assignment callbacks.</returns>
+        /// <summary>Lists scene animations when the picker opens.</summary>
+        /// <param name="property">Field that stores the selected animation ID.</param>
+        /// <param name="current">Saved animation, if its scene is loaded.</param>
+        /// <returns>Menu that saves the selected animation to the current draft.</returns>
         private static GenericMenu Menu(SerializedProperty property, ObjectTriggerAnimation current)
         {
             UnityEngine.Object owner = property.serializedObject.targetObject;
@@ -77,6 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 string hierarchy = AnimationUtility.CalculateTransformPath(candidate.transform, null);
                 menu.AddItem(new GUIContent(candidate.gameObject.scene.name + "/" + hierarchy + "/" + candidate.InteractionName), candidate == current, () =>
                 {
+                    // Skip clicks after the draft or animation has gone away.
                     if (!guard() || candidate == null)
                         return;
                     using SerializedObject data = new SerializedObject(owner);
@@ -93,9 +95,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #endregion
         #region Identity
 
-        /// <summary>Resolves a saved scene identity in the editor without accepting prefab preview copies.</summary>
-        /// <param name="identity">Previously selected animation identity.</param>
-        /// <returns>The exact loaded scene component, or null when missing or duplicated.</returns>
+        /// <summary>Finds the saved animation in a loaded scene.</summary>
+        /// <param name="identity">ID stored by Eject.</param>
+        /// <returns>Component found by its scene ID or by a unique saved key. Null if neither resolves.</returns>
         internal static ObjectTriggerAnimation Resolve(string identity)
         {
             if (string.IsNullOrEmpty(identity))
@@ -104,7 +106,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 && GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id) is ObjectTriggerAnimation selected
                 && IsSceneAnimation(selected) && selected.SceneIdentity == identity)
                 return selected;
-            // Unsaved scenes receive opaque identities until their first save; never select an arbitrary duplicate.
+            // Unsaved scenes can use a generated key. It must match only one animation.
             ObjectTriggerAnimation result = null;
             foreach (ObjectTriggerAnimation animation in Resources.FindObjectsOfTypeAll<ObjectTriggerAnimation>())
                 if (IsSceneAnimation(animation) && animation.SceneIdentity == identity)
@@ -116,16 +118,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return result;
         }
 
-        /// <summary>Assigns a persistent scene-side endpoint with Undo while leaving the prefab proposal unapplied.</summary>
-        /// <param name="animation">Exact gameplay animation selected from the menu.</param>
-        /// <returns>Identity to retain in the Eject prefab or preset.</returns>
+        /// <summary>Gives the selected animation a scene ID. The Eject draft still needs Apply.</summary>
+        /// <param name="animation">Scene animation chosen in the picker.</param>
+        /// <returns>ID to save in the draft or preset.</returns>
         internal static string Connect(ObjectTriggerAnimation animation)
         {
             string identity = animation.SceneIdentity;
             if (string.IsNullOrEmpty(identity) || GlobalObjectId.TryParse(identity, out GlobalObjectId prior)
                 && GlobalObjectId.GlobalObjectIdentifierToObjectSlow(prior) != animation)
                 identity = NewIdentity(animation);
-            // Explicit selection repairs copied component identities without changing unrelated connections.
+            // Give copies their own IDs so the selected animation keeps the chosen ID.
             foreach (ObjectTriggerAnimation other in Resources.FindObjectsOfTypeAll<ObjectTriggerAnimation>())
                 if (other != animation && IsSceneAnimation(other) && other.SceneIdentity == identity)
                     Assign(other, NewIdentity(other));
@@ -133,18 +135,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return identity;
         }
 
-        /// <summary>Creates a distinct endpoint for a new or duplicated scene animation.</summary>
-        /// <param name="animation">Scene component receiving its own identity.</param>
-        /// <returns>A saved component identity or a persistent opaque key for an unsaved scene.</returns>
+        /// <summary>Makes an ID for an animation with no usable ID.</summary>
+        /// <param name="animation">Scene component that needs an ID.</param>
+        /// <returns>Unity component ID, or a generated key before the scene is saved.</returns>
         private static string NewIdentity(ObjectTriggerAnimation animation)
         {
             return string.IsNullOrEmpty(animation.gameObject.scene.path) ? Guid.NewGuid().ToString("N")
                 : GlobalObjectId.GetGlobalObjectIdSlow(animation).ToString();
         }
 
-        /// <summary>Records an endpoint change as a scene edit that participates in native Undo.</summary>
-        /// <param name="animation">Component receiving the exact connection.</param>
-        /// <param name="identity">Unique identity assigned by the selector.</param>
+        /// <summary>Records an animation ID on the scene component with Undo.</summary>
+        /// <param name="animation">Component to update.</param>
+        /// <param name="identity">ID assigned by the picker.</param>
         private static void Assign(ObjectTriggerAnimation animation, string identity)
         {
             if (animation.SceneIdentity == identity)
@@ -157,8 +159,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             EditorSceneManager.MarkSceneDirty(animation.gameObject.scene);
         }
 
-        /// <summary>Excludes assets and temporary prefab stages from gameplay-scene selection.</summary>
-        /// <param name="animation">Discovered editor component.</param>
+        /// <summary>Checks whether the picker can link to the animation.</summary>
+        /// <param name="animation">Component found in the editor.</param>
         /// <returns>True for an animation in a loaded gameplay scene.</returns>
         private static bool IsSceneAnimation(ObjectTriggerAnimation animation)
         {

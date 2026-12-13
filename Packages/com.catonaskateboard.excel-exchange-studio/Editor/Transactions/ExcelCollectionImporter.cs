@@ -5,12 +5,12 @@ using System.Linq;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Resolves nested parents and applies one collection policy per group.</summary>
+    /// <summary>Matches spreadsheet rows to preset lists and applies the chosen import mode.</summary>
     internal static class ExcelCollectionImporter
     {
         #region Types
 
-        /// <summary>Retains rows belonging to one exact parent collection.</summary>
+        /// <summary>Groups all input rows that update the same list instance.</summary>
         private sealed class Bucket
         {
             internal readonly int[] Parents;
@@ -18,7 +18,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 
             #region Methods
 
-            /// <summary>Captures parent indices resolved from explicit workbook keys.</summary>
+            /// <summary>Starts a group for the list identified by the parent keys.</summary>
             /// <param name="parents">Outer collection element positions.</param>
             internal Bucket(int[] parents)
             {
@@ -32,13 +32,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #region Methods
         #region Grouping
 
-        /// <summary>Groups source rows by their parent and updates only those collections.</summary>
-        /// <param name="preview">Detached import proposal.</param>
-        /// <param name="group">Collection matching and replacement policy.</param>
+        /// <summary>Finds which parent owns each row, then imports the rows into those lists.</summary>
+        /// <param name="preview">Temporary preset copy and preview results.</param>
+        /// <param name="group">List's row matching and import mode.</param>
         /// <param name="columns">Shared source columns.</param>
         /// <param name="sheets">Source workbook.</param>
-        /// <param name="fields">Scoped schema.</param>
-        /// <param name="occupied">Already mapped expanded coordinates.</param>
+        /// <param name="fields">Preset fields available in this section.</param>
+        /// <param name="occupied">Worksheet addresses already read by the preview.</param>
         internal static void Apply(ExcelImportPreview preview, ExcelCollectionGroup group, ExcelCellMapping[] columns,
             Dictionary<string, ExcelSheet> sheets, List<ExcelField> fields, HashSet<string> occupied)
         {
@@ -49,6 +49,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             foreach (int row in ExcelRowRange.Read(group, columns, sheet))
             {
                 List<int> parents = new List<int>();
+                // Read one parent key at each level, starting with the outer list.
                 for (int depth = 0; depth + 1 < collections.Length; depth++)
                 {
                     ExcelCellMapping key = columns.First(mapping => mapping.Kind == ExcelMappingKind.ParentKey
@@ -67,6 +68,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                     }
                     IList candidates = (IList)ExcelPropertyPath.Get(preview.Proposal, collections[depth], parents.ToArray());
                     int found = -1;
+                    // A parent key must match exactly one existing item.
                     for (int index = 0; index < candidates.Count; index++)
                     {
                         int[] indices = parents.Concat(new[] { index }).ToArray();
@@ -89,7 +91,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
             if (buckets.Count == 0 && group.Policy == ExcelCollectionPolicy.ReplaceCollection)
             {
-                // An empty nested import needs an explicit parent; never clear every parent's list.
+                // An empty import can clear a top-level list. Nested lists need a parent key.
                 if (collections.Length == 1)
                     buckets.Add(string.Empty, new Bucket(Array.Empty<int>()));
                 else
@@ -102,15 +104,15 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Collections
 
-        /// <summary>Resolves element identity once, then writes every mapped column for those elements.</summary>
-        /// <param name="preview">Detached transaction.</param>
-        /// <param name="group">Collection policy.</param>
+        /// <summary>Chooses the item for each row and writes its mapped columns into the preview copy.</summary>
+        /// <param name="preview">Temporary preset copy and preview results.</param>
+        /// <param name="group">Import mode and row matching settings.</param>
         /// <param name="columns">Active mapped columns.</param>
         /// <param name="sheets">Workbook sheet lookup.</param>
         /// <param name="sheet">Current source sheet.</param>
-        /// <param name="fields">Field type metadata.</param>
-        /// <param name="occupied">Expanded cell ownership.</param>
-        /// <param name="bucket">Rows for one exact parent.</param>
+        /// <param name="fields">Mapped field names and types.</param>
+        /// <param name="occupied">Addresses already used by the preview.</param>
+        /// <param name="bucket">Rows for the list being updated.</param>
         private static void ApplyBucket(ExcelImportPreview preview, ExcelCollectionGroup group, ExcelCellMapping[] columns,
             Dictionary<string, ExcelSheet> sheets, ExcelSheet sheet, List<ExcelField> fields, HashSet<string> occupied, Bucket bucket)
         {
@@ -118,6 +120,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             List<object> previous = current == null ? new List<object>() : current.Cast<object>().ToList();
             Type collectionType = DeclaredType(preview.Proposal.GetType(), group.Path);
             Type elementType = ExcelPropertyPath.ElementType(collectionType);
+            // Replace All starts with an empty list. Other modes keep existing items.
             List<object> elements = group.Policy == ExcelCollectionPolicy.ReplaceCollection ? new List<object>()
                 : current == null ? new List<object>() : current.Cast<object>().ToList();
             int originalCount = current?.Count ?? 0;
@@ -130,6 +133,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             Type keyType = key == null ? null : fields.First(field => field.Path == key.Path).Type;
             Dictionary<string, int> existing = new Dictionary<string, int>(StringComparer.Ordinal);
             if (key != null)
+                // Index existing items so every incoming key can be checked against the same starting list.
                 for (int index = 0; index < previous.Count; index++)
                 {
                     object value = ExcelPropertyPath.Get(previous[index], group.KeyPath);
@@ -141,6 +145,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             HashSet<string> incomingKeys = new HashSet<string>(StringComparer.Ordinal);
             List<int> destinations = new List<int>();
             List<int> originals = new List<int>();
+            // Keep the old match for preview comparisons even when a row creates a new item.
             for (int position = 0; position < bucket.Rows.Count; position++)
             {
                 int destination = position;
@@ -176,6 +181,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 destinations.Add(destination);
                 originals.Add(original);
             }
+            // Set the final list shape before the individual mappings write item fields.
             ExcelPropertyPath.Set(preview.Proposal, group.Path, ExcelPropertyPath.Collection(collectionType, elements), bucket.Parents);
             if (group.Policy == ExcelCollectionPolicy.ReplaceCollection || elements.Count != originalCount)
                 preview.Rows.Add(new ExcelPreviewRow(preview.Preset.Worksheet, ExcelLayoutSchema.CollectionLabel(group.Path, fields), originalCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -199,13 +205,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Lists actual unmapped default resets beside the structural replacement notice.</summary>
-        /// <param name="preview">Review receiving reset differences.</param>
+        /// <summary>Shows unmapped fields that will change when Replace All creates fresh items.</summary>
+        /// <param name="preview">Preview that receives the default resets.</param>
         /// <param name="group">Rebuilt collection.</param>
         /// <param name="columns">Explicitly mapped values.</param>
-        /// <param name="fields">Scoped schema.</param>
+        /// <param name="fields">Fields available for this preset section.</param>
         /// <param name="before">Existing matched element.</param>
-        /// <param name="after">Fresh element using declared defaults.</param>
+        /// <param name="after">Replacement item before spreadsheet values are written.</param>
         /// <param name="row">Source row identifying the replacement.</param>
         /// <param name="item">Affected item name.</param>
         private static void AddDefaults(ExcelImportPreview preview, ExcelCollectionGroup group, ExcelCellMapping[] columns,
@@ -223,9 +229,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Resolves a declared collection type even when its current value is null.</summary>
-        /// <param name="type">Typed root document.</param>
-        /// <param name="path">Logical collection path.</param>
+        /// <summary>Finds the list type from field declarations even if the preset has no list yet.</summary>
+        /// <param name="type">Type of the preset copy.</param>
+        /// <param name="path">Mapped path of the list.</param>
         /// <returns>The declared array or list type.</returns>
         internal static Type DeclaredType(Type type, string path)
         {

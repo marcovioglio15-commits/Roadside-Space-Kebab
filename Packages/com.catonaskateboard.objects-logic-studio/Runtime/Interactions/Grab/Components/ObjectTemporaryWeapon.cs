@@ -5,20 +5,20 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Connects a carried object to an additional weapon entry in Player Studio.</summary>
+    /// <summary>Chooses the Player Studio weapon slot used by a carried object.</summary>
     [Serializable]
     public sealed class TemporaryWeaponSettings
     {
         #region Fields
 
         [Header("Additional Weapon")]
-        [Tooltip("Tool identity configured under Additional Weapons in the player's Tools preset.")]
+        [Tooltip("Tool selected from Additional Weapons in the player's Tools preset.")]
         public PlayerTool Tool;
 
         #endregion
     }
 
-    /// <summary>Equips the object itself as the weapon and forwards fire input to its spray interaction.</summary>
+    /// <summary>Equips the held object in a weapon slot and sends fire input to its spray, when present.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ObjectGrab))]
     [AddComponentMenu("Objects Logic Studio/Temporary Weapon")]
@@ -27,7 +27,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Temporary Weapon")]
-        [Tooltip("Additional player weapon this object uses during Grab.")]
+        [Tooltip("Player Studio weapon slot to use while this object is held.")]
         [SerializeField]
         private TemporaryWeaponSettings settings = new TemporaryWeaponSettings();
 
@@ -45,39 +45,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Tool binding saved on this object's interaction.</summary>
+        /// <summary>Saved tool used when the object equips.</summary>
         public TemporaryWeaponSettings Settings => settings;
 
-        /// <summary>Identifies this card in Object Logic Studio.</summary>
+        /// <summary>Identifies the Temporary Weapon card in the interaction stack.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.TemporaryWeapon;
 
-        /// <summary>Whether the current grab still allows this card to own the weapon.</summary>
+        /// <summary>True while the player holds the item and its weapon action is available.</summary>
         public bool IsEquipped => player != null && grab != null && grab.IsHeld
             && Available(InteractionChannels.Continuous, settings.Tool);
 
-        /// <summary>Whether the rack owns world clearance for this grab.</summary>
+        /// <summary>True when the weapon wheel checks obstacles for this held object.</summary>
         internal bool UsesRackClearance => rotating && IsEquipped;
 
-        /// <summary>Keeps the card's start effect active only while this weapon is equipped.</summary>
+        /// <summary>Keeps the looping effect active while the weapon is equipped.</summary>
         internal override bool VfxRunning => IsEquipped;
 
         #endregion
         #region Methods
         #region Equip And Release
 
-        /// <summary>Claims the additional arm after Grab acquires its body.</summary>
-        /// <param name="owner">Grab currently holding the object.</param>
-        /// <param name="tools">Tools belonging to the grabbing player.</param>
-        /// <returns>True when this object is equipped as an additional weapon.</returns>
+        /// <summary>Asks Player Studio for a weapon slot after Grab picks up the body.</summary>
+        /// <param name="owner">Grab holding the body.</param>
+        /// <param name="tools">Tools component on the player who picked it up.</param>
+        /// <returns>True if the weapon stayed equipped after the start signal.</returns>
         internal bool Equip(ObjectGrab owner, PlayerTools tools)
         {
-            // Resolve the payload once per pickup. A weapon can be equipped without a projectile interaction.
             if (tools == null || settings?.Tool == null || !Available(InteractionChannels.Continuous, settings.Tool)
                 || !tools.EquipAdditionalWeapon(settings.Tool, transform, this))
                 return false;
             grab = owner;
             player = tools;
             rotating = tools.RotatingAdditionalArm;
+            // A slot works without a spray. Only spray objects need fire input here.
             TryGetComponent(out spray);
             if (spray != null)
                 spray.SetWeapon(player, settings.Tool);
@@ -85,45 +85,45 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return player != null;
         }
 
-        /// <summary>Restores ordinary interactions before Grab changes the body state.</summary>
+        /// <summary>Gives the weapon slot back before Grab releases the body.</summary>
         internal void Release()
         {
-            // The player calls StopFire while withdrawing the slot and restoring its arm.
+            // Player Tools stops fire and closes the slot.
             PlayerTools previous = player;
             if (previous != null)
                 previous.ReleaseAdditionalWeapon(transform);
-            // The player normally calls Unequipped. A destroyed player can no longer do so.
+            // Clear the link here if the player is gone or could not close the slot.
             if (grab != null)
                 Unequipped();
         }
 
-        /// <summary>Aligns the carried spray nozzle with the same trajectory used by its droplets.</summary>
-        /// <param name="pose">Position and rotation of the independent arm.</param>
-        /// <returns>Carry pose used by the normal Grab collision solver.</returns>
+        /// <summary>Aims the spray nozzle along the drop path before checking obstacles.</summary>
+        /// <param name="pose">Position and rotation from the player's weapon arm.</param>
+        /// <returns>Pose with a corrected spray aim, or the input pose for other objects.</returns>
         internal Pose PointOutlet(Pose pose)
         {
             return spray != null ? spray.PointOutlet(pose) : pose;
         }
 
-        /// <summary>Shares the nozzle rotation with the rack before its world sweep.</summary>
-        /// <param name="pose">Unobstructed position and rotation of this slot.</param>
-        /// <returns>Pose with the nozzle pointing along the launch.</returns>
+        /// <summary>Aims the nozzle before the weapon wheel checks clearance.</summary>
+        /// <param name="pose">Slot pose before obstacle checks.</param>
+        /// <returns>Slot pose adjusted for spray aim.</returns>
         Pose IPlayerAdditionalWeaponClearance.PrepareRackPose(Pose pose) => PointOutlet(pose);
 
-        /// <summary>Uses the carried object's cached shapes while the rack finds a common retraction.</summary>
-        /// <param name="start">Slot pose at the rack's retracted origin.</param>
-        /// <param name="forward">Normalized direction of extension.</param>
-        /// <param name="distance">Maximum travel shared by the remaining slots.</param>
-        /// <returns>Allowed travel, or a negative value when the starting pose overlaps.</returns>
+        /// <summary>Uses Grab's shape cache to check how far this wheel slot can extend.</summary>
+        /// <param name="start">Slot pose with the wheel pulled back.</param>
+        /// <param name="forward">Unit direction of extension.</param>
+        /// <param name="distance">Travel already allowed by the other slots.</param>
+        /// <returns>Allowed metres of travel, or a negative value if the starting pose overlaps.</returns>
         float IPlayerAdditionalWeaponClearance.RackTravel(Pose start, Vector3 forward, float distance)
         {
             return grab != null ? grab.RackTravel(start, forward, distance) : distance;
         }
 
-        /// <summary>Withdraws the weapon's input and restores spray interaction when its slot closes.</summary>
+        /// <summary>Disconnects weapon input and returns Spray Sauce to ordinary use when the slot closes.</summary>
         public void Unequipped()
         {
-            // Clear state before notifying listeners that may disable or release the object.
+            // Drop the references first. Cancelling Grab can call this method again.
             ObjectGrab previous = grab;
             player = null;
             grab = null;
@@ -137,7 +137,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Signal(InteractionMoment.Completed);
         }
 
-        /// <summary>Releases the arm if the weapon card is disabled during Grab.</summary>
+        /// <summary>Releases the slot if the weapon card is disabled while held.</summary>
         private void OnDisable()
         {
             Release();
@@ -146,12 +146,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Firing
 
-        /// <summary>Distinguishes a brief tap from a hold using scaled gameplay time.</summary>
-        /// <param name="action">Resolved private action for the additional weapon.</param>
-        /// <returns>True when a burst or continuous stream started.</returns>
+        /// <summary>Starts a burst on a short tap or a stream on a long press, depending on fire mode.</summary>
+        /// <param name="action">Fire action from the active Player Studio slot.</param>
+        /// <returns>True if this update started an emission.</returns>
         public bool UpdateFire(InputAction action)
         {
-            // An equipped object without a payload still carries the tool identity.
+            // A weapon can stay in its slot even when it cannot spray.
             if (spray == null || !IsEquipped || !spray.CanContinue())
             {
                 StopFire();
@@ -173,7 +173,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!waiting)
                 return false;
             bool exceeded = Time.timeAsDouble - pressedAt >= fire.HoldThreshold;
-            // A release can be reported in the same frame as the initial press.
+            // Handle a tap even if press and release happen in the same frame.
             if (!action.IsPressed())
             {
                 waiting = false;
@@ -185,19 +185,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return StartContinuous(fire);
         }
 
-        /// <summary>Starts one continuous stream for this press.</summary>
-        /// <param name="fire">Optional maximum emission time.</param>
-        /// <returns>True when the equipped payload accepted fire.</returns>
+        /// <summary>Starts a stream with the configured time limit, if enabled.</summary>
+        /// <param name="fire">Settings for the weapon's spray duration.</param>
+        /// <returns>True if Spray Sauce accepted the request.</returns>
         private bool StartContinuous(SprayWeaponFire fire)
         {
             continuous = spray.FireWeapon(fire.LimitContinuous ? fire.MaximumDuration : float.PositiveInfinity);
             return continuous;
         }
 
-        /// <summary>Clears the weapon input without altering liquid already in flight.</summary>
+        /// <summary>Stops new drops while emitted drops stay in flight.</summary>
         public void StopFire()
         {
-            // Clearing the press also prevents a held button from resuming after input is re-enabled.
+            // Clear the press so turning input back on needs a new button press.
             waiting = continuous = false;
             if (spray != null)
                 spray.StopEmission();
@@ -206,18 +206,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Validation
 
-        /// <summary>Checks the applied tool binding and local Grab dependency.</summary>
-        /// <param name="warning">Receives the first missing dependency.</param>
-        /// <returns>True when the applied card can equip a configured player.</returns>
+        /// <summary>Checks that the saved card has Grab and a tool.</summary>
+        /// <param name="warning">First missing dependency.</param>
+        /// <returns>True if the card can request a slot.</returns>
         public override bool TryValidate(out string warning)
         {
             return TryValidate(settings, out warning);
         }
 
-        /// <summary>Validates an independent proposal against its prefab.</summary>
-        /// <param name="proposal">Tool reference being applied.</param>
-        /// <param name="warning">Receives the reason Apply cannot proceed.</param>
-        /// <returns>True when Grab and the additional weapon identity are assigned.</returns>
+        /// <summary>Checks that the draft can be applied to this object.</summary>
+        /// <param name="proposal">Draft with the chosen tool.</param>
+        /// <param name="warning">Missing Grab component or tool reference.</param>
+        /// <returns>True if both Grab and a tool are present.</returns>
         public bool TryValidate(TemporaryWeaponSettings proposal, out string warning)
         {
             warning = !TryGetComponent<ObjectGrab>(out _) ? "Add Grab before Temporary Weapon."

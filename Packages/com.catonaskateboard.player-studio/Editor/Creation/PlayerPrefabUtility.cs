@@ -5,21 +5,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Applies only the managed player hierarchy to the player prefab, preserving unrelated instance overrides.</summary>
+    /// <summary>Finds the owning player prefab and applies selected hierarchy additions to it.</summary>
     internal static class PlayerPrefabUtility
     {
         #region Methods
 
         #region Validation
 
-        /// <summary>Resolves the prefab that owns the player and checks write access before any session change.</summary>
-        /// <param name="host">Scene player whose player hierarchy is being confirmed.</param>
-        /// <param name="path">Receives its source prefab path, or empty for an ordinary scene object.</param>
-        /// <param name="warning">Receives an unsupported context or write-access warning.</param>
-        /// <returns>True when the player hierarchy can be written without applying unrelated overrides.</returns>
+        /// <summary>Checks that Apply can write the scene player or its source prefab.</summary>
+        /// <param name="host">Scene player being updated.</param>
+        /// <param name="path">Receives the prefab path, or is empty for a scene-only player.</param>
+        /// <param name="warning">Receives the reason Apply cannot use the prefab.</param>
+        /// <returns>True when the player is scene-only or has a writable matching prefab.</returns>
         public static bool TryGetPath(PlayerHost host, out string path, out string warning)
         {
-            // A Prefab Stage is saved by its own authoring workflow; do not write behind its open contents.
+            // Require a scene instance when the player is open in Prefab Mode.
             path = string.Empty;
             warning = string.Empty;
             if (PrefabStageUtility.GetCurrentPrefabStage()?.scene == host.gameObject.scene)
@@ -35,6 +35,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return warning.Length == 0;
             }
 
+            // Check write access, the stored master and whether the same prefab is open.
             path = AssetDatabase.GetAssetPath(source);
             if (!path.EndsWith(".prefab") || PrefabUtility.IsPartOfImmutablePrefab(source)
                 || !AssetDatabase.IsOpenForEdit(source) || (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
@@ -52,15 +53,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
 
 
-        /// <summary>Commits a newly created child to the chosen player prefab while preserving nested prefab links.</summary>
-        /// <param name="child">Visual hierarchy created during the confirmed operation.</param>
+        /// <summary>Adds a new branch to the player prefab and keeps nested prefab links.</summary>
+        /// <param name="child">New camera, anchor or visual child to save.</param>
         /// <param name="path">Player prefab destination, or empty for a scene-only player.</param>
         public static void ApplyChild(GameObject child, string path)
         {
-            // Apply only this addition, never the entire player's override list.
+            // Skip scene-only objects and children the prefab already contains.
             if (path.Length == 0 || PrefabUtility.GetCorrespondingObjectFromSourceAtPath(child, path) != null)
                 return;
-            // An assigned camera or anchor may sit inside a newly authored group belonging to this player.
+            // Find the highest new parent so the prefab gets the child's full branch.
             while (child.transform.parent != null
                 && PrefabUtility.GetCorrespondingObjectFromSourceAtPath(child.transform.parent.gameObject, path) == null)
                 child = child.transform.parent.gameObject;

@@ -3,46 +3,46 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares range, input, replay and presentation settings between a dialogue and optional branch overrides.</summary>
+    /// <summary>Sets how a dialogue starts, interrupts, replays and displays its pages.</summary>
     [Serializable]
     public class DialoguePolicy
     {
         #region Fields
         [Header("Range")]
-        [Tooltip("Default player distance in metres for starting or resuming an entry.")]
+        [Tooltip("Farthest distance in metres for starting or resuming a page.")]
         [Range(0.1f, 20f)]
         public float Distance = 3f;
-        [Tooltip("Default distance in metres that interrupts a page. Must be at least Distance.")]
+        [Tooltip("Distance in metres beyond which the page closes. Use at least the start distance.")]
         [Range(0.1f, 25f)]
         public float ExitDistance = 4f;
-        [Tooltip("Higher values win when eligible dialogues compete for the shared HUD.")]
+        [Tooltip("Higher values go first when several dialogues can use the HUD.")]
         [Range(-100, 100)]
         public int Priority;
-        [Tooltip("Let the selected single actions claim a shared press before this dialogue.")]
+        [Tooltip("Let the selected actions use a shared button before Dialogue.")]
         public bool PreferSingleActions = true;
-        [Tooltip("Single actions allowed to claim the same physical press first.")]
+        [Tooltip("Actions that get first use of the shared button.")]
         public DialogueActionPriority PreferredActions = DialogueActionPriority.Throw;
         [Header("Cursor")]
-        [Tooltip("Require a free cursor on this object to start or resume a page.")]
+        [Tooltip("Aim at this object with a clear line of sight to start or resume.")]
         public bool RequireSightToStart;
-        [Tooltip("Require a free cursor on this object to advance or close a page.")]
+        [Tooltip("Aim at this object with a clear line of sight to advance or close the page.")]
         public bool RequireSightToContinue;
         [Tooltip("Hide the page when the cursor leaves this object or an obstacle blocks it.")]
         public bool HideWhenSightLost;
-        [Tooltip("Solid layers that can block the cursor. Player colliders, this object and triggers are excluded.")]
+        [Tooltip("Layers that can block sight. Ignores the player, this object and trigger colliders.")]
         public LayerMask ObstacleMask = ~0;
         [Header("Replay")]
-        [Tooltip("Resume the page, restart its entry, or return to Start after an interruption.")]
+        [Tooltip("After an interruption, resume the page, restart its entry or return to Start.")]
         public DialogueInterruption Interruption;
         [Tooltip("Allow a completed tree to restart after leaving Exit Distance and returning.")]
         public bool ReplayOnReturn = true;
-        [Tooltip("Allow a fresh Input Action press to restart a completed tree without leaving its range.")]
+        [Tooltip("Press the start button to replay a completed tree while still in range.")]
         public bool ReplayOnInput;
         [Header("Audio")]
-        [Tooltip("Optional voice phrases and completion sound.")]
+        [Tooltip("Voice and final sound for this dialogue.")]
         public DialogueAudioSettings Audio = new DialogueAudioSettings();
         [Header("Dialogue Box")]
-        [Tooltip("Box fade shared by every entry in this dialogue interaction.")]
+        [Tooltip("Fade times and speaker position for the dialogue box.")]
         public DialogueBoxSettings Box = new DialogueBoxSettings();
 
         #endregion
@@ -51,28 +51,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Composition
 
-        /// <summary>Copies policy values while sharing nested settings that playback only reads.</summary>
-        /// <returns>A separate policy without allocating unused default audio or box settings.</returns>
+        /// <summary>Copies the policy so a block can replace its chosen settings.</summary>
+        /// <returns>Copy that shares the audio and box settings until a block overrides them.</returns>
         internal DialoguePolicy Copy()
         {
-            // Branch composition replaces selected fields without changing either source configuration.
             return (DialoguePolicy)MemberwiseClone();
         }
 
         #endregion
         #region Validation
 
-        /// <summary>Checks active presentation settings without modifying invalid proposals.</summary>
-        /// <param name="warning">Receives an invalid range, input priority, sound or transition.</param>
-        /// <param name="sections">Active settings sections. Hidden inherited values are not validated as overrides.</param>
-        /// <returns>True when this dialogue policy can be used.</returns>
+        /// <summary>Checks the dialogue settings used by the card or overridden by a block.</summary>
+        /// <param name="warning">First setting to fix, or an empty string when valid.</param>
+        /// <param name="sections">Settings to check. A block checks only the groups it overrides.</param>
+        /// <returns>True if the selected settings can be used.</returns>
         public bool TryValidatePolicy(out string warning, DialoguePolicySection sections = DialoguePolicySection.All)
         {
-            // Reject unsupported bits rather than silently replacing the saved selection.
             warning = "Choose supported dialogue override sections.";
             if ((sections & ~DialoguePolicySection.All) != 0)
                 return false;
-            // Range and input arbitration share one dropdown and must remain internally consistent.
+            // Input priority is part of the range group.
             warning = "Dialogue needs positive range and Exit Distance at least as large as Distance.";
             if ((sections & DialoguePolicySection.Range) != 0
                 && (!InteractionValues.Positive(Distance) || !InteractionValues.Positive(ExitDistance) || ExitDistance < Distance))
@@ -83,7 +81,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Choose supported single action priorities.";
                 return false;
             }
-            // Only enabled replay, audio and box overrides can block applying this branch.
+            // Check each section a block actually uses.
             warning = "Choose a supported dialogue interruption policy.";
             if ((sections & DialoguePolicySection.Replay) != 0
                 && Interruption is not (DialogueInterruption.Resume or DialogueInterruption.Restart or DialogueInterruption.RestartTree))

@@ -4,48 +4,49 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses elapsed scaled time or discrete sufficiently strong impacts.</summary>
+    /// <summary>Chooses whether time or impacts advance degradation.</summary>
     public enum DegradationMode { Time, Impacts }
-    /// <summary>Controls when a grabbable object's degradation may progress.</summary>
+    /// <summary>Chooses when grabbing or carrying affects degradation.</summary>
     public enum DegradationCarryPolicy { FromSpawn, AfterFirstGrab, OnlyWhileCarried }
 
-    /// <summary>Chooses the material cue played at final impact destruction.</summary>
+    /// <summary>Chooses the sound when impact damage breaks the object.</summary>
     public enum DegradationBreakSound { Glass, Ceramic }
 
-    /// <summary>Defines the next appearance and identity state reached after one degradation interval.</summary>
+    /// <summary>Sets the trigger and changes for one degradation stage.</summary>
     [Serializable]
     public sealed class DegradationStep
     {
         #region Fields
 
         [Header("Step")]
-        [Tooltip("Name identifying this degradation stage.")]
+        [Tooltip("Name shown for this step in the editor.")]
         public string Name = "Stage";
-        [Tooltip("Scaled seconds before entering this step, measured from the preceding step.")]
+        [Tooltip("Scaled seconds needed to reach this step from the previous one.")]
         [Range(0.1f, 300f)]
         public float Duration = 10f;
-        [Tooltip("Qualifying impacts required after the preceding step.")]
+        [Tooltip("Number of counted impacts needed to reach this step.")]
+        [Range(1, 32)]
         public int Impacts = 1;
-        [Tooltip("Optional mesh and material replacements applied when this step is reached.")]
+        [Tooltip("Mesh, material, and visibility changes applied when this step starts.")]
         public ItemAppearanceSettings Appearance = new ItemAppearanceSettings();
-        [Tooltip("Change the object's identity when entering this stage.")]
+        [Tooltip("Apply a flag change when this step starts.")]
         public bool ChangeFlag;
-        [Tooltip("Identity flag used by this step, except for Clear.")]
+        [Tooltip("Flag used by this step. Clear uses no flag.")]
         public ObjectFlag Flag;
-        [Tooltip("Identity operation applied once when this step is entered.")]
+        [Tooltip("Change to make to the item's flags when the step starts.")]
         public ObjectFlagOperation Operation;
 
         #endregion
     }
 
-    /// <summary>Places one fragment prefab relative to the degraded object at final destruction.</summary>
+    /// <summary>Sets one fragment's prefab and local pose for the final break.</summary>
     [Serializable]
     public sealed class DegradationFragment
     {
         #region Fields
 
         [Header("Fragment")]
-        [Tooltip("Active prefab root spawned once when the final degradation stage destroys its owner.")]
+        [Tooltip("Active prefab to spawn when degradation destroys the object.")]
         public GameObject Prefab;
         [Tooltip("Fragment position relative to the object's final pivot.")]
         public Vector3 Position;
@@ -55,47 +56,47 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Configures a finite degradation sequence with optional final destruction.</summary>
+    /// <summary>Sets how the object degrades and what happens after its last step.</summary>
     [Serializable]
     public sealed class DegradationSettings
     {
         #region Fields
 
         [Header("Progress")]
-        [Tooltip("Advance using scaled time or qualifying collision impulses.")]
+        [Tooltip("Advance by elapsed time or by strong enough impacts.")]
         public DegradationMode Mode;
-        [Tooltip("Begin at spawn, after the first successful Grab, or progress only while carried. Carry modes require Grab on this object.")]
+        [Tooltip("Start at spawn, after the first Grab, or only while held. The last two options require Grab.")]
         public DegradationCarryPolicy Carry;
-        [Tooltip("Let simulated weapon impacts count before the first Grab. Physical impacts still require a successful Grab.")]
+        [Tooltip("Let simulated weapon hits count in After First Grab before the object is picked up.")]
         public bool AllowSimulatedImpactBeforeGrab;
-        [Tooltip("Impulse per counted impact, in newton-seconds. A simulated weapon hit can count once for each full multiple of this threshold.")]
+        [Tooltip("Impulse needed to count a hit, in newton-seconds. Simulated hits can count once per full multiple.")]
         [Range(0.01f, 100f)]
         public float MinimumImpulse = 1f;
-        [Tooltip("Minimum scaled seconds between separate hits. Compound contacts from one hit share the same cooldown.")]
+        [Tooltip("Minimum scaled seconds between counted hits.")]
         [Range(0f, 5f)]
         public float ImpactInterval = 0.1f;
-        [Tooltip("Stages entered in array order, each with its own time or impact requirement.")]
+        [Tooltip("Steps in the order they happen.")]
         public DegradationStep[] Steps = Array.Empty<DegradationStep>();
         [Header("Collision Audio")]
-        [Tooltip("Optional dish clashes before the final step, including contacts that cause no degradation.")]
+        [Tooltip("Dish clash settings for contacts before the final step.")]
         public DegradationCollisionAudioSettings CollisionAudio = new DegradationCollisionAudioSettings();
         [Header("Final Stage")]
-        [Tooltip("Destroy the object after entering its final stage and publishing completion.")]
+        [Tooltip("Destroy the object after the last step completes.")]
         public bool DestroyAtEnd;
-        [Tooltip("Play a material break cue when impact degradation destroys this object at its final stage.")]
+        [Tooltip("Play a break sound when the last impact destroys the object.")]
         public bool BreakSound = true;
-        [Tooltip("Choose the glass or ceramic event emitted at final impact destruction.")]
+        [Tooltip("Glass or ceramic sound played on the final break.")]
         public DegradationBreakSound BreakMaterial;
-        [Tooltip("Optional fragment prefabs created only at final destruction. No UI is generated.")]
+        [Tooltip("Optional pieces to spawn when the object breaks.")]
         public DegradationFragment[] Fragments = Array.Empty<DegradationFragment>();
 
         #endregion
         #region Methods
         #region Validation
 
-        /// <summary>Checks enabled timing, identity changes and fragment data without changing values.</summary>
-        /// <param name="warning">Receives the first invalid stage or output.</param>
-        /// <returns>True when the reusable sequence is complete.</returns>
+        /// <summary>Checks the active trigger, each step, and any final break settings.</summary>
+        /// <param name="warning">Explains the first problem in the sequence.</param>
+        /// <returns>True when all requested steps and outputs can be used.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Choose supported degradation and carry modes, with at least one step.";
@@ -109,6 +110,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             warning = "Configure degradation collision audio.";
             if (CollisionAudio == null || !CollisionAudio.TryValidate(out warning))
                 return false;
+            // Each step needs the active trigger plus valid appearance and flag settings.
             foreach (DegradationStep step in Steps)
             {
                 warning = "Each degradation step needs valid appearance, a positive duration or impact count, and a valid enabled flag change.";
@@ -120,6 +122,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (DestroyAtEnd)
             {
+                // Only a destructive last step needs break audio and fragment checks.
                 warning = "Choose a glass or ceramic break cue for final impact destruction.";
                 if (Mode == DegradationMode.Impacts && BreakSound && BreakMaterial is not (DegradationBreakSound.Glass or DegradationBreakSound.Ceramic))
                     return false;

@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Describes one logical field independently of current array lengths.</summary>
+    /// <summary>Describes a preset field the Excel layout picker can map.</summary>
     public sealed class ExcelField
     {
         #region Fields
@@ -24,14 +24,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Methods
 
-        /// <summary>Captures cached field metadata for the mapping picker.</summary>
-        /// <param name="path">Logical path with empty array tokens.</param>
-        /// <param name="label">Compact tree caption.</param>
+        /// <summary>Keeps the path, type, and field labels used in the layout picker.</summary>
+        /// <param name="path">Field path with [] for a repeated item.</param>
+        /// <param name="label">Name shown in the field tree.</param>
         /// <param name="tooltip">Instructions from the original serialized field.</param>
-        /// <param name="type">Value type used by the cell codec.</param>
-        /// <param name="collection">Deepest repeated parent, or empty for a single field.</param>
-        /// <param name="collectionLabel">Declared collection captions.</param>
-        /// <param name="collectionTooltip">Purpose supplied by the collection field.</param>
+        /// <param name="type">Value type for reading or writing the cell.</param>
+        /// <param name="collection">Closest containing list, or empty for a standalone field.</param>
+        /// <param name="collectionLabel">List name shown in the layout.</param>
+        /// <param name="collectionTooltip">Tooltip on the list field.</param>
         internal ExcelField(string path, string label, string tooltip, Type type, string collection, string collectionLabel, string collectionTooltip)
         {
             Path = path;
@@ -46,15 +46,15 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
     }
 
-    /// <summary>Builds a scoped field schema once when a preset context opens.</summary>
+    /// <summary>Lists fields that can be mapped when a preset opens in Excel Exchange.</summary>
     public static class ExcelFieldCatalog
     {
         #region Methods
         #region Schema
 
-        /// <summary>Finds supported serialized fields without depending on existing array elements.</summary>
-        /// <param name="root">Typed preset or logical tool document.</param>
-        /// <param name="paths">Optional field prefixes belonging to the current group.</param>
+        /// <summary>Reads the preset type so the picker can offer fields even in empty lists.</summary>
+        /// <param name="root">Preset or working copy supplied by the tool.</param>
+        /// <param name="paths">Optional paths limiting the picker to the current section.</param>
         /// <returns>Unique fields in declaration order.</returns>
         public static List<ExcelField> Build(Object root, string[] paths = null)
         {
@@ -63,16 +63,16 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return result;
         }
 
-        /// <summary>Visits serializable declarations while stopping references and recursive types.</summary>
+        /// <summary>Walks nested field types to find values that fit into cells.</summary>
         /// <param name="type">Current managed settings type.</param>
-        /// <param name="prefix">Logical owner path.</param>
-        /// <param name="label">Owner captions.</param>
-        /// <param name="collection">Current repeated parent.</param>
-        /// <param name="collectionLabel">Current collection captions.</param>
-        /// <param name="collectionTooltip">Current collection instructions.</param>
+        /// <param name="prefix">Path up to the current owner.</param>
+        /// <param name="label">Display label up to the current owner.</param>
+        /// <param name="collection">Closest containing list path.</param>
+        /// <param name="collectionLabel">Name of the containing list.</param>
+        /// <param name="collectionTooltip">Tooltip on the containing list.</param>
         /// <param name="paths">Allowed group fields.</param>
-        /// <param name="result">Receives supported leaves.</param>
-        /// <param name="ancestors">Types on the current recursion branch.</param>
+        /// <param name="result">Supported fields found so far.</param>
+        /// <param name="ancestors">Types already visited on this branch to prevent a loop.</param>
         private static void Collect(Type type, string prefix, string label, string collection, string collectionLabel, string collectionTooltip, string[] paths,
             List<ExcelField> result, HashSet<Type> ancestors)
         {
@@ -87,7 +87,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 Type element = ExcelPropertyPath.ElementType(field.FieldType);
                 string caption = label + (field.GetCustomAttribute<InspectorNameAttribute>()?.displayName ?? ObjectNames.NicifyVariableName(field.Name));
                 string tooltip = field.GetCustomAttribute<TooltipAttribute>()?.tooltip ?? caption;
-                // Scalar lists occupy one cell; complex elements expose reusable child fields.
+                // Put a list of simple values in one cell. Offer each child field for complex items.
                 if (ExcelValueCodec.Supported(field.FieldType) || element != null && ExcelValueCodec.Supported(element))
                     result.Add(new ExcelField(path, caption, tooltip, field.FieldType, collection, collectionLabel, collectionTooltip));
                 else if (element != null)

@@ -1,21 +1,23 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Checks block connections and entry conditions without changing incomplete proposals.</summary>
+    /// <summary>Checks dialogue blocks, row triggers and links before a graph can run.</summary>
     internal static class DialogueTreeValidation
     {
         #region Methods
 
         #region Validation
 
-        /// <summary>Validates a complete sheet and rejects automatic loops.</summary>
-        /// <param name="tree">Proposed tree.</param>
-        /// <param name="orders">Optional destination order catalog.</param>
-        /// <param name="bound">Whether destination references are known.</param>
-        /// <param name="warning">Receives the first configuration problem.</param>
-        /// <returns>True when the tree can execute.</returns>
-        internal static bool Validate(DialogueTree tree, OrderSettings orders, bool bound, out string warning)
+        /// <summary>Checks that the graph has valid pages, triggers and destinations and can wait between loops.</summary>
+        /// <param name="tree">Dialogue tree to check.</param>
+        /// <param name="orders">Available Orders settings for checking consumption triggers.</param>
+        /// <param name="bound">True when the tree is checked for a specific object.</param>
+        /// <param name="destination">Object that supplies local interactions.</param>
+        /// <param name="warning">First issue to fix, or an empty string when valid.</param>
+        /// <returns>True when the graph can run.</returns>
+        internal static bool Validate(DialogueTree tree, OrderSettings orders, bool bound, GameObject destination, out string warning)
         {
             warning = "Assign a tree with a Start block and at least one End block.";
             if (tree == null || tree.Nodes == null || tree.Nodes.Length == 0)
@@ -23,7 +25,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Dictionary<string, DialogueNode> nodes = new Dictionary<string, DialogueNode>();
             HashSet<string> rows = new HashSet<string>();
             bool hasEnd = false;
-            // Resolve stable keys before checking any connection.
+            // Index block IDs before checking where the rows point.
             foreach (DialogueNode node in tree.Nodes)
             {
                 warning = "Every block needs a unique key and a title.";
@@ -34,11 +36,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             warning = "Choose an existing Start block and include an End block.";
             if (!hasEnd || string.IsNullOrEmpty(tree.Start) || !nodes.ContainsKey(tree.Start))
                 return false;
-            if (!string.IsNullOrEmpty(tree.ArrivalBlock) && (!nodes.ContainsKey(tree.ArrivalBlock) || nodes[tree.ArrivalBlock].End || nodes[tree.ArrivalBlock].Routing))
+            if (!string.IsNullOrEmpty(tree.ArrivalBlock) && (!nodes.TryGetValue(tree.ArrivalBlock, out DialogueNode arrival) || arrival.End || arrival.Routing))
             {
                 warning = "Choose a conversation block for spawn arrival.";
                 return false;
             }
+            bool ejectionChecked = destination == null;
+            // End blocks close the graph and need no rows.
             foreach (DialogueNode node in tree.Nodes)
             {
                 if (node.End)
@@ -53,11 +57,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return false;
                 foreach (DialogueRow row in node.Entries)
                 {
-                    warning = node.Name + ": each row needs unique identity, text, trigger and a destination.";
+                    warning = node.Name + (node.Routing
+                        ? ": each routing row needs a unique ID, a trigger and a destination."
+                        : ": each row needs a unique ID, text, a trigger and a destination.");
                     if (row == null || string.IsNullOrEmpty(row.Id) || !rows.Add(row.Id) || !node.Routing && row.Entry == null || row.Trigger == null
-                        || string.IsNullOrEmpty(row.Next) || !nodes.ContainsKey(row.Next))
+                        || string.IsNullOrEmpty(row.Next) || !nodes.TryGetValue(row.Next, out DialogueNode next))
                         return false;
-                    if (node.Routing && (nodes[row.Next].End || nodes[row.Next].Routing))
+                    if (node.Routing && (next.End || next.Routing))
                     {
                         warning = node.Name + ": routing entries must lead to conversation blocks.";
                         return false;
@@ -67,6 +73,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         warning = node.Name + " / " + row.Name + ": " + warning;
                         return false;
                     }
+                    // Check the shared Self-Ejection card only once.
+                    if (!ejectionChecked && row.Trigger.Type == DialogueTrigger.Ejection)
+                    {
+                        if (!row.Trigger.TryValidateDestination(destination, out warning))
+                            return false;
+                        ejectionChecked = true;
+                    }
                     warning = node.Name + ": weights must be finite and non-negative.";
                     if (node.Selection == DialogueSelection.WeightedRandom && (!float.IsFinite(row.Weight) || row.Weight < 0f))
                         return false;
@@ -74,26 +87,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             HashSet<string> path = new HashSet<string>();
             HashSet<string> complete = new HashSet<string>();
+            // Check every block, including branches reached by arrivals.
             foreach (DialogueNode node in tree.Nodes)
                 if (AutomaticLoop(node, nodes, path, complete))
                 {
-                    warning = "An On Enter loop needs a new input, proximity, arrival or consumption event.";
+                    warning = "An On Enter loop needs a trigger that waits for a new event.";
                     return false;
                 }
             warning = string.Empty;
             return true;
         }
 
-        /// <summary>Checks only paths that can advance using On Enter rows.</summary>
-        /// <param name="node">Block currently visited.</param>
-        /// <param name="nodes">Resolved destination map.</param>
-        /// <param name="path">Current automatic path.</param>
-        /// <param name="complete">Already checked blocks.</param>
-        /// <returns>True for an automatic cycle.</returns>
+        /// <summary>Looks for a loop that can repeat through On Enter rows alone.</summary>
+        /// <param name="node">Block being checked.</param>
+        /// <param name="nodes">Blocks by ID.</param>
+        /// <param name="path">Blocks on the current chain of On Enter links.</param>
+        /// <param name="complete">Blocks already checked for a loop.</param>
+        /// <returns>True if an On Enter link returns to a block on the current path.</returns>
         private static bool AutomaticLoop(DialogueNode node, Dictionary<string, DialogueNode> nodes, HashSet<string> path, HashSet<string> complete)
         {
             if (node.End || complete.Contains(node.Id))
                 return false;
+            // Visiting a block again on the same path closes a loop.
             if (!path.Add(node.Id))
                 return true;
             foreach (DialogueRow row in node.Entries)

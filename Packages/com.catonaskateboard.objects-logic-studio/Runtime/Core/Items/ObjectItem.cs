@@ -5,11 +5,11 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Interaction families that a running modification can temporarily suspend.</summary>
+    /// <summary>Groups of interactions that can be paused while an item changes.</summary>
     [Flags]
     public enum InteractionChannels { None = 0, Grab = 1, Release = 2, Hover = 4, Dialogue = 8, Passive = 16, Assembly = 32, Transfer = 64, Spawn = 128, Slice = 256, Animation = 512, Eject = 1024, Continuous = 2048 }
 
-    /// <summary>Owns runtime consumption receipts and independent temporary locks for one object.</summary>
+    /// <summary>Keeps an item's interaction locks, delivery receipts and added ingredients.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ObjectIdentity))]
     [AddComponentMenu("Objects Logic Studio/Object Item")]
@@ -18,7 +18,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region State
 
         private readonly Dictionary<ObjectFlag, int> consumedFlags = new Dictionary<ObjectFlag, int>();
-        private readonly List<(ObjectFlag[] Flags, int Units)> receipts = new List<(ObjectFlag[], int)>();
+        private readonly List<ItemConsumptionReceipt> receipts = new List<ItemConsumptionReceipt>();
+        private readonly List<ItemConsumptionReceipt> sauceReceipts = new List<ItemConsumptionReceipt>();
+        private readonly HashSet<ObjectFlag> appliedSauces = new HashSet<ObjectFlag>();
         private readonly HashSet<ObjectFlag> appliedIngredients = new HashSet<ObjectFlag>();
         private readonly Dictionary<UnityEngine.Object, InteractionChannels> locks = new Dictionary<UnityEngine.Object, InteractionChannels>();
         private InteractionChannels blocked;
@@ -27,37 +29,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private ObjectContactModifier contactModifier;
         private ObjectIdentity identity;
         private Renderer[] appearanceRenderers;
-        /// <summary>Shared prefab occurrence retained through technical suspension.</summary>
+        /// <summary>Spawn number shared by the item's interactions, even while the item is suspended.</summary>
         internal readonly ObjectSpawnLifetime Spawn = new ObjectSpawnLifetime();
 
         #endregion
 
         #region Properties
 
-        /// <summary>Renderer discovery cached until activation or a direct hierarchy change.</summary>
+        /// <summary>Renderers used by appearance effects. Rechecked when the item or its children change.</summary>
         internal Renderer[] AppearanceRenderers => appearanceRenderers ??= GetComponentsInChildren<Renderer>(true);
 
         /// <summary>Flags belonging to this item, cached at activation.</summary>
         public ObjectIdentity Identity => identity != null ? identity : identity = GetComponent<ObjectIdentity>();
-        /// <summary>Counts of consumed item flags retained for this runtime instance.</summary>
+        /// <summary>Counts of consumed item flags available for this runtime instance.</summary>
         public IReadOnlyDictionary<ObjectFlag, int> ConsumedFlags => consumedFlags;
         /// <summary>Changes only when consumption receipts change.</summary>
         public int ConsumptionRevision { get; private set; }
-        /// <summary>Whether this item has actually consumed a victim since its last explicit reset.</summary>
+        /// <summary>Whether this item has a receipt for a consumed object.</summary>
         public bool HasConsumption => receipts.Count > 0;
-        /// <summary>Whether this item has already been consumed, including after accidental reactivation.</summary>
+        /// <summary>Version used by dialogue to refresh after a new sauce flag or receipt reset.</summary>
+        internal int SauceRevision { get; private set; }
+        /// <summary>Whether dialogue has a delivery or direct sauce hit to check.</summary>
+        internal bool HasDialogueConsumption => HasConsumption || sauceReceipts.Count > 0;
+        /// <summary>Changes each time this item successfully launches itself.</summary>
+        internal int EjectionRevision { get; private set; }
+        /// <summary>Whether this item was consumed. Stays set if the item is re-enabled.</summary>
         public bool IsConsumed { get; private set; }
-        /// <summary>Whether this item's cached grab component currently owns the player's carry slot.</summary>
+        /// <summary>Whether the player currently holds this item.</summary>
         public bool IsCarried => grab != null && grab.IsHeld;
-        /// <summary>Deliberate player releases, retained across disable/enable to distinguish fresh offerings.</summary>
+        /// <summary>Version used by contact dialogue to spot a fresh throw or drop.</summary>
         internal uint ReleaseRevision => grab != null ? grab.ReleaseRevision : 0;
         /// <summary>Scaled time of the most recent player Throw or Drop, cleared on pickup.</summary>
         internal double LastPlayerReleaseTime { get; set; } = double.NegativeInfinity;
-        /// <summary>Successful player pickups used to rearm contact dialogue independently of consumption.</summary>
+        /// <summary>Version used by contact dialogue to spot a new pickup.</summary>
         internal uint PickupRevision => grab != null ? grab.PickupRevision : 0;
-        /// <summary>Whether a modification currently owns this item's appearance or consumption state.</summary>
+        /// <summary>Whether a modification has reserved this item for itself.</summary>
         public bool IsReserved => reservation != null;
-        /// <summary>Whether a dispenser magnet currently owns the item's physical motion.</summary>
+        /// <summary>Whether the dispenser magnet is holding this supply item in place.</summary>
         internal bool IsFloatingSupply { get; set; }
 
         #endregion
@@ -66,16 +74,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Refreshes the optional carry dependency when this item becomes active.</summary>
+        /// <summary>Caches related components and registers the item for gravity and spray.</summary>
         private void OnEnable()
         {
-            // All new features share this root; no component search is needed during lock checks.
             RefreshRuntimeBindings();
             ObjectGravityGenerator.IncludeSpawn(gameObject);
             SpraySurfaceReceiver.Include(gameObject);
         }
 
-        /// <summary>Refreshes optional dependencies after an explicit runtime card change.</summary>
+        /// <summary>Refreshes the component cache after activation or a change to the item's interactions.</summary>
         internal void RefreshRuntimeBindings()
         {
             appearanceRenderers = null;
@@ -84,40 +91,36 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             identity = GetComponent<ObjectIdentity>();
         }
 
-        /// <summary>Invalidates appearance discovery when assembly changes this item's direct branches.</summary>
+        /// <summary>Refreshes the renderer list when a direct child is added or removed.</summary>
         private void OnTransformChildrenChanged()
         {
             appearanceRenderers = null;
             SpraySurfaceReceiver.Include(gameObject);
         }
 
-        /// <summary>Clears transient ownership and receipts before a Play session that retains scene instances.</summary>
+        /// <summary>Clears locks and receipts before Play in case scene objects were kept loaded.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetSession()
         {
-            // Ordinary disable/enable retains receipts; only a new Play session resets all runtime state.
             foreach (ObjectItem item in FindObjectsByType<ObjectItem>(FindObjectsInactive.Include))
             {
                 item.locks.Clear();
                 item.blocked = InteractionChannels.None;
                 item.reservation = null;
-                item.consumedFlags.Clear();
-                item.receipts.Clear();
-                item.appliedIngredients.Clear();
-                item.ConsumptionRevision++;
-                item.IsConsumed = false;
+                item.ClearConsumption();
+                item.EjectionRevision = 0;
                 item.LastPlayerReleaseTime = double.NegativeInfinity;
                 item.grab = item.GetComponent<ObjectGrab>();
                 item.contactModifier = item.GetComponent<ObjectContactModifier>();
             }
         }
 
-        /// <summary>Releases transient ownership when an item leaves the active scene.</summary>
+        /// <summary>Releases the magnet and interaction locks when the item is disabled.</summary>
         private void OnDisable()
         {
             ContactMagnetRun.Release(this);
             Spawn.Disable(gameObject);
-            // Receipts survive disable/enable; resetting a pooled item is an explicit operation.
+            // Keep receipts through suspension. A pool can clear them when it reuses the item.
             locks.Clear();
             blocked = InteractionChannels.None;
             reservation = null;
@@ -127,11 +130,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Physical Contacts
 
-        /// <summary>Forwards short impacts to both participants before the next passive contact query.</summary>
-        /// <param name="collision">Current physics callback; only its item and collider references are forwarded.</param>
+        /// <summary>Records impacts for both items so brief touches can reach contact rules.</summary>
+        /// <param name="collision">Unity collision event with the colliders involved.</param>
         private void OnCollisionEnter(Collision collision)
         {
-            // Either body's callback can reach a static counterpart with colliders below its item root.
+            // This callback can also report the hit to an item with static child colliders.
             if (!isActiveAndEnabled || IsConsumed)
                 return;
             for (int index = 0; index < collision.contactCount; index++)
@@ -150,12 +153,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Ownership
 
-        /// <summary>Checks visual ownership including ingredients suspended inside this assembled product.</summary>
+        /// <summary>Checks whether the item owns a renderer directly or through an assembled ingredient.</summary>
         /// <param name="branch">Renderer or mesh branch being modified.</param>
         /// <returns>True when this item owns the branch directly or through an attached ingredient.</returns>
         internal bool Owns(Transform branch)
         {
-            // Prefab assets and staged products must retain ownership before their hierarchy is activated.
+            // Include inactive children during staging. Skip branches owned by effects.
             if (branch.GetComponentInParent<InteractionVfxInstance>(true) != null)
                 return false;
             ObjectItem nearest = branch.GetComponentInParent<ObjectItem>(true);
@@ -165,17 +168,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return part != null && part.Product != null && part.Product.Item == this;
         }
 
-        /// <summary>Checks a temporary block without changing a component's authored enabled state.</summary>
+        /// <summary>Checks whether any requested interaction group is blocked.</summary>
         /// <param name="channels">Interaction families being attempted.</param>
         /// <returns>True for consumed items or any blocked family.</returns>
         public bool IsBlocked(InteractionChannels channels)
         {
-            // Flags let independent modifications suspend overlapping families safely.
             return IsConsumed || (blocked & channels) != 0;
         }
 
-        /// <summary>Checks restrictions from other operations while an independent contact retains its own source lock.</summary>
-        /// <param name="owner">Rule whose own restriction is excluded.</param>
+        /// <summary>Checks other locks while letting a contact rule ignore the lock it holds itself.</summary>
+        /// <param name="owner">Rule to skip in the lock check.</param>
         /// <param name="channels">Requested interaction families.</param>
         /// <returns>True when another operation blocks this request.</returns>
         internal bool IsBlockedByOthers(UnityEngine.Object owner, InteractionChannels channels)
@@ -188,13 +190,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Reserves this item against overlapping modification transactions.</summary>
-        /// <param name="owner">Running modification requesting exclusive visual and consumption ownership.</param>
+        /// <summary>Reserves the item so two modifications cannot change or consume it at once.</summary>
+        /// <param name="owner">Modification requesting the item.</param>
         /// <param name="channels">Additional interactions suspended until release.</param>
         /// <returns>True when this owner acquired or already holds the item.</returns>
         internal bool Acquire(UnityEngine.Object owner, InteractionChannels channels)
         {
-            // Both participants must be reserved before either one receives effects.
             if (IsConsumed || !isActiveAndEnabled || reservation != null && reservation != owner)
                 return false;
             reservation = owner;
@@ -202,11 +203,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Removes only the caller's temporary interaction restrictions.</summary>
-        /// <param name="owner">Modification finishing or being cancelled.</param>
+        /// <summary>Clears the caller's reservation and lock. Other operations keep their locks.</summary>
+        /// <param name="owner">Modification finishing or being canceled.</param>
         internal void Release(UnityEngine.Object owner)
         {
-            // Recompute only at ownership boundaries, never in ordinary frame queries.
             if (reservation == owner)
                 reservation = null;
             if (!locks.Remove(owner))
@@ -214,19 +214,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshRestrictions();
         }
 
-        /// <summary>Applies shared interaction restrictions without claiming exclusive appearance ownership.</summary>
-        /// <param name="owner">Independent contact rule affecting only its counterparts.</param>
-        /// <param name="channels">Restrictions retained while this rule has active contacts.</param>
+        /// <summary>Blocks selected interactions while still letting other rules reserve the item.</summary>
+        /// <param name="owner">Contact rule that holds the lock.</param>
+        /// <param name="channels">Interaction groups to block.</param>
         internal void Restrict(UnityEngine.Object owner, InteractionChannels channels)
         {
-            // Read-only sources can serve several contact modifications at once.
+            // End the carry if the new lock blocks grabbing this item.
             locks[owner] = channels;
             RefreshRestrictions();
             if ((channels & InteractionChannels.Grab) != 0 && grab != null)
                 grab.Cancel();
         }
 
-        /// <summary>Combines active restrictions only when an operation acquires or releases ownership.</summary>
+        /// <summary>Rebuilds the combined lock flags when a rule adds or removes a restriction.</summary>
         private void RefreshRestrictions()
         {
             blocked = InteractionChannels.None;
@@ -234,12 +234,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 blocked |= restriction;
         }
 
-        /// <summary>Checks retained ownership before a paused modification resumes.</summary>
-        /// <param name="owner">Modification that originally reserved this participant.</param>
-        /// <returns>True when activation changes have not invalidated the reservation.</returns>
+        /// <summary>Checks whether a paused modification can still use the item.</summary>
+        /// <param name="owner">Modification that reserved the item.</param>
+        /// <returns>True if the owner still holds the active, unconsumed item.</returns>
         internal bool IsOwnedBy(UnityEngine.Object owner)
         {
-            // A disable/enable cycle must not silently reuse a stale visual transaction.
             return reservation == owner && isActiveAndEnabled && !IsConsumed;
         }
 
@@ -247,9 +246,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Spawn Lifetime
 
-        /// <summary>Reserves the item's shared occurrence before dialogue or order selection.</summary>
-        /// <param name="source">Source prefab known by the spawn boundary.</param>
-        /// <param name="occurrence">Reserved hierarchy occurrence, or zero for direct activation.</param>
+        /// <summary>Sets the shared spawn number before dialogue and orders pick their settings.</summary>
+        /// <param name="source">Prefab this item was cloned from.</param>
+        /// <param name="occurrence">Reserved spawn number, or zero to assign one here.</param>
         internal void PrepareSpawn(GameObject source, int occurrence)
         {
             Spawn.Prepare(gameObject, source, occurrence);
@@ -259,14 +258,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Consumption
 
-        /// <summary>Records one reserved victim before deactivating its complete item root.</summary>
-        /// <param name="victim">Other participant that disappears.</param>
+        /// <summary>Records an item's units, flags and sauces before removing it from play.</summary>
+        /// <param name="victim">Reserved item being consumed.</param>
         /// <param name="owner">Modification holding both participants.</param>
-        /// <param name="flags">Receives this victim's flags at consumption time, or an empty array on failure.</param>
-        /// <returns>True only for the first successful consumption of this victim.</returns>
+        /// <param name="flags">Item flags captured on success, or an empty array on failure.</param>
+        /// <returns>True if the receipt was recorded and the victim disabled.</returns>
         internal bool Consume(ObjectItem victim, UnityEngine.Object owner, out ObjectFlag[] flags)
         {
-            // Mark before callbacks can re-enter another interaction; the survivor keeps the receipt.
+            // Both items must still belong to the same modification.
             flags = Array.Empty<ObjectFlag>();
             if (victim == null || victim == this || IsConsumed || victim.IsConsumed
                 || reservation != owner || victim.reservation != owner)
@@ -278,7 +277,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning("Consumption requires positive units that fit the remaining flag counter.", victim);
                 return false;
             }
-            // Validate every counter before committing any receipt for this multi-flag item.
+            // Check every counter before writing any of them so a failed delivery adds no units.
             foreach (ObjectFlag flag in victim.Identity.ActiveFlags)
                 if (consumedFlags.TryGetValue(flag, out int count) && units > int.MaxValue - count)
                 {
@@ -291,16 +290,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 consumedFlags[flag] = count + units;
             }
             flags = new List<ObjectFlag>(victim.Identity.ActiveFlags).ToArray();
-            receipts.Add((flags, units));
+            // Save sauce flags with the delivery so dialogue can check them after the item is gone.
+            ObjectFlag[] sauces = null;
+            if (victim.appliedSauces.Count > 0)
+            {
+                sauces = new ObjectFlag[victim.appliedSauces.Count];
+                victim.appliedSauces.CopyTo(sauces);
+            }
+            receipts.Add(new ItemConsumptionReceipt(flags, units, sauces));
             ConsumptionRevision++;
             victim.ConsumeSelf();
             return true;
         }
 
-        /// <summary>Consumes this item after an interaction has committed its outputs and lifecycle events.</summary>
+        /// <summary>Marks this item as consumed and disables it after the interaction is done with it.</summary>
         internal void ConsumeSelf()
         {
-            // Finite effects are detached before deactivation can stop their playback.
+            // Detach effects that need to finish after the item disappears.
             if (IsConsumed)
                 return;
             foreach (InteractionVfxInstance effect in GetComponentsInChildren<InteractionVfxInstance>(true))
@@ -309,12 +315,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             gameObject.SetActive(false);
         }
 
-        /// <summary>Reads receipts without exposing a mutable inventory to dialogue conditions.</summary>
+        /// <summary>Reads the total number of consumed units with one flag.</summary>
         /// <param name="flag">Exact project flag recorded at consumption time.</param>
-        /// <returns>The number of consumed items bearing that flag.</returns>
+        /// <returns>Consumed units for that flag, or zero if it was never recorded.</returns>
         public int CountConsumed(ObjectFlag flag)
         {
-            // A missing flag is an unmet condition, never an implicit wildcard.
             return flag != null && consumedFlags.TryGetValue(flag, out int count) ? count : 0;
         }
 
@@ -323,55 +328,93 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>Total consumed units matching at least one selected flag.</returns>
         public long CountConsumed(ObjectFlag[] flags)
         {
-            // Snapshots retain the victim's membership at consumption, even if later changes remove those flags.
+            return flags != null ? CountReceipts(receipts, flags, null, false) : 0;
+        }
+
+        /// <summary>Counts physical deliveries and first sauce applications for a dialogue flag or group.</summary>
+        /// <param name="flags">Explicit alternatives, or null when matching a group.</param>
+        /// <param name="group">Group name, or null when matching explicit flags.</param>
+        /// <returns>Matching units, counted once per receipt.</returns>
+        internal long CountDialogueConsumption(ObjectFlag[] flags, string group = null)
+        {
+            return CountReceipts(receipts, flags, group, true) + CountReceipts(sauceReceipts, flags, group, false);
+        }
+
+        /// <summary>Adds the units from each receipt that matches the dialogue filter.</summary>
+        /// <param name="source">Physical deliveries or direct sauce applications.</param>
+        /// <param name="flags">Explicit alternatives, when requested.</param>
+        /// <param name="group">Group name, when requested.</param>
+        /// <param name="includeSauces">Whether sauces on delivered items qualify.</param>
+        /// <returns>Total matching units.</returns>
+        private static long CountReceipts(List<ItemConsumptionReceipt> source, ObjectFlag[] flags, string group, bool includeSauces)
+        {
             long count = 0;
-            if (flags == null)
-                return count;
-            foreach ((ObjectFlag[] Flags, int Units) receipt in receipts)
-                foreach (ObjectFlag flag in flags)
-                    if (Array.IndexOf(receipt.Flags, flag) >= 0)
-                    {
-                        count += receipt.Units;
-                        break;
-                    }
+            foreach (ItemConsumptionReceipt receipt in source)
+                if (receipt.Matches(flags, group, includeSauces))
+                    count += receipt.Units;
             return count;
         }
 
         /// <summary>Clears receipts and consumed status before explicitly reusing an inactive pooled item.</summary>
         public void ResetConsumption()
         {
-            // Active transactions must finish before their ownership history can be reset.
+            // Let the active modification finish before clearing its receipts.
             if (reservation != null)
             {
                 Debug.LogWarning("Finish the active modification before resetting consumption.", this);
                 return;
             }
+            ClearConsumption();
+        }
+
+        /// <summary>Clears delivery and sauce receipts, added ingredients and consumed state.</summary>
+        private void ClearConsumption()
+        {
             consumedFlags.Clear();
             receipts.Clear();
+            sauceReceipts.Clear();
+            appliedSauces.Clear();
             appliedIngredients.Clear();
             IsConsumed = false;
             ConsumptionRevision++;
+            SauceRevision++;
         }
 
         #endregion
 
         #region Recipe Applications
 
-        /// <summary>Retains ingredient provenance through spraying, cooking and container transfers.</summary>
-        /// <param name="flags">Ingredient identities captured from the source before its transfer or consumption.</param>
+        /// <summary>Records sprayed identity flags once per receiver and retains them for later delivery.</summary>
+        /// <param name="flags">Sauce flags carried by the drop.</param>
+        internal void ApplySauce(ObjectFlag[] flags)
+        {
+            // Count a sauce flag only on its first hit. Later drops can still refresh the mark.
+            List<ObjectFlag> added = null;
+            foreach (ObjectFlag flag in flags)
+                if (flag != null && appliedSauces.Add(flag))
+                {
+                    appliedIngredients.Add(flag);
+                    (added ??= new List<ObjectFlag>()).Add(flag);
+                }
+            if (added == null)
+                return;
+            sauceReceipts.Add(new ItemConsumptionReceipt(added.ToArray(), 1));
+            SauceRevision++;
+        }
+
+        /// <summary>Saves ingredient flags added by cooking or a transfer for the final recipe check.</summary>
+        /// <param name="flags">Ingredient flags copied from the source item.</param>
         internal void ApplyIngredient(ObjectFlag[] flags)
         {
-            // Repeated applications and nested transfers retain each ingredient flag once.
             foreach (ObjectFlag flag in flags)
                 if (flag != null)
                     appliedIngredients.Add(flag);
         }
 
-        /// <summary>Combines inserted ingredients and applied sauces before consumption disables the item.</summary>
-        /// <returns>Unique recipe flags, or null when an assembly is unfinished or no recipe provenance exists.</returns>
+        /// <summary>Reads the recipe flags before the delivery removes the item from play.</summary>
+        /// <returns>Unique ingredient flags, or null for an unfinished assembly or a plain item with no added ingredients.</returns>
         internal ObjectFlag[] CaptureRecipeFlags()
         {
-            // Unfinished assemblies retain their existing rejection behavior.
             bool assembled = TryGetComponent(out ObjectAssemblyProduct product);
             if (assembled && !product.IsComplete || !assembled && appliedIngredients.Count == 0)
                 return null;
@@ -382,14 +425,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return result;
         }
 
-        /// <summary>Collects ingredient provenance retained by completed recipes and intermediate items.</summary>
-        /// <param name="destination">Set receiving ingredients and sauces, including every retained nested base.</param>
+        /// <summary>Adds applied ingredients and the ingredients of any completed assembly.</summary>
+        /// <param name="destination">Set that collects the unique recipe flags.</param>
         internal void CollectRecipeFlags(HashSet<ObjectFlag> destination)
         {
-            // Ingredient snapshots include nested bases; targeting identity remains separate.
             destination.UnionWith(appliedIngredients);
             if (TryGetComponent(out ObjectAssemblyProduct product) && product.IsComplete)
                 product.CollectIngredientFlags(destination);
+        }
+
+        #endregion
+
+        #region Self-Ejection
+
+        /// <summary>Lets dialogue detect that this item successfully launched itself.</summary>
+        internal void RecordEjection()
+        {
+            EjectionRevision++;
         }
 
         #endregion

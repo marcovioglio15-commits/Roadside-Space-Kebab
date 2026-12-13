@@ -2,32 +2,32 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares continuous path sampling between visitor movement and scene guides.</summary>
+    /// <summary>Uses the same timing and path curves for visitor movement and editor guides.</summary>
     internal static class SpawnFlowPathSampling
     {
         #region Methods
         #region Sampling
 
-        /// <summary>Totals a validated track's holds and travel time during setup.</summary>
-        /// <param name="path">Animation containing valid keyframes.</param>
-        /// <returns>Scaled seconds required to reach its final pose.</returns>
+        /// <summary>Adds all wait and travel times to find the full path length in time.</summary>
+        /// <param name="path">Path whose keyframes passed validation.</param>
+        /// <returns>Seconds of game time to reach the final pose.</returns>
         internal static float Duration(SpawnFlowAnimation path)
         {
             float duration = 0f;
-            // Runtime playback caches this value instead of scanning keyframes each frame.
+            // Include the delay before each move as well as the move itself.
             foreach (SpawnFlowKeyframe frame in path.Keyframes)
                 duration += frame.Delay + frame.Duration;
             return duration;
         }
 
-        /// <summary>Finds the shared velocity at a keyframe that connects two moving segments.</summary>
-        /// <param name="path">Validated walk path.</param>
-        /// <param name="index">Segment ending at the current keyframe.</param>
+        /// <summary>Finds how fast the visitor should keep moving when it passes this keyframe.</summary>
+        /// <param name="path">Visitor's arrival or departure path.</param>
+        /// <param name="index">Index of the keyframe at the end of the current move.</param>
         /// <param name="start">Position preceding this segment, in path coordinates.</param>
-        /// <returns>A velocity in path units per second, or zero at a required stop.</returns>
+        /// <returns>Velocity in path units per second, or zero if the visitor must stop there.</returns>
         internal static Vector3 ExitVelocity(SpawnFlowAnimation path, int index, Vector3 start)
         {
-            // Delays, instant poses, reversals and stationary turns interrupt continuous travel.
+            // Only Continuous mode can carry movement across a keyframe.
             if (path.Interpolation != SpawnFlowInterpolation.Continuous || index + 1 >= path.Keyframes.Length)
                 return Vector3.zero;
             SpawnFlowKeyframe current = path.Keyframes[index];
@@ -38,12 +38,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || incoming.sqrMagnitude < 0.000001f || outgoing.sqrMagnitude < 0.000001f
                 || Vector3.Dot(incoming, outgoing) < 0f)
                 return Vector3.zero;
-            // Bound the shared tangent so very different segment timings cannot reverse a short segment.
+            // Limit the speed at the join so a long move cannot pull a short move backward.
             return Vector3.ClampMagnitude((next.Pose.Position - start) / (current.Duration + next.Duration),
                 2f * Mathf.Min(incoming.magnitude / current.Duration, outgoing.magnitude / next.Duration));
         }
 
-        /// <summary>Samples a segment while keeping adjacent continuous velocities equal.</summary>
+        /// <summary>Finds the position inside one move using the chosen curve.</summary>
         /// <param name="mode">Position interpolation selected for the path.</param>
         /// <param name="start">Previous keyframe position.</param>
         /// <param name="end">Current destination.</param>
@@ -51,11 +51,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="exitVelocity">Shared velocity into the following segment.</param>
         /// <param name="duration">Travel time for this segment.</param>
         /// <param name="amount">Normalized segment progress.</param>
-        /// <returns>The interpolated position in path coordinates.</returns>
+        /// <returns>Position along the move in path coordinates.</returns>
         internal static Vector3 Position(SpawnFlowInterpolation mode, Vector3 start, Vector3 end,
             Vector3 entryVelocity, Vector3 exitVelocity, float duration, float amount)
         {
-            // Existing paths retain their original easing until another mode is selected.
+            // Continuous mode gives neighbouring moves the same speed at their join.
             switch (mode)
             {
                 case SpawnFlowInterpolation.Linear:

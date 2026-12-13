@@ -6,21 +6,20 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Validates prefab-only authoring and saves applied edits to the containing prefab asset.</summary>
+    /// <summary>Checks and saves prefab edits from the workspace.</summary>
     internal static class ObjectAuthoringSave
     {
         #region Methods
 
         #region Persistence
 
-        /// <summary>Checks that an object belongs to a writable prefab asset or native prefab stage.</summary>
+        /// <summary>Checks that an object is part of a prefab the tool can use.</summary>
         /// <param name="target">Proposed interaction owner.</param>
-        /// <param name="warning">Receives an unsupported or read-only selection.</param>
-        /// <param name="requireWritable">Whether this operation changes the prefab rather than reading its settings.</param>
-        /// <returns>True when edits can be written directly to a prefab.</returns>
+        /// <param name="warning">Reason the selected prefab could not be used.</param>
+        /// <param name="requireWritable">True if the operation needs to save changes.</param>
+        /// <returns>True if the object is a valid target for this operation.</returns>
         internal static bool TryValidate(GameObject target, out string warning, bool requireWritable = true)
         {
-            // Scene instances are excluded even when they have an editable source prefab.
             warning = "Select a writable prefab asset or an object inside its Prefab workspace.";
             if (target == null)
                 return false;
@@ -40,7 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return true;
         }
 
-        /// <summary>Protects unrelated unsaved native Prefab Mode edits from a section Apply.</summary>
+        /// <summary>Checks that Prefab Mode has no unsaved changes before applying a section.</summary>
         /// <param name="target">Object about to receive a section transaction.</param>
         internal static void CheckSectionStage(GameObject target)
         {
@@ -49,17 +48,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 throw new InvalidOperationException("Save or revert the existing Prefab Mode edits before applying this section.");
         }
 
-        /// <summary>Saves the containing prefab immediately and reports a failed disk write.</summary>
+        /// <summary>Saves the prefab asset or its open stage and reports a failed save.</summary>
         /// <param name="target">Object whose applied interaction settings changed.</param>
         internal static void Save(GameObject target)
         {
-            // Repeat validation at the write boundary so stale menu actions cannot edit gameplay scenes.
+            // Check the target again because a menu command can run after selection changes.
             if (!TryValidate(target, out string warning))
                 throw new InvalidOperationException(warning);
             PrefabStage stage = PrefabStageUtility.GetPrefabStage(target);
             if (stage != null)
             {
-                // Native Save also updates preview-environment visibility and stage import bookkeeping.
+                // Use Unity's Save command to commit the open prefab stage.
                 if (stage != PrefabStageUtility.GetCurrentPrefabStage())
                     throw new InvalidOperationException("Return to this prefab's workspace before saving its changes.");
                 Undo.FlushUndoRecordObjects();

@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Draws a circular track and progress arc without runtime textures.</summary>
+    /// <summary>Draws the hold progress, the track and the default check mark for the charge HUD.</summary>
     [RequireComponent(typeof(CanvasRenderer))]
     [AddComponentMenu("")]
     public sealed class AssemblyChargeRing : MaskableGraphic
@@ -18,9 +18,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Methods
 
-        #region Presentation
+        #region Drawing
 
-        /// <summary>Applies one product's appearance at the start of a charge.</summary>
+        /// <summary>Sets the recipe's ring style and resets progress when a hold begins.</summary>
         /// <param name="configuration">Validated circular indicator settings.</param>
         internal void Configure(AssemblyChargeSettings configuration)
         {
@@ -39,11 +39,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             SetVerticesDirty();
         }
 
-        /// <summary>Submits the background track and the remaining or accumulated progress to the existing canvas.</summary>
+        /// <summary>Draws the track and the filled or remaining fraction of the ring.</summary>
         /// <param name="vertices">Unity's reused UI mesh builder.</param>
         protected override void OnPopulateMesh(VertexHelper vertices)
         {
-            // No mesh, material or UI object is instantiated by the gameplay presentation path.
             vertices.Clear();
             if (settings == null)
                 return;
@@ -53,13 +52,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 DrawSymbol(vertices);
         }
 
-        /// <summary>Adds a bounded strip of ring quads starting at the top of the authored rectangle.</summary>
+        /// <summary>Draws the requested part of the ring starting at the top.</summary>
         /// <param name="vertices">Destination UI vertex buffer.</param>
         /// <param name="amount">Fraction of the circle to display.</param>
         /// <param name="tint">Track or progress color.</param>
         private void DrawArc(VertexHelper vertices, float amount, Color tint)
         {
-            // The final segment ends at the exact fraction rather than stepping by one whole segment.
+            // Shorten the final segment so the arc ends at the exact progress.
             Rect bounds = GetPixelAdjustedRect();
             float outer = Mathf.Min(bounds.width, bounds.height) * 0.5f;
             float inner = outer * (1f - settings.Thickness);
@@ -81,7 +80,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Draws a compact completion mark when no custom sprite is selected.</summary>
+        /// <summary>Draws the default check mark in the center of the ring.</summary>
         /// <param name="vertices">Existing UI vertex buffer shared with the ring.</param>
         private void DrawSymbol(VertexHelper vertices)
         {
@@ -92,7 +91,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             DrawStroke(vertices, joint, bounds.center + new Vector2(0.32f, 0.29f) * radius, radius * 0.055f);
         }
 
-        /// <summary>Appends a solid stroke without allocating textures or additional graphics.</summary>
+        /// <summary>Adds one line segment of the check mark to the ring mesh.</summary>
         /// <param name="vertices">Destination mesh builder.</param>
         /// <param name="from">Stroke origin in local panel coordinates.</param>
         /// <param name="to">Stroke destination in local panel coordinates.</param>

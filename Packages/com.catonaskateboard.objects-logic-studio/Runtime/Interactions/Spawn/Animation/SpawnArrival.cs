@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Moves one generated object into place while its interactions and physics remain suspended.</summary>
+    /// <summary>Plays one object's arrival before handing its body and interactions back.</summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-5000)]
     [AddComponentMenu("")]
@@ -25,15 +25,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Initialization
 
-        /// <summary>Prepares an inactive clone before any of its interactions can activate.</summary>
-        /// <param name="created">Inactive generated prefab root.</param>
+        /// <summary>Prepares and shows an inactive spawn at the start of its arrival.</summary>
+        /// <param name="created">Inactive prefab instance.</param>
         /// <param name="position">Final world position.</param>
         /// <param name="rotation">Final world orientation.</param>
-        /// <param name="configuration">Validated transform animation.</param>
-        /// <param name="completion">Batch receiving this object's final result.</param>
+        /// <param name="configuration">Starting pose, duration and progress curve.</param>
+        /// <param name="completion">Batch that waits for this arrival.</param>
         internal static void Begin(GameObject created, Vector3 position, Quaternion rotation, SpawnAnimationSettings configuration, SpawnBatch completion)
         {
-            // Only explicitly requested spawn animations add this short-lived runtime controller.
+            // Suspend the original cards and colliders before the object becomes visible.
             SpawnArrival arrival = created.AddComponent<SpawnArrival>();
             arrival.state = new SuspendedItemState(created);
             arrival.settings = configuration;
@@ -51,10 +51,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Animation
 
-        /// <summary>Updates only the requested transform animation while gameplay time advances.</summary>
+        /// <summary>Advances the arrival in game time and restores the item at the final pose.</summary>
         private void LateUpdate()
         {
-            // Original colliders and interactions remain disabled until the complete final pose is restored.
             if (finished || Time.timeScale <= 0f)
                 return;
             float progress = (Time.time - started) / settings.Duration;
@@ -63,6 +62,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Apply(settings.Progress.Evaluate(progress));
                 return;
             }
+            // Set the final pose before restoring physics and completing the batch.
             Apply(1f);
             finished = true;
             state.Restore();
@@ -70,20 +70,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Destroy(this);
         }
 
-        /// <summary>Blends the authored starting offset, rotation and scale toward the final prefab pose.</summary>
-        /// <param name="progress">Curve-evaluated transform progress.</param>
+        /// <summary>Moves and scales the object between its two poses.</summary>
+        /// <param name="progress">Progress sampled from the arrival curve, which can overshoot.</param>
         private void Apply(float progress)
         {
-            // Existing transforms are the only objects changed during animation frames.
             transform.SetPositionAndRotation(Vector3.LerpUnclamped(endPosition + endRotation * settings.Offset, endPosition, progress),
                 Quaternion.SlerpUnclamped(endRotation * Quaternion.Euler(settings.Rotation), endRotation, progress));
             transform.localScale = Vector3.Scale(endScale, Vector3.LerpUnclamped(settings.Scale, Vector3.one, progress));
         }
 
-        /// <summary>Releases a cancelled arrival from its batch if the generated object is destroyed early.</summary>
+        /// <summary>Tells the batch if the object was destroyed before the arrival finished.</summary>
         private void OnDestroy()
         {
-            // An aborted spawn cannot masquerade as a completed interaction.
             if (!finished)
             {
                 finished = true;

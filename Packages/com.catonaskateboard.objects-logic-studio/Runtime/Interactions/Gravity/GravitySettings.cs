@@ -4,13 +4,13 @@ using CatOnASkateboard.PlayerStudio;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses timed suspension or continuous floating within an area.</summary>
+    /// <summary>Chooses between gravity pulses and continuous floating.</summary>
     public enum GravityMode { Pulse, ContinuousFloating }
 
-    /// <summary>Chooses how an active pulse restores its affected bodies.</summary>
+    /// <summary>Chooses what can end a gravity pulse.</summary>
     public enum GravityRestoreMode { Timer, Interaction, TimerOrInteraction }
 
-    /// <summary>Configures periodic gravity suspension and per-body physical acceleration.</summary>
+    /// <summary>Sets which bodies a gravity generator affects and how it moves or releases them.</summary>
     [Serializable]
     public sealed class GravitySettings
     {
@@ -21,81 +21,81 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public GravityMode Mode;
 
         [Header("Pulse")]
-        [Tooltip("Suspend matching dynamic Rigidbody objects during each pulse.")]
+        [Tooltip("Affect matching movable Rigidbody objects.")]
         public bool AffectObjects = true;
-        [Tooltip("Selection reevaluated at pulse start, object activation and identity changes. Qualifying assembled products leave their table after any active movement transaction finishes.")]
+        [Tooltip("Layers, flags, and interactions that qualify an object for this field.")]
         public GravityFilter Filter = new GravityFilter();
-        [Tooltip("Optional sphere or oriented box affecting both physics bodies and players, combined with the normal filters.")]
+        [Tooltip("Optional sphere or box that limits where the field can affect objects or players.")]
         public GravityArea Area = new GravityArea();
-        [Tooltip("Randomize the delay between restoration and the next pulse.")]
+        [Tooltip("Pick a new delay before each pulse.")]
         public bool RandomInterval;
         [Tooltip("Scaled seconds between restoration and the next pulse.")]
         [Range(0.1f, 120f)]
         public float Interval = 10f;
-        [Tooltip("Inclusive minimum and maximum interval in scaled seconds.")]
+        [Tooltip("Minimum and maximum wait for a random pulse delay, in scaled seconds.")]
         public Vector2 IntervalRange = new Vector2(5f, 15f);
-        [Tooltip("Restore after a timer, a player request, or whichever occurs first.")]
+        [Tooltip("End the pulse when its timer finishes, the player requests it, or either happens.")]
         public GravityRestoreMode Restore;
-        [Tooltip("Scaled seconds without gravity when a restoration timer is enabled.")]
+        [Tooltip("Pulse length in scaled seconds when using a timer.")]
         [Range(0.1f, 60f)]
         public float Duration = 5f;
-        [Tooltip("Reach, aim and obstruction checks for the restoration Button.")]
+        [Tooltip("Aim, reach, and line-of-sight checks for restoring gravity by input.")]
         public TransferTargetSettings Target = new TransferTargetSettings();
         [Header("Continuous Floating")]
-        [Tooltip("Optional perpetual motion for matching bodies inside a gravity area.")]
+        [Tooltip("Float height, path, and rotation for continuous fields.")]
         public GravityFloatSettings Float = new GravityFloatSettings();
 
         [Header("Physical Force")]
-        [Tooltip("Apply an impulse or sustained acceleration while gravity is suspended.")]
+        [Tooltip("Push affected bodies during a pulse.")]
         public bool Push = true;
-        [Tooltip("Interpret force directions in the generator's local orientation instead of world axes.")]
+        [Tooltip("Use directions relative to the generator. Turn off to use world axes.")]
         public bool LocalDirection;
-        [Tooltip("Randomize each body's direction independently within the configured vector bounds.")]
+        [Tooltip("Pick a separate direction for each body within the component limits.")]
         public bool RandomDirection;
-        [Tooltip("Force direction, normalized before use.")]
+        [Tooltip("Direction of the push. Intensity sets its strength.")]
         public Vector3 Direction = Vector3.up;
-        [Tooltip("Minimum components of the random direction before normalization.")]
+        [Tooltip("Lowest X, Y, and Z values used to pick a random direction.")]
         public Vector3 DirectionMinimum = new Vector3(-1f, 0.2f, -1f);
-        [Tooltip("Maximum components of the random direction before normalization.")]
+        [Tooltip("Highest X, Y, and Z values used to pick a random direction.")]
         public Vector3 DirectionMaximum = Vector3.one;
-        [Tooltip("Randomize each body's force magnitude.")]
+        [Tooltip("Pick a different push strength for each body.")]
         public bool RandomIntensity;
         [Tooltip("Impulse in newton-seconds for zero force duration; otherwise acceleration in metres per second squared.")]
         [Range(0f, 20f)]
         public float Intensity = 1f;
-        [Tooltip("Minimum and maximum impulse or acceleration magnitude.")]
+        [Tooltip("Minimum and maximum strength for a random push.")]
         public Vector2 IntensityRange = new Vector2(0.5f, 2f);
-        [Tooltip("Randomize how long acceleration is applied to each body.")]
+        [Tooltip("Pick a different force duration for each body.")]
         public bool RandomForceDuration;
-        [Tooltip("Scaled seconds of acceleration. Zero applies one instantaneous impulse instead.")]
+        [Tooltip("Seconds to apply acceleration. Use 0 for a single impulse.")]
         [Range(0f, 10f)]
         public float ForceDuration;
         [Tooltip("Minimum and maximum acceleration duration in scaled seconds.")]
         public Vector2 ForceDurationRange = new Vector2(0.1f, 1f);
         [Header("Player Suspension")]
-        [Tooltip("Also suspend active Player Studio CharacterController motors without adding Rigidbody components.")]
+        [Tooltip("Let the field suspend the player through the movement motor.")]
         public bool AffectPlayer;
-        [Tooltip("Require the player to pass the same layer, identity and interaction filters as physical objects.")]
+        [Tooltip("Apply the object filters to the player as well.")]
         public bool FilterPlayer;
-        [Tooltip("Player collision assistance and optional floating simulation. Collision assistance works without Affect Player; overlapping suspension forces remain additive.")]
+        [Tooltip("Player float controls and push assistance. Push assistance works with Affect Player off.")]
         public PlayerFloatSettings Player = new PlayerFloatSettings();
 
         #endregion
         #region Properties
 
-        /// <summary>Whether the generator stays active inside its area instead of running pulses.</summary>
+        /// <summary>Whether the field uses continuous floating.</summary>
         public bool Continuous => Mode == GravityMode.ContinuousFloating;
 
-        /// <summary>Whether the selected pulse can be restored using a player request.</summary>
+        /// <summary>Whether player input can end this pulse.</summary>
         public bool UsesRestoreInput => !Continuous && Restore != GravityRestoreMode.Timer;
 
         #endregion
         #region Methods
         #region Validation
 
-        /// <summary>Validates enabled pulse, restoration and force branches.</summary>
-        /// <param name="warning">Receives an invalid range, direction or required setting.</param>
-        /// <returns>True when the reusable generator configuration is complete.</returns>
+        /// <summary>Checks the active field mode and the settings it uses before Play.</summary>
+        /// <param name="warning">Explains the first missing or invalid setting.</param>
+        /// <returns>True when the selected gravity mode can run.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Choose Pulse or Continuous Floating and configure gravity selection.";
@@ -109,7 +109,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             warning = "Configure player suspension.";
             if (Player == null || !Player.ValidatePush(out warning) || AffectPlayer && !Player.TryValidate(out warning))
                 return false;
-            // Continuous motion uses the area's entry queries and does not schedule pulse restoration.
+            // Continuous fields need an area and float motion. The remaining checks are for pulses.
             if (Continuous)
             {
                 warning = "Continuous floating needs affected objects and an enabled area with a positive query interval.";
@@ -135,17 +135,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Checks an authored random range without sorting or clamping it.</summary>
+        /// <summary>Checks the bounds before a random delay, strength, or duration is sampled.</summary>
         /// <param name="range">Minimum and maximum values.</param>
         /// <param name="positive">Whether zero is excluded.</param>
-        /// <returns>True for ordered finite values in the required domain.</returns>
+        /// <returns>True when the bounds are finite and ordered, with zero allowed when requested.</returns>
         private static bool Range(Vector2 range, bool positive)
         {
             return Nonnegative(range.x) && Nonnegative(range.y) && range.y >= range.x && (!positive || range.x > 0f);
         }
 
-        /// <summary>Checks a finite value that may be zero.</summary>
-        /// <param name="value">Authored scalar.</param>
+        /// <summary>Checks a strength or duration that may be turned off with zero.</summary>
+        /// <param name="value">Setting to check.</param>
         /// <returns>True for finite non-negative values.</returns>
         private static bool Nonnegative(float value)
         {
@@ -155,10 +155,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Sampling
 
-        /// <summary>Samples the shared force policy once per acquired body or player.</summary>
+        /// <summary>Chooses the push direction, strength, and duration when a body or player joins a pulse.</summary>
         /// <param name="owner">Generator orientation used for local directions.</param>
-        /// <param name="duration">Receives zero for an impulse or the sampled acceleration duration.</param>
-        /// <returns>World-space impulse or acceleration, before any player's virtual-body multiplier.</returns>
+        /// <param name="duration">Seconds to apply acceleration, or zero for an impulse.</param>
+        /// <returns>World-space push before any player-specific multiplier.</returns>
         internal Vector3 SampleForce(Transform owner, out float duration)
         {
             duration = 0f;
@@ -168,6 +168,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 UnityEngine.Random.Range(DirectionMinimum.x, DirectionMaximum.x),
                 UnityEngine.Random.Range(DirectionMinimum.y, DirectionMaximum.y),
                 UnityEngine.Random.Range(DirectionMinimum.z, DirectionMaximum.z)) : Direction;
+            // Use an endpoint if the random sample is too close to zero to give a direction.
             if (direction.sqrMagnitude < 0.000001f)
                 direction = DirectionMaximum.sqrMagnitude > 0f ? DirectionMaximum : DirectionMinimum;
             direction.Normalize();

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Filters flag choices by name, group and current selection inside one reusable popup.</summary>
+    /// <summary>Searches and selects flags for one field or a batch edit.</summary>
     internal sealed class ObjectFlagPopup : PopupWindowContent
     {
         #region State
@@ -33,13 +33,12 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Lifecycle
 
-        /// <summary>Captures the field identity and its current selection.</summary>
-        /// <param name="target">Serialized object containing the flag field.</param>
-        /// <param name="propertyPath">Field path retained across GUI events.</param>
-        /// <param name="isCurrent">Checks that a recoverable workspace still edits the same object and card.</param>
+        /// <summary>Opens the picker for a field in an Inspector or tool.</summary>
+        /// <param name="target">Object that contains the flag field.</param>
+        /// <param name="propertyPath">Serialized path used to reopen the field.</param>
+        /// <param name="isCurrent">Checks whether the field still belongs to the active editor selection.</param>
         internal ObjectFlagPopup(UnityEngine.Object target, string propertyPath, Func<bool> isCurrent)
         {
-            // Catalog discovery is cached globally; this popup keeps only selection and filter state.
             owner = target;
             path = propertyPath;
             current = isCurrent;
@@ -47,10 +46,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             RefreshGroups();
         }
 
-        /// <summary>Opens the same picker for a project field that may belong to a closed scene or portable preset.</summary>
-        /// <param name="field">Scanned destination with stable owner identity.</param>
-        /// <param name="changed">Refreshes the assignment view after a saved change.</param>
-        /// <param name="draft">Optional management proposal.</param>
+        /// <summary>Opens the picker for a field found by the project scan.</summary>
+        /// <param name="field">Scanned field that may live in a closed scene or preset.</param>
+        /// <param name="changed">Callback that refreshes the caller after an edit.</param>
+        /// <param name="draft">Draft where changes are staged, if open.</param>
         internal ObjectFlagPopup(ObjectFlagField field, Action changed, ObjectFlagDraftSession draft = null)
         {
             session = draft;
@@ -63,13 +62,13 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             RefreshGroups();
         }
 
-        /// <summary>Edits a flag combination before any destination field is staged.</summary>
-        /// <param name="draft">Catalog proposal supplying pending flag definitions.</param>
-        /// <param name="flags">Current combination copied into the popup.</param>
-        /// <param name="onChoose">Receives toggles and the explicit clear command.</param>
+        /// <summary>Edits the set of flags to use in a batch.</summary>
+        /// <param name="draft">Draft that supplies the current flag definitions.</param>
+        /// <param name="flags">Flags already selected for the batch.</param>
+        /// <param name="onChoose">Callback for toggles and clearing the selection.</param>
         internal ObjectFlagPopup(ObjectFlagDraftSession draft, IEnumerable<ObjectFlag> flags, Action<ObjectFlag, bool> onChoose)
         {
-            // Catalog changes invalidate any detached choice that refers to an old draft.
+            // Close this picker if Apply or Discard replaces its draft.
             int generation = draft.Generation;
             session = draft;
             selected = new HashSet<ObjectFlag>(flags);
@@ -79,10 +78,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             RefreshGroups();
         }
 
-        /// <summary>Rebuilds group filters after explicit catalog creation or import.</summary>
+        /// <summary>Reads available groups from the draft or saved catalog and resets the filter.</summary>
         private void RefreshGroups()
         {
-            // A newly imported group becomes available without closing the selector.
+            // Include new groups after importing tags while the picker is open.
             List<string> names = new List<string> { "All Groups" };
             foreach (ObjectFlag flag in session != null ? session.Flags : ObjectFlagCatalog.Flags)
             {
@@ -94,11 +93,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             group = 0;
         }
 
-        /// <summary>Sizes the searchable menu consistently for both single and combined selections.</summary>
+        /// <summary>Sets a fixed picker size so long lists scroll.</summary>
         /// <returns>The preferred popup size.</returns>
         public override Vector2 GetWindowSize()
         {
-            // The scroll area bounds large catalogs without growing the tool's layout.
             return new Vector2(370f, 420f);
         }
 
@@ -106,22 +104,22 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Drawing
 
-        /// <summary>Draws filtered choices and explicit catalog creation actions.</summary>
+        /// <summary>Shows search, matching flags, and the catalog actions available to this picker.</summary>
         /// <param name="rect">Popup content rectangle.</param>
         public override void OnGUI(Rect rect)
         {
-            // Discard a menu opened on a workspace selection that no longer exists.
+            // Close if the owning field or draft has changed.
             if (!current())
             {
                 editorWindow.Close();
                 return;
             }
-            // Filters affect only presentation and never mutate the selected flag combination.
+            // Filter what the menu shows while keeping all selected flags.
             search = StudioGUI.TextField(new GUIContent("Search", "Filter by flag name or group."), search);
-            group = StudioGUI.Popup(new GUIContent("Group", "Show definitions from one catalog group."), group, groups);
+            group = StudioGUI.Popup(new GUIContent("Group", "Show flags from one group."), group, groups);
             if (multiple)
-                selectedOnly = StudioGUI.Toggle(new GUIContent("Selected Only", "Show only flags included in this field."), selectedOnly);
-            if (StudioButton.Draw(new GUIContent("Clear Selection", "Remove this field's selected flags."), EditorStyles.miniButton))
+                selectedOnly = StudioGUI.Toggle(new GUIContent("Selected Only", "Show only the flags already selected."), selectedOnly);
+            if (StudioButton.Draw(new GUIContent("Clear Selection", "Clear all selected flags."), EditorStyles.miniButton))
             {
                 Assign(null, false);
                 selected.Clear();
@@ -129,7 +127,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                 if (!multiple)
                     editorWindow.Close();
             }
-            if (missing && StudioButton.Draw(new GUIContent("Remove Missing Flags", "Remove unassigned or deleted references from this selection. Assigned flags are preserved."), EditorStyles.miniButton))
+            if (missing && StudioButton.Draw(new GUIContent("Remove Missing Flags", "Remove empty slots and references to deleted flags."), EditorStyles.miniButton))
             {
                 if (assignment != null)
                     assignment.RemoveMissing();
@@ -138,6 +136,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                 missing = false;
             }
             scroll = EditorGUILayout.BeginScrollView(scroll);
+            // Draft names and group edits appear before the assets are saved.
             foreach (ObjectFlag flag in session != null ? session.Flags : ObjectFlagCatalog.Flags)
             {
                 ObjectFlag definition = session != null ? session.Definition(flag) : flag;
@@ -162,12 +161,12 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             // The batch picker edits only its own combination.
             if (choose != null)
                 return;
-            if (StudioButton.Draw(new GUIContent("Manage Flags", "Edit or delete definitions in the shared flag catalog.")))
+            if (StudioButton.Draw(new GUIContent("Manage Flags", "Open Identity Flags to edit flag definitions.")))
             {
                 ObjectFlagCatalogWindow.Open();
                 editorWindow.Close();
             }
-            if (StudioButton.Draw(new GUIContent("+ Create Object Flag", "Define a new custom flag and assign it to this field.")))
+            if (StudioButton.Draw(new GUIContent("+ Create Object Flag", "Create a flag and select it for this field.")))
             {
                 if (assignment != null)
                     ObjectFlagCreateWindow.Open(flag => assignment.Assign(flag, true), search, string.Empty, session);
@@ -175,7 +174,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
                     ObjectFlagSelector.Create(owner, path, current, search);
                 editorWindow.Close();
             }
-            if (StudioButton.Draw(new GUIContent("Create Missing Flags from Unity Tags", "Create one definition for each project tag without a same-named flag. Existing flags are preserved.")))
+            if (StudioButton.Draw(new GUIContent("Create Missing Flags from Unity Tags", "Create a flag for each Unity tag whose name is still available.")))
             {
                 if (session != null)
                     session.ImportTags();
@@ -190,12 +189,11 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Assignment
 
-        /// <summary>Routes popup changes through native workspace guards or stable project field resolution.</summary>
+        /// <summary>Sends the choice to the batch, project field, or Inspector field that opened the picker.</summary>
         /// <param name="flag">Selected flag, or null to clear.</param>
         /// <param name="include">Whether this flag is selected.</param>
         private void Assign(ObjectFlag flag, bool include)
         {
-            // A detached combination has no serialized owner to update.
             if (choose != null)
                 choose(flag, include);
             else if (assignment != null)

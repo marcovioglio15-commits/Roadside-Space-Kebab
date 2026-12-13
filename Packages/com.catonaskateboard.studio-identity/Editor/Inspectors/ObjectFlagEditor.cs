@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Edits flag labels while reporting ambiguous catalog names without rewriting input.</summary>
+    /// <summary>Edits a flag's name, group and description and warns when another flag has the same name.</summary>
     [CustomEditor(typeof(ObjectFlag))]
     internal sealed class ObjectFlagEditor : UnityEditor.Editor
     {
@@ -14,10 +14,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Drawing
 
-        /// <summary>Shows definition fields and invalidates cached selector labels after an edit.</summary>
+        /// <summary>Draws the flag fields and refreshes the pickers after an edit.</summary>
         public override void OnInspectorGUI()
         {
-            // Renaming changes presentation only; references in identities and recipes stay valid.
+            // Pickers show the new name while existing references still point to the same asset.
             serializedObject.Update();
             StudioGUI.PropertyField(serializedObject.FindProperty("DisplayName"));
             StudioGUI.PropertyField(serializedObject.FindProperty("Group"));

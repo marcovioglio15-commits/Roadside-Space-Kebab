@@ -2,20 +2,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shares basic editor-only layout construction between authored object overlays.</summary>
+    /// <summary>Creates and positions the scene objects used by gameplay HUDs.</summary>
     internal static class ObjectUiAuthoring
     {
         #region Methods
 
         #region Layout
 
-        /// <summary>Creates a centered rectangle under an existing prefab hierarchy.</summary>
-        /// <param name="name">Hierarchy name assigned to the new object.</param>
-        /// <param name="parent">Existing parent in the prefab stage.</param>
-        /// <returns>The new layout rectangle.</returns>
+        /// <summary>Adds a centered UI object under the requested parent.</summary>
+        /// <param name="name">Name shown in the scene hierarchy.</param>
+        /// <param name="parent">Parent of the new UI object.</param>
+        /// <returns>RectTransform on the new object.</returns>
         internal static RectTransform CreateRect(string name, Transform parent)
         {
-            // The caller registers the complete hierarchy with Undo after assigning its dependencies.
             RectTransform rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             rect.gameObject.layer = LayerMask.NameToLayer("UI");
             rect.SetParent(parent, false);
@@ -23,8 +22,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return rect;
         }
 
-        /// <summary>Stretches an existing rectangle across its parent's complete content area.</summary>
-        /// <param name="rect">Authored UI branch whose layout should follow the shared Canvas.</param>
+        /// <summary>Anchors the panel to all four edges of its parent.</summary>
+        /// <param name="rect">Panel that should fill its parent.</param>
         internal static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;

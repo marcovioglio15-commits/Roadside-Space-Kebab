@@ -1,12 +1,13 @@
 #ifndef OBJECTS_LOGIC_SAUCE_CLOTH_INCLUDED
 #define OBJECTS_LOGIC_SAUCE_CLOTH_INCLUDED
 
-// The receiving material retains its existing alpha mask and lighting.
+// The receiver's shader keeps its cutout and lighting. The sauce changes its base color.
 float _SauceClothCount;
 float4 _SauceClothCenters[64];
 float4 _SauceClothMetrics[64];
 float4 _SauceClothColors[64];
 
+// Blend active marks at this UV and fade temporary marks near their expiry.
 void ApplySauceCloth_float(float3 Base, float2 UV, out float3 Color)
 {
     Color = Base;
@@ -29,6 +30,7 @@ void ApplySauceCloth_float(float3 Base, float2 UV, out float3 Color)
     }
 }
 
+// Shader Graph calls this overload when the node uses half precision.
 void ApplySauceCloth_half(half3 Base, half2 UV, out half3 Color)
 {
     float3 result;

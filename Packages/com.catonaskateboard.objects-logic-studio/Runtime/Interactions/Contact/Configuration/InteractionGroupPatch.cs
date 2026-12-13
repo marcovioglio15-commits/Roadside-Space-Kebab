@@ -4,23 +4,23 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Stores a group-only settings patch prepared in editor for reflection-free runtime imports.</summary>
+    /// <summary>Stores the selected fields of an interaction group for use during contact changes.</summary>
     [Serializable]
     public sealed class InteractionGroupPatch
     {
         #region Fields
 
         [Header("Compiled Group")]
-        [Tooltip("Interaction family accepted by the source group.")]
+        [Tooltip("Interaction type that can receive this group.")]
         [HideInInspector]
         public InteractionRuntimeKind Kind;
         [Tooltip("Source group name shown in runtime warnings.")]
         [HideInInspector]
         public string Name = string.Empty;
-        [Tooltip("Native JSON fragments separated by portable object references.")]
+        [Tooltip("Saved JSON pieces between object reference slots.")]
         [HideInInspector]
         public string[] Fragments = Array.Empty<string>();
-        [Tooltip("Asset or local references inserted between the saved fragments.")]
+        [Tooltip("Assets and local components to restore between the JSON pieces.")]
         [HideInInspector]
         public InteractionGroupReference[] References = Array.Empty<InteractionGroupReference>();
 
@@ -30,33 +30,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Import
 
-        /// <summary>Checks a compiled group before an operation enters its preparation phase.</summary>
+        /// <summary>Checks whether the group data matches the receiving interaction type.</summary>
         /// <param name="kind">Destination interaction family.</param>
-        /// <returns>True when fragments and references form a complete patch.</returns>
+        /// <returns>True when the type matches and each reference has a place in the saved JSON.</returns>
         internal bool Accepts(InteractionRuntimeKind kind)
         {
-            // Empty or stale editor data must never become a successful runtime import.
             return kind == Kind && Fragments != null && References != null && Fragments.Length == References.Length + 1
                 && !string.IsNullOrEmpty(Fragments[0]);
         }
 
-        /// <summary>Resolves every reference before writing the group's selected fields.</summary>
+        /// <summary>Rebuilds the group JSON with live object references and applies the saved fields.</summary>
         /// <param name="feature">Instance receiving this group.</param>
         /// <param name="warning">Receives an incompatible group or missing local slot.</param>
-        /// <returns>True when only this group's settings were copied.</returns>
+        /// <returns>True when the group fields were copied to the interaction.</returns>
         internal bool Apply(ObjectInteraction feature, out string warning)
         {
             warning = "Choose a matching group preset: " + Name;
             if (InteractionRuntimeCatalog.KindOf(feature) is not InteractionRuntimeKind kind || !Accepts(kind))
                 return false;
             StringBuilder json = new StringBuilder(Fragments[0]);
-            // Native serialization supplies current object identities, including after prefab instantiation.
+            // Resolve every reference before writing so a missing entry leaves the target untouched.
             for (int index = 0; index < References.Length; index++)
             {
                 UnityEngine.Object value = References[index].Resolve(feature.transform);
                 if (value == null)
                 {
-                    warning = Name + ": a local object reference is missing on the affected item.";
+                    warning = "Group " + Name + " has a missing asset or local reference on this item.";
                     return false;
                 }
                 string reference = JsonUtility.ToJson(new InteractionGroupObject { Value = value });
@@ -73,13 +72,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Uses Unity's native object-reference JSON without storing session-specific IDs in assets.</summary>
+    /// <summary>Lets Unity write one live object reference into group JSON.</summary>
     [Serializable]
     internal sealed class InteractionGroupObject
     {
         #region Fields
 
-        [Tooltip("Object inserted into one compiled group reference slot.")]
+        [Tooltip("Live object to write into one group reference slot.")]
         public UnityEngine.Object Value;
 
         #endregion

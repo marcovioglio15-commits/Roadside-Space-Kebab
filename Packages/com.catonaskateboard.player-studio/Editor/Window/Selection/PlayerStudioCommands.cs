@@ -3,19 +3,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Prepares configuration commands without applying assets or hierarchy changes ahead of confirmation.</summary>
+    /// <summary>Loads the default preset choices for Player Studio.</summary>
     internal static class PlayerStudioCommands
     {
         #region Methods
 
-        /// <summary>Loads default slot references into the current master's draft and requests complete player synchronization.</summary>
-        /// <param name="state">Current workspace, including any selected scene player.</param>
-        /// <param name="owner">Window recorded for Undo.</param>
-        /// <param name="warning">Receives an unavailable default or pending-work warning.</param>
-        /// <returns>True when defaults are staged, or opened without a scene context.</returns>
+        /// <summary>Opens the default master or copies its slots into the selected player's master draft.</summary>
+        /// <param name="state">Current Player Studio session with an optional scene player.</param>
+        /// <param name="owner">Window to record for Undo.</param>
+        /// <param name="warning">Receives the reason defaults could not load.</param>
+        /// <returns>True when the defaults are open or staged for Apply.</returns>
         internal static bool TryLoadDefaults(PlayerStudioState state, Object owner, out string warning)
         {
-            // Menu commands must not bypass the source and Play guards used by fields.
+            // Wait for Edit Mode and a clean draft before loading defaults.
             warning = string.Empty;
             if (EditorApplication.isPlayingOrWillChangePlaymode || state.HasChanges)
             {
@@ -31,7 +31,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (state.PreviewHost == null)
                 return state.Selection.TrySelect(PlayerStudioSourceMode.Master, defaults, null, state.Body, out warning);
 
-            // Keep this player's master identity: Apply saves these slots instead of switching the visible source.
+            // Keep the player's master and queue the default slot choices for Apply.
             if (state.Selection.Master != state.PreviewHost.MasterPreset
                 && !state.Selection.TrySelect(PlayerStudioSourceMode.Master, state.PreviewHost.MasterPreset, null, state.Body, out warning))
                 return false;

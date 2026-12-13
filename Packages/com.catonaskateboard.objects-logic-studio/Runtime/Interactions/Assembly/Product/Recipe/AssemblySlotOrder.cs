@@ -1,21 +1,21 @@
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Reserves numbered magnets while allowing unnumbered insertions between required positions.</summary>
+    /// <summary>Chooses when numbered and unordered magnets can receive an ingredient.</summary>
     internal static class AssemblySlotOrder
     {
         #region Methods
 
         #region Selection
 
-        /// <summary>Finds whether a magnet may receive the next physical ingredient.</summary>
-        /// <param name="magnets">Authored placement slots.</param>
+        /// <summary>Checks whether the next insertion is due for a numbered magnet or can use an unordered one.</summary>
+        /// <param name="magnets">Configured placement slots.</param>
         /// <param name="occupied">Current occupancy, or null before initialization.</param>
         /// <param name="index">Candidate slot.</param>
         /// <param name="ordinal">Next physical insertion number.</param>
         /// <returns>True for the required pending magnet or an available unnumbered position.</returns>
         internal static bool Allows(AssemblyMagnet[] magnets, bool[] occupied, int index, int ordinal)
         {
-            // A detached numbered part must be replaced before assembly can advance again.
+            // Pick the earliest due slot that is still empty. A detached numbered part can make it due again.
             int required = -1;
             for (int candidate = 0; candidate < magnets.Length; candidate++)
                 if ((occupied == null || !occupied[candidate]) && magnets[candidate].Order > 0

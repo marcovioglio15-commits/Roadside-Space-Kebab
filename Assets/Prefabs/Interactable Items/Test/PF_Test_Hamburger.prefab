@@ -145,6 +145,7 @@ MonoBehaviour:
       Clockwise: 1
     Dismantle:
       Action: {fileID: 11400000, guid: 357677893c74dfa00512b2435f33bc56, type: 2}
+      AllowUnfinished: 1
       Hold: 0
       Duration: 0.6
       Lift: 1.4

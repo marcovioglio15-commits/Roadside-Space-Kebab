@@ -7,22 +7,22 @@ using StudioGUI = CatOnASkateboard.StudioColors.Editor.StudioFieldGUI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Offers independent animation modes with nested controller and transform controls.</summary>
+    /// <summary>Draws the Animator and transform track settings for a visitor.</summary>
     internal static class SpawnFlowAnimatorControls
     {
         #region Methods
         #region Controls
 
-        /// <summary>Shows only animation roles supported by this visitor's interactions and paths.</summary>
-        /// <param name="step">Serialized visitor template in the shared day plan.</param>
+        /// <summary>Shows roles that the visitor's paths and cards can trigger.</summary>
+        /// <param name="step">Visit step being edited.</param>
         internal static void Draw(SerializedProperty step)
         {
-            // The target selector never accepts an Animator from another prefab or a scene instance.
             GameObject prefab = step.FindPropertyRelative("Prefab").objectReferenceValue as GameObject;
             SerializedProperty settings = step.FindPropertyRelative("CharacterAnimation");
             if (!SpawnFlowKeyframeControls.Section(settings, "Character Animations"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
+            // Only show roles the visitor can enter during this step.
             bool walking = step.FindPropertyRelative("WalkIn.Enabled").boolValue || step.FindPropertyRelative("WalkOut.Enabled").boolValue;
             bool pay = SpawnFlowAnimatorSettings.SupportsPay(prefab);
             bool death = SpawnFlowAnimatorSettings.SupportsDeath(prefab);
@@ -44,29 +44,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ClearUnavailable(settings, pay, death, talk);
         }
 
-        /// <summary>Identifies roles whose current mode needs a controller selector.</summary>
-        /// <param name="role">Serialized character animation role.</param>
-        /// <returns>True when Animator mode is active.</returns>
+        /// <summary>Checks if a role should show the shared Animator settings.</summary>
+        /// <param name="role">Character role to inspect.</param>
+        /// <returns>True if it uses Animator mode.</returns>
         private static bool AnimatorMode(SerializedProperty role)
         {
-            // Inactive controller data does not make transform controls depend on an Animator.
             return (SpawnFlowAnimationMode)role.FindPropertyRelative("Mode").enumValueIndex == SpawnFlowAnimationMode.Animator;
         }
 
-        /// <summary>Shows one role's active playback settings while retaining inactive mode data.</summary>
-        /// <param name="settings">Character settings containing the requested role.</param>
-        /// <param name="prefab">Hierarchy supplying transform targets.</param>
-        /// <param name="animator">Optional shared controller target.</param>
-        /// <param name="label">Role caption.</param>
+        /// <summary>Draws the controller state or track list that this role uses.</summary>
+        /// <param name="settings">Character animation draft.</param>
+        /// <param name="prefab">Visitor prefab supplying transform targets.</param>
+        /// <param name="animator">Selected Animator, if there is one.</param>
+        /// <param name="label">Name of the role in the tool.</param>
         private static void Role(SerializedProperty settings, GameObject prefab, Animator animator, string label)
         {
-            // Each role retains its own mode and expansion state.
             SerializedProperty role = settings.FindPropertyRelative(label);
             if (!SpawnFlowKeyframeControls.Section(role, label))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             HoverControls.Field(role, "Mode");
-            // Only controls needed by the selected mode occupy the expanded section.
             switch ((SpawnFlowAnimationMode)role.FindPropertyRelative("Mode").enumValueIndex)
             {
                 case SpawnFlowAnimationMode.Animator:
@@ -75,8 +72,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         State(role, animator, label);
                         if (label == "Walk" && role.FindPropertyRelative("Clip").objectReferenceValue != null)
                         {
-                            HoverControls.Field(settings, "SynchronizeWalk");
-                            if (settings.FindPropertyRelative("SynchronizeWalk").boolValue)
+                            // Keep the toggle available when it needs to be turned off after a state change.
+                            bool hasMultiplier = !string.IsNullOrWhiteSpace(role.FindPropertyRelative("SpeedParameter").stringValue);
+                            SerializedProperty matchSpeed = settings.FindPropertyRelative("SynchronizeWalk");
+                            if (hasMultiplier || matchSpeed.boolValue)
+                                HoverControls.Field(settings, "SynchronizeWalk", "Match Walk Speed");
+                            if (hasMultiplier && matchSpeed.boolValue)
                                 HoverControls.Field(settings, "WalkReferenceSpeed");
                         }
                     }
@@ -87,12 +88,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Groups the shared Animator and blending controls above the individual roles.</summary>
-        /// <param name="settings">Visitor's character animation settings.</param>
-        /// <param name="prefab">Prefab supplying controller candidates.</param>
+        /// <summary>Shows the Animator picker and blend time for roles using its controller.</summary>
+        /// <param name="settings">Character animation draft.</param>
+        /// <param name="prefab">Visitor prefab that supplies the Animator.</param>
         private static void Controller(SerializedProperty settings, GameObject prefab)
         {
-            // Shared controller controls are relevant only while at least one role uses Animator mode.
             if (!SpawnFlowKeyframeControls.Section(settings.FindPropertyRelative("Target"), "Animator Settings"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
@@ -106,21 +106,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 HoverControls.Field(settings, "BlendDuration");
         }
 
-        /// <summary>Offers explicit cleanup when interaction changes make a saved role unavailable.</summary>
-        /// <param name="settings">Animation roles retained by the spawn row.</param>
-        /// <param name="pay">Whether this prefab can collect prices.</param>
-        /// <param name="death">Whether this prefab has Self Eject.</param>
-        /// <param name="talk">Whether this prefab can present dialogue text.</param>
+        /// <summary>Offers to clear roles that lost the card needed to play them.</summary>
+        /// <param name="settings">Character animation draft.</param>
+        /// <param name="pay">True if this prefab can collect prices.</param>
+        /// <param name="death">True if this prefab can launch itself with Eject.</param>
+        /// <param name="talk">True if this prefab can start Dialogue.</param>
         private static void ClearUnavailable(SerializedProperty settings, bool pay, bool death, bool talk)
         {
-            // Hidden invalid choices remain correctable without silently rewriting validation data.
             SerializedProperty payment = settings.FindPropertyRelative("Pay");
             SerializedProperty ejection = settings.FindPropertyRelative("Death");
             bool clearPay = !pay && Selected(payment);
             bool clearDeath = !death && Selected(ejection);
             bool clearTalk = !talk && Selected(settings.FindPropertyRelative("Talk"));
             if ((!clearPay && !clearDeath && !clearTalk) || !StudioButton.Draw(new GUIContent("Clear Unavailable Roles",
-                "Remove saved Pay, Death or Talk selections whose required interactions are no longer configured.")))
+                "Clear Pay, Death or Talk settings that no longer have a matching card.")))
                 return;
             if (clearPay)
                 payment.boxedValue = new SpawnFlowAnimatorState();
@@ -130,23 +129,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 settings.FindPropertyRelative("Talk").boxedValue = new SpawnFlowAnimatorState { Mode = SpawnFlowAnimationMode.None };
         }
 
-        /// <summary>Detects saved role data even when its clip reference has been removed.</summary>
-        /// <param name="property">Role binding inspected by cleanup controls.</param>
-        /// <returns>True when an explicit selection remains.</returns>
+        /// <summary>Checks whether the role still has a state or tracks to clear.</summary>
+        /// <param name="property">Role to check.</param>
+        /// <returns>True if tracks mode, a state path or a clip is still selected.</returns>
         private static bool Selected(SerializedProperty property)
         {
-            // Missing assets retain their state paths so the tool can report and clear them.
             return (SpawnFlowAnimationMode)property.FindPropertyRelative("Mode").enumValueIndex == SpawnFlowAnimationMode.TransformKeyframes
                 || AnimatorMode(property) && (property.FindPropertyRelative("Clip").objectReferenceValue != null
                 || !string.IsNullOrWhiteSpace(property.FindPropertyRelative("Path").stringValue));
         }
 
-        /// <summary>Selects an existing Animator while keeping invalid previous links visible for correction.</summary>
-        /// <param name="property">Prefab Animator reference.</param>
-        /// <param name="prefab">Visitor hierarchy supplying candidates.</param>
+        /// <summary>Opens the picker for Animators on the visitor prefab.</summary>
+        /// <param name="property">Field that stores the selected Animator.</param>
+        /// <param name="prefab">Visitor prefab supplying menu entries.</param>
         private static void Target(SerializedProperty property, GameObject prefab)
         {
-            // Build hierarchy menus only when opened, avoiding allocations during tool repaints.
             Animator current = property.objectReferenceValue as Animator;
             using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("Character Animator", property.tooltip));
             Rect rect = field.ValueRect(field.GetRect(EditorGUIUtility.singleLineHeight));
@@ -166,13 +163,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             menu.DropDown(rect);
         }
 
-        /// <summary>Offers single-clip controller states, including nested machines and clip overrides.</summary>
-        /// <param name="property">Role binding receiving state, clip and layer together.</param>
-        /// <param name="animator">Prefab Animator providing the controller.</param>
-        /// <param name="label">Animation role displayed beside the selector.</param>
+        /// <summary>Lists one-clip states from the selected Animator, including nested states and overrides.</summary>
+        /// <param name="property">Role that receives the new state and clip.</param>
+        /// <param name="animator">Prefab Animator supplying the controller.</param>
+        /// <param name="label">Role name, used to decide whether clips must loop.</param>
         private static void State(SerializedProperty property, Animator animator, string label)
         {
-            // Store the exact path so runtime playback needs no controller inspection or reflection.
             AnimationClip current = property.FindPropertyRelative("Clip").objectReferenceValue as AnimationClip;
             using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("Controller State", property.tooltip));
             Rect rect = field.ValueRect(field.GetRect(EditorGUIUtility.singleLineHeight));
@@ -183,33 +179,37 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 StudioFieldMenu.DelayedEdit(property, field => Select(field, string.Empty, null, 0)));
             RuntimeAnimatorController runtime = animator.runtimeAnimatorController;
             List<AnimatorOverrideController> overrides = new List<AnimatorOverrideController>();
+            // Unwrap override controllers until the state machine can be read.
             while (runtime is AnimatorOverrideController replacement)
             {
                 overrides.Add(replacement);
                 runtime = replacement.runtimeAnimatorController;
             }
             if (runtime is AnimatorController controller)
-                for (int layer = 0; layer < controller.layers.Length; layer++)
-                    States(menu, property, controller.layers[layer].stateMachine,
-                        controller.layers[layer].name, layer, overrides, label is "Walk" or "Idle" or "Talk");
+            {
+                AnimatorControllerLayer[] layers = controller.layers;
+                for (int layer = 0; layer < layers.Length; layer++)
+                    States(menu, property, layers[layer].stateMachine,
+                        layers[layer].name, layer, overrides, label is "Walk" or "Idle" or "Talk");
+            }
             menu.DropDown(rect);
         }
 
         #endregion
         #region Controller Catalog
 
-        /// <summary>Traverses one controller layer only when its state menu is requested.</summary>
+        /// <summary>Adds eligible states from this machine and its children to the menu.</summary>
         /// <param name="menu">Menu receiving selectable clips.</param>
-        /// <param name="property">Current binding used for the selected marker.</param>
+        /// <param name="property">Role that stores the selected state path.</param>
         /// <param name="machine">Current state machine.</param>
-        /// <param name="prefix">Full controller path preceding its states.</param>
+        /// <param name="prefix">Layer and parent machine names for the state paths.</param>
         /// <param name="layer">Owning controller layer.</param>
         /// <param name="overrides">Outer-to-inner override controllers.</param>
-        /// <param name="looping">Whether this role needs a looping clip.</param>
+        /// <param name="looping">True if the role needs a looping clip.</param>
         private static void States(GenericMenu menu, SerializedProperty property,
             AnimatorStateMachine machine, string prefix, int layer, List<AnimatorOverrideController> overrides, bool looping)
         {
-            // Blend trees do not identify one clip and are omitted from these role selectors.
+            // Pick only states with one clip so the role has a clear loop or end point.
             foreach (ChildAnimatorState child in machine.states)
                 if (child.state.motion is AnimationClip clip)
                 {
@@ -228,36 +228,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 States(menu, property, child.stateMachine, prefix + "." + child.stateMachine.name, layer, overrides, looping);
         }
 
-        /// <summary>Commits an explicit state menu choice through Unity serialization.</summary>
-        /// <param name="property">Role receiving the new state.</param>
-        /// <param name="statePath">Full controller state path.</param>
-        /// <param name="clip">Effective clip, or null to disable the role.</param>
-        /// <param name="layer">Controller layer containing the state.</param>
-        /// <param name="speedParameter">Optional float multiplier used by this state.</param>
+        /// <summary>Saves the selected state and clears Match Walk Speed if Walk is removed.</summary>
+        /// <param name="property">Role receiving the selection.</param>
+        /// <param name="statePath">Full state path, or empty to clear the selection.</param>
+        /// <param name="clip">Clip after overrides, or null to clear it.</param>
+        /// <param name="layer">Index of its Animator layer.</param>
+        /// <param name="speedParameter">Name of the state's speed multiplier, when present.</param>
         private static void Select(SerializedProperty property, string statePath, AnimationClip clip, int layer, string speedParameter = "")
         {
-            // Clearing Walk must clear its synchronization within the same draft edit.
-            Assign(property, statePath, clip, layer, speedParameter);
+            // Write the path, clip and playback settings together so the menu cannot leave an old link.
+            property.FindPropertyRelative("Path").stringValue = statePath;
+            property.FindPropertyRelative("Clip").objectReferenceValue = clip;
+            property.FindPropertyRelative("Layer").intValue = layer;
+            property.FindPropertyRelative("SpeedParameter").stringValue = speedParameter;
             if (clip == null && property.name == "Walk")
             {
                 string path = property.propertyPath;
                 property.serializedObject.FindProperty(path.Substring(0, path.LastIndexOf('.')) + ".SynchronizeWalk").boolValue = false;
             }
-        }
-
-        /// <summary>Writes the three values that identify one exact state selection.</summary>
-        /// <param name="property">Role binding being changed.</param>
-        /// <param name="statePath">Full controller path, or empty.</param>
-        /// <param name="clip">Effective clip, or null.</param>
-        /// <param name="layer">Owning controller layer.</param>
-        /// <param name="speedParameter">Optional float multiplier captured from the state.</param>
-        private static void Assign(SerializedProperty property, string statePath, AnimationClip clip, int layer, string speedParameter = "")
-        {
-            // A None choice clears stale clip and path data together.
-            property.FindPropertyRelative("Path").stringValue = statePath;
-            property.FindPropertyRelative("Clip").objectReferenceValue = clip;
-            property.FindPropertyRelative("Layer").intValue = layer;
-            property.FindPropertyRelative("SpeedParameter").stringValue = speedParameter;
         }
 
         #endregion

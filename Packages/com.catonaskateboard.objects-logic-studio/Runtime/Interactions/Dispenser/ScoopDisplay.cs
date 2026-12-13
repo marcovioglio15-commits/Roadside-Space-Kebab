@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Tracks actual floating portions independently of their own interactions.</summary>
+    /// <summary>Shows scoop stock as floating items and releases or consumes them when taken.</summary>
     internal sealed class ScoopDisplay
     {
         #region Types
 
-        /// <summary>Retains one floating body's standalone physics and independent motion phase.</summary>
+        /// <summary>Stores an item, its original physics and its floating motion settings.</summary>
         private readonly struct Portion
         {
             internal readonly ObjectItem Item;
@@ -19,9 +19,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             internal readonly float Speed;
             internal readonly Collider[] Colliders;
 
-            /// <summary>Captures the body before the magnet controls its pose.</summary>
-            /// <param name="item">Active portion on this magnet.</param>
-            /// <param name="body">Optional body on the portion root.</param>
+            /// <summary>Saves the portion's physics and gives it its own motion phase.</summary>
+            /// <param name="item">Item to attach to the magnet.</param>
+            /// <param name="body">Rigidbody on the portion root, if present.</param>
             internal Portion(ObjectItem item, Rigidbody body)
             {
                 Item = item;
@@ -58,15 +58,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Number of originals currently occupying magnets.</summary>
+        /// <summary>Number of portions on the display magnets.</summary>
         internal int Count => count;
-        /// <summary>Logical scoops and original departures since this display was activated.</summary>
+        /// <summary>Number of portions scooped or withdrawn since this supply cycle began.</summary>
         internal int WithdrawnCount { get; private set; }
-        /// <summary>Portion shapes that count as part of the source for aiming.</summary>
+        /// <summary>Colliders counted as part of the dispenser when aiming at its supply.</summary>
         internal ISet<Collider> SupplyColliders => supplyColliders;
-        /// <summary>World pivot shared by the floating magnets and scoop animation.</summary>
+        /// <summary>World frame used by floating portions and the scoop animation.</summary>
         internal Pose SupplyPose => new Pose(Frame.MultiplyPoint3x4(Vector3.zero), FrameRotation);
+        /// <summary>Matrix of the dispenser or its held lowered pose.</summary>
         private Matrix4x4 Frame => loweredFrame?.Frame ?? owner.transform.localToWorldMatrix;
+        /// <summary>Rotation of the dispenser or its held lowered pose.</summary>
         private Quaternion FrameRotation => loweredFrame?.Rotation ?? owner.transform.rotation;
 
         #endregion
@@ -75,9 +77,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Creates the initial supply once at the activation boundary.</summary>
-        /// <param name="owner">Dispenser owning this supply cycle.</param>
-        /// <param name="anchor">Optional contact slot retained by the loading transaction.</param>
+        /// <summary>Starts a supply cycle and creates the first portions.</summary>
+        /// <param name="owner">Dispenser that owns the display.</param>
+        /// <param name="anchor">Optional contact slot captured when the stock was loaded.</param>
         internal ScoopDisplay(ObjectDispenser owner, ScoopDisplayAnchor anchor)
         {
             this.owner = owner;
@@ -89,11 +91,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             restockPrefab = settings.RestockPrefab != null ? settings.RestockPrefab : owner.Settings.Prefab;
             if (settings.RestockForNewContainer)
                 restockIdentity = restockPrefab.GetComponent<ObjectIdentity>();
-            // Instances remain independent roots so contact and carry ownership stay separate.
+            // Spawn separate root objects so each portion can be targeted or carried on its own.
             Restock(initialSupply: true);
         }
 
-        /// <summary>Updates local motion and prunes items consumed by other interactions.</summary>
+        /// <summary>Moves the floating stock and removes items taken or moved by other interactions.</summary>
         internal void Tick()
         {
             if (count == 0)
@@ -107,7 +109,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Portion portion = portions[index];
                 if (ReferenceEquals(portion.Item, null))
                     continue;
-                // External movement releases the magnet instead of pulling an escaped original back.
+                // Give up a slot when its item is gone or no longer under the display's control.
                 if (portion.Item == null || !portion.Item.isActiveAndEnabled || portion.Item.IsConsumed || portion.Item.IsCarried
                     || portion.Body != null && !portion.Body.isKinematic
                     || (portion.Item.transform.position - lastPositions[index]).sqrMagnitude > 0.0004f)
@@ -115,7 +117,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     Remove(index, true);
                     continue;
                 }
-                // Slow eddies carry each portion sideways while a separate rhythm makes it bob.
+                // Give each portion sideways drift and a separate vertical bob.
                 float localTime = time * portion.Speed;
                 float orbit = localTime + portion.Phase.x;
                 float bob = (Mathf.Sin(localTime * 1.32f + portion.Phase.y) + 1f) * 0.5f;
@@ -136,9 +138,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             loweredFrame = (owner.transform.localToWorldMatrix, owner.transform.rotation);
         }
 
-        /// <summary>Checks readiness across the real portions retained in the floating supply.</summary>
+        /// <summary>Checks the readiness flags of every portion still displayed.</summary>
         /// <param name="flags">Any one of these flags completes a portion.</param>
-        /// <returns>True when every portion still in stock has finished.</returns>
+        /// <returns>True when all displayed portions match. An empty display passes.</returns>
         internal bool AllReady(ObjectFlag[] flags)
         {
             foreach (Portion portion in portions)
@@ -147,12 +149,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Disposes displayed stock while leaving any items already withdrawn in the world.</summary>
+        /// <summary>Ends the display and removes the portions still on its magnets.</summary>
         internal void Stop()
         {
             active = false;
             anchor.Source?.SupplyOccupancy(this, anchor.Index, false);
-            // Re-enabling starts a fresh cycle with the prefab's initial flags and appearance.
+            // Release slot ownership before hiding and destroying each displayed item.
             for (int index = 0; index < portions.Length; index++)
                 if (portions[index].Item != null)
                 {
@@ -167,8 +169,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Stock
 
-        /// <summary>Returns combined supply geometry, rebuilding only after a magnet changes occupants.</summary>
-        /// <returns>Basket geometry and the currently displayed portions.</returns>
+        /// <summary>Gets the aim targets for the dispenser and its stock, rebuilding them when stock changes.</summary>
+        /// <returns>Dispenser colliders and current portion colliders.</returns>
         internal Collider[] Targets()
         {
             if (combinedTargets == null)
@@ -181,9 +183,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return combinedTargets;
         }
 
-        /// <summary>Ignores the existing portions during the container's immersion.</summary>
-        /// <param name="pairs">Collision set owned by this scoop.</param>
-        /// <param name="colliders">Container's owned colliders.</param>
+        /// <summary>Prevents the scooping container from colliding with displayed portions.</summary>
+        /// <param name="pairs">Temporary collision exclusions for the scoop.</param>
+        /// <param name="colliders">Colliders on the container.</param>
         internal void Ignore(CarryCollisions pairs, Collider[] colliders)
         {
             foreach (Portion portion in portions)
@@ -191,7 +193,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     pairs.Add(colliders, portion.Colliders);
         }
 
-        /// <summary>Lets one independent Grab lift a portion clear of the basket and its neighbours.</summary>
+        /// <summary>Ignores the dispenser and nearby stock while Grab lifts one portion.</summary>
         /// <param name="pairs">Temporary collision exclusions owned by Grab.</param>
         /// <param name="colliders">Colliders on the withdrawn portion.</param>
         internal void IgnorePickup(CarryCollisions pairs, Collider[] colliders)
@@ -200,10 +202,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Ignore(pairs, colliders);
         }
 
-        /// <summary>Finds a live compatible portion using its current flags.</summary>
-        /// <param name="receiver">Container supplying the accepted flag filter.</param>
-        /// <param name="available">Require the portion to be free for reservation.</param>
-        /// <returns>The first matching original, if present.</returns>
+        /// <summary>Finds the first displayed portion the container can accept.</summary>
+        /// <param name="receiver">Container whose ingredient filter must match.</param>
+        /// <param name="available">Skip items already reserved when true.</param>
+        /// <returns>The first matching item, or null when none fit.</returns>
         internal ObjectItem Find(ObjectContainer receiver, bool available)
         {
             // Cooking and other modifications can change flags while an item stays on its magnet.
@@ -213,20 +215,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return null;
         }
 
-        /// <summary>Checks whether a fresh compatible container can begin a new stock cycle.</summary>
+        /// <summary>Checks whether an empty container can refill the display for its next scoop.</summary>
         /// <param name="receiver">Container attempting to scoop from the empty display.</param>
-        /// <returns>True when this display can provide compatible new stock.</returns>
+        /// <returns>True when the empty display has a restock prefab the container accepts.</returns>
         internal bool CanRestock(ObjectContainer receiver)
         {
             return active && count == 0 && receiver.FillCount == 0 && restockIdentity != null
                 && restockIdentity.Matches(receiver.Settings.AllowedFlags, receiver.Settings.Match);
         }
 
-        /// <summary>Refills the empty display after a pack is loaded or a compatible scoop wins its reservation.</summary>
-        /// <param name="initialSupply">Use the dispenser's initial prefab and reset the withdrawal count for a new pack.</param>
+        /// <summary>Fills the display from its original or restock prefab.</summary>
+        /// <param name="initialSupply">Use the original prefab and clear the count for a new supply cycle.</param>
         internal void Restock(bool initialSupply = false)
         {
-            // The new cycle uses the same magnet positions and stock limits.
+            // Choose the prefab and reset the pose only when opening a new supply cycle.
             if (initialSupply)
                 loweredFrame = null;
             currentPrefab = initialSupply ? owner.Settings.Prefab : restockPrefab;
@@ -237,7 +239,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Spawn(index);
         }
 
-        /// <summary>Releases a portion before Grab captures its standalone body state.</summary>
+        /// <summary>Frees a portion's slot and restores its body before Grab takes it.</summary>
         /// <param name="item">Original selected by the player.</param>
         internal void Withdraw(ObjectItem item)
         {
@@ -246,13 +248,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Remove(index, true);
         }
 
-        /// <summary>Reinstates a released original when it hits the dispenser and a magnet is free.</summary>
-        /// <param name="grab">Former portion that completed Drop or Throw.</param>
-        /// <param name="contact">Collider struck by the returning portion.</param>
-        /// <param name="entered">True for a new contact, including an object moved by external physics.</param>
+        /// <summary>Returns a former portion to a free magnet when it touches the dispenser again.</summary>
+        /// <param name="grab">Grab component on the returning portion.</param>
+        /// <param name="contact">Collider touched by the returned item.</param>
+        /// <param name="entered">True for a new contact. A continuing contact requires a new release.</param>
         internal void Return(ObjectGrab grab, Collider contact, bool entered = false)
         {
-            // Empty stock stays receptive. An availability rule can still prevent this supply from accepting a return.
+            // Allow returns to empty stock while the dispenser is active and unlocked.
             if (!active || owner == null || !owner.isActiveAndEnabled || owner.IsLocked || count >= portions.Length
                 || grab.IsHeld || grab.Item.IsReserved || grab.Item.IsConsumed || grab.Item.IsFloatingSupply
                 || !entered && grab.ReleaseRevision == grab.ScoopReleaseRevision || !contact.transform.IsChildOf(owner.transform))
@@ -266,25 +268,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Consumes compatible originals in one scoop and advances the visible stock step once.</summary>
-        /// <param name="output">First original held by the animation reservation.</param>
-        /// <param name="receiver">Container providing the acceptance filter.</param>
-        /// <param name="limit">Maximum number of logical portions this scoop can transfer.</param>
-        /// <returns>Number of compatible originals transferred before the display advances.</returns>
+        /// <summary>Fills the container with compatible portions and applies the next stock level.</summary>
+        /// <param name="output">First portion reserved for the scoop animation.</param>
+        /// <param name="receiver">Container receiving the portions.</param>
+        /// <param name="limit">Maximum portions to transfer in this scoop.</param>
+        /// <returns>Number of portions counted in the container.</returns>
         internal int Take(ObjectItem output, ObjectContainer receiver, int limit)
         {
             int first = IndexOf(output);
             if (!active || first < 0 || limit <= 0 || !output.IsOwnedBy(receiver) || !Matches(output, receiver))
                 return 0;
 
-            // Select distinct available originals before changing any magnet or respawning unlimited stock.
+            // Pick the reserved item and any other compatible portions free to take.
             batch.Clear();
             batch.Add(first);
             for (int index = 0; index < portions.Length && batch.Count < limit; index++)
                 if (index != first && portions[index].Item is ObjectItem item && item != null && !item.IsReserved && Matches(item, receiver))
                     batch.Add(index);
 
-            // A display step may clear extra decorative stock. Reserved portions always stay in place.
+            // Check whether the next stock level can be reached without removing reserved items.
             int target = count - batch.Count;
             foreach (int step in settings.Steps)
                 if (step < count)
@@ -299,6 +301,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (removable < count - target)
                 return 0;
 
+            // Count only the scooped batch in the container, then remove any extra display stock.
             foreach (int index in batch)
             {
                 receiver.RecordScoopPortion(portions[index].Item.gameObject);
@@ -315,7 +318,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return batch.Count;
         }
 
-        /// <summary>Checks the live original against the container's current ingredient filter.</summary>
+        /// <summary>Checks that a portion is still available and matches the container's filter.</summary>
         /// <param name="item">Portion currently on a magnet.</param>
         /// <param name="receiver">Container that will receive the portion.</param>
         /// <returns>True while the original is still usable and compatible.</returns>
@@ -330,18 +333,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Magnets
 
-        /// <summary>Moves an empty display to a newly loaded contact slot.</summary>
-        /// <param name="value">Anchor captured by the current loading transaction.</param>
+        /// <summary>Moves the display's contact anchor and updates its occupied slot.</summary>
+        /// <param name="value">Contact anchor captured from the loading item.</param>
         internal void SetAnchor(ScoopDisplayAnchor value)
         {
-            // Unregister the previous slot before retaining a new loading frame.
+            // Free the old contact slot before marking the new one occupied.
             anchor.Source?.SupplyOccupancy(this, anchor.Index, false);
             anchor = value;
             if (active && count > 0)
                 anchor.Source?.SupplyOccupancy(this, anchor.Index, true);
         }
 
-        /// <summary>Uses the contact pose directly for one portion and local offsets for a batch.</summary>
+        /// <summary>Gets the portion's local offset from the dispenser or contact slot.</summary>
         /// <param name="index">Portion being positioned.</param>
         /// <returns>Offset relative to the selected supply frame.</returns>
         private Vector3 Offset(int index)
@@ -349,47 +352,48 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return settings.Placement == ScoopMagnetMode.ContactMagnet && portions.Length == 1 ? Vector3.zero : settings.Magnets[index];
         }
 
-        /// <summary>Removes a spent clone after releasing any effects that should finish independently.</summary>
+        /// <summary>Frees the magnet, then consumes and destroys its portion.</summary>
         /// <param name="index">Occupied magnet being cleared.</param>
         private void Consume(int index)
         {
-            // Release physics and stock ownership before consumption notifies other interactions.
+            // Restore body and ownership state before notifying other interactions of consumption.
             ObjectItem item = portions[index].Item;
             Remove(index);
             item.ConsumeSelf();
             Object.Destroy(item.gameObject);
         }
 
-        /// <summary>Creates a pristine portion at the specified local magnet.</summary>
+        /// <summary>Spawns a new portion at the chosen magnet and copies the loading ingredient data.</summary>
         /// <param name="index">Vacant magnet index.</param>
         private void Spawn(int index)
         {
             Pose origin = owner.ScoopOrigin;
             GameObject portion = Object.Instantiate(currentPrefab,
                 Frame.MultiplyPoint3x4(origin.position + origin.rotation * Offset(index)), FrameRotation * origin.rotation * rotation);
-            // Instantiation without a parent uses the active scene, which may differ from the dispenser's scene.
+            // Keep the new root in the dispenser's scene.
             if (portion.scene != owner.gameObject.scene)
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(portion, owner.gameObject.scene);
             if (usingRestockPrefab)
                 portion.transform.localScale *= settings.RestockScale;
-            // Preserve recipe variants without adding ingredient flags to the portion's targeting identity.
+            // Record the loading ingredient for recipes while keeping the portion's own identity flags.
             ObjectItem item = portion.GetComponent<ObjectItem>();
             if (anchor.Ingredients != null)
                 item.ApplyIngredient(anchor.Ingredients);
             Attach(index, item);
         }
 
-        /// <summary>Occupies a magnet and suspends only motion driven by physics.</summary>
+        /// <summary>Puts a portion on a magnet and takes control of its pose.</summary>
         /// <param name="index">Vacant magnet index.</param>
         /// <param name="item">Active original entering the display.</param>
         private void Attach(int index, ObjectItem item)
         {
-            // Clear an existing gravity pulse before capturing the original Rigidbody policy.
+            // End gravity effects before saving the Rigidbody state to restore later.
             item.TryGetComponent(out Rigidbody body);
             if (body != null)
                 ObjectGravityGenerator.Forget(body);
             Portion portion = new Portion(item, body);
             portions[index] = portion;
+            // Include the portion in aim targets and mark the contact slot occupied.
             foreach (Collider collider in portion.Colliders)
                 supplyColliders.Add(collider);
             combinedTargets = null;
@@ -412,7 +416,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Frees one magnet and restores the original's physics before another interaction uses it.</summary>
+        /// <summary>Frees one magnet and restores the portion's physics.</summary>
         /// <param name="index">Occupied magnet index.</param>
         /// <param name="departed">Whether an original left independently of a scoop or teardown.</param>
         private void Remove(int index, bool departed = false)
@@ -435,7 +439,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 owner.NotifyScoopEmpty();
         }
 
-        /// <summary>Looks up the exact original instead of relying on flags or world position.</summary>
+        /// <summary>Finds the magnet holding this item instance.</summary>
         /// <param name="item">Original instance to locate.</param>
         /// <returns>Occupied slot index, or minus one when detached.</returns>
         private int IndexOf(ObjectItem item)

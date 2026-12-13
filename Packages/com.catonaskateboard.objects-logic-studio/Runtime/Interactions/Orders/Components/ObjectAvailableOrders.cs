@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Publishes selected consumption orders and retains completed rows until its customer disappears.</summary>
+    /// <summary>Picks a customer's orders, queues them on the board and checks each delivery.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Available Orders")]
     public sealed class ObjectAvailableOrders : ObjectExtendedInteraction
@@ -11,7 +11,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Order Requests")]
-        [Tooltip("Shared order catalog, destination board and extraction policy for this object's current spawn.")]
+        [Tooltip("Choose the catalog, board and reveal condition for this customer's orders.")]
         [SerializeField]
         private OrderSettings settings = new OrderSettings();
         private readonly OrderTimerSession timer = new OrderTimerSession();
@@ -30,44 +30,44 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Shared catalog and per-spawn extraction configuration.</summary>
+        /// <summary>Settings for choosing and showing orders.</summary>
         public OrderSettings Settings => settings;
-        /// <summary>One-based occurrence shared by clones of the same source prefab during this play session.</summary>
+        /// <summary>Spawn number for this prefab during the current Play session. Starts at one.</summary>
         public int SpawnIndex { get; private set; }
-        /// <summary>Catalog selected once for this spawn, including any matching occurrence override.</summary>
+        /// <summary>Catalog picked for this spawn after applying any spawn-number override.</summary>
         public OrderCatalog ActiveCatalog { get; private set; }
-        /// <summary>Changes only when the active ticket set or consumption result changes.</summary>
+        /// <summary>Tells dialogue when a draw, delivery or removal changes the tickets.</summary>
         public int Revision { get; private set; }
-        /// <summary>Whether the latest consumption supplied units that matched no unfinished order.</summary>
+        /// <summary>True if the latest delivery had units that fit no open ticket.</summary>
         public bool UnexpectedConsumption { get; private set; }
-        /// <summary>Whether a nonempty extracted ticket set has been completely consumed.</summary>
+        /// <summary>True if the customer drew tickets and every one was filled.</summary>
         public bool AllCompleted { get; private set; }
-        /// <summary>Identifies this passive feature.</summary>
+        /// <summary>Identifies the Available Orders card in the interaction stack.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.AvailableOrders;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Subscribes before consuming interactions can publish their completion.</summary>
+        /// <summary>Starts order setup when the customer becomes active outside staging.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Animation suspension may reactivate the same instance without creating new tickets.
             Initialize();
         }
 
-        /// <summary>Validates once and queues orders as soon as this passive interaction is available.</summary>
+        /// <summary>Listens for the board and delivery signals, then draws and reveals orders when ready.</summary>
         internal void Initialize()
         {
-            // A new Play session also resets customers retained by disabled scene reload.
+            // Clear tickets from a previous Play session when the scene stays loaded.
             if (generation != OrderQueue.Generation)
             {
                 Release();
                 presentationHeld = false;
                 generation = OrderQueue.Generation;
             }
+            // Reconnect once even if both startup and OnEnable run.
             ObjectInteraction.Signaled -= Observe;
             ObjectInteraction.Signaled += Observe;
             OrderQueue.BoardAvailable -= Draw;
@@ -86,36 +86,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Publish();
         }
 
-        /// <summary>Waits for an initial availability lock without scanning boards or text slots.</summary>
+        /// <summary>Retries the reveal after a lock or another temporary restriction clears.</summary>
         private void Update()
         {
-            // Once published, completed and locked orders retain their slots until this object leaves.
             if (!registered && ready)
                 Publish();
         }
 
-        /// <summary>Starts the optional clock at the first actual board assignment for this customer.</summary>
+        /// <summary>Lets the first visible ticket start the customer's timer.</summary>
         internal void NotifyDisplayed()
         {
-            // Queued orders and additional rows never restart the same spawn's stopwatch.
             timer.Begin(this);
         }
 
-        /// <summary>Reserves the single board announcement shared by this customer's current tickets.</summary>
-        /// <returns>True for the first audible slot activation of this order group.</returns>
+        /// <summary>Lets one ticket play the customer's order sound.</summary>
+        /// <returns>True on the first request from any of this customer's tickets.</returns>
         internal bool TryAnnounceOrder()
         {
-            // Delayed reveals and replacement boards retain the same announcement boundary.
             if (orderSoundPlayed)
                 return false;
             orderSoundPlayed = true;
             return true;
         }
 
-        /// <summary>Queues one ticket per selected unit while retaining the spawn's fixed selection.</summary>
+        /// <summary>Queues the drawn tickets once the reveal condition and availability allow it.</summary>
         private void Publish()
         {
-            // Day Flow presentation is allowed during walk paths while gameplay physics is suspended.
+            // Walk paths can keep the board available while suspending the other cards.
             if (registered || !ready || settings.WaitForCompletion && !presentationCompleted
                 || !presentationHeld && !Available(InteractionChannels.Passive))
                 return;
@@ -127,10 +124,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Signal(InteractionMoment.Started);
         }
 
-        /// <summary>Draws once when the destination board can provide its authored capacity.</summary>
+        /// <summary>Draws the ticket list once the chosen board reports its slot count.</summary>
         private void Draw()
         {
-            // Board registration may follow customer activation during scene loading.
             if (drawn || !ready || !OrderQueue.TryCapacity(settings.Board, out int capacity))
                 return;
             tickets = OrderDraw.Select(this, capacity);
@@ -140,9 +136,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Publish();
         }
 
-        /// <summary>Freezes occurrence and catalog before activation, including inactive Day Flow staging.</summary>
-        /// <param name="source">Original prefab supplied by the spawn boundary, or null for scene activation.</param>
-        /// <param name="occurrence">Reserved prefab occurrence, or zero to start a direct scene/pool lifetime.</param>
+        /// <summary>Picks the spawn's catalog before the customer can draw tickets.</summary>
+        /// <param name="source">Source prefab, or null for a scene object enabled directly.</param>
+        /// <param name="occurrence">Spawn number already reserved, or zero to choose it here.</param>
         internal void PrepareSpawn(GameObject source, int occurrence)
         {
             if (generation != OrderQueue.Generation)
@@ -158,45 +154,41 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ActiveCatalog = settings?.ResolveCatalog(SpawnIndex);
         }
 
-        /// <summary>Distinguishes an animation's temporary deactivation from actual customer despawn.</summary>
-        /// <param name="hold">Whether the current flow transition retains board ownership.</param>
+        /// <summary>Keeps board state when Day Flow suspends this customer's other interactions.</summary>
+        /// <param name="hold">True to keep the orders through Walk In or Walk Out.</param>
         internal void HoldPresentation(bool hold)
         {
-            // A staged clone can be suspended before its first OnEnable in the current Play session.
+            // Walk In can suspend the visitor before OnEnable has set up the orders.
             if (hold && generation != OrderQueue.Generation)
             {
                 Release();
                 generation = OrderQueue.Generation;
                 ready = false;
             }
-            // Walk-out keeps crossed-out entries visible until the customer is actually destroyed.
             if (hold && !ready)
                 ready = TryValidate(out _);
             presentationHeld = hold;
         }
 
-        /// <summary>Releases slots on pooling or deactivation, except during explicit flow suspension.</summary>
+        /// <summary>Releases the board when the customer is disabled outside a visit path.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Destroy always releases below, even when a walk path is interrupted.
             if (!presentationHeld)
                 Release();
         }
 
-        /// <summary>Unconditionally removes a destroyed customer's visible and waiting orders.</summary>
+        /// <summary>Removes orders when the customer is destroyed, even during a path.</summary>
         private void OnDestroy()
         {
-            // External destruction during a walk path must not strand board slots.
             Release();
         }
 
-        /// <summary>Removes queue membership and event callbacks once.</summary>
+        /// <summary>Clears the customer's board, timer, spawn and delivery state.</summary>
         private void Release()
         {
             timer.Release();
-            // Empty tickets cover invalid, unpublished and already released interactions.
             ObjectInteraction.Signaled -= Observe;
             OrderQueue.BoardAvailable -= Draw;
             if (registered)
@@ -218,24 +210,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Completion
 
-        /// <summary>Fulfils unfinished tickets from the local contact interaction's exact consumption receipt.</summary>
-        /// <param name="source">Interaction publishing a lifecycle event.</param>
-        /// <param name="moment">Successful start or completion boundary.</param>
+        /// <summary>Handles the board reveal signal or matches a delivery receipt to open tickets.</summary>
+        /// <param name="source">Card that published the signal.</param>
+        /// <param name="moment">Type of signal published by the card.</param>
         private void Observe(ObjectInteraction source, InteractionMoment moment)
         {
-            // Presentation is independent of extraction and may complete before a late-loaded board exists.
+            if (!ready || source == null)
+                return;
+            // Remember the reveal condition if the board has yet to load.
             if (settings.WaitForCompletion && source == settings.CompletionSource && settings.CompletionStep.Matches(source, moment))
             {
                 presentationCompleted = true;
                 Publish();
             }
-            // Each consumed unit fulfils at most one ticket; completed tickets retain their queue positions.
+            // One consumed unit can fill one open ticket.
             if (!drawn || source != contact || moment != InteractionMoment.Completed || contact.ConsumedUnits <= 0)
                 return;
             bool changed = false;
             bool complete = true;
             int remaining = contact.ConsumedUnits;
-            // Specific recipe tickets take precedence over a base order accepting the same root identity.
+            // Match combos with more recipe requirements before variants or base orders.
             int specificity = 0;
             foreach (OrderTicket ticket in tickets)
                 specificity = Mathf.Max(specificity, ticket.Candidate.Specificity);
@@ -256,28 +250,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 complete &= ticket.Completed;
             UnexpectedConsumption = remaining > 0;
             AllCompleted = tickets.Length > 0 && complete;
-            // Stop immediately on a fulfilled set or a delivery that matched no open ticket.
+            // Stop the clock when the order set is complete or the receipt has extra units.
             if (UnexpectedConsumption || changed && complete)
                 timer.Complete();
-            // Classify the receipt against slots that were open before fulfilment, including repeated orders.
+            // Keep the result with this receipt so dialogue can check it later.
             consumedPendingOrder = changed;
             consumptionRevision = Item.ConsumptionRevision;
             Revision++;
             if (changed && complete)
                 Signal(InteractionMoment.Completed);
 
-            // Delivery feedback is evaluated after the receipt and dialogue state are committed.
+            // Mark wrong deliveries before refreshing each ticket's feedback.
             if (UnexpectedConsumption)
                 MarkIncorrectDelivery(contact);
             foreach (OrderTicket ticket in tickets)
-                ticket.Board?.RefreshFeedback(ticket);
+                if (ticket.Board != null)
+                    ticket.Board.RefreshFeedback(ticket);
         }
 
-        /// <summary>Prefers the delivered dish among pending tickets, then ranks the recipes by shared ingredients.</summary>
+        /// <summary>Marks a wrong delivery on the closest matching open ticket.</summary>
         /// <param name="contact">Consuming interaction with the delivery receipt.</param>
         private void MarkIncorrectDelivery(ObjectContactModifier contact)
         {
-            // Finished tickets keep their completed presentation.
             OrderTicket closest = null;
             int mostShared = 0;
             bool closestHasIdentity = false;
@@ -285,11 +279,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 if (ticket.Completed)
                     continue;
-                // An ingredient shared with a different dish must not override a matching dish identity.
                 bool sameDish = contact.ConsumedMatches(ticket.Entry.Flags, ticket.Entry.RequireAllFlags);
                 if (closestHasIdentity && !sameDish)
                     continue;
-                // For the same identity rank, require a positive overlap or keep the earlier equally close ticket.
+                // Prefer a matching dish, then more shared ingredients. Earlier tickets win ties.
                 int shared = contact.ConsumedIngredientOverlap(ticket.Candidate);
                 if (sameDish == closestHasIdentity && shared <= mostShared)
                     continue;
@@ -297,27 +290,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 closestHasIdentity = sameDish;
                 closest = ticket;
             }
-            // Each wrong receipt replaces earlier feedback on the pending tickets.
+            // Clear previous marks from other open tickets unless the whole board should be marked.
             bool markAll = closest == null && settings.MarkAllWithoutIngredientMatch;
             foreach (OrderTicket ticket in tickets)
                 if (!ticket.Completed)
                     ticket.Incorrect = markAll || ticket == closest;
         }
 
-        /// <summary>Classifies the latest delivery using the ticket state before that delivery fulfilled any slots.</summary>
-        /// <param name="pending">True when at least one open slot accepted the consumed object.</param>
-        /// <returns>True only when this result belongs to the item's latest consumption receipt.</returns>
+        /// <summary>Gives dialogue the order match result for the latest receipt.</summary>
+        /// <param name="pending">True if the receipt filled at least one ticket that was open.</param>
+        /// <returns>True if the result still belongs to the current receipt.</returns>
         internal bool TryLatestDelivery(out bool pending)
         {
-            // A later receipt from another source must never reuse this interaction's previous result.
             pending = consumedPendingOrder;
             return drawn && Item != null && Item.HasConsumption && consumptionRevision == Item.ConsumptionRevision;
         }
 
-        /// <summary>Reads progress for one named candidate in this spawn's fixed ticket set.</summary>
+        /// <summary>Reports whether a named order was drawn and whether all matching tickets are filled.</summary>
         /// <param name="order">Exact catalog name selected by a dialogue filter.</param>
-        /// <param name="completed">Whether every active unit of that order is complete.</param>
-        /// <returns>True when this order was drawn for the current spawn.</returns>
+        /// <param name="completed">True if every ticket with this name is filled.</param>
+        /// <returns>True if the customer drew this order at least once.</returns>
         public bool TryProgress(string order, out bool completed)
         {
             bool active = false;
@@ -331,12 +323,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return active;
         }
 
-        /// <summary>Checks the catalog and the object's local consumption capability.</summary>
-        /// <param name="warning">Receives an invalid catalog, board ID or consuming interaction.</param>
-        /// <returns>True when the order interaction can publish its entries.</returns>
+        /// <summary>Checks the catalog, board ID and delivery card before drawing.</summary>
+        /// <param name="warning">First missing delivery card or invalid order setting.</param>
+        /// <returns>True if the order settings can be used once the board appears.</returns>
         public override bool TryValidate(out string warning)
         {
-            // The scene board can be loaded later; its absence never discards waiting orders.
             warning = "Order settings are missing.";
             return settings != null && settings.TryValidate(gameObject, out warning);
         }

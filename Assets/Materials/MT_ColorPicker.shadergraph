@@ -377,6 +377,12 @@
     "m_DefaultReferenceName": "_MainText",
     "m_OverrideReferenceName": "",
     "m_GeneratePropertyBlock": true,
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_UseCustomSlotLabel": false,
     "m_CustomSlotLabel": "",
     "m_DismissedVersion": 0,

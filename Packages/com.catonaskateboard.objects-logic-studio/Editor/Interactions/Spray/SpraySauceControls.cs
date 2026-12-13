@@ -6,17 +6,17 @@ using static CatOnASkateboard.ObjectsLogicStudio.Editor.SurfaceInteractionContro
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Organizes nozzle, jet motion and receiving-surface effects into independent authoring sections.</summary>
+    /// <summary>Shows the bottle's spray settings in Objects Logic Studio.</summary>
     internal static class SpraySauceControls
     {
         #region Methods
         #region Configuration
-        /// <summary>Edits only controls relevant to the enabled flow, capacity and surface modes.</summary>
-        /// <param name="settings">Detached spray proposal.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Draws the fields used by the selected spray modes.</summary>
+        /// <param name="settings">Spray settings in the draft.</param>
+        /// <param name="sections">Section state for this window.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (sections.Draw("Activation And Burst", "Choose held flow or one-press timed emission after squeezing.", settings,
+            if (sections.Draw("Activation And Burst", "Choose when the spray starts and stops.", settings,
                 "Emission", "BurstDuration", "Repeat", "HeldOnly"))
                 using (new StudioIndentScope())
                 {
@@ -30,7 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 && workspace.Target.Resolve() is GameObject owner && owner.TryGetComponent<ObjectTemporaryWeapon>(out _))
                 WeaponFire(settings.FindPropertyRelative("WeaponFire"), sections);
             Nozzle(settings, sections);
-            if (sections.Draw("Jet Launch", "Initial outlet speed, power and movement inherited from the source.", settings,
+            if (sections.Draw("Jet Launch", "Set how drops leave the nozzle.", settings,
                 "Speed", "LaunchPower", "Spread", "InheritVelocity"))
                 using (new StudioIndentScope())
                 {
@@ -39,7 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     HoverControls.Field(settings, "Spread", "Spread (Degrees)");
                     Fields(settings, "InheritVelocity");
                 }
-            if (sections.Draw("Jet Continuity", "Column thickness, sampling and breakup into separate drops.", settings,
+            if (sections.Draw("Jet Continuity", "Set the drop size, rate, and when the jet splits.", settings,
                 "Radius", "Rate", "Cohesion", "BreakupTime", "StretchLimit"))
                 using (new StudioIndentScope())
                 {
@@ -49,9 +49,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (settings.FindPropertyRelative("Cohesion").floatValue > 0f)
                         Fields(settings, "BreakupTime", "StretchLimit");
                 }
-            Group(settings, sections, "Flight And Collisions", "Airborne lifetime, drag and surfaces that absorb the liquid.",
-                "Mass", "Damping", "Lifetime", "Layers", "AllowGravitySuspension");
-            if (sections.Draw("Liquid Capacity", "Optional total emission time before the source becomes empty.", settings, "Limited", "Capacity"))
+            Group(settings, sections, "Flight And Collisions", "Set flight limits and the layers that stop drops.",
+                "Mass", "Damping", "Lifetime", "MaximumRange", "Layers", "AllowGravitySuspension");
+            if (sections.Draw("Liquid Capacity", "Limit the seconds of spray in one bottle.", settings, "Limited", "Capacity"))
                 using (new StudioIndentScope())
                 {
                     Fields(settings, "Limited");
@@ -68,7 +68,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             Group(settings, sections, "Flow Audio", "Play a looping cue during emission.", "FlowSound");
             bool deposits = settings.boxedValue is SpraySauceSettings configuration && configuration.UsesDeposits;
-            if (sections.Draw("Surface Deposits", "Leave a conforming patch on a visible surface. Surface rules can override the fade.", settings, "LeaveTrail", "DepositLayers", "DepositInterval"))
+            if (sections.Draw("Surface Deposits", "Set where the spray can leave marks.", settings, "LeaveTrail", "DepositLayers", "DepositInterval"))
                 using (new StudioIndentScope())
                 {
                     Fields(settings, "LeaveTrail");
@@ -80,8 +80,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         }
 
         /// <summary>Shows shot timing when the object can be a temporary weapon.</summary>
-        /// <param name="settings">Detached fire settings.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <param name="settings">Weapon fire settings in the draft.</param>
+        /// <param name="sections">Section state for this window.</param>
         private static void WeaponFire(SerializedProperty settings, ObjectStudioSections sections)
         {
             if (!sections.Draw("Weapon Fire", "Choose how an equipped weapon fires sauce.", settings,
@@ -99,9 +99,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Fields(settings, "ArcDuration");
         }
 
-        /// <summary>Keeps the layout preview and numeric pose in one collapsible section.</summary>
-        /// <param name="settings">Spray settings owning the nozzle pose.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Shows the nozzle pose and opens its preview.</summary>
+        /// <param name="settings">Spray settings in the draft.</param>
+        /// <param name="sections">Section state for this window.</param>
         private static void Nozzle(SerializedProperty settings, ObjectStudioSections sections)
         {
             SerializedProperty nozzle = settings.FindPropertyRelative("Nozzle");
@@ -109,7 +109,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             if (settings.serializedObject.targetObject is ObjectWorkspace workspace
-                && StudioButton.Draw(new GUIContent("Nozzle Layout", "Position and rotate the outlet against the object preview.")))
+                && StudioButton.Draw(new GUIContent("Nozzle Layout", "Place the nozzle on the bottle preview.")))
             {
                 settings.serializedObject.ApplyModifiedProperties();
                 OutletLayoutWindow.Open(workspace, ObjectPointLayout.Nozzle);
@@ -118,12 +118,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         }
         #endregion
         #region Surface Rules
-        /// <summary>Separates receiving filters from mesh replacement, tint and deposit lifetime overrides.</summary>
-        /// <param name="settings">Spray configuration containing ordered rules.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Shows each rule's flag filter, effects, and mark timing.</summary>
+        /// <param name="settings">Spray settings in the draft.</param>
+        /// <param name="sections">Section state for this window.</param>
         private static void Rules(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (!sections.Draw("Target Surface Rules", "Effects after sustained contact with objects matching identity flags.", settings, "ChangeAppearance", "Rules"))
+            if (!sections.Draw("Target Surface Rules", "Apply effects after repeated hits on matching objects.", settings, "ChangeAppearance", "Rules"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             HoverControls.Field(settings, "ChangeAppearance", "Enable Rules");
@@ -134,7 +134,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             for (int index = 0; index < rules.arraySize; index++)
             {
                 SerializedProperty rule = rules.GetArrayElementAtIndex(index);
-                if (StudioArrayGUI.Header(rules, index, new GUIContent("Surface Rule " + (index + 1), "First matching rule controls this receiving object.")))
+                if (StudioArrayGUI.Header(rules, index, new GUIContent("Surface Rule " + (index + 1), "The first rule that matches the hit object wins.")))
                     break;
                 if (!rule.isExpanded)
                     continue;

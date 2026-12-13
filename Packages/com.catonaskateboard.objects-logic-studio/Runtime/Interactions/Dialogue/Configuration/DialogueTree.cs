@@ -3,26 +3,26 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Stores a complete reusable conversation sheet with blocks, entries and connections.</summary>
+    /// <summary>Stores a conversation graph that Dialogue cards can reuse.</summary>
     [CreateAssetMenu(menuName = "Objects Logic Studio/Dialogue Tree Preset")]
     public sealed class DialogueTree : ScriptableObject
     {
         #region Fields
 
         [Header("Dialogue Tree")]
-        [Tooltip("First block. Selected by name in the tree editor.")]
+        [Tooltip("First block reached when a conversation starts.")]
         [HideInInspector]
         public string Start = string.Empty;
-        [Tooltip("Optional conversation branch selected by a spawn-arrival request. Empty uses the normal starting block.")]
+        [Tooltip("Block used when a visitor arrives. Leave empty to use Start.")]
         [HideInInspector]
         public string ArrivalBlock = string.Empty;
-        [Tooltip("Canvas position of the Start marker. Set by dragging it in the tree draft.")]
+        [Tooltip("Position saved when the Start marker is dragged in the graph.")]
         [HideInInspector]
         public Vector2 StartPosition;
-        [Tooltip("Whether the Start marker has a saved position instead of its initial layout position.")]
+        [Tooltip("Use the saved position for Start instead of the default position.")]
         [HideInInspector]
         public bool HasStartPosition;
-        [Tooltip("Conversation blocks. Each block owns its alternative entry rows.")]
+        [Tooltip("Blocks and their rows in the conversation graph.")]
         public DialogueNode[] Nodes = Array.Empty<DialogueNode>();
 
         #endregion
@@ -31,14 +31,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks this complete sheet before saving or creating a runtime session.</summary>
-        /// <param name="warning">Receives the first invalid block, row or connection.</param>
-        /// <param name="orders">Optional destination order sources.</param>
-        /// <param name="bound">Whether local references must resolve on a known destination.</param>
-        /// <returns>True for a complete connected conversation.</returns>
-        public bool TryValidate(out string warning, OrderSettings orders = null, bool bound = false)
+        /// <summary>Checks graph connections and entry triggers before Apply or Play.</summary>
+        /// <param name="warning">First block, row or connection to fix.</param>
+        /// <param name="orders">Available Orders settings on the destination, if present.</param>
+        /// <param name="bound">True when triggers must work on a known destination.</param>
+        /// <param name="destination">Object with any local interactions needed by a trigger.</param>
+        /// <returns>True if the tree can run with these references.</returns>
+        public bool TryValidate(out string warning, OrderSettings orders = null, bool bound = false, GameObject destination = null)
         {
-            return DialogueTreeValidation.Validate(this, orders, bound, out warning);
+            return DialogueTreeValidation.Validate(this, orders, bound, destination, out warning);
         }
 
         #endregion

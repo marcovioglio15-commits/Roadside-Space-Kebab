@@ -3,20 +3,20 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Retains prefab component identities independently of temporary native stage objects.</summary>
+    /// <summary>Keeps unlock settings and their prefab links while Prefab Mode closes or reopens.</summary>
     [Serializable]
     internal sealed class UnlockInteractionDraft
     {
         #region Fields
 
         [Header("Unlock Proposal")]
-        [Tooltip("Detached condition values; component references are represented by their stable prefab file IDs.")]
+        [Tooltip("Draft rules with their component links stored as prefab file IDs.")]
         public InteractionUnlockSettings Settings = new InteractionUnlockSettings();
-        [Tooltip("Stable identity of the existing interaction to lock.")]
+        [Tooltip("Prefab file ID of the interaction affected by this rule.")]
         public long TargetId;
-        [Tooltip("Stable identity of the incoming interaction when Replace is selected.")]
+        [Tooltip("Prefab file ID of the interaction used by Replace.")]
         public long ReplacementId;
-        [Tooltip("Stable source component identity for each condition.")]
+        [Tooltip("Prefab file ID for each condition's source interaction.")]
         public long[] SourceIds = Array.Empty<long>();
 
         #endregion
@@ -25,12 +25,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Snapshots
 
-        /// <summary>Captures local references as stable IDs before the native prefab stage closes.</summary>
-        /// <param name="source">Applied unlock configuration.</param>
-        /// <returns>A detached proposal containing no temporary stage references.</returns>
+        /// <summary>Copies the rule and saves file IDs for its prefab component references.</summary>
+        /// <param name="source">Unlock settings opened in the prefab.</param>
+        /// <returns>A draft that can be reopened after the prefab stage closes.</returns>
         internal static UnlockInteractionDraft Capture(InteractionUnlockSettings source)
         {
-            // Unity remaps real references on prefab save; drafts must survive while that stage is closed.
+            // Store IDs in place of references to the temporary objects in Prefab Mode.
             UnlockInteractionDraft draft = new UnlockInteractionDraft
             {
                 Settings = ObjectWorkspace.Copy(source),
@@ -48,12 +48,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return draft;
         }
 
-        /// <summary>Resolves retained identities against the current prefab before validation or Apply.</summary>
-        /// <param name="root">Current native prefab root.</param>
-        /// <returns>A new runtime configuration containing current component references.</returns>
+        /// <summary>Rebuilds the saved component references on the current prefab for validation or Apply.</summary>
+        /// <param name="root">Root of the prefab being edited or saved.</param>
+        /// <returns>Copied settings with component references where the IDs resolve.</returns>
         internal InteractionUnlockSettings Resolve(Transform root)
         {
-            // Removed sources remain missing instead of redirecting to similarly named components.
+            // Match file IDs so deleting a component leaves its draft reference missing.
             InteractionUnlockSettings result = ObjectWorkspace.Copy(Settings);
             ObjectInteraction[] candidates = root.GetComponentsInChildren<ObjectInteraction>(true);
             result.Target = Find(candidates, TargetId);
@@ -63,13 +63,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return result;
         }
 
-        /// <summary>Finds one actual component using its saved prefab identity.</summary>
+        /// <summary>Finds the component with the requested prefab file ID.</summary>
         /// <param name="candidates">Existing components in the prefab.</param>
         /// <param name="identity">Saved component file ID.</param>
         /// <returns>The same component or null after removal.</returns>
         private static ObjectInteraction Find(ObjectInteraction[] candidates, long identity)
         {
-            // Unlock rules are configuration, never selectable source interactions.
+            // Only ordinary interactions can be a condition source or target.
             foreach (ObjectInteraction candidate in candidates)
                 if (candidate is not ObjectInteractionUnlock && identity != 0 && ObjectWorkspaceTarget.FileId(candidate) == identity)
                     return candidate;

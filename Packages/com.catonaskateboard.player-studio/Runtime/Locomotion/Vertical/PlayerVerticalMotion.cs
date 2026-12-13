@@ -2,36 +2,36 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Integrates vertical motion without querying colliders or changing scene objects.</summary>
+    /// <summary>Calculates how far the movement motor should move up or down.</summary>
     public static class PlayerVerticalMotion
     {
         #region Methods
 
         #region Integration
 
-        /// <summary>Calculates the vertical distance for one frame; the native controller later resolves contact.</summary>
-        /// <param name="velocity">Current vertical speed, including upward launch; never below minus TerminalSpeed. Updated in place.</param>
-        /// <param name="grounded">Whether the preceding movement reported contact below.</param>
-        /// <param name="settings">Previously validated gravity snapshot.</param>
+        /// <summary>Advances vertical speed before the CharacterController checks for collisions.</summary>
+        /// <param name="velocity">Vertical speed before and after the step. The initial fall speed must be within the limit.</param>
+        /// <param name="grounded">Whether the last movement hit the ground.</param>
+        /// <param name="settings">Checked fall and ground speeds.</param>
         /// <param name="deltaTime">Positive frame duration in seconds.</param>
-        /// <returns>Requested vertical displacement, with downward movement negative.</returns>
+        /// <returns>Distance to request from the controller. Negative moves down.</returns>
         public static float Advance(ref float velocity, bool grounded, PlayerGravitySettings settings, float deltaTime)
         {
-            // Disabled gravity never carries fall momentum into planar-only movement.
+            // Clear fall speed when the motor runs with gravity off.
             if (!settings.Enabled)
             {
                 velocity = 0f;
                 return 0f;
             }
 
-            // A small continuous downward request refreshes contact without a separate raycast or teleport.
+            // A small downward move keeps ground contact current without a separate cast.
             if (grounded && velocity <= 0f)
             {
                 velocity = -settings.GroundSpeed;
                 return velocity * deltaTime;
             }
 
-            // Integrate acceleration until terminal speed, then cover the remaining time at constant speed.
+            // Accelerate until the fall speed limit, then use that speed for the rest of the step.
             float transitionTime = Mathf.Min(deltaTime, (settings.TerminalSpeed + velocity) / settings.Acceleration);
             float nextVelocity = Mathf.Max(-settings.TerminalSpeed, velocity - settings.Acceleration * deltaTime);
             float displacement = (velocity + nextVelocity) * (0.5f * transitionTime)

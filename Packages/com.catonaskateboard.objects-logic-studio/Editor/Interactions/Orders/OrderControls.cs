@@ -5,21 +5,20 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Assigns a shared order catalog and local extraction settings.</summary>
+    /// <summary>Shows the settings for drawing, revealing and timing a customer's orders.</summary>
     internal static class OrderControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Edits the board, extraction budget and shared catalog reference.</summary>
-        /// <param name="settings">Serialized detached order proposal.</param>
-        /// <param name="owner">Current prefab object.</param>
-        /// <param name="sections">Retained workspace section expansion.</param>
+        /// <summary>Draws Available Orders in the current prefab or preset.</summary>
+        /// <param name="settings">Order settings in the draft.</param>
+        /// <param name="owner">Prefab object that owns the interaction.</param>
+        /// <param name="sections">Foldouts in the current workspace.</param>
         internal static void Draw(SerializedProperty settings, GameObject owner, ObjectStudioSections sections)
         {
-            // Scene links use a stable board ID because prefab assets cannot store scene component references.
-            if (sections.Draw("Order Board & Reveal", "Board destination and the optional interaction that reveals the orders.", settings,
-                "Board", "WaitForCompletion", "CompletionSource"))
+            if (sections.Draw("Order Board & Reveal", "Where orders appear and when to show them.", settings,
+                "Board", "WaitForCompletion", "CompletionSource", "CompletionStep"))
                 using (new StudioIndentScope())
                 {
                     if (ObjectGroupScope.Allows(settings.FindPropertyRelative("Board")))
@@ -27,15 +26,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (ObjectGroupScope.Allows(settings.FindPropertyRelative("WaitForCompletion")))
                         Completion(settings, owner);
                 }
-            if (sections.Draw("Order Delivery Feedback", "Choose the result when no pending order shares the delivered dish or any requested ingredient.", settings, "MarkAllWithoutIngredientMatch"))
+            if (sections.Draw("Order Delivery Feedback", "What to mark when a delivery matches no dish or ingredient.", settings, "MarkAllWithoutIngredientMatch"))
                 using (new StudioIndentScope())
                     HoverControls.Field(settings, "MarkAllWithoutIngredientMatch", "Mark All With No Match");
-            // Hide the interaction-level mode when every reachable catalog defines its own pool policy.
+            // A catalog with its own pools supplies its own draw mode.
             bool fallbackSelection = UsesFallbackSelection(settings);
             string[] selectionFields = fallbackSelection
                 ? new[] { "RandomDrawUnits", "DrawUnitRange", "DrawCount", "Selection" }
                 : new[] { "RandomDrawUnits", "DrawUnitRange", "DrawCount" };
-            if (sections.Draw("Order Selection", "Draw budget and selection policy.", settings, selectionFields))
+            if (sections.Draw("Order Selection", "How many order units to draw and how to pick them.", settings, selectionFields))
                 using (new StudioIndentScope())
                 {
                     HoverControls.Field(settings, "RandomDrawUnits");
@@ -43,13 +42,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (fallbackSelection)
                         HoverControls.Field(settings, "Selection");
                 }
-            if (sections.Draw("Order Catalog", "Shared order definitions and optional per-spawn catalog overrides.", settings, "Catalog", "UseSpawnCatalogs", "SpawnCatalogs"))
+            if (sections.Draw("Order Catalog", "Default catalog and any catalogs used for specific spawns.", settings, "Catalog", "UseSpawnCatalogs", "SpawnCatalogs"))
                 using (new StudioIndentScope())
                 {
                     Catalog(settings.FindPropertyRelative("Catalog"));
                     SpawnCatalogs(settings);
                 }
-            if (sections.Draw("Order Timer", "Elapsed time from order reveal until Day Flow completes the order dialogue.", settings,
+            if (sections.Draw("Order Timer", "Clock that starts when the first ticket appears.", settings,
                 "UseTimer", "TimerLabel", "TimerTenths", "KeepTimerResult"))
                 using (new StudioIndentScope())
                 {
@@ -59,8 +58,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
         }
 
-        /// <summary>Shows each spawn override only when catalog selection depends on its origin.</summary>
-        /// <param name="settings">Detached available-orders configuration.</param>
+        /// <summary>Shows the catalog rules for individual spawns when enabled.</summary>
+        /// <param name="settings">Available Orders settings in the draft.</param>
         private static void SpawnCatalogs(SerializedProperty settings)
         {
             HoverControls.Field(settings, "UseSpawnCatalogs");
@@ -83,34 +82,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows the shared fallback mode only when some assigned catalog has no custom pools.</summary>
-        /// <param name="settings">Available-orders configuration, including enabled spawn overrides.</param>
-        /// <returns>True when a reachable catalog uses the interaction-level selection mode.</returns>
+        /// <summary>Checks if any catalog can use the draw mode set on Available Orders.</summary>
+        /// <param name="settings">Order settings with the default catalog and spawn overrides.</param>
+        /// <returns>True if the draw mode field should be shown.</returns>
         private static bool UsesFallbackSelection(SerializedProperty settings)
         {
-            // The default catalog is used whenever no exact or threshold spawn rule applies.
+            // Check the default first, then any enabled spawn overrides.
             if (UsesFallbackSelection((OrderCatalog)settings.FindPropertyRelative("Catalog").objectReferenceValue))
                 return true;
             if (!settings.FindPropertyRelative("UseSpawnCatalogs").boolValue)
                 return false;
             SerializedProperty rules = settings.FindPropertyRelative("SpawnCatalogs");
-            // Spawn overrides can still rely on this mode even when the default catalog has custom pools.
             for (int index = 0; index < rules.arraySize; index++)
                 if (UsesFallbackSelection((OrderCatalog)rules.GetArrayElementAtIndex(index).FindPropertyRelative("Catalog").objectReferenceValue))
                     return true;
             return false;
         }
 
-        /// <summary>Checks whether one catalog delegates candidate selection to the interaction.</summary>
+        /// <summary>Checks if a catalog needs the draw mode from Available Orders.</summary>
         /// <param name="catalog">Default or spawn-specific catalog.</param>
-        /// <returns>True for a missing catalog or a catalog without explicit pools.</returns>
+        /// <returns>True when the catalog is missing or has no pools.</returns>
         private static bool UsesFallbackSelection(OrderCatalog catalog)
         {
             return catalog == null || catalog.Pools == null || catalog.Pools.Length == 0;
         }
 
-        /// <summary>Shares catalog assignment and independent edit/create commands across default and spawn overrides.</summary>
-        /// <param name="property">Catalog reference in the current detached proposal.</param>
+        /// <summary>Shows the catalog field with buttons to create or open its asset.</summary>
+        /// <param name="property">Catalog reference in the draft.</param>
         private static void Catalog(SerializedProperty property)
         {
             StudioFieldGUI.PropertyField(property);
@@ -118,15 +116,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             using (new StudioButton.RowScope())
             {
                 using (new EditorGUI.DisabledScope(catalog == null))
-                    if (StudioButton.Draw(new GUIContent("Edit Catalog", "Edit shared order definitions in their own Apply/Discard session.")))
+                    if (StudioButton.Draw(new GUIContent("Edit Catalog", "Open the catalog in its own window.")))
                         OrderCatalogWindow.Open(catalog);
-                if (StudioButton.Draw(new GUIContent("New Catalog", "Create a reusable order catalog asset.")))
+                if (StudioButton.Draw(new GUIContent("New Catalog", "Create an order catalog and select it here.")))
                     Create(property);
             }
         }
 
-        /// <summary>Selects an exact local completion source while retaining portable preset mappings.</summary>
-        /// <param name="settings">Order configuration being edited.</param>
+        /// <summary>Picks the local interaction and optional dialogue step that reveal the board.</summary>
+        /// <param name="settings">Available Orders settings in the draft.</param>
         /// <param name="owner">Applied object, or null for a preset.</param>
         private static void Completion(SerializedProperty settings, GameObject owner)
         {
@@ -140,19 +138,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ObjectInteraction current = workspace != null ? workspace.Extended.Draft.ResolveOrders(owner).CompletionSource
                 : (ObjectInteraction)selection.objectReferenceValue;
             string label = current != null ? current.InteractionName : "Select Interaction";
-            using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("After Completion", "Reveal the drawn orders after this local interaction completes."));
+            using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("After Completion", "Show the orders when this interaction reaches the chosen step or completes."));
             Rect rect = field.GetRect(EditorGUIUtility.singleLineHeight);
             StudioFieldMenu.Context(rect, selection);
             using StudioFieldColors colors = new StudioFieldColors(rect, StudioFieldColors.Key(selection));
             rect = field.ValueRect(rect);
             using EditorGUI.DisabledScope unavailable = new EditorGUI.DisabledScope(owner == null);
             bool open = GUI.Button(rect, label, EditorStyles.popup);
-            DialogueStepControls.Draw(settings.FindPropertyRelative("CompletionStep"), current);
+            SerializedProperty step = settings.FindPropertyRelative("CompletionStep");
+            DialogueStepControls.Draw(step, current);
             if (!open)
                 return;
-            // Only build the candidate list when its menu is opened.
+            // Look up local cards only when the picker is opened.
             UnityEngine.Object target = selection.serializedObject.targetObject;
             string path = selection.propertyPath;
+            string stepPath = step.propertyPath;
             System.Func<bool> guard = StudioFieldMenu.Guard(target, path);
             GenericMenu menu = new GenericMenu { allowDuplicateNames = true };
             foreach (ObjectInteraction candidate in owner.GetComponents<ObjectInteraction>())
@@ -170,6 +170,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         field.longValue = identity;
                     else
                         field.objectReferenceValue = candidate;
+                    // A checkpoint belongs to its source dialogue.
+                    if (candidate != current)
+                        data.FindProperty(stepPath).boxedValue = new DialogueStepReference();
                     data.ApplyModifiedProperties();
                     StudioFieldMenu.Notify(target);
                 });
@@ -177,11 +180,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             menu.DropDown(rect);
         }
 
-        /// <summary>Creates and assigns an empty catalog without changing the applied interaction.</summary>
-        /// <param name="property">Draft catalog reference receiving the new asset.</param>
+        /// <summary>Creates an empty catalog, assigns it to the draft and opens its editor.</summary>
+        /// <param name="property">Draft field that receives the new catalog.</param>
         private static void Create(SerializedProperty property)
         {
-            // Cancelling the picker leaves the interaction unchanged.
             string path = EditorUtility.SaveFilePanelInProject("New Order Catalog", "Order Catalog", "asset", "Choose where to save the catalog.");
             if (string.IsNullOrEmpty(path))
                 return;

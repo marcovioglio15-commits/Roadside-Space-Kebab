@@ -6,12 +6,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Lets the main workspace review each retained proposal without applying unrelated changes.</summary>
+    /// <summary>Lists pending changes and applies or discards the selected row.</summary>
     internal sealed class ObjectPendingWindow : EditorWindow
     {
         #region Types
 
-        /// <summary>Executes one row's validated transaction.</summary>
+        /// <summary>Applies one row and reports why a save failed.</summary>
+        /// <param name="warning">Reason the row could not be applied.</param>
+        /// <returns>True if the row was applied.</returns>
         private delegate bool ApplyScope(out string warning);
 
         #endregion
@@ -30,13 +32,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Drawing
 
-        /// <summary>Shows the main workspace's retained drafts, structural edits and Scene Setup.</summary>
+        /// <summary>Opens the Pending Changes window.</summary>
         internal static void Open()
         {
             GetWindow<ObjectPendingWindow>("Pending Changes").Show();
         }
 
-        /// <summary>Lists all scopes above the fixed actions for the selected draft.</summary>
+        /// <summary>Lists pending scene, prefab and card changes above the save controls.</summary>
         private void OnGUI()
         {
             ObjectWorkspace state = ObjectWorkspace.instance;
@@ -72,7 +74,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             DrawFooter();
         }
 
-        /// <summary>Displays a retained interaction using its existing snapshot without copying the proposal.</summary>
+        /// <summary>Adds a row for an active or saved card draft.</summary>
         /// <param name="state">Persistent workspace.</param>
         /// <param name="key">Stable draft identity.</param>
         /// <param name="owner">Object name captured with the proposal.</param>
@@ -93,14 +95,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 () => ObjectPendingChanges.DiscardDraft(state, key));
         }
 
-        /// <summary>Lets the user select one draft for the fixed actions.</summary>
+        /// <summary>Draws a row and gives its Apply and Discard actions to the footer when selected.</summary>
         /// <param name="key">Stable scope identity.</param>
         /// <param name="label">Object and scope name.</param>
         /// <param name="apply">Validated transaction for this row.</param>
         /// <param name="discard">Reset for this row.</param>
         private void DrawScope(string key, string label, ApplyScope apply, Action discard)
         {
-            // Retain selection by draft key even if other rows are resolved or added.
+            // Keep selection by key when rows above this one change.
             if (GUILayout.Toggle(selectedKey == key, label, EditorStyles.miniButton))
                 selectedKey = key;
             if (selectedKey == key)
@@ -110,7 +112,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Executes only the selected draft and refreshes the main workspace.</summary>
+        /// <summary>Applies or discards the selected row and refreshes the workspace.</summary>
         private void DrawFooter()
         {
             using EditorGUI.DisabledScope nothingSelected = new EditorGUI.DisabledScope(selectedApply == null);

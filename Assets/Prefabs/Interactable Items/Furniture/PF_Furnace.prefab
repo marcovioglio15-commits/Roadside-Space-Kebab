@@ -134,6 +134,33 @@ MonoBehaviour:
         Rotation: {x: 0, y: 0, z: 0}
         PreviewPrefab: {fileID: 2615674392044304233, guid: dbc2bd29052637e46920a7c7e7633213, type: 3}
       PreviewPrefab: {fileID: 0}
+    ScoopAnimation:
+      Motion:
+        Snap: 0
+        SnapSpace: 0
+        Position: {x: 0, y: 0, z: 0}
+        Rotation: {x: 0, y: 0, z: 0}
+        Instant: 1
+        Duration: 0.35
+        RequireInput: 0
+        Animate: 0
+        AnimateOther: 0
+        Path: 
+        AnimationSpace: 0
+        StateA:
+          Position: {x: 0, y: 0, z: 0}
+          Rotation: {x: 0, y: 0, z: 0}
+          Scale: {x: 1, y: 1, z: 1}
+        StateB:
+          Position: {x: 0, y: 0, z: 0}
+          Rotation: {x: 0, y: 0, z: 0}
+          Scale: {x: 1, y: 1, z: 1}
+        AnimationDuration: 0.35
+        ForwardRotation: 0
+        Return: 1
+        ReturnDuration: 0.35
+        ReturnRotation: 0
+      ReadyFlags: []
     ConsumeOn:
       Enabled: 0
       DialogueName: 
@@ -240,7 +267,7 @@ MonoBehaviour:
         m_Bits: 4294967227
       fixedHud: 1
       anchorOffset: {x: 0, y: 0, z: 0}
-      worldOffset: {x: 0, y: 0.25, z: 0}
+      worldOffset: {x: 0, y: 0.7, z: 0}
       screenOffset: {x: 0, y: 35}
       followSmoothing: 0.035
       appearance: 1
@@ -250,18 +277,18 @@ MonoBehaviour:
       exitDuration: 0.16
     style:
       content: Oven
-      font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-      fontSize: 20
+      font: {fileID: 0}
+      fontSize: 24
       fontStyle: 0
       textColor: {r: 1, g: 1, b: 1, a: 1}
       alignment: 4
-      richText: 1
+      richText: 0
       horizontalOverflow: 0
-      verticalOverflow: 1
-      size: {x: 360, y: 64}
+      verticalOverflow: 0
+      size: {x: 280, y: 64}
       textSizeOffset: {x: -24, y: -12}
       textOffset: {x: 0, y: 0}
-      showBackground: 0
+      showBackground: 1
       backgroundColor: {r: 0.04, g: 0.06, b: 0.08, a: 0.88}
       backgroundSprite: {fileID: 0}
       backgroundType: 0
@@ -317,7 +344,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d69ddefe9b2499095a570e106dd4e91, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectDispenser
   interactionName: Scoop Pizza Rossa
   toolRequirement:
@@ -370,6 +397,8 @@ MonoBehaviour:
     Unlimited: 0
     Stock: 1
     DestroyWhenEmpty: 0
+    DispenseSound: 0
+    IndirectDispenseSound: 1
     Mode: 3
     SeparateToolOutput: 0
     ToolMode: 2
@@ -394,7 +423,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9d69ddefe9b2499095a570e106dd4e91, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.ObjectDispenser
   interactionName: Scoop Pizza Margherita
   toolRequirement:
@@ -447,6 +476,8 @@ MonoBehaviour:
     Unlimited: 0
     Stock: 1
     DestroyWhenEmpty: 0
+    DispenseSound: 0
+    IndirectDispenseSound: 1
     Mode: 3
     SeparateToolOutput: 0
     ToolMode: 2

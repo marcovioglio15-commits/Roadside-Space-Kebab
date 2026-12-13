@@ -23,11 +23,6 @@ MonoBehaviour:
     Mode: 2
     Inherit: 1
     Enabled: 1
-  - Guid: cae963759b9c004485a7d63a3f7c0908
-    Color: {r: 0.025201082, g: 1, b: 0, a: 1}
-    Mode: 2
-    Inherit: 1
-    Enabled: 1
   - Guid: e2471c1ce70123f4eaf2e3e9b81467cf
     Color: {r: 0.3, g: 0.8, b: 1, a: 1}
     Mode: 2

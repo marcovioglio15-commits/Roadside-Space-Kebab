@@ -6,18 +6,18 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Requires physical contact with a collider belonging to one of the selected project flags.</summary>
+    /// <summary>Makes an interaction wait for contact with a surface that has the required flags.</summary>
     [Serializable]
     public sealed class FlagContactRequirement
     {
         #region Fields
 
         [Header("Required Contact")]
-        [Tooltip("Allow this interaction only while its collider touches an object with one of the selected flags.")]
+        [Tooltip("Require a touching surface that passes the flag match below.")]
         public bool Enabled;
         [Tooltip("Accepted project flags on the contacted collider or one of its parents.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Require any selected flag or all selected flags on the contacted object or its parents.")]
+        [Tooltip("Match any selected flag or require them all along the contacted object's parent chain.")]
         public ObjectFlagMatch Match;
         [Tooltip("Maximum surface separation accepted as direct contact, in metres.")]
         [Range(0f, 0.1f)]
@@ -31,12 +31,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks selected flags and contact distance without modifying saved values.</summary>
+        /// <summary>Checks the active contact's flags, match mode and surface tolerance.</summary>
         /// <param name="warning">Receives an incomplete flag selection or invalid tolerance.</param>
-        /// <returns>True when disabled or configured with distinct flag names and finite tolerance.</returns>
+        /// <returns>True if the requirement is off or all of its settings are valid.</returns>
         public bool TryValidate(out string warning)
         {
-            // Native flag existence is checked against the destination object before activation.
             warning = string.Empty;
             if (!Enabled)
                 return true;
@@ -53,7 +52,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Checks exact flagged contact at an interaction boundary using a reusable physics buffer.</summary>
+    /// <summary>Finds surfaces that touch an item for flag checks and contact-based commands.</summary>
     internal sealed class FlagContactQuery
     {
         #region State
@@ -66,34 +65,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Contact
 
-        /// <summary>Accepts one matching surface without requiring a Rigidbody or Object Item on the counterpart.</summary>
+        /// <summary>Checks for one touching surface whose collider or parents have the required flags.</summary>
         /// <param name="item">Interaction owner excluded from counterpart results.</param>
         /// <param name="owned">Colliders captured when the owner was activated.</param>
         /// <param name="settings">Validated flag and distance requirement.</param>
         /// <returns>True when disabled or touching an eligible flagged surface.</returns>
         internal bool Allows(ObjectItem item, Collider[] owned, FlagContactRequirement settings)
         {
-            // Queries run only for a requested interaction, after scripted transforms have settled.
             if (!settings.Enabled)
                 return true;
             return Query(item, owned, settings.Tolerance, settings.IncludeTriggers, null, settings);
         }
 
-        /// <summary>Collects each touching collider for commands that must operate on every matching physical body.</summary>
+        /// <summary>Collects touching colliders for commands such as Eject that need the whole set.</summary>
         /// <param name="item">Owner excluded from contacts.</param>
         /// <param name="owned">Cached owner colliders.</param>
         /// <param name="tolerance">Maximum allowed surface separation.</param>
         /// <param name="includeTriggers">Whether trigger geometry participates.</param>
         /// <param name="contacts">Reusable destination receiving distinct colliders.</param>
-        /// <returns>True when the complete query fit its buffer; false cancels an incomplete result.</returns>
+        /// <returns>True if the buffer held the entire query. False clears the result.</returns>
         internal bool Collect(ObjectItem item, Collider[] owned, float tolerance, bool includeTriggers, HashSet<Collider> contacts)
         {
-            // Shared geometry checks keep Eject and contact-gated Slice consistent.
             contacts.Clear();
             return Query(item, owned, tolerance, includeTriggers, contacts, null);
         }
 
-        /// <summary>Runs one exact contact implementation for first-match checks and complete collections.</summary>
+        /// <summary>Checks nearby shapes for actual contact and returns the first match or the complete set.</summary>
         /// <param name="item">Excluded interaction owner.</param>
         /// <param name="owned">Cached collider hierarchy.</param>
         /// <param name="tolerance">Permitted surface gap.</param>
@@ -104,7 +101,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool Query(ObjectItem item, Collider[] owned, float tolerance, bool includeTriggers,
             HashSet<Collider> contacts, FlagContactRequirement filter)
         {
-            // Full buffers fail closed, preventing an arbitrary subset of touching objects from being ejected.
+            // Use current poses even when the request arrived between physics steps.
             Physics.SyncTransforms();
             foreach (Collider collider in owned)
             {
@@ -114,6 +111,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 int count = item.gameObject.scene.GetPhysicsScene().OverlapSphere(bounds.center,
                     bounds.extents.magnitude + tolerance, buffer, ~0,
                     includeTriggers ? QueryTriggerInteraction.Collide : QueryTriggerInteraction.Ignore);
+                // A full result can miss contacts, so discard it rather than act on a partial set.
                 if (count == buffer.Length)
                 {
                     contacts?.Clear();
@@ -137,14 +135,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return contacts != null;
         }
 
-        /// <summary>Checks the collider and its parents so flagged table roots can own compound surfaces.</summary>
+        /// <summary>Checks the collider and its parents for the requested flags.</summary>
         /// <param name="branch">Contacted collider transform.</param>
         /// <param name="flags">Accepted project flags.</param>
         /// <param name="match">Any or all selected flags.</param>
         /// <returns>True when ancestors satisfy the selected flags.</returns>
         internal static bool Matches(Transform branch, ObjectFlag[] flags, ObjectFlagMatch match)
         {
-            // Each flag may belong to the collider itself or an owning parent.
+            // All mode can find different flags on different ancestors of the same collider.
             foreach (ObjectFlag flag in flags)
             {
                 bool found = ObjectIdentity.FindInParents(branch, flag) != null;

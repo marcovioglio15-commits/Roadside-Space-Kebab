@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Evaluates all registered object hovers from one camera and a player resolved by flag.</summary>
+    /// <summary>Runs hover, dialogue, and object interactions for the player and camera.</summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(1000)]
     [AddComponentMenu("Objects Logic Studio/Hover Observer")]
@@ -13,15 +13,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Observation")]
-        [Tooltip("Main gameplay camera. An empty reference uses a Camera on this same object.")]
+        [Tooltip("Gameplay camera. Leave empty to use a Camera on this object.")]
         [SerializeField]
         private Camera view;
 
-        [Tooltip("Flag identifying the player root. A matching camera ancestor takes priority; otherwise exactly one active object with this flag is required.")]
+        [Tooltip("Flag on the player root. A match above the camera comes first. Otherwise, only one active object may have this flag.")]
         [SerializeField]
         private ObjectFlag playerFlag;
 
-        [Tooltip("Optional scene HUD override. Empty resolves the single authored HUD in this gameplay scene; prefab observers need no UI children.")]
+        [Tooltip("HUD to use. Leave empty to find the single active Scene HUD in this scene.")]
         [SerializeField]
         private ObjectSceneHud sceneHud;
 
@@ -46,33 +46,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Camera currently supplying projection, clipping and sight origin.</summary>
+        /// <summary>Camera used for aim, range on screen, and line of sight.</summary>
         public Camera View => resolvedView;
-        /// <summary>Authored camera reference available to editor setup before Play begins.</summary>
+        /// <summary>Camera assigned in the editor, before the runtime lookup.</summary>
         public Camera ConfiguredView => view;
-        /// <summary>Shared dialogue presentation authored on the player or in the scene.</summary>
+        /// <summary>Dialogue panel from the scene HUD.</summary>
         public DialogueHud DialogueHud => resolvedHud != null ? resolvedHud.Dialogue : null;
-        /// <summary>Existing shared progress overlay for prolonged assembly.</summary>
+        /// <summary>Progress panel used while the player charges assembly.</summary>
         public AssemblyChargeHud AssemblyHud => resolvedHud != null ? resolvedHud.Assembly : null;
-        /// <summary>Shared scene hover label used by every detected item.</summary>
+        /// <summary>Label reused by hover targets in this scene.</summary>
         internal HoverLabel HoverHud => resolvedHud != null ? resolvedHud.Hover : null;
-        /// <summary>Optional authored scene binding exposed to editor tools.</summary>
+        /// <summary>Scene HUD assigned in the editor, if any.</summary>
         public ObjectSceneHud SceneHud => sceneHud;
-        /// <summary>Cached identified root used for distance and player-collider filtering.</summary>
+        /// <summary>Player root used for reach checks and to skip the player's colliders.</summary>
         public Transform Player => player;
-        /// <summary>Current gameplay player used by scene-preserving respawn.</summary>
+        /// <summary>Player available to respawn in the current scene.</summary>
         internal static Transform ActivePlayer => HasPlayer ? active.player : null;
-        /// <summary>Gameplay camera used for offscreen presence limits.</summary>
+        /// <summary>Current camera used for offscreen limits and world counters.</summary>
         internal static Camera ActiveView => active != null ? active.resolvedView : null;
-        /// <summary>Cached tools belonging to the sole active observer player.</summary>
+        /// <summary>Tools on the current player, if available.</summary>
         internal static CatOnASkateboard.PlayerStudio.PlayerTools ActiveTools => HasPlayer ? active.tools : null;
-        /// <summary>Whether tool restrictions have an active player context.</summary>
+        /// <summary>Item in the current player's carry slot, if any.</summary>
+        internal static ObjectGrab ActiveHeld => HasPlayer ? active.HeldObject : null;
+        /// <summary>Whether the observer has a player active in the scene.</summary>
         internal static bool HasPlayer => active != null && active.player != null && active.player.gameObject.activeInHierarchy;
         /// <summary>Flag used by the observer's player lookup.</summary>
         public ObjectFlag PlayerFlag => playerFlag;
-        /// <summary>Most recent unavailable-context diagnostic.</summary>
+        /// <summary>Most recent camera, player, or HUD warning.</summary>
         public string Warning => lastWarning;
-        /// <summary>The player's single occupied carry slot; null after Drop, Throw or loss of context.</summary>
+        /// <summary>Item in the carry slot, if any.</summary>
         public ObjectGrab HeldObject => singles.Held;
 
         #endregion
@@ -81,41 +83,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Exposes cached held shapes only when ordinary world queries cannot reach them.</summary>
-        /// <param name="root">Player root owning the cursor query.</param>
-        /// <returns>Borrowed collider array for the current non-colliding carry item, or null.</returns>
+        /// <summary>Supplies held colliders when the item is excluded from normal physics queries.</summary>
+        /// <param name="root">Player making the cursor query.</param>
+        /// <returns>Cached colliders for that player's held item, or null when no extra shapes are needed.</returns>
         internal static Collider[] CarriedTargetShapes(Transform root)
         {
             ObjectGrab held = active != null && active.player == root ? active.HeldObject : null;
             return held != null && held.IsHeld && held.Body != null && !held.Body.detectCollisions ? held.Colliders : null;
         }
 
-        /// <summary>Clears singleton ownership at every Play entry, including disabled domain reload.</summary>
+        /// <summary>Clears the previous observer and restores ignored collisions at Play entry.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOwnership()
         {
-            // An enabled observer claims the role again from its first LateUpdate.
             ShotBurstCollisions.Restore(true);
             active = null;
         }
 
-        /// <summary>Requests fresh context when the observer is explicitly enabled.</summary>
+        /// <summary>Schedules a new camera, player, and HUD lookup when enabled.</summary>
         private void OnEnable()
         {
-            // Reacquisition never instantiates a player, camera or UI.
             RefreshContext();
         }
 
-        /// <summary>Releases ownership and hides all labels before another observer takes over.</summary>
+        /// <summary>Stops input and dialogue and releases the active view when disabled.</summary>
         private void OnDisable()
         {
-            // Input subscriptions belong to this observer even when another observer owns the view.
+            // Release this observer's input and HUD even if it never claimed the active view.
             singles.Reset();
             dialogues.Reset();
             if (resolvedHud != null)
                 resolvedHud.Unbind(this);
             resolvedHud = null;
-            // A duplicate observer must not hide the active observer's output.
+            // Only the active observer may reset the shared registries and labels.
             if (active != this)
                 return;
             active = null;
@@ -125,10 +125,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             HoverRegistry.HideAll();
         }
 
-        /// <summary>Runs after Player Studio's camera follow and updates existing labels.</summary>
+        /// <summary>Processes tool impacts and normal input after Player Studio moves the camera.</summary>
         private void LateUpdate()
         {
-            // One active observer prevents competing projections onto the same UI.
+            // Keep one observer in charge of the shared hover and input pass.
             if (active != null && active != this)
             {
                 Report("Only one Hover Observer can be active. Disable the previous observer before switching views.");
@@ -136,6 +136,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             active = this;
             ShotBurstCollisions.Restore();
+            // Retry camera, player, and HUD lookup once a second in unscaled time.
             if (Time.unscaledTime >= nextResolve)
             {
                 nextResolve = Time.unscaledTime + 1f;
@@ -144,6 +145,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             bool available = resolvedView != null && resolvedView.isActiveAndEnabled && player != null
                 && player.gameObject.activeInHierarchy;
+            // Look up tools again only when the player root changes.
             if (toolsOwner != player)
             {
                 toolsOwner = player;
@@ -151,7 +153,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (available)
             {
-                // Contact pulses use the normal drivers, but never advance a continuous process twice in one frame.
+                // Feed impact commands to the usual drivers before reading normal player input.
                 while (InteractionProjectileInput.TryTake(this, out InteractionProjectileInput.Pulse hit))
                 {
                     using InteractionProjectileInput.Scope scope = new InteractionProjectileInput.Scope(hit);
@@ -161,6 +163,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     singles.Tick(this, dialogues.Tick(this, singles));
                 }
                 ShotBurstCollisions.EndImpacts();
+                // Update hover before choosing actions for the player's normal input.
                 InteractionUnlockRegistry.Tick(this);
                 AssemblyInteractionRegistry.Tick(this);
                 HoverRegistry.Tick(this);
@@ -169,6 +172,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             else if (hadContext)
             {
+                // Stop interactions once when the camera or player becomes unavailable.
                 singles.Reset();
                 dialogues.Reset();
                 InteractionUnlockRegistry.Reset();
@@ -182,16 +186,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Context
 
-        /// <summary>Replaces only the active observer's actual carried source after a consuming slice.</summary>
+        /// <summary>Hands Slice outputs to the player when Slice consumes the held item.</summary>
         /// <param name="source">Held item whose outputs replace it.</param>
-        /// <param name="replacement">Prepared temporary carry group.</param>
-        /// <returns>True when the existing observer transferred its carry ownership.</returns>
+        /// <param name="replacement">Carry group for the new pieces.</param>
+        /// <returns>True when the carry slot accepted the group.</returns>
         internal static bool ReplaceHeld(ObjectGrab source, ObjectGrab replacement)
         {
             return active != null && active.singles.ReplaceHeld(active, source, replacement);
         }
 
-        /// <summary>Releases ongoing player interactions before a scene-local respawn.</summary>
+        /// <summary>Stops the observed player's interactions before respawn.</summary>
         /// <param name="root">Player whose carry and dialogue state must stop.</param>
         internal static void ReleasePlayer(Transform root)
         {
@@ -202,10 +206,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             HoverRegistry.HideAll();
         }
 
-        /// <summary>Requests a new camera and identified player after an explicit runtime camera or flag change.</summary>
+        /// <summary>Clears the current setup so the next update can pick up a camera or player change.</summary>
         public void RefreshContext()
         {
-            // Camera replacement also releases held objects, scene panels and private input subscriptions.
+            // End interactions and release the old UI before looking up replacements.
             if (resolvedHud != null)
                 resolvedHud.Unbind(this);
             resolvedHud = null;
@@ -213,7 +217,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             dialogues.Reset();
             InteractionUnlockRegistry.Reset();
             AssemblyInteractionRegistry.Reset();
-            // Reset cached ownership without looking through the scene every frame.
+            // Let the next update run the lookup immediately.
             resolvedView = null;
             player = null;
             nextResolve = 0f;
@@ -222,10 +226,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 HoverRegistry.HideAll();
         }
 
-        /// <summary>Connects only preauthored scene panels at the context-resolution boundary.</summary>
+        /// <summary>Uses the assigned HUD or connects to the scene's single active HUD.</summary>
         private void ResolveHud()
         {
             ObjectSceneHud next = sceneHud != null ? sceneHud : ObjectSceneHud.Find(gameObject.scene);
+            // Release the old HUD before offering control to the new one.
             if (next != resolvedHud && resolvedHud != null)
                 resolvedHud.Unbind(this);
             resolvedHud = next;
@@ -233,10 +238,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Report("Add one valid Scene HUD to the gameplay scene before Play. UI is never created at runtime.");
         }
 
-        /// <summary>Resolves missing context at most once per second, allowing player spawn and respawn.</summary>
+        /// <summary>Finds the gameplay camera and the player it should observe.</summary>
         internal void ResolveContext()
         {
-            // An explicit camera remains authoritative; no Unity Tag is used for discovery.
+            // Keep the assigned camera ahead of the Camera beside this component.
             Camera nextView = view != null ? view : GetComponent<Camera>();
             if (nextView != resolvedView)
             {
@@ -249,7 +254,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Report("Assign the gameplay camera and an Object Flag for the player.");
                 return;
             }
-            // Camera ancestors take precedence; otherwise the active registry must be unambiguous.
+            // Try the camera's parents first. Use the registry only when they have no match.
             ObjectIdentity identity = ObjectIdentity.FindInParents(resolvedView.transform, playerFlag);
             if (identity == null)
                 identity = ObjectIdentityRegistry.FindUnique(playerFlag);
@@ -261,11 +266,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 lastWarning = string.Empty;
         }
 
-        /// <summary>Reports context changes once instead of repeating the same warning during retries.</summary>
-        /// <param name="warning">Action needed to restore observation.</param>
+        /// <summary>Reports a setup warning when it differs from the last recorded warning.</summary>
+        /// <param name="warning">Message explaining the setup problem.</param>
         private void Report(string warning)
         {
-            // Recovery clears the warning so a later independent failure can be reported again.
             if (lastWarning == warning)
                 return;
             lastWarning = warning;
@@ -276,18 +280,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Detection
 
-        /// <summary>Checks range, camera viewport, mode-specific targeting and clean line of sight.</summary>
-        /// <param name="target">Interaction with validated configuration.</param>
-        /// <param name="colliders">Cached target collider hierarchy.</param>
-        /// <param name="hitDistance">Receives squared camera-to-target distance for centre-hit arbitration.</param>
-        /// <returns>True when this object may display its label.</returns>
+        /// <summary>Tests whether the player can see and reach a hover target in its aim mode.</summary>
+        /// <param name="target">Object offering a hover label.</param>
+        /// <param name="colliders">Target colliders already collected for the check.</param>
+        /// <param name="hitDistance">Squared distance from the camera, used to choose between hits.</param>
+        /// <returns>True when the target can show its label.</returns>
         internal bool Evaluate(ObjectHover target, Collider[] colliders, out float hitDistance)
         {
-            // Collider modes test the actual hit surface even when the root pivot is off-screen or out of reach.
             Vector3 anchor = target.WorldAnchor;
             HoverSettings settings = target.Settings;
             Rect viewport = resolvedView.pixelRect;
             hitDistance = float.PositiveInfinity;
+            // Project the anchor in View Center. For collider modes, measure from the surface hit.
             switch (settings.TargetMode)
             {
                 case HoverTargetMode.ViewCenter:
@@ -303,6 +307,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     Vector2 cursor = viewport.center;
                     if (settings.TargetMode == HoverTargetMode.Cursor)
                     {
+                        // Mouse coordinates are available only on the main display with an unlocked cursor.
                         if (Mouse.current == null || Cursor.lockState == CursorLockMode.Locked || resolvedView.targetDisplay != 0)
                             return false;
                         cursor = Mouse.current.position.ReadValue();
@@ -317,6 +322,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 default:
                     return false;
             }
+            // Compare reach from the player and sight from the view after choosing the point.
             hitDistance = (anchor - resolvedView.transform.position).sqrMagnitude;
             return (anchor - player.position).sqrMagnitude <= settings.PlayerDistance * settings.PlayerDistance
                 && physics.HasSight(this, target, anchor);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Reuses bound local tracks and composes their offsets after controller animation.</summary>
+    /// <summary>Plays parallel transform tracks on top of a visitor's path and Animator pose.</summary>
     internal sealed class SpawnFlowTransformRun
     {
         #region State
@@ -18,7 +18,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Whether the longest one-shot track has reached its final destination.</summary>
+        /// <summary>True when a one-shot role has finished its longest track.</summary>
         internal bool Finished => !looping && elapsed >= duration;
 
         #endregion
@@ -26,13 +26,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Lifecycle
 
-        /// <summary>Maps exact prefab transforms to clone transforms once, including duplicate names.</summary>
-        /// <param name="settings">Validated parallel tracks for one role.</param>
-        /// <param name="original">Prefab hierarchy in component order.</param>
-        /// <param name="generated">Matching clone hierarchy before activation.</param>
+        /// <summary>Links each track to its transform on the visitor and sets its loop time.</summary>
+        /// <param name="settings">Parallel tracks for one role.</param>
+        /// <param name="original">Prefab transforms in hierarchy order.</param>
+        /// <param name="generated">Matching transforms on the visitor before enable.</param>
         internal SpawnFlowTransformRun(SpawnFlowTransformTrack[] settings, Transform[] original, Transform[] generated)
         {
-            // All role bindings and samplers are allocated before the visitor starts moving.
+            // Tracks that share a loop wait for the longest track before restarting.
             foreach (SpawnFlowTransformTrack track in settings)
                 duration = Mathf.Max(duration, SpawnFlowPathSampling.Duration(track.Animation));
             tracks = new Track[settings.Length];
@@ -44,11 +44,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Restarts every track from identity without changing the underlying visitor pose.</summary>
-        /// <param name="repeat">Whether the role repeats until replaced.</param>
+        /// <summary>Removes the old offsets and restarts the role's tracks from their base pose.</summary>
+        /// <param name="repeat">True to loop until another role takes over.</param>
         internal void Begin(bool repeat)
         {
-            // Each track retains its selected shared or independent cycle.
             Restore();
             elapsed = 0f;
             looping = repeat;
@@ -56,10 +55,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 track.Begin();
         }
 
-        /// <summary>Removes only the previous additive pose before movement and physics can continue.</summary>
+        /// <summary>Removes the last offsets before the path or Animator updates the base pose.</summary>
         internal void Restore()
         {
-            // Local offsets can be removed in any hierarchy order without moving descendant local poses.
+            // Each track restores local values, so parent and child order does not matter here.
             foreach (Track track in tracks)
                 track.Restore();
         }
@@ -67,14 +66,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Playback
 
-        /// <summary>Advances cached cursors while each track retains its selected loop timing.</summary>
-        /// <param name="delta">Scaled seconds; zero retains the current pose during pause.</param>
+        /// <summary>Advances each track by the frame's game time.</summary>
+        /// <param name="delta">Seconds of game time since the last sample.</param>
         internal void Tick(float delta)
         {
-            // Finished death tracks keep their last sample without further timing work.
+            // A one-shot role holds its last pose after it finishes.
             if (Finished)
                 return;
-            // Modulo handles long frames without replaying every skipped cycle.
+            // Skip full loops after a long frame and keep only the time in the current loop.
             elapsed += delta;
             if (looping && elapsed >= duration)
                 elapsed %= duration;
@@ -82,10 +81,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 track.Tick(delta, looping);
         }
 
-        /// <summary>Applies sampled offsets after Unity has evaluated the Animator.</summary>
+        /// <summary>Applies the track offsets in LateUpdate after Unity evaluates the Animator.</summary>
         internal void Apply()
         {
-            // Sampling and transform writes stay separate so controllers cannot overwrite these offsets.
             foreach (Track track in tracks)
                 track.Apply();
         }
@@ -93,7 +91,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #endregion
 
-        /// <summary>Retains one exact target and the reversible offset applied in the previous frame.</summary>
+        /// <summary>Stores one target, its playback and the last offset to remove.</summary>
         private sealed class Track
         {
             #region State
@@ -113,32 +111,30 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             #region Methods
             #region Playback
 
-            /// <summary>Captures a resolved target without retaining any hierarchy lookup.</summary>
-            /// <param name="target">Clone root or child receiving local offsets.</param>
-            /// <param name="animation">Validated relative keyframes.</param>
-            /// <param name="cycle">Shared or independent loop duration; zero holds an immediate pose.</param>
+            /// <summary>Sets up one track after finding its target transform.</summary>
+            /// <param name="target">Visitor root or child that receives the motion.</param>
+            /// <param name="animation">Path containing the local offsets.</param>
+            /// <param name="cycle">Loop time in seconds. Zero holds an immediate pose.</param>
             internal Track(Transform target, SpawnFlowAnimation animation, float cycle)
             {
-                // Targets remain stable throughout this visitor's lifetime.
                 this.target = target;
                 this.animation = animation;
                 this.cycle = cycle;
             }
 
-            /// <summary>Resets the reused sampler to an identity offset.</summary>
+            /// <summary>Restarts playback from the unmodified local pose.</summary>
             internal void Begin()
             {
-                // Identity preserves the underlying path and controller pose.
                 elapsed = 0f;
                 playback.Begin(animation, PlayerToolPose.Identity);
             }
 
-            /// <summary>Advances one track and skips complete cycles without allocating or losing time.</summary>
-            /// <param name="delta">Scaled seconds available for the current cycle.</param>
-            /// <param name="repeat">Whether this role loops until interrupted.</param>
+            /// <summary>Steps this track and skips any full loops elapsed since the last sample.</summary>
+            /// <param name="delta">Seconds of game time to advance.</param>
+            /// <param name="repeat">True if the current role loops.</param>
             internal void Tick(float delta, bool repeat)
             {
-                // Zero-duration tracks hold their immediate endpoint instead of creating an endless loop.
+                // A zero-length track holds its pose and never restarts.
                 elapsed += delta;
                 if (repeat && cycle > 0f && elapsed >= cycle)
                 {
@@ -149,10 +145,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 playback.Tick(delta);
             }
 
-            /// <summary>Adds the sampled offset to the current path or controller pose.</summary>
+            /// <summary>Adds the current sample to the target's local transform.</summary>
             internal void Apply()
             {
-                // A target destroyed by an interaction cannot redirect animation to another branch.
                 if (target == null || applied)
                     return;
                 PlayerToolPose pose = playback.Pose;
@@ -164,10 +159,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 applied = true;
             }
 
-            /// <summary>Removes the applied offset while retaining independent root travel.</summary>
+            /// <summary>Takes off the previous track offset while keeping the visitor's underlying pose.</summary>
             internal void Restore()
             {
-                // Subtracting the applied offset retains movement received since the last LateUpdate.
+                // Reverse only the changes this track wrote last frame.
                 if (!applied)
                     return;
                 if (target != null)

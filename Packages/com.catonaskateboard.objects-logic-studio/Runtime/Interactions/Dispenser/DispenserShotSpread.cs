@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Builds an outward burst with enough lift and tumble for flat and heavy outputs.</summary>
+    /// <summary>Spreads objects outward when a shot triggers the dispenser.</summary>
     internal readonly struct DispenserShotSpread
     {
         #region State
@@ -18,23 +18,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Launch
 
-        /// <summary>Captures a small shot bias and a strong minimum launch speed.</summary>
+        /// <summary>Sets the fan's speed, angle variation and bias from the incoming shot.</summary>
         /// <param name="velocity">Incoming contact velocity in world space.</param>
-        /// <param name="distanceMultiplier">Relative free-flight distance for the burst.</param>
+        /// <param name="distanceMultiplier">Multiplier for how far the objects travel in free flight.</param>
         internal DispenserShotSpread(Vector3 velocity, float distanceMultiplier) : this()
         {
-            // The shot influences the fan but cannot send it straight back into the dispenser.
+            // A missing or invalid hit velocity leaves the output without a burst.
             float magnitude = velocity.magnitude;
             if (!float.IsFinite(magnitude) || magnitude < 0.001f)
                 return;
             incoming = Vector3.ProjectOnPlane(velocity, Vector3.up).normalized;
             speed = 4.3f + Mathf.Min(magnitude * 0.065f, 1.7f);
             phase = Random.Range(-7f, 7f);
-            // Keep the fan's angles and tumble while scaling free-flight range at equal heights.
+            // Flight range at equal heights scales with the square of launch speed.
             launchScale = Mathf.Sqrt(distanceMultiplier);
         }
 
-        /// <summary>Fans outputs away from the outlet with distinct speeds, lift and roll.</summary>
+        /// <summary>Calculates one output's launch along the fan with lift and spin.</summary>
         /// <param name="pivot">Dispenser world pivot.</param>
         /// <param name="outlet">World position of the selected outlet.</param>
         /// <param name="fallback">Dispenser forward when the outlet lies on the vertical axis.</param>
@@ -47,7 +47,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             velocity = tumble = Vector3.zero;
             if (speed <= 0f)
                 return;
-            // The room-facing outlet sets the forward half-plane. The shot can skew the fan within it.
+            // Use the direction from the pivot to the outlet as the fan's outward direction.
             Vector3 away = Vector3.ProjectOnPlane(outlet - pivot, Vector3.up).normalized;
             if (away.sqrMagnitude < 0.001f)
                 away = incoming.sqrMagnitude > 0.001f ? incoming : Vector3.ProjectOnPlane(fallback, Vector3.up).normalized;
@@ -59,7 +59,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             float outward = Vector3.Dot(direction, away);
             if (outward < 0.2f)
                 direction = (direction + away * (0.2f - outward)).normalized;
-            // Alternating roll keeps the outline of a flat plate visible during its flight.
+            // Vary the lift and alternate roll so flat outputs tumble in different directions.
             float lift = 2.75f + Mathf.Repeat(index * 0.618f, 1f) * 1.45f;
             velocity = (direction * speed + Vector3.up * lift) * launchScale;
             tumble = Vector3.Cross(Vector3.up, direction) * (index % 2 == 0 ? 13f : -13f) + Vector3.up * 4f;

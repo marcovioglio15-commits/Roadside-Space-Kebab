@@ -7,12 +7,14 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Creates saved money and timer text before Play, or selects existing counters.</summary>
+    /// <summary>Sets up money counters and order timers on the HUD or in the world.</summary>
     internal sealed class CounterWindow : EditorWindow
     {
         #region Types
 
+        /// <summary>Chooses which value the counter displays.</summary>
         private enum CounterKind { Money, OrderTimer }
+        /// <summary>Chooses between a HUD label and 3D text.</summary>
         private enum CounterDisplay { Hud, World }
 
         #endregion
@@ -20,35 +22,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #region Serialized Fields
 
         [Header("Counter")]
-        [Tooltip("Value displayed by the new counter.")]
+        [Tooltip("Show collected money or the order timer.")]
         [SerializeField]
         private CounterKind kind;
-        [Tooltip("Use the shared scene HUD or a spatial TMP text.")]
+        [Tooltip("Place the counter on the scene HUD or use 3D text.")]
         [SerializeField]
         private CounterDisplay display;
-        [Tooltip("Optional existing counter to inspect instead of creating another one.")]
+        [Tooltip("Assign a counter to select it in the Inspector.")]
         [SerializeField]
         private MonoBehaviour existing;
-        [Tooltip("Optional parent for a spatial counter.")]
+        [Tooltip("Parent for the world counter. Leave empty to place it at the scene root.")]
         [SerializeField]
         private Transform parent;
-        [Tooltip("Position relative to the chosen parent. World offset when no parent is selected.")]
+        [Tooltip("Position relative to the parent, or a world position if there is no parent.")]
         [SerializeField]
         private Vector3 offset;
-        [Tooltip("Euler rotation relative to the chosen parent.")]
+        [Tooltip("Rotation in degrees, relative to the parent if assigned.")]
         [SerializeField]
         private Vector3 rotation;
-        [Tooltip("Font used by spatial text. Empty uses the project's TMP default font.")]
+        [Tooltip("World text font. Leave empty to use the TextMesh Pro default.")]
         [SerializeField]
         private TMP_FontAsset font;
-        [Tooltip("Spatial text size in world units.")]
+        [Tooltip("Size of the 3D text in world units.")]
         [SerializeField]
         [Range(0.05f, 5f)]
         private float fontSize = 0.5f;
-        [Tooltip("Keep spatial text facing the Observer camera.")]
+        [Tooltip("Turn the world text to face the Hover Observer camera.")]
         [SerializeField]
         private bool faceCamera;
-        [Tooltip("Optional exact customer for a spatial timer. Empty follows the latest visible customer in this scene.")]
+        [Tooltip("Customer to time. Leave empty to follow the latest visible customer in this scene.")]
         [SerializeField]
         private ObjectAvailableOrders customer;
         private Vector2 scroll;
@@ -59,18 +61,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Window
 
-        /// <summary>Opens the small scene counter setup window.</summary>
+        /// <summary>Opens the counter setup window.</summary>
         //[MenuItem("Tools/Objects Logic Studio Counters")]
         private static void Open()
         {
-            // This window edits saved scene objects only.
             GetWindow<CounterWindow>("Counters").minSize = new Vector2(340f, 220f);
         }
 
-        /// <summary>Shows only settings used by the chosen representation.</summary>
+        /// <summary>Shows placement settings for world counters and customer selection for timers.</summary>
         private void OnGUI()
         {
-            // Serialized controls retain native Undo and tooltips.
             using EditorGUILayout.ScrollViewScope view = new EditorGUILayout.ScrollViewScope(scroll);
             scroll = view.scrollPosition;
             using SerializedObject data = new SerializedObject(this);
@@ -78,7 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 StudioFieldGUI.PropertyField(data.FindProperty(name));
             if (existing != null)
             {
-                if (StudioButton.Draw(new GUIContent("Select Counter", "Select this saved component in the Inspector.")))
+                if (StudioButton.Draw(new GUIContent("Select Counter", "Show this counter in the Inspector.")))
                     Selection.activeObject = existing;
                 data.ApplyModifiedProperties();
                 return;
@@ -95,7 +95,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             data.ApplyModifiedProperties();
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
-                if (StudioButton.Draw(new GUIContent("Create Counter", "Create editable text in the active scene. Runtime never constructs this UI.")))
+                if (StudioButton.Draw(new GUIContent("Create Counter", "Add the counter to the active scene.")))
                     Create();
         }
 
@@ -103,10 +103,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Creation
 
-        /// <summary>Builds the selected representation and records one native Undo group.</summary>
+        /// <summary>Validates placement and creates the counter in one Undo group.</summary>
         private void Create()
         {
-            // Reject invalid input without silently changing the requested pose or size.
+            // Check world-only settings before opening the Undo group.
             if (display == CounterDisplay.World && (!InteractionValues.Finite(offset) || !InteractionValues.Finite(rotation)
                 || !InteractionValues.Positive(fontSize) || parent != null && EditorUtility.IsPersistent(parent)))
             {
@@ -126,10 +126,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Creates mesh text and assigns its saved runtime binding.</summary>
+        /// <summary>Places 3D text and assigns it to the selected counter component.</summary>
         private void CreateWorld()
         {
-            // All graphics and optional facing behavior exist before Play.
             GameObject root = new GameObject(kind == CounterKind.Money ? "Money Counter 3D" : "Order Timer 3D");
             Undo.RegisterCreatedObjectUndo(root, "Create spatial counter");
             if (parent != null)
@@ -141,6 +140,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             text.fontSize = fontSize;
             text.text = kind == CounterKind.Money ? "0$" : "Order 00:00";
             text.raycastTarget = false;
+            // Connect the label and, for a timer, its optional customer.
             existing = kind == CounterKind.Money ? Undo.AddComponent<CollectedPriceHud>(root) : Undo.AddComponent<OrderTimerHud>(root);
             using SerializedObject data = new SerializedObject(existing);
             data.FindProperty("spatialText").objectReferenceValue = text;
@@ -151,10 +151,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Undo.AddComponent<CounterFacing>(root);
         }
 
-        /// <summary>Reuses the saved gameplay Canvas and its existing timer where possible.</summary>
+        /// <summary>Finds or adds the counter on the shared gameplay Canvas.</summary>
         private void CreateHud()
         {
-            // Counter setup never creates an additional scene Canvas.
+            // Create the shared HUD only if the active scene has none.
             ObjectSceneHud hud = ObjectSceneHudAuthoring.Find(EditorSceneManager.GetActiveScene());
             if (hud == null)
             {
@@ -166,6 +166,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 existing = OrderTimerHudAuthoring.Build(hud.transform, hud.GetComponent<Canvas>());
                 return;
             }
+            // Keep the existing money label if the HUD already has one.
             CollectedPriceHud counter = hud.GetComponentInChildren<CollectedPriceHud>(true);
             if (counter != null)
             {

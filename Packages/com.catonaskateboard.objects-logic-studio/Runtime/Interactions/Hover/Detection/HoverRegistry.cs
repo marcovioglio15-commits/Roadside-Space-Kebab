@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares active hover components with one observer without repeated scene discovery.</summary>
+    /// <summary>Chooses one enabled Hover card for the observer's shared label.</summary>
     internal static class HoverRegistry
     {
         #region State
@@ -18,11 +18,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Registration
 
-        /// <summary>Rebuilds registration once when entering Play, including disabled domain and scene reload.</summary>
+        /// <summary>Refreshes observers and Hover cards when Play starts, including without reload.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // With scene reload disabled, OnEnable is not a reliable reset boundary.
+            // Clear prior scene bindings because OnEnable can be skipped with scene reload off.
             interactions.Clear();
             frame.Clear();
             presentation = null;
@@ -36,20 +36,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Registers an enabled interaction at an activation boundary.</summary>
+        /// <summary>Adds an enabled Hover card to the observer's list.</summary>
         /// <param name="interaction">Component becoming available.</param>
         internal static void Register(ObjectHover interaction)
         {
-            // Bootstrapping and OnEnable may both reach the same component.
             if (!interactions.Contains(interaction))
                 interactions.Add(interaction);
         }
 
-        /// <summary>Removes a component before its UI or hierarchy is released.</summary>
-        /// <param name="interaction">Component leaving the active set.</param>
+        /// <summary>Removes a Hover card from future aim checks.</summary>
+        /// <param name="interaction">Card that is disabled or being destroyed.</param>
         internal static void Unregister(ObjectHover interaction)
         {
-            // Removing a missing entry is harmless during script reload and teardown.
             interactions.Remove(interaction);
         }
 
@@ -57,12 +55,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Dispatch
 
-        /// <summary>Reads visible hover ownership without searching an item's hierarchy during pickup selection.</summary>
-        /// <param name="target">Interaction whose eligible pickup is being compared.</param>
-        /// <returns>True when an available Hover on this item currently owns its label.</returns>
+        /// <summary>Checks whether a pickup candidate has the currently selected Hover.</summary>
+        /// <param name="target">Pickup candidate being compared.</param>
+        /// <returns>True if a Hover on the same transform or item is selected and available.</returns>
         internal static bool IsHovered(ObjectInteraction target)
         {
-            // Fading labels and locked interactions cannot claim pickup priority.
+            // Fading labels have already lost selection and cannot give pickup priority.
             foreach (ObjectHover interaction in interactions)
                 if (interaction != null && (interaction.transform == target.transform || target.Item != null && interaction.Item == target.Item) && interaction.IsHovered
                     && interaction.Available(InteractionChannels.Hover))
@@ -70,11 +68,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Evaluates the active set after the player camera has finished moving.</summary>
-        /// <param name="observer">Owner of the current first-person view.</param>
+        /// <summary>Chooses the Hover label for the current camera frame.</summary>
+        /// <param name="observer">Observer that owns the camera and label.</param>
         internal static void Tick(HoverObserver observer)
         {
-            // Snapshot membership so hover events may enable or remove other interactions safely.
+            // Take a copy of the active cards so signals can change the registry during this pass.
             float time = Time.unscaledTime;
             frame.Clear();
             for (int index = interactions.Count - 1; index >= 0; index--)
@@ -83,20 +81,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 else
                     frame.Add(interactions[index]);
 
-            // Keep collider raycasts aligned with transform-driven movement before the observation pass.
+            // Update collider poses after objects moved with their transforms.
             if (frame.Count > 0)
                 Physics.SyncTransforms();
 
-            // Compare live screen positions; expensive visibility queries keep each hover's own interval.
+            // Compare live anchor positions while each card keeps its own aim-check interval.
             ObjectHover selected = null;
-            ObjectHover retainedHud = null;
+            ObjectHover availableHud = null;
             float score = float.PositiveInfinity;
             foreach (ObjectHover interaction in frame)
-                if (interaction.Evaluate(observer, time))
+                if (interaction != null && interaction.Evaluate(observer, time))
                 {
-                    // Keep a fixed HUD through its authored release grace instead of flashing a background target on brief misses.
+                    // Keep the fixed HUD through a brief miss so it does not flash another label.
                     if (interaction.IsHovered && interaction.Settings.FixedHud && !interaction.Detected)
-                        retainedHud = interaction;
+                        availableHud = interaction;
                     float candidate = interaction.Settings.TargetMode != HoverTargetMode.ViewCenter ? 0f
                         : ((Vector2)observer.View.WorldToScreenPoint(interaction.WorldAnchor) - observer.View.pixelRect.center).sqrMagnitude;
                     if (Closer(interaction, selected, candidate, score))
@@ -105,16 +103,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         score = candidate;
                     }
                 }
-            if (retainedHud != null)
-                selected = retainedHud;
+            if (availableHud != null)
+                selected = availableHud;
 
-            // Events remain object-local; one shared graphic presents the final surviving winner.
+            // Send signals to the winning card, then draw it if it stayed selected.
             foreach (ObjectHover interaction in frame)
                 if (interaction != null && interaction != selected)
                     interaction.Present(false);
             if (selected != null)
                 selected.Present(true);
-            // Scene restoration can retain Unity identity while replacing the managed component wrapper.
+            // Hide the old HUD if a scene reload replaced the label reference.
             if (!ReferenceEquals(presentation, observer.HoverHud))
             {
                 if (presentation != null)
@@ -125,15 +123,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 presentation.Present(observer, selected, time);
         }
 
-        /// <summary>Chooses the closest screen anchor without allowing grace or equal-score ties to cause flicker.</summary>
-        /// <param name="candidate">Eligible centre-targeted hover.</param>
+        /// <summary>Ranks aim matches using screen distance, hit depth and the previous winner.</summary>
+        /// <param name="candidate">Eligible Hover card being tested.</param>
         /// <param name="selected">Best candidate so far.</param>
         /// <param name="score">Candidate squared pixel distance from viewport centre.</param>
         /// <param name="best">Previously selected squared pixel distance.</param>
-        /// <returns>True when this candidate should own the centre hover.</returns>
+        /// <returns>True if this candidate should own the label.</returns>
         private static bool Closer(ObjectHover candidate, ObjectHover selected, float score, float best)
         {
-            // A real detection takes precedence over an old winner retained only by its release delay.
+            // Prefer a live hit over a card that only has time left on its release delay.
             if (selected == null)
                 return true;
             if (candidate.Detected != selected.Detected)
@@ -148,7 +146,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return EntityId.ToULong(candidate.GetEntityId()) < EntityId.ToULong(selected.GetEntityId());
         }
 
-        /// <summary>Clears only the departing object's shared label at an activation boundary.</summary>
+        /// <summary>Asks the shared HUD to clear this card if it owns the label.</summary>
         /// <param name="interaction">Interaction being hidden or removed.</param>
         internal static void Release(ObjectHover interaction)
         {
@@ -156,10 +154,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 presentation.Release(interaction);
         }
 
-        /// <summary>Clears visible labels when observation stops or its context is missing.</summary>
+        /// <summary>Clears the shared label and aim history when the observer stops.</summary>
         internal static void HideAll()
         {
-            // This runs on context transitions, not as a redundant hidden-frame loop.
             if (presentation != null)
                 presentation.Hide();
             foreach (ObjectHover interaction in interactions)

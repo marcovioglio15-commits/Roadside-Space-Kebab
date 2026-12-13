@@ -3,33 +3,33 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects the optional voice used during dialogue presentation.</summary>
+    /// <summary>Selects the character voice used by a visible dialogue.</summary>
     public enum DialogueVoice { None, Hellfury, Mothman, Fishy }
-    /// <summary>Selects timed phrases or speech triggered by newly revealed text.</summary>
+    /// <summary>Plays the voice on a timer or as text appears.</summary>
     public enum DialogueAudioMode { Interval, Characters }
-    /// <summary>Selects the optional cue after the final page is completed.</summary>
+    /// <summary>Selects a sound for finishing the last page.</summary>
     public enum DialogueResultSound { None, OrderOK, OrderNO }
 
-    /// <summary>Stores dialogue voice cadence and successful-completion audio.</summary>
+    /// <summary>Sets when dialogue plays its voice and final sound.</summary>
     [Serializable]
     public sealed class DialogueAudioSettings
     {
         #region Fields
 
         [Header("Dialogue Audio")]
-        [Tooltip("Optional character voice played while this dialogue is visible.")]
+        [Tooltip("Voice to play while the dialogue box is open.")]
         public DialogueVoice Voice;
-        [Tooltip("Interval repeats Voice while the box is visible. Characters uses text reveal and keeps Talk active during reveal and voice playback.")]
+        [Tooltip("Interval plays the voice on a timer. Characters plays it as letters appear and keeps Talk active during typing and voice playback.")]
         public DialogueAudioMode Mode = DialogueAudioMode.Characters;
-        [Tooltip("Seconds between voice triggers in Interval mode.")]
+        [Tooltip("Seconds between voice sounds in Interval mode.")]
         [Range(0.01f, 30f)]
         public float Interval = 3f;
-        [Tooltip("Visible characters per voice trigger. Excludes spaces, tags and sprites. Resets per page. Instant reveal stays silent.")]
+        [Tooltip("Characters to type before playing the voice. Each page starts a new count. Spaces, tags, sprites and instant reveal stay silent.")]
         [Range(1, 120)]
         public int CharactersPerVoice = 1;
-        [Tooltip("Let the active voice finish before starting another. Skips character triggers while it plays. Disable to let FMOD handle repeated triggers.")]
+        [Tooltip("Skip new voice requests while the last sound is still playing.")]
         public bool PreventVoiceOverlap;
-        [Tooltip("Optional sound after advancing beyond the final page; interruption does not play it.")]
+        [Tooltip("Sound played when you advance past the last page.")]
         public DialogueResultSound Completion;
 
         #endregion
@@ -37,11 +37,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks only audio options currently enabled in the dialogue.</summary>
-        /// <returns>True when enums and the selected voice cadence are supported.</returns>
+        /// <summary>Checks the sound choices and settings used by the selected voice mode.</summary>
+        /// <returns>True if the dialogue can use these audio settings.</returns>
         internal bool IsValid()
         {
-            // Disabled voice settings retain their values for later reuse.
+            // The interval or character count matters only when a voice is selected.
             return Voice is >= DialogueVoice.None and <= DialogueVoice.Fishy
                 && Mode is DialogueAudioMode.Interval or DialogueAudioMode.Characters
                 && Completion is >= DialogueResultSound.None and <= DialogueResultSound.OrderNO

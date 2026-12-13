@@ -1,0 +1,43 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace CatOnASkateboard.StudioColors.Editor
+{
+    /// <summary>Draws the outlet arrow and handles for nozzle and dispenser previews.</summary>
+    public static class StudioOutletHandles
+    {
+        #region Methods
+        #region Drawing
+
+        /// <summary>Draws an arrow along the outlet's forward axis at a readable screen size.</summary>
+        /// <param name="position">Outlet position in the current drawing frame.</param>
+        /// <param name="rotation">Outlet orientation in the current drawing frame.</param>
+        /// <param name="selected">True to draw the selected outlet at full opacity.</param>
+        public static void Marker(Vector3 position, Quaternion rotation, bool selected = true)
+        {
+            using Handles.DrawingScope scope = new Handles.DrawingScope(new Color(0.25f, 0.9f, 0.75f, selected ? 1f : 0.4f));
+            Handles.ArrowHandleCap(0, position, rotation, HandleUtility.GetHandleSize(position) * 0.35f, EventType.Repaint);
+        }
+
+        /// <summary>Moves or rotates the outlet when the preview is idle.</summary>
+        /// <param name="position">Receives the edited point in the current drawing frame.</param>
+        /// <param name="rotation">Receives the edited orientation in the current drawing frame.</param>
+        /// <param name="mode">Zero selects Move. One selects Rotate.</param>
+        /// <param name="navigating">Whether the viewport currently owns a camera gesture.</param>
+        /// <returns>True only when a transform handle changed the pose.</returns>
+        public static bool Edit(ref Vector3 position, ref Quaternion rotation, int mode, bool navigating)
+        {
+            if (navigating || Event.current.alt || mode is not (0 or 1))
+                return false;
+            EditorGUI.BeginChangeCheck();
+            if (mode == 0)
+                position = Handles.PositionHandle(position, rotation);
+            else
+                rotation = Handles.RotationHandle(rotation, position);
+            return EditorGUI.EndChangeCheck();
+        }
+
+        #endregion
+        #endregion
+    }
+}

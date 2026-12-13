@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Builds fixed scoop keyframes and a preview of the return to Grab.</summary>
+    /// <summary>Resolves world poses, visual scales and the fill step for a scoop.</summary>
     internal sealed class ScoopPath
     {
         #region State
@@ -18,11 +18,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Preparation
 
-        /// <summary>Resolves every relative offset once before the first movement segment.</summary>
+        /// <summary>Converts the configured offsets to target poses before the scoop starts.</summary>
         /// <param name="settings">Validated optional sequence.</param>
         /// <param name="initial">Held object's starting world pose.</param>
         /// <param name="dispenser">Supply reference pose. Contact Magnet uses the selected portion.</param>
-        /// <param name="carry">Current grab pose for independent keyframes and the return preview.</param>
+        /// <param name="carry">Carry pose at the start, used by Carry keyframes and the return preview.</param>
         /// <param name="initialScale">Visual branch's original local scale.</param>
         internal ScoopPath(ScoopAnimationSettings settings, Pose initial, Pose dispenser, Pose carry, Vector3 initialScale)
         {
@@ -30,7 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Frames = new ScoopKeyframe[settings.Enabled ? settings.Keyframes.Length + approach : 0];
             if (settings.Enabled)
             {
-                // The automatic approach precedes every optional relative keyframe.
+                // Put the approach first when the other keyframes follow it in a chain.
                 if (approach > 0)
                     Frames[0] = settings.Approach;
                 System.Array.Copy(settings.Keyframes, 0, Frames, approach, settings.Keyframes.Length);
@@ -40,7 +40,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Scales = new Vector3[Targets.Length];
             Pose previous = initial;
             Vector3 scale = initialScale;
-            // Later chain offsets follow the complete preceding target, including its optional rotation.
+            // Chain steps use the previous target. Other steps use the chosen reference.
             for (int index = 0; index < Frames.Length; index++)
             {
                 ScoopKeyframe frame = Frames[index];
@@ -55,6 +55,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (frame.Id == settings.FillAfter)
                     CommitStep = index;
             }
+            // Add a preview of the return to carry after the fill sequence.
             if (settings.Enabled && settings.ReturnToStart)
             {
                 Targets[Targets.Length - 1] = carry;

@@ -5,22 +5,22 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Displays released session earnings on an existing green HUD text without creating UI during gameplay.</summary>
+    /// <summary>Shows paid session earnings on the assigned HUD or world text.</summary>
     [DisallowMultipleComponent]
     public sealed class CollectedPriceHud : MonoBehaviour
     {
         #region Fields
 
         [Header("Counter")]
-        [Tooltip("Existing Text displaying the released total followed by a dollar sign. Runtime updates retain the authored layout and font.")]
+        [Tooltip("UI Text that shows the paid total with a dollar sign.")]
         [SerializeField]
         private Text text;
 
-        [Tooltip("Optional existing TMP mesh text or world-space Canvas text showing the same released balance.")]
+        [Tooltip("Optional TextMesh Pro label for the same total.")]
         [SerializeField]
         private TMP_Text spatialText;
 
-        [Tooltip("Color used for the released balance. Font and layout remain on the selected text.")]
+        [Tooltip("Text color for the paid total.")]
         [SerializeField]
         private Color color = Color.green;
 
@@ -30,34 +30,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Subscribes once and immediately displays earnings accumulated while the HUD was inactive.</summary>
+        /// <summary>Connects the text to price updates and shows the current paid total.</summary>
         private void OnEnable()
         {
-            // A reactivated label immediately catches up with already released earnings.
             Initialize();
         }
 
-        /// <summary>Stops presentation callbacks while leaving earned money untouched.</summary>
+        /// <summary>Unhooks price updates when the counter is hidden or disabled.</summary>
         private void OnDisable()
         {
-            // Presentation ownership never changes the session balance.
             CollectedPrice.Changed -= Refresh;
         }
 
-        /// <summary>Restores subscriptions after static session reset when scene reload is disabled.</summary>
+        /// <summary>Reconnects active counters at Play Mode entry, including when scene reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // Discovery happens only at Play entry; subsequent updates are event driven.
+            // Find existing counters once. Price events drive later updates.
             foreach (CollectedPriceHud hud in FindObjectsByType<CollectedPriceHud>())
                 if (hud.isActiveAndEnabled)
                     hud.Initialize();
         }
 
-        /// <summary>Rebinds this preauthored label without allocating replacement graphics.</summary>
+        /// <summary>Finds the local text fallback and connects the counter to price updates.</summary>
         private void Initialize()
         {
-            // The required Text already exists; resolve it once if a manually added component has no explicit binding.
+            // Use local UI Text if both references are empty.
             if (text == null && spatialText == null)
                 text = GetComponent<Text>();
             CollectedPrice.Changed -= Refresh;
@@ -67,12 +65,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #endregion
 
-        #region Presentation
+        #region Display
 
-        /// <summary>Changes text only on activation or when a completed collection batch becomes visible.</summary>
+        /// <summary>Writes the paid total to the assigned labels.</summary>
         private void Refresh()
         {
-            // Pending receipts remain hidden until their collector releases them.
             CounterText.Write(text, spatialText, CollectedPrice.DisplayedTotal.ToString("0.##", CultureInfo.InvariantCulture) + "$", color);
         }
 

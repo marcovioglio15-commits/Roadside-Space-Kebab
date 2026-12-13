@@ -8,14 +8,14 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Retains scene placement fields and creates a configured player from an applied master.</summary>
+    /// <summary>Places a player from a saved master preset in the chosen scene.</summary>
     [Serializable]
     internal sealed class PlayerStudioPlacement
     {
         #region Serialized State
 
         [Header("Placement")]
-        [Tooltip("Saved scene receiving the player. It is opened additively when not already loaded.")]
+        [Tooltip("Saved scene to place the player in. Unity opens it alongside loaded scenes if needed.")]
         [SerializeField]
         private SceneAsset sceneAsset;
 
@@ -27,12 +27,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         [SerializeField]
         private Vector3 position;
 
-        [Tooltip("World rotation around the vertical axis, in degrees.")]
+        [Tooltip("Rotation around world Y in degrees.")]
         [SerializeField]
         [Range(-180f, 180f)]
         private float yaw;
 
-        [Tooltip("Use the new player view by disabling other active cameras and listeners in the destination scene, with Undo.")]
+        [Tooltip("Disables other cameras and listeners in the destination scene. Supports Undo.")]
         [SerializeField]
         private bool usePlayerView = true;
 
@@ -40,11 +40,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Labels
 
-        private static readonly GUIContent sceneLabel = new GUIContent("Scene", "Saved scene receiving the player; other open scenes remain loaded.");
+        private static readonly GUIContent sceneLabel = new GUIContent("Scene", "Saved scene that receives the player. Other scenes stay loaded.");
         private static readonly GUIContent nameLabel = new GUIContent("Player Name", "Name for the new player root.");
         private static readonly GUIContent positionLabel = new GUIContent("Position", "World position of the player's feet, in metres.");
-        private static readonly GUIContent yawLabel = new GUIContent("Yaw", "Rotation around world Y in degrees; the body stays upright.");
-        private static readonly GUIContent placeLabel = new GUIContent("Place Player", "Create the configured body, input, movement, visual and camera. Supports Undo; save the scene normally.");
+        private static readonly GUIContent yawLabel = new GUIContent("Yaw", "Turn the player around world Y in degrees.");
+        private static readonly GUIContent placeLabel = new GUIContent("Place Player", "Place a player from the saved master and create a prefab for it.");
 
         #endregion
 
@@ -52,14 +52,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Controls
 
-        /// <summary>Draws placement in the preview panel without affecting preset drafts.</summary>
-        /// <param name="master">Applied master chosen in the workspace, or null in direct Body mode.</param>
-        /// <param name="createdHost">Receives the new player only after a successful explicit creation.</param>
-        /// <param name="warning">Receives the reason an attempted placement failed.</param>
-        /// <returns>True when the placement button was pressed, even if validation refused creation.</returns>
+        /// <summary>Shows placement options and tries to create the player when you click Place Player.</summary>
+        /// <param name="master">Selected master preset, if any.</param>
+        /// <param name="createdHost">Receives the new scene player on success.</param>
+        /// <param name="warning">Receives the reason placement stopped.</param>
+        /// <returns>True when you click Place Player, including when placement fails.</returns>
         public bool Draw(PlayerMasterPreset master, out PlayerHost createdHost, out string warning)
         {
-            // Opening this section changes only presentation.
             createdHost = null;
             warning = string.Empty;
 
@@ -69,9 +68,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             yaw = StudioGUI.FloatField<PlayerStudioPlacement>(yawLabel, yaw, nameof(yaw));
             if (master != null && master.CameraPreset != null)
                 usePlayerView = StudioGUI.Toggle(new GUIContent("Use Player View",
-                    "Disable other active cameras and audio listeners in the destination scene with Undo."), usePlayerView);
+                    "Disable other cameras and listeners in this scene. Supports Undo."), usePlayerView);
 
-            // A Body alone does not supply the master reference required by PlayerHost.
+            // Require a master because PlayerHost reads its Body and other modules from it.
             if (master == null)
                 EditorGUILayout.LabelField("Choose a master to place its player.", EditorStyles.wordWrappedLabel);
 
@@ -85,11 +84,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Uses the selected player's saved scene as a convenient placement destination.</summary>
+        /// <summary>Sets the placement destination to the selected player's saved scene.</summary>
         /// <param name="path">Scene asset path, or empty for an unsaved scene.</param>
         public void UseScene(string path)
         {
-            // An unsaved scene cannot be represented by a SceneAsset field.
             if (!string.IsNullOrEmpty(path))
                 sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
         }
@@ -98,14 +96,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Creation
 
-        /// <summary>Creates a native player in the requested scene without saving it or changing other scenes.</summary>
-        /// <param name="master">Persistent master with a valid applied Body.</param>
-        /// <param name="createdHost">Receives the configured scene component on success.</param>
-        /// <param name="warning">Receives invalid input or a native binding incompatibility.</param>
-        /// <returns>True when the complete player was created and registered with Undo.</returns>
+        /// <summary>Builds and places the configured player and records scene placement for Undo.</summary>
+        /// <param name="master">Saved master preset to use.</param>
+        /// <param name="createdHost">Receives the scene player on success.</param>
+        /// <param name="warning">Receives the first placement or settings problem.</param>
+        /// <returns>True when the player was placed and recorded for Undo.</returns>
         public bool TryPlace(PlayerMasterPreset master, out PlayerHost createdHost, out string warning)
         {
-            // Validate entered values without correcting the name, position or rotation.
+            // Check the destination, pose and master before opening a scene.
             createdHost = null;
             warning = string.Empty;
             if (EditorApplication.isPlayingOrWillChangePlaymode || sceneAsset == null || master == null || !EditorUtility.IsPersistent(master))
@@ -124,7 +122,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (!PlayerCreationUtility.TryValidate(master, out _, out warning))
                 return false;
 
-            // Opening additively never replaces another open scene or its unsaved work.
+            // Open the destination alongside the existing scenes if it is unloaded.
             GameObject player = null;
             try
             {
@@ -137,7 +135,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     master = AssetDatabase.LoadAssetAtPath<PlayerMasterPreset>(masterPath);
                 }
 
-                // Build every configured module before recording the complete creation snapshot.
+                // Build the player and update its camera for the final placement pose.
                 player = PlayerCreationUtility.Create(master, scene, playerName);
                 createdHost = player.GetComponent<PlayerHost>();
                 player.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
@@ -150,6 +148,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     if (PrefabUtility.IsPartOfPrefabInstance(rig.View))
                         PrefabUtility.RecordPrefabInstancePropertyModifications(rig.View.transform);
                 }
+                // Give this placement its own prefab in the project's Players folder.
                 {
                     string folder = PlayerDefaultAssets.ContentRoot + "/Players";
                     if (!AssetDatabase.IsValidFolder(folder))
@@ -171,7 +170,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             catch (Exception exception)
             {
-                // A failed creation must not leave a partially configured root behind.
+                // Remove the unfinished scene player if placement throws.
                 if (player != null)
                     UnityEngine.Object.DestroyImmediate(player);
 

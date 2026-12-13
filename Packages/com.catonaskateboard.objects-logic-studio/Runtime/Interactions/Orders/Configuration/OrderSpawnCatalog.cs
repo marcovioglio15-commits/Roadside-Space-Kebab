@@ -3,21 +3,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects an exact appearance or a persistent catalog change from that appearance onward.</summary>
+    /// <summary>Chooses a catalog for one spawn number or from that number onward.</summary>
     public enum OrderSpawnMatch { Exact, From }
 
-    /// <summary>Overrides the default catalog for a one-based prefab spawn occurrence.</summary>
+    /// <summary>Changes the catalog used when this prefab reaches a spawn count.</summary>
     [Serializable]
     public sealed class OrderSpawnCatalog
     {
         #region Fields
 
         [Header("Spawn Catalog")]
-        [Tooltip("Exact overrides a single spawn. From remains active until a later threshold; exact rules take priority.")]
+        [Tooltip("Exact applies to one spawn. From applies until a later threshold. Exact wins if both match.")]
         public OrderSpawnMatch Match;
-        [Tooltip("One-based spawn number for this prefab across the current play session, including Day Flow scene changes.")]
+        [Tooltip("Spawn number for this prefab since Play Mode started. Starts at one and continues across days.")]
         public int Spawn = 1;
-        [Tooltip("Catalog drawn when this rule wins. The default catalog applies when no rule matches.")]
+        [Tooltip("Catalog to draw when this spawn matches the rule.")]
         public OrderCatalog Catalog;
 
         #endregion

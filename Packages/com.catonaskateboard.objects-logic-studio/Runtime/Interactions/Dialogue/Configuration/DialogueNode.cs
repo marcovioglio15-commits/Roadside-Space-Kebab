@@ -3,23 +3,23 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Pairs reusable text and a trigger with one outgoing connection inside a block.</summary>
+    /// <summary>Links a trigger, optional pages and a destination in one graph row.</summary>
     [Serializable]
     public sealed class DialogueRow
     {
         #region Fields
 
         [Header("Entry")]
-        [Tooltip("Stable row key. Assigned by the editor and preserved when reordered.")]
+        [Tooltip("Row ID saved by the graph. Reordering the rows keeps this ID.")]
         [HideInInspector]
         public string Id = string.Empty;
-        [Tooltip("Short label shown beneath the containing block.")]
+        [Tooltip("Label shown on this row in the graph.")]
         public string Name = "Entry";
-        [Tooltip("Reusable speaker and page sequence.")]
+        [Tooltip("Speaker and pages shown by this row.")]
         public DialogueEntry Entry;
-        [Tooltip("Reusable condition selecting this entry while its block is active.")]
+        [Tooltip("Event that makes this row eligible while its block is active.")]
         public DialogueTriggerPreset Trigger;
-        [Tooltip("Destination reached after the final page. Selected by block name or by connecting the output.")]
+        [Tooltip("Block reached after the final page. Routing rows go there immediately.")]
         [HideInInspector]
         public string Next = string.Empty;
         [Tooltip("Relative chance when the block uses Weighted Random. Zero excludes this row.")]
@@ -29,35 +29,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Groups alternative entries beneath one clearly named conversation block.</summary>
+    /// <summary>Groups alternative rows at one point in a dialogue tree.</summary>
     [Serializable]
     public sealed class DialogueNode
     {
         #region Fields
 
         [Header("Block")]
-        [Tooltip("Stable block key. Names and layout never change connections.")]
+        [Tooltip("Block ID used by connections. Renaming or moving the block keeps this ID.")]
         [HideInInspector]
         public string Id = string.Empty;
-        [Tooltip("Title identifying this group of entries.")]
+        [Tooltip("Title shown on this block in the graph.")]
         public string Name = "Dialogue";
-        [Tooltip("Canvas position saved by dragging this block.")]
+        [Tooltip("Position saved when the block is dragged in the graph.")]
         [HideInInspector]
         public Vector2 Position;
-        [Tooltip("Use the position chosen by dragging this block. New sheets start with an ordered layout.")]
+        [Tooltip("Use the saved position instead of the default graph layout.")]
         [HideInInspector]
         public bool HasPosition;
         [Tooltip("Finish this tree when the flow reaches this block.")]
         public bool End;
-        [Tooltip("Choose a conversation branch using triggers without showing a page in this block.")]
+        [Tooltip("Use this block's triggers to choose the next block without showing a page.")]
         public bool Routing;
-        [Tooltip("Settings sections replaced by this block. Unchecked sections inherit the dialogue interaction's values.")]
+        [Tooltip("Groups of settings this block uses in place of the card's defaults.")]
         public DialoguePolicySection Overrides;
-        [Tooltip("Presentation and input policy used while this branch is requested or speaking.")]
+        [Tooltip("Settings used by the selected override groups.")]
         public DialoguePolicy Policy = new DialoguePolicy();
         [Tooltip("Choose the first matching row, cycle eligible rows, or select randomly.")]
         public DialogueSelection Selection = DialogueSelection.FirstMatching;
-        [Tooltip("Alternative entries owned by this block. Each row has its own trigger and output.")]
+        [Tooltip("Rows the block can choose from. Each row has its own trigger and destination.")]
         public DialogueRow[] Entries = Array.Empty<DialogueRow>();
 
         #endregion

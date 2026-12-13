@@ -6,20 +6,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Lists configured ambient catalog keys and visualizes each emitter's listening radius.</summary>
+    /// <summary>Draws the ambience and radio settings and shows their listening range in the Scene view.</summary>
     internal static class AmbientControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Edits an ambient card without requiring manual FMOD event paths.</summary>
-        /// <param name="settings">Detached emitter settings.</param>
-        /// <param name="sections">Retained targeting foldouts shared by presets and the workspace.</param>
+        /// <summary>Shows the event picker or station controls for the selected mode.</summary>
+        /// <param name="settings">Emitter draft.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Catalog scanning happens only when the event menu is opened.
             using StudioIndentScope indent = new StudioIndentScope();
-            if (sections.Draw("Audio mode", "Choose ambient sound or radio.", settings, "Mode", "Radius"))
+            if (sections.Draw("Audio mode", "Choose automatic ambience or player-controlled radio.", settings, "Mode", "Radius"))
             {
                 using StudioIndentScope sectionContent1 = new StudioIndentScope();
                 HoverControls.Field(settings, "Mode", "Audio Mode");
@@ -31,7 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             }
             SerializedProperty selected = settings.FindPropertyRelative("Event");
-            if (!sections.Draw("Ambient sound", "Pick the sound to play.", settings, "Event"))
+            if (!sections.Draw("Ambient sound", "Choose an event from the Audio Studio catalog.", settings, "Event"))
                 return;
             using StudioIndentScope sectionContent2 = new StudioIndentScope();
             using StudioFieldLayout field = new StudioFieldLayout(new GUIContent("Event", selected.tooltip));
@@ -40,13 +39,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Menu(selected, rect);
         }
 
-        /// <summary>Edits the local parameter cycle only while Radio mode is selected.</summary>
-        /// <param name="settings">Radio settings within the current emitter proposal.</param>
-        /// <param name="sections">Persistent targeting foldout state.</param>
+        /// <summary>Draws station order, input targeting and radio sound settings.</summary>
+        /// <param name="settings">Radio settings within the emitter draft.</param>
+        /// <param name="sections">Saved foldout state.</param>
         private static void Radio(SerializedProperty settings, ObjectStudioSections sections)
         {
             TransferInteractionControls.Target(settings.FindPropertyRelative("Target"), sections);
-            if (!sections.Draw("Radio channels", "Choose the music channels and starting channel.", settings, "SeparateBackgroundMusic", "SpatialBlend", "ChannelSound", "Parameter", "Channels", "InitialChannel"))
+            if (!sections.Draw("Radio channels", "Set the station order and choose which one starts in Play Mode.", settings, "SeparateBackgroundMusic", "SpatialBlend", "ChannelSound", "Parameter", "Channels", "InitialChannel"))
                 return;
             using StudioIndentScope sectionContent3 = new StudioIndentScope();
             HoverControls.Field(settings, "SeparateBackgroundMusic");
@@ -57,6 +56,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             SerializedProperty initial = settings.FindPropertyRelative("InitialChannel");
             initial.intValue = StudioFieldGUI.IntField(StudioFieldMenu.Value(initial, new GUIContent("Initial Channel", initial.tooltip)),
                 initial.intValue, 0, Mathf.Max(0, channels.arraySize - 1));
+            // Stop drawing old list entries after a channel is moved or removed.
             for (int index = 0; index < channels.arraySize; index++)
             {
                 SerializedProperty channel = channels.GetArrayElementAtIndex(index);
@@ -71,18 +71,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             StudioArrayGUI.Add(channels, "Add Radio Channel", () => new RadioChannel());
         }
 
-        /// <summary>Builds a catalog of ambient keys from saved Audio Studio presets.</summary>
-        /// <param name="property">Event key receiving the selected entry.</param>
+        /// <summary>Lists ambient event keys from the saved audio presets when the picker opens.</summary>
+        /// <param name="property">Field that stores the selected event key.</param>
         /// <param name="rect">Popup anchor.</param>
         private static void Menu(SerializedProperty property, Rect rect)
         {
-            // Duplicate keys across presets appear once; the runtime scene chooses its preset.
+            // Show each key once. The loaded scene decides which audio preset supplies it.
             SortedSet<string> keys = new SortedSet<string> { "amb_aircon", "amb_generator", "amb_neonsign", "amb_traffic" };
             foreach (string guid in AssetDatabase.FindAssets("t:AudioPreset"))
             {
                 AudioPreset preset = AssetDatabase.LoadAssetAtPath<AudioPreset>(AssetDatabase.GUIDToAssetPath(guid));
+                if (preset == null || preset.Events == null)
+                    continue;
                 foreach (AudioBinding binding in preset.Events)
-                    if (binding != null && binding.Key.StartsWith("amb_", System.StringComparison.OrdinalIgnoreCase))
+                    if (binding?.Key != null && binding.Key.StartsWith("amb_", System.StringComparison.OrdinalIgnoreCase))
                         keys.Add(binding.Key);
             }
             GenericMenu menu = new GenericMenu();
@@ -92,13 +94,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             menu.DropDown(rect);
         }
 
-        /// <summary>Shows a clean selected-object listening boundary.</summary>
+        /// <summary>Marks where the selected emitter fades to silence.</summary>
         /// <param name="ambient">Selected emitter.</param>
-        /// <param name="type">Unity selection context.</param>
+        /// <param name="type">Selection flags supplied by Unity.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Gizmo(ObjectAmbient ambient, GizmoType type)
         {
-            // Invalid values remain editable without reaching drawing APIs.
+            // Skip the guide when the emitter has settings that prevent playback.
             if (!ambient.DrawGizmos || !ambient.TryValidate(out _))
                 return;
             using Handles.DrawingScope scope = new Handles.DrawingScope(new Color(0.3f, 0.8f, 1f, 0.8f));

@@ -4,10 +4,10 @@ using System.Globalization;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Retains the native spreadsheet value family, including formula errors.</summary>
+    /// <summary>Cell types recognized when reading and writing a workbook.</summary>
     public enum ExcelCellKind { Blank, Text, Number, Boolean, Error }
 
-    /// <summary>Stores one sparse worksheet cell without loading an Excel application.</summary>
+    /// <summary>Holds the value, formula, and style of one worksheet cell.</summary>
     public readonly struct ExcelCell
     {
         #region Fields
@@ -20,9 +20,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Methods
 
-        /// <summary>Captures a value together with template styling and optional formula.</summary>
-        /// <param name="text">Invariant value text.</param>
-        /// <param name="kind">Native cell type.</param>
+        /// <summary>Keeps the data needed to read or rewrite the cell.</summary>
+        /// <param name="text">Cell text or the saved formula result.</param>
+        /// <param name="kind">Type used when converting the cell.</param>
         /// <param name="formula">Formula without the leading equals sign.</param>
         /// <param name="style">Template style index.</param>
         public ExcelCell(string text, ExcelCellKind kind = ExcelCellKind.Text, string formula = "", string style = "")
@@ -36,7 +36,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
     }
 
-    /// <summary>Stores only existing cells and declared table boundaries.</summary>
+    /// <summary>Stores worksheet cells by address, along with table and merge ranges.</summary>
     public sealed class ExcelSheet
     {
         #region Fields
@@ -52,28 +52,29 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Methods
 
-        /// <summary>Names one sparse worksheet.</summary>
+        /// <summary>Creates a sheet with the name used by the workbook tab.</summary>
         /// <param name="name">Exact sheet name.</param>
         public ExcelSheet(string name)
         {
             Name = name;
         }
 
-        /// <summary>Reads a cell without treating missing values as numeric zero.</summary>
+        /// <summary>Reads a cell for import or template comparison.</summary>
         /// <param name="row">One-based row.</param>
         /// <param name="column">One-based column.</param>
-        /// <returns>The stored value or an explicit blank.</returns>
+        /// <returns>The stored cell, or a blank when no cell exists at that address.</returns>
         public ExcelCell Get(int row, int column)
         {
             return Cells.TryGetValue((row, column), out ExcelCell cell) ? cell : new ExcelCell(string.Empty, ExcelCellKind.Blank);
         }
 
-        /// <summary>Detects merged cells before a mapping can read or overwrite an ambiguous value.</summary>
+        /// <summary>Checks whether a mapped address belongs to a merged range.</summary>
         /// <param name="row">One-based row.</param>
         /// <param name="column">One-based column.</param>
         /// <returns>True when a merge covers this cell.</returns>
         public bool IsMerged(int row, int column)
         {
+            // Check both corners of each range, including the anchor itself.
             foreach (string range in MergedRanges)
             {
                 string[] corners = range.Split(':');
@@ -85,10 +86,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return false;
         }
 
-        /// <summary>Stores an output value or an explicit instruction to clear managed contents.</summary>
+        /// <summary>Stores a cell and extends the recorded bounds to include its address.</summary>
         /// <param name="row">One-based row.</param>
         /// <param name="column">One-based column.</param>
-        /// <param name="cell">Typed output value.</param>
+        /// <param name="cell">Cell value. A blank can also mark an address for clearing on export.</param>
         public void Set(int row, int column, ExcelCell cell)
         {
             Cells[(row, column)] = cell;
@@ -99,7 +100,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
     }
 
-    /// <summary>Shares sparse sheets between import, export and layout preview.</summary>
+    /// <summary>Holds the named sheets used by import, export, and preview.</summary>
     public sealed class ExcelWorkbook
     {
         #region Fields
@@ -109,9 +110,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Methods
 
-        /// <summary>Finds or creates a sheet in declaration order.</summary>
+        /// <summary>Returns the named sheet and adds it if the workbook does not have it yet.</summary>
         /// <param name="name">Exact worksheet name.</param>
-        /// <returns>The sparse worksheet.</returns>
+        /// <returns>Worksheet for this exact tab name.</returns>
         public ExcelSheet Sheet(string name)
         {
             if (!Sheets.TryGetValue(name, out ExcelSheet sheet))
@@ -122,14 +123,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
     }
 
-    /// <summary>Converts one-based grid coordinates to validated Excel addresses.</summary>
+    /// <summary>Converts between Excel A1 addresses and one-based row and column numbers.</summary>
     public static class ExcelAddress
     {
         #region Methods
 
-        /// <summary>Checks an in-progress address without interrupting the mapping editor.</summary>
+        /// <summary>Checks an address that the user is still editing in Layout.</summary>
         /// <param name="address">Editable cell address.</param>
-        /// <param name="position">Receives a valid one-based coordinate.</param>
+        /// <param name="position">Parsed one-based coordinate, or the default on failure.</param>
         /// <returns>True when the address is usable.</returns>
         public static bool TryParse(string address, out (int Row, int Column) position)
         {
@@ -153,6 +154,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             string value = (address ?? string.Empty).Replace("$", string.Empty).ToUpperInvariant();
             int column = 0;
             int index = 0;
+            // Decode the leading letters before parsing the row number.
             while (index < value.Length && value[index] >= 'A' && value[index] <= 'Z')
                 column = checked(column * 26 + value[index++] - 'A' + 1);
             if (column < 1 || column > 16384 || !int.TryParse(value.Substring(index), NumberStyles.None, CultureInfo.InvariantCulture, out int row)
@@ -161,13 +163,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return (row, column);
         }
 
-        /// <summary>Formats a one-based grid coordinate.</summary>
+        /// <summary>Formats a grid coordinate as an A1 address for a mapping or message.</summary>
         /// <param name="row">Worksheet row.</param>
         /// <param name="column">Worksheet column.</param>
         /// <returns>The corresponding A1 address.</returns>
         public static string Format(int row, int column)
         {
             string letters = string.Empty;
+            // Excel columns start at A for 1, so subtract one for each letter.
             for (int value = column; value > 0; value = (value - 1) / 26)
                 letters = (char)('A' + (value - 1) % 26) + letters;
             return letters + row.ToString(CultureInfo.InvariantCulture);

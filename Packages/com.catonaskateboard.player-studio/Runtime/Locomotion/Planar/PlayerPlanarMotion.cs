@@ -2,22 +2,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Calculates planar intent without accessing input devices, scene objects or a collision motor.</summary>
+    /// <summary>Calculates the horizontal move requested by the player's input.</summary>
     public static class PlayerPlanarMotion
     {
         #region Methods
 
         #region Integration
 
-        /// <summary>Advances velocity toward the current command and integrates the travelled distance over this interval.</summary>
-        /// <param name="velocity">Finite planar velocity; receives the velocity at the end of the interval.</param>
-        /// <param name="input">Finite two-axis command: X maps to world X and Y maps to world Z.</param>
+        /// <summary>Accelerates or brakes toward the requested velocity and measures the distance for this step.</summary>
+        /// <param name="velocity">Planar velocity before and after the step.</param>
+        /// <param name="input">Movement direction and strength. Input X maps to world X and input Y to world Z.</param>
         /// <param name="settings">Previously validated speed and response rates.</param>
         /// <param name="deltaTime">Positive elapsed simulation time in seconds.</param>
-        /// <returns>Requested displacement, including the portion travelled after reaching the target velocity.</returns>
+        /// <returns>Horizontal displacement to pass to the movement motor.</returns>
         public static Vector3 Advance(ref Vector3 velocity, Vector2 input, PlayerLocomotionSettings settings, float deltaTime)
         {
-            // Cap command magnitude, not preset values: diagonals stay bounded while analog input remains analog.
+            // Keep partial stick input and prevent diagonals from exceeding full speed.
             input = Vector2.ClampMagnitude(input, 1f);
             Vector3 target = new Vector3(input.x, 0f, input.y) * settings.Speed;
             Vector3 difference = target - velocity;
@@ -25,7 +25,7 @@ namespace CatOnASkateboard.PlayerStudio
             float rate = input.Equals(Vector2.zero) ? settings.Deceleration : settings.Acceleration;
             float transitionTime = Mathf.Min(deltaTime, distance / rate);
 
-            // Reach the target exactly, or advance along the velocity difference without overshooting it.
+            // Use the target speed for any time left after acceleration or braking finishes.
             Vector3 nextVelocity = distance <= rate * deltaTime ? target
                 : velocity + difference * (rate * deltaTime / distance);
             Vector3 displacement = (velocity + nextVelocity) * (0.5f * transitionTime)

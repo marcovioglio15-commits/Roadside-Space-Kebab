@@ -4,29 +4,29 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Configures finalization independently from ingredient insertion and product pickup.</summary>
+    /// <summary>Sets the hold needed to finish a ready recipe and the HUD shown during that hold.</summary>
     [Serializable]
     public sealed class AssemblyChargeSettings
     {
         #region Fields
 
         [Header("Prolonged Assembly")]
-        [Tooltip("Button held to finalize a ready recipe. Resolved against the player's private Input Actions asset.")]
+        [Tooltip("Button to hold while aiming at a ready recipe. The observer finds it in the player's actions.")]
         public InputActionReference Action;
-        [Tooltip("Reach and aiming required throughout charging, independently of the product's Grab settings.")]
+        [Tooltip("Reach and aim rules checked for the whole hold.")]
         public TransferTargetSettings Target = new TransferTargetSettings();
-        [Tooltip("Scaled seconds of uninterrupted holding required before finalization. Losing the target, input or recipe cancels progress.")]
+        [Tooltip("Gameplay seconds the button must stay held. Losing aim or changing the recipe cancels the hold.")]
         [Range(0.1f, 10f)]
         public float Duration = 1.5f;
         [Tooltip("After reaching full charge, wait for button release. An early release cancels the attempt.")]
         public bool CompleteOnRelease;
-        [Tooltip("On finalization, also execute an available product Grab using the same action or physical button. Other Grab bindings require a separate press.")]
+        [Tooltip("Pick up the finished product if Grab uses the same press.")]
         public bool GrabOnComplete = true;
 
         [Header("Charge HUD")]
-        [Tooltip("Show the observer's authored charge indicator while this product is being assembled.")]
+        [Tooltip("Show the charge ring on the observer's scene HUD.")]
         public bool ShowHud = true;
-        [Tooltip("Optional center icon. An empty reference uses the built-in completion symbol; the progress ring remains visible.")]
+        [Tooltip("Icon at the center of the ring. Leave empty to show a check mark.")]
         public Sprite Icon;
         [Tooltip("Color of the center icon.")]
         public Color IconColor = Color.white;
@@ -40,10 +40,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Ring thickness as a fraction of its outer radius.")]
         [Range(0.02f, 0.4f)]
         public float Thickness = 0.12f;
-        [Tooltip("Horizontal distance from the center of the gameplay viewport, in reference pixels.")]
+        [Tooltip("Horizontal offset from the view center, in reference pixels.")]
         [Range(-600f, 600f)]
         public float OffsetX;
-        [Tooltip("Vertical distance from the center of the gameplay viewport, in reference pixels.")]
+        [Tooltip("Vertical offset from the view center, in reference pixels.")]
         [Range(-400f, 400f)]
         public float OffsetY = -80f;
         [Tooltip("Empty the ring while charging instead of filling it.")]
@@ -57,12 +57,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks active charge settings without replacing invalid authored values.</summary>
-        /// <param name="warning">Receives the first missing input or invalid active value.</param>
-        /// <returns>True when input, timing, targeting and enabled presentation are usable.</returns>
+        /// <summary>Checks the hold action, duration, targeting and HUD settings before a recipe can charge.</summary>
+        /// <param name="warning">First missing or invalid charge setting.</param>
+        /// <returns>True if the action, target and enabled HUD settings are valid.</returns>
         public bool TryValidate(out string warning)
         {
-            // Input maps remain owned by PlayerInput; this configuration only selects a Button.
             warning = "Prolonged Assembly requires a Button action and a positive finite duration.";
             if (Action == null || Action.action == null || Action.action.type != InputActionType.Button
                 || !InteractionValues.Positive(Duration))
@@ -78,8 +77,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Rejects nonfinite UI channels before they reach mesh vertices.</summary>
-        /// <param name="color">Authored UI tint.</param>
+        /// <summary>Checks that the ring and icon can use the configured color.</summary>
+        /// <param name="color">Configured UI tint.</param>
         /// <returns>True when each color channel is finite.</returns>
         private static bool Finite(Color color)
         {

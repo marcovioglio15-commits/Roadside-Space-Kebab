@@ -5,18 +5,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Displays the difference between requested movement and movement achieved after collisions.</summary>
+    /// <summary>Shows the motor's setup and movement diagnostics during Play.</summary>
     [CustomEditor(typeof(PlayerCharacterControllerMotor))]
     internal sealed class PlayerCharacterControllerMotorEditor : UnityEditor.Editor
     {
         #region Labels
 
-        private static readonly GUIContent requestedLabel = new GUIContent("Planar Velocity", "Planar world velocity requested by the movement calculation, before collisions.");
-        private static readonly GUIContent actualLabel = new GUIContent("Actual Velocity", "World displacement achieved by the latest motor update, divided by its duration.");
+        private static readonly GUIContent requestedLabel = new GUIContent("Planar Velocity", "Requested horizontal speed and direction before collisions.");
+        private static readonly GUIContent actualLabel = new GUIContent("Actual Velocity", "Velocity measured from the distance moved in the last update.");
 
-        private static readonly GUIContent verticalLabel = new GUIContent("Vertical Velocity", "Vertical speed: positive while rising, negative while falling; reset by floor or ceiling contact.");
-        private static readonly GUIContent groundedLabel = new GUIContent("Grounded", "Contact below from the most recent Move while not ascending. This is not a separate ground probe.");
-        private static readonly GUIContent collisionLabel = new GUIContent("Collisions", "Directions blocked during the latest combined movement request.");
+        private static readonly GUIContent verticalLabel = new GUIContent("Vertical Velocity", "Positive while rising and negative while falling.");
+        private static readonly GUIContent groundedLabel = new GUIContent("Grounded", "The last move hit below while the player was level or falling.");
+        private static readonly GUIContent collisionLabel = new GUIContent("Collisions", "Contact directions from the last controller move.");
 
         #endregion
 
@@ -24,16 +24,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Inspector
 
-        /// <summary>Shows normal setup fields in Edit mode and cached diagnostics during Play.</summary>
+        /// <summary>Shows setup fields and reads the motor's current values during Play.</summary>
         public override void OnInspectorGUI()
         {
-            // Runtime reference replacement requires explicit initialization, so keep setup fields locked during Play.
+            // Lock setup during Play because changes need the motor to initialize again.
             using (new EditorGUI.DisabledScope(Application.isPlaying))
                 DrawDefaultInspector();
             if (!Application.isPlaying)
                 return;
 
-            // Read existing values without validating configuration or looking up scene components each frame.
             PlayerCharacterControllerMotor motor = (PlayerCharacterControllerMotor)target;
             using (new EditorGUI.DisabledScope(true))
             {
@@ -48,11 +47,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 EditorGUILayout.HelpBox(motor.InitializationWarning, MessageType.Warning);
         }
 
-        /// <summary>Refreshes visible diagnostics while the game can move the player.</summary>
-        /// <returns>True only during Play, without creating runtime UI.</returns>
+        /// <summary>Refreshes the live motor values while the game runs.</summary>
+        /// <returns>True during Play.</returns>
         public override bool RequiresConstantRepaint()
         {
-            // Only the selected Editor Inspector requests continuous repainting.
             return Application.isPlaying;
         }
 

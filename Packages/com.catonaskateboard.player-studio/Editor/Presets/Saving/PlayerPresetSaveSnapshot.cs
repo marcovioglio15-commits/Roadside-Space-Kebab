@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Retains files touched by a synchronous save so a later failure cannot leave half a batch on disk.</summary>
+    /// <summary>Backs up preset and prefab files so a failed Apply can restore them.</summary>
     internal sealed class PlayerPresetSaveSnapshot
     {
         #region State
@@ -19,11 +19,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Capture
 
-        /// <summary>Captures preset files and unsaved in-memory values before any batch write.</summary>
-        /// <param name="batch">Prepared properties whose source assets remain unchanged at this point.</param>
+        /// <summary>Copies preset files and remembers unsaved edits already on their assets.</summary>
+        /// <param name="batch">Preset edits staged for Apply.</param>
         internal PlayerPresetSaveSnapshot(PlayerPresetBatch batch)
         {
-            // A previously dirty asset must retain its unsaved values if this confirmation later fails.
+            // Keep each current asset state as well as the bytes on disk.
             foreach (SerializedObject item in batch.Items)
             {
                 ScriptableObject asset = (ScriptableObject)item.targetObject;
@@ -32,11 +32,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Records an existing prefab or a new generated destination immediately before it can be written.</summary>
-        /// <param name="path">Exact asset path owned by this confirmation.</param>
+        /// <summary>Backs up a file or marks a new path for cleanup.</summary>
+        /// <param name="path">Asset path that Apply may write.</param>
         internal void Capture(string path)
         {
-            // Null bytes distinguish a new asset from an existing empty file.
+            // A null entry means the file did not exist before Apply.
             if (!string.IsNullOrEmpty(path) && !files.ContainsKey(path))
                 files.Add(path, File.Exists(path) ? File.ReadAllBytes(path) : null);
         }
@@ -45,10 +45,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Recovery
 
-        /// <summary>Restores recorded files after native Undo has restored scene objects and preset values.</summary>
+        /// <summary>Restores asset files and earlier unsaved edits after Undo has restored scene objects.</summary>
         internal void Restore()
         {
-            // Only exact paths recorded before their write can be restored or removed.
+            // Delete files created by the failed Apply and reimport restored files.
             foreach (KeyValuePair<string, byte[]> file in files)
                 if (file.Value == null)
                 {
@@ -61,7 +61,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     AssetDatabase.ImportAsset(file.Key, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
                 }
 
-            // Import restores disk data; reapply any pre-existing unsaved preset state on top of it.
+            // Bring back the unsaved preset edits that existed before the file import.
             foreach ((ScriptableObject Asset, string Json, bool Dirty) asset in assets)
                 if (asset.Asset != null && asset.Dirty)
                 {

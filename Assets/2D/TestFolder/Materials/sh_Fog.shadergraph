@@ -2554,7 +2554,12 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": {
         "x": 1.0,
         "y": 1.0,
@@ -2783,7 +2788,12 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": {
         "r": 1.0,
         "g": 1.0,
@@ -3513,7 +3523,12 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": {
         "m_SerializedTexture": "{\"texture\":{\"fileID\":2800000,\"guid\":\"a3370804661020348ba91539e8c5f32f\",\"type\":3}}",
         "m_Guid": ""
@@ -3633,13 +3648,18 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": 1.25,
-    "m_FloatType": 0,
+    "m_FloatType": 1,
     "m_LiteralFloatMode": false,
     "m_RangeValues": {
         "x": 0.0,
-        "y": 1.0
+        "y": 8.0
     },
     "m_SliderType": 0,
     "m_SliderPower": 3.0,
@@ -4586,7 +4606,12 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": {
         "x": -2.0,
         "y": -2.0,
@@ -5204,7 +5229,12 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": {
         "x": 2.0,
         "y": 2.0,
@@ -8816,13 +8846,18 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": 0.12999999523162842,
-    "m_FloatType": 0,
+    "m_FloatType": 1,
     "m_LiteralFloatMode": false,
     "m_RangeValues": {
         "x": 0.0,
-        "y": 1.0
+        "y": 2.0
     },
     "m_SliderType": 0,
     "m_SliderPower": 3.0,
@@ -9555,13 +9590,18 @@
     "hideConnector": false,
     "m_Hidden": false,
     "m_PerRendererData": false,
-    "m_customAttributes": [],
+    "m_customAttributes": [
+        {
+            "name": "RoadsideHint",
+            "value": ""
+        }
+    ],
     "m_Value": 0.0,
-    "m_FloatType": 0,
+    "m_FloatType": 1,
     "m_LiteralFloatMode": false,
     "m_RangeValues": {
         "x": 0.0,
-        "y": 1.0
+        "y": 10.0
     },
     "m_SliderType": 0,
     "m_SliderPower": 3.0,

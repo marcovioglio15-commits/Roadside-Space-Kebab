@@ -4,21 +4,21 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Runs one spawn-selected conversation sheet through the observer's shared dialogue channel.</summary>
+    /// <summary>Runs the dialogue tree chosen for this spawn and shows its pages on the shared HUD.</summary>
     [AddComponentMenu("Objects Logic Studio/Dialogue")]
     public sealed class ObjectDialogue : ObjectExtendedInteraction
     {
         #region Serialized Fields
 
         [Header("Dialogue")]
-        [Tooltip("Complete tree presets, visibility, priority, replay and audio.")]
+        [Tooltip("Dialogue trees and defaults for range, controls, replay and audio.")]
         [SerializeField]
         private DialogueSettings settings = new DialogueSettings();
         [Header("Input")]
-        [Tooltip("Default Button used by Input Action trigger presets without an override.")]
+        [Tooltip("Button used by Input Action triggers that leave their own action empty.")]
         [SerializeField]
         private InputActionReference startAction;
-        [Tooltip("Button advancing explicit pages and closing the final page.")]
+        [Tooltip("Button that finishes typing, changes page or closes the last page.")]
         [SerializeField]
         private InputActionReference advanceAction;
 
@@ -26,21 +26,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Stored Progress
 
-        /// <summary>Retains graph progress while a Container suspends this item's components.</summary>
+        /// <summary>Stores dialogue progress while a container holds the item.</summary>
         internal readonly struct StoredProgress
         {
             internal readonly DialogueSession Session;
             internal readonly bool Armed;
-            internal readonly bool Retained;
+            internal readonly bool Available;
             internal readonly DialoguePolicy Presentation;
 
-            /// <summary>Captures the cursor after the interruption policy has been applied.</summary>
+            /// <summary>Saves the dialogue state after it has handled interruption.</summary>
             /// <param name="dialogue">Dialogue entering storage.</param>
             internal StoredProgress(ObjectDialogue dialogue)
             {
                 Session = dialogue.session;
                 Armed = dialogue.armed;
-                Retained = dialogue.retained;
+                Available = dialogue.available;
                 Presentation = dialogue.Presentation;
             }
         }
@@ -63,10 +63,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private int generation = -1;
         private int pending = -1;
         private int receiptRevision = -1;
+        private int sauceRevision = -1;
         private int contactRevision = -1;
         private int orderRevision = -1;
         private bool armed = true;
-        private bool retained;
+        private bool available;
         private bool awaitingSight;
         private bool arrivalOnly;
         private bool arrivalPending;
@@ -78,39 +79,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Local presentation policy and full tree preset references.</summary>
+        /// <summary>Dialogue trees and default settings saved on this card.</summary>
         public DialogueSettings Settings => settings;
-        /// <summary>Policy selected by the requested or active conversation branch.</summary>
+        /// <summary>Settings for the requested or active block.</summary>
         internal DialoguePolicy Presentation => presentation ?? settings;
-        /// <summary>Trigger that claimed the current request, including a routing entry.</summary>
-        private DialogueTriggerPreset RequestTrigger => session.RouteRow?.Trigger ?? (retained ? session.ActivationTrigger : session.RequestBlock.Entries[pending].Trigger);
-        /// <summary>Arrival range and cursor bypass remains limited to its configured branch.</summary>
+        /// <summary>Trigger for the selected route, resumed page or waiting row.</summary>
+        private DialogueTriggerPreset RequestTrigger => session.RouteRow?.Trigger ?? (available ? session.ActivationTrigger : session.RequestBlock.Entries[pending].Trigger);
+        /// <summary>True while Day Flow arrival rules can skip normal range and sight checks.</summary>
         private bool ArrivalContext => (arrivalPending || arrivalSession) && (string.IsNullOrEmpty(content.ArrivalBlock)
             || (session.Route ?? session.Block).Id == content.ArrivalBlock);
-        /// <summary>Default Input Action trigger binding.</summary>
+        /// <summary>Default button for Input Action triggers.</summary>
         public InputActionReference StartAction => startAction;
-        /// <summary>Page advance binding.</summary>
+        /// <summary>Button that advances the current page.</summary>
         public InputActionReference AdvanceAction => advanceAction;
-        /// <summary>Whether this component currently owns a visible page.</summary>
+        /// <summary>True while this card owns the active page.</summary>
         public bool IsSpeaking { get; private set; }
-        /// <summary>One-based occurrence shared with Available Orders.</summary>
+        /// <summary>Spawn number shared with Available Orders, starting at one.</summary>
         public int SpawnIndex { get; private set; }
-        /// <summary>Current block key for tree diagnostics.</summary>
+        /// <summary>ID of the block the session has reached.</summary>
         public string CurrentBlock => session?.Block.Id;
-        /// <summary>Current entry row key for tree diagnostics.</summary>
+        /// <summary>ID of the active row, if one has started.</summary>
         public string CurrentEntry => session?.Row?.Id;
-        /// <summary>Block published only during a step completion signal.</summary>
+        /// <summary>ID of the finished block while listeners handle Progressed.</summary>
         public string CompletedBlock { get; private set; }
-        /// <summary>Entry published only during a step completion signal.</summary>
+        /// <summary>ID of the finished row while listeners handle Progressed.</summary>
         public string CompletedEntry { get; private set; }
-        /// <summary>Whether activation validation passed.</summary>
+        /// <summary>True when the selected tree and its controls have passed validation.</summary>
         internal bool Ready { get; private set; }
-        /// <summary>Whether Day Flow requests the first block for this clone.</summary>
+        /// <summary>True when this visitor waits for Day Flow before opening its first dialogue.</summary>
         internal bool ArrivalOnly => arrivalOnly;
         /// <summary>Input selected for the pending row, or null for an automatic trigger.</summary>
         internal InputActionReference RequestedAction => pending >= 0 && RequestTrigger.Type == DialogueTrigger.InputAction
             && !arrivalPending ? ActionFor(RequestTrigger) : null;
-        /// <summary>Identifies the dialogue feature card.</summary>
+        /// <summary>Card kind used by the workspace and runtime settings.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.Dialogue;
 
         #endregion
@@ -119,7 +120,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Validates independent progress before registering for observer arbitration.</summary>
+        /// <summary>Prepares this object's dialogue and registers it with the driver.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -128,7 +129,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             DialogueRegistry.Register(this);
         }
 
-        /// <summary>Withdraws visible presentation before removing input bindings.</summary>
+        /// <summary>Closes this card's page before unregistering the card.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -137,17 +138,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             DialogueRegistry.Unregister(this);
         }
 
-        /// <summary>Resets transient state for activation and retained-scene Play entry.</summary>
+        /// <summary>Resets the conversation and loads the tree for this spawn.</summary>
         internal void Initialize()
         {
             if (IsSpeaking && hud != null)
                 hud.Hide();
             hud = null;
             presentation = settings;
-            IsSpeaking = retained = awaitingSight = false;
+            IsSpeaking = available = awaitingSight = false;
             armed = true;
             pending = -1;
-            receiptRevision = contactRevision = orderRevision = -1;
+            receiptRevision = sauceRevision = contactRevision = orderRevision = -1;
+            // Find the local cards and colliders before checking trigger settings.
             orders = GetComponent<ObjectAvailableOrders>();
             contact = GetComponent<ObjectContactModifier>();
             audio.Stop();
@@ -155,12 +157,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             PrepareSpawn();
             Ready = TryValidate(out string warning);
             policies.Configure(Ready ? content : null, settings);
-            session = Ready ? new DialogueSession(content, Item.ConsumptionRevision, contact != null ? contact.ContactRevision : -1) : null;
+            session = Ready ? new DialogueSession(content, Item, contact) : null;
             if (!Ready)
                 Debug.LogWarning("Dialogue '" + InteractionName + "': " + warning, this);
         }
 
-        /// <summary>Selects the complete tree once for the current prefab occurrence.</summary>
+        /// <summary>Selects the dialogue tree once for this prefab spawn.</summary>
         internal void PrepareSpawn()
         {
             if (Item == null)
@@ -177,7 +179,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation And Input
 
-        /// <summary>Configures local action identifiers before a new runtime dialogue is enabled.</summary>
+        /// <summary>Assigns actions before a runtime change enables this card.</summary>
         /// <param name="start">Default activation Button.</param>
         /// <param name="advance">Page advance Button.</param>
         internal void BindActions(InputActionReference start, InputActionReference advance)
@@ -186,55 +188,62 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             advanceAction = advance;
         }
 
-        /// <summary>Revalidates changed settings, preserving pages when the selected tree is unchanged.</summary>
+        /// <summary>Checks changed settings and keeps the current page when it uses the same tree.</summary>
         internal void RefreshRuntime()
         {
-            DialogueTree next = settings.ResolveTree(SpawnIndex);
+            DialogueTree next = settings?.ResolveTree(SpawnIndex);
+            bool valid = TryValidate(out string warning);
             if (next != content)
             {
                 Interrupt();
                 content = next;
-                session = new DialogueSession(content, Item.ConsumptionRevision, contact != null ? contact.ContactRevision : -1);
-                retained = false;
+                session = null;
+                available = false;
                 armed = true;
             }
-            Ready = TryValidate(out string warning);
-            // Runtime refresh also rebuilds branch policies without discarding the current page.
+            Ready = valid;
+            if (Ready)
+                session ??= new DialogueSession(content, Item, contact);
+            // Refresh block settings even if the current page can stay open.
             policies.Configure(Ready ? content : null, settings);
             SetPresentation(policies.Resolve(session?.RequestBlock));
             if (!Ready)
                 Debug.LogWarning(warning, this);
-            receiptRevision = -1;
+            receiptRevision = sauceRevision = -1;
             DialogueRegistry.Invalidate();
         }
 
-        /// <summary>Checks the saved component and all reachable tree presets.</summary>
-        /// <param name="warning">Receives the first missing dependency.</param>
-        /// <returns>True when the observer can run this dialogue.</returns>
+        /// <summary>Checks the saved tree settings and buttons for this object.</summary>
+        /// <param name="warning">First setting to fix, or an empty string when valid.</param>
+        /// <returns>True if the observer can use the card.</returns>
         public override bool TryValidate(out string warning)
         {
             return TryValidate(settings, startAction, advanceAction, out warning);
         }
 
-        /// <summary>Checks a detached configuration before Apply or runtime replacement.</summary>
-        /// <param name="configuration">Proposed tree and presentation settings.</param>
+        /// <summary>Checks the draft's tree and buttons before Apply or a runtime change.</summary>
+        /// <param name="configuration">Trees and settings to check.</param>
         /// <param name="start">Default trigger action.</param>
         /// <param name="advance">Page advance action.</param>
-        /// <param name="warning">Receives an invalid tree or binding.</param>
-        /// <returns>True for a complete proposal.</returns>
+        /// <param name="warning">First invalid tree or missing action.</param>
+        /// <returns>True if every tree can run with these buttons.</returns>
         public bool TryValidate(DialogueSettings configuration, InputActionReference start, InputActionReference advance, out string warning)
         {
             warning = "Dialogue needs Object Item, a complete tree and an advance Button.";
             if (GetComponent<ObjectItem>() == null || configuration == null
-                || !configuration.TryValidate(out warning, GetComponent<ObjectAvailableOrders>()?.Settings, true))
+                || !configuration.TryValidate(out warning, GetComponent<ObjectAvailableOrders>()?.Settings, true, gameObject))
                 return false;
             if (advance == null || advance.action is not { type: InputActionType.Button })
             {
                 warning = "Assign an advance Button action.";
                 return false;
             }
+            // Each input row needs a button unless Day Flow starts that block.
             foreach (DialogueTree tree in Trees(configuration))
                 foreach (DialogueNode block in tree.Nodes)
+                {
+                    if (block.End)
+                        continue;
                     foreach (DialogueRow row in block.Entries)
                         if ((!arrivalOnly || block.Id != tree.Start) && row.Trigger.Type == DialogueTrigger.InputAction && row.Trigger.Action == null
                             && (start == null || start.action is not { type: InputActionType.Button }))
@@ -242,13 +251,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                             warning = "Assign a default start Button or an action on every Input Action trigger.";
                             return false;
                         }
+                }
             warning = string.Empty;
             return true;
         }
 
-        /// <summary>Enumerates all configured sheets for destination-aware validation.</summary>
-        /// <param name="configuration">Default and spawn-specific sheet selection.</param>
-        /// <returns>Each sheet that can be selected at spawn.</returns>
+        /// <summary>Lists the trees to check against this object.</summary>
+        /// <param name="configuration">Default tree and enabled spawn rules.</param>
+        /// <returns>Default tree followed by any spawn overrides.</returns>
         private static IEnumerable<DialogueTree> Trees(DialogueSettings configuration)
         {
             yield return configuration.Tree;
@@ -257,12 +267,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     yield return rule.Tree;
         }
 
-        /// <summary>Binds actions once when the observer's registry or private input asset changes.</summary>
-        /// <param name="router">Observer-owned action router.</param>
-        /// <param name="buttons">Per-dialogue action lookup filled by this call.</param>
+        /// <summary>Binds the active tree's start actions when the driver's input changes.</summary>
+        /// <param name="router">Observer's input router.</param>
+        /// <param name="buttons">Lookup to fill with this dialogue's buttons.</param>
         internal void BindStarts(InteractionInputRouter router, Dictionary<InputActionReference, InteractionButton> buttons)
         {
+            // End blocks close the graph and never need a start button.
             foreach (DialogueNode block in content.Nodes)
+            {
+                if (block.End)
+                    continue;
                 foreach (DialogueRow row in block.Entries)
                     if (row.Trigger.Type == DialogueTrigger.InputAction)
                     {
@@ -270,11 +284,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         if (action != null && !buttons.ContainsKey(action) && router.Bind(action) is InteractionButton button)
                             buttons.Add(action, button);
                     }
+            }
         }
 
-        /// <summary>Resolves a trigger override against this object's local default action.</summary>
+        /// <summary>Picks the trigger's button or uses the card's Start Action.</summary>
         /// <param name="trigger">Input Action trigger.</param>
-        /// <returns>The selected project action identifier.</returns>
+        /// <returns>Action reference used by the input router.</returns>
         private InputActionReference ActionFor(DialogueTriggerPreset trigger)
         {
             return trigger.Action != null ? trigger.Action : startAction;
@@ -284,19 +299,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Eligibility
 
-        /// <summary>Collects eligible text rows or selects one triggered conversation branch.</summary>
-        /// <param name="player">Current player root.</param>
-        /// <param name="buttons">Already resolved input buttons.</param>
-        /// <param name="input">Router for configured triggers and accepted tool presses.</param>
-        /// <param name="observer">Optional view used while choosing routing branches.</param>
-        /// <param name="visibility">Observer-owned visibility cache.</param>
-        /// <returns>True when this component may claim the idle dialogue channel.</returns>
+        /// <summary>Finds the rows that can open a page for the current event.</summary>
+        /// <param name="player">Player used for the range check.</param>
+        /// <param name="buttons">Start buttons bound for this tree.</param>
+        /// <param name="input">Router that checks button and tool input.</param>
+        /// <param name="observer">Observer used for sight checks on routes, when supplied.</param>
+        /// <param name="visibility">Observer's saved sight results.</param>
+        /// <returns>True if there is a row this card can open.</returns>
         internal bool CanStart(Transform player, Dictionary<InputActionReference, InteractionButton> buttons, InteractionInputRouter input,
             HoverObserver observer = null, DialogueVisibility visibility = null)
         {
             if (!Ready || session == null || IsSpeaking || !Available(InteractionChannels.Dialogue)
                 || arrivalOnly && !arrivalSession && !arrivalPending)
                 return false;
+            // Leaving the range releases proximity triggers for the next visit.
             float distance = (transform.position - player.position).sqrMagnitude;
             if (distance > Presentation.ExitDistance * Presentation.ExitDistance)
             {
@@ -309,35 +325,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             session.Route = null;
             session.RouteRow = null;
             DialogueNode block = session.RequestBlock;
-            bool routed = block.Routing && !retained;
+            bool routed = block.Routing && !available;
             if (routed && !SelectRoute(block, distance, buttons, input, observer, visibility))
                 return false;
             block = session.RequestBlock;
             SetPresentation(policies.Resolve(block));
-            // Child blocks keep independent sequence cursors while the router owns their activation event.
+            // A routed block picks its own row after the route has accepted the event.
             for (int index = 0; index < block.Entries.Length; index++)
-                if ((!retained || session.Row == null || block.Entries[index] == session.Row)
+                if ((!available || session.Row == null || block.Entries[index] == session.Row)
                     && (block.Selection != DialogueSelection.WeightedRandom || block.Entries[index].Weight > 0f)
                     && Matches(block.Entries[index], Presentation, distance, buttons, input, !routed))
                     eligible.Add(index);
             return eligible.Count > 0;
         }
 
-        /// <summary>Chooses the highest-priority matching route without displaying a routing page.</summary>
-        /// <param name="router">Routing block containing trigger-only entries.</param>
+        /// <summary>Chooses a matching route by destination priority before showing a page.</summary>
+        /// <param name="router">Block with the trigger links to check.</param>
         /// <param name="distance">Squared player distance.</param>
         /// <param name="buttons">Resolved activation buttons.</param>
-        /// <param name="input">Router for configured triggers and accepted tool presses.</param>
+        /// <param name="input">Router that checks button and tool input.</param>
         /// <param name="observer">Current view, when supplied by the dialogue driver.</param>
         /// <param name="visibility">Shared visibility cache.</param>
-        /// <returns>True when a conversation branch was selected.</returns>
+        /// <returns>True if a route leads to an eligible block.</returns>
         private bool SelectRoute(DialogueNode router, float distance, Dictionary<InputActionReference, InteractionButton> buttons,
             InteractionInputRouter input, HoverObserver observer, DialogueVisibility visibility)
         {
             DialoguePolicy selected = null;
             DialogueNode selectedBlock = null;
             DialogueRow selectedRow = null;
-            // Stable row order breaks equal priorities; unrelated branches never advance their sequence cursor.
+            // The first eligible link wins when two destinations share a priority.
             foreach (DialogueRow route in router.Entries)
             {
                 DialogueNode target = session.Find(route.Next);
@@ -358,8 +374,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return selected != null;
         }
 
-        /// <summary>Keeps a previous branch's sight interruption from blocking another branch.</summary>
-        /// <param name="policy">Presentation policy selected by the current graph cursor.</param>
+        /// <summary>Switches block settings and clears the old sight requirement when they change.</summary>
+        /// <param name="policy">Settings for the current block.</param>
         private void SetPresentation(DialoguePolicy policy)
         {
             if (presentation != policy)
@@ -367,13 +383,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             presentation = policy;
         }
 
-        /// <summary>Evaluates one trigger using its branch's range and replay settings.</summary>
-        /// <param name="row">Trigger-bearing entry or routing link.</param>
-        /// <param name="policy">Presentation policy of the destination branch.</param>
+        /// <summary>Checks if the current range, event and replay state allow this row.</summary>
+        /// <param name="row">Entry or routing link to check.</param>
+        /// <param name="policy">Settings for the block this row opens.</param>
         /// <param name="distance">Squared player distance.</param>
         /// <param name="buttons">Resolved input buttons.</param>
-        /// <param name="input">Router for configured triggers and accepted tool presses.</param>
-        /// <param name="replay">Whether this is a new request rather than a routed text row.</param>
+        /// <param name="input">Router that checks if a button was pressed.</param>
+        /// <param name="replay">True to check whether the tree is allowed to start again.</param>
         /// <returns>True when this row can accept the current event.</returns>
         private bool Matches(DialogueRow row, DialoguePolicy policy, float distance,
             Dictionary<InputActionReference, InteractionButton> buttons, InteractionInputRouter input, bool replay)
@@ -387,44 +403,55 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 session.ProximityUsed.Remove(row.Id);
             if (!ArrivalContext && !InteractionProjectileInput.IgnoreRange && distance > range * range)
                 return false;
-            bool matches = retained && row == session.Row || arrivalPending && ArrivalContext || (trigger.Type switch
+            // Arrivals and resumed pages can reuse a row without a fresh trigger.
+            bool matches = available && row == session.Row || arrivalPending && ArrivalContext && trigger.Type != DialogueTrigger.Ejection
+                || (trigger.Type switch
             {
                 DialogueTrigger.InputAction => ActionFor(trigger) is InputActionReference action
                     && buttons.TryGetValue(action, out InteractionButton button) && input.Read(this, button) != null,
                 DialogueTrigger.Proximity => !session.ProximityUsed.Contains(row.Id),
-                DialogueTrigger.Consumption => consumptionMatches.Contains(trigger) && session.HasConsumption(trigger.Consumption,
-                    Item.ConsumptionRevision, contact != null ? contact.ContactRevision : -1, orders != null ? orders.Revision : -1,
+                DialogueTrigger.Consumption => consumptionMatches.Contains(trigger) && session.HasConsumption(trigger.Consumption, Item, contact, orders,
                     session.Completed && armed && policy.ReplayOnReturn),
+                DialogueTrigger.Ejection => session.HasEjection(Item),
                 DialogueTrigger.SpawnArrival => false,
                 DialogueTrigger.OnEnter => true,
                 _ => false
             });
-            return matches && (!replay || !session.Completed || armed || trigger.Type == DialogueTrigger.Consumption
+            return matches && (!replay || !session.Completed || armed || trigger.Type is DialogueTrigger.Consumption or DialogueTrigger.Ejection
                 || policy.ReplayOnInput && trigger.Type == DialogueTrigger.InputAction);
         }
-        /// <summary>Evaluates order and receipt filters only after their revisions change.</summary>
+        /// <summary>Updates the matching consumption triggers when a receipt, contact or order changes.</summary>
         private void RefreshConsumption()
         {
-            if (receiptRevision == Item.ConsumptionRevision && contactRevision == (contact != null ? contact.ContactRevision : -1)
+            if (receiptRevision == Item.ConsumptionRevision && sauceRevision == Item.SauceRevision
+                && contactRevision == (contact != null ? contact.ContactRevision : -1)
                 && orderRevision == (orders != null ? orders.Revision : -1))
                 return;
             receiptRevision = Item.ConsumptionRevision;
+            sauceRevision = Item.SauceRevision;
             contactRevision = contact != null ? contact.ContactRevision : -1;
             orderRevision = orders != null ? orders.Revision : -1;
             consumptionMatches.Clear();
+            // Keep the triggers that match the newest receipt or contact state.
             foreach (DialogueNode block in content.Nodes)
+            {
+                if (block.End)
+                    continue;
                 foreach (DialogueRow row in block.Entries)
                     if (row.Trigger.Type == DialogueTrigger.Consumption)
                     {
                         DialogueConsumptionFilter filter = row.Trigger.Consumption;
-                        if ((filter.AwaitsContact ? contact != null && contact.AwaitingContact : Item.HasConsumption) && filter.Matches(Item, orders))
+                        bool received = filter.AwaitsContact ? contact != null && contact.AwaitingContact
+                            : filter.UsesFlagReceipts(orders) ? Item.HasDialogueConsumption : Item.HasConsumption;
+                        if (received && filter.Matches(Item, orders))
                             consumptionMatches.Add(row.Trigger);
                     }
+            }
         }
 
-        /// <summary>Checks range and availability while this component presents a page.</summary>
-        /// <param name="player">Observed player root.</param>
-        /// <returns>True when presentation can continue.</returns>
+        /// <summary>Checks that the player is still in range and the card still owns a usable HUD.</summary>
+        /// <param name="player">Player used for the exit distance.</param>
+        /// <returns>True if the page can stay open.</returns>
         internal bool CanContinue(Transform player)
         {
             float range = session.Row.Trigger.OverrideRange ? session.Row.Trigger.ExitDistance : Presentation.ExitDistance;
@@ -432,15 +459,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 && (ArrivalContext || ignoreExitRange || (transform.position - player.position).sqrMagnitude <= range * range);
         }
 
-        /// <summary>Applies the shared free-cursor policy at presentation boundaries.</summary>
+        /// <summary>Checks cursor sight before opening or keeping a page on screen.</summary>
         /// <param name="observer">Current player and camera context.</param>
         /// <param name="visibility">Observer-owned sight cache.</param>
         /// <param name="continuing">Whether a page is already visible.</param>
-        /// <returns>True when this page may be shown.</returns>
+        /// <returns>True if this page can be shown under the current sight rules.</returns>
         internal bool CanPresent(HoverObserver observer, DialogueVisibility visibility, bool continuing)
         {
             if (InteractionProjectileInput.CursorUse)
                 return visibility.HasSight(observer, this);
+            // Arrival and physical impacts can open pages without a centered cursor hit.
             if (ArrivalContext || InteractionProjectileInput.PhysicalImpact || continuing && projectileStarted
                 || (continuing ? !Presentation.HideWhenSightLost : !Presentation.RequireSightToStart && !awaitingSight))
                 return true;
@@ -450,7 +478,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return visible;
         }
 
-        /// <summary>Checks the cursor before one page advance without changing graph progress.</summary>
+        /// <summary>Checks any extra sight requirement for the advance button.</summary>
         /// <param name="observer">Current player and camera.</param>
         /// <param name="visibility">Shared sight query cache.</param>
         /// <returns>True when the advance press is accepted.</returns>
@@ -463,60 +491,60 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Flow
 
-        /// <summary>Aligns speech cadence with a new page, retained progress or an instant reveal.</summary>
+        /// <summary>Sets the voice count for a new, resumed or instantly revealed page.</summary>
         /// <param name="characters">Characters already printed without requesting new speech.</param>
         internal void ResetCharacterVoice(int characters)
         {
-            // Existing characters establish the next threshold without replaying earlier speech.
             audio.ResetCharacters(characters);
         }
 
-        /// <summary>Updates speech after text reveal and reports the visitor's current Talk requirement.</summary>
-        /// <param name="visible">Whether the saved text box is currently rendered.</param>
+        /// <summary>Updates speech for the page and tells the HUD if Talk should play.</summary>
+        /// <param name="visible">True while the dialogue box can be seen.</param>
         /// <param name="characters">Visible text characters revealed on this page.</param>
-        /// <param name="printing">Whether this page still has pending characters.</param>
-        /// <returns>True while the selected audio mode requires the Talk role.</returns>
+        /// <param name="printing">True while the page is still typing.</param>
+        /// <returns>True while the current voice mode calls for the Talk animation.</returns>
         internal bool UpdateTalking(bool visible, int characters, bool printing)
         {
-            // HUD updates provide one ordered snapshot for voice emission and animation selection.
+            // Share the latest reveal count between the voice and Talk animation.
             if (IsSpeaking && Time.timeScale > 0f)
                 audio.Tick(Presentation.Audio, transform, characters);
             return Presentation.Audio.Mode == DialogueAudioMode.Characters
                 ? IsSpeaking && (visible && printing || audio.IsPlaying) : visible;
         }
 
-        /// <summary>Reserves this clone's first request for Day Flow arrival.</summary>
+        /// <summary>Makes this visitor wait for its Day Flow arrival before opening a page.</summary>
         internal void ConfigureArrival()
         {
             arrivalOnly = true;
         }
 
-        /// <summary>Queues one arrival request until this component wins the shared HUD.</summary>
+        /// <summary>Lets this visitor request the shared HUD after it arrives.</summary>
         internal void RequestArrival()
         {
             arrivalPending = true;
         }
 
-        /// <summary>Chooses one matching row after winning arbitration.</summary>
+        /// <summary>Chooses the row to start or resume after the driver picks this dialogue.</summary>
         internal void PrepareRequest()
         {
-            pending = retained && session.Row != null ? System.Array.IndexOf(session.Block.Entries, session.Row) : session.Choose(eligible);
+            pending = available && session.Row != null ? System.Array.IndexOf(session.Block.Entries, session.Row) : session.Choose(eligible);
         }
 
-        /// <summary>Resumes a frozen page or starts the selected row without changing player controls.</summary>
-        /// <param name="presentation">Already saved and owned dialogue panel.</param>
-        /// <returns>True when the request accepted its activation input.</returns>
+        /// <summary>Opens the selected row or resumes its saved page time.</summary>
+        /// <param name="presentation">Dialogue panel provided by the observer.</param>
+        /// <returns>True if the dialogue used the request to open a page.</returns>
         internal bool Begin(DialogueHud presentation)
         {
             if (pending < 0 || presentation == null || !presentation.Ready)
                 return false;
             hud = presentation;
-            if (!retained || session.Row == null)
+            // A new row uses the current event. A resumed page keeps the event it used before.
+            if (!available || session.Row == null)
             {
                 session.Begin(pending);
-                session.AcceptConsumption(Item.ConsumptionRevision, contact != null ? contact.ContactRevision : -1, orders != null ? orders.Revision : -1);
+                session.AcceptEvents(Item, contact, orders);
             }
-            retained = false;
+            available = false;
             armed = false;
             arrivalSession |= arrivalPending;
             arrivalPending = false;
@@ -537,13 +565,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Advances one page or publishes a completed row before following its connection.</summary>
+        /// <summary>Finishes typing, turns the page or follows the completed row's connection.</summary>
         internal void Advance()
         {
             if (!IsSpeaking)
                 return;
             if (hud.RevealPage())
                 return;
+            // A row can span several pages before advancing to the next block.
             if (!session.Advance())
             {
                 hud.Show(this, session.Line, session.Row.Entry.TextEffects, Presentation.Box, 0f);
@@ -553,12 +582,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             CompletedEntry = session.Row.Id;
             DialogueSession completed = session;
             session.Follow();
-            // Deliveries received during this page remain pending across graph-block transitions.
+            // Close the page while keeping deliveries received during it available to later rows.
             IsSpeaking = false;
-            retained = false;
+            available = false;
             audio.Stop();
             hud.Hide();
-            // Step listeners see the new graph cursor but cannot mistake a checkpoint for tree completion.
+            // Report the finished row separately from reaching an End block.
             Signal(InteractionMoment.Progressed);
             CompletedBlock = CompletedEntry = string.Empty;
             if (session == completed && session.Completed)
@@ -568,7 +597,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Applies interruption policy while leaving completed gameplay effects intact.</summary>
+        /// <summary>Closes this page and saves or resets progress according to the replay settings.</summary>
         internal void Interrupt()
         {
             if (!IsSpeaking)
@@ -578,39 +607,40 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             audio.Stop();
             if (hud != null)
                 hud.Hide();
-            retained = Presentation.Interruption != DialogueInterruption.RestartTree;
+            // Restart can keep the row while restarting its first page.
+            available = Presentation.Interruption != DialogueInterruption.RestartTree;
             if (Presentation.Interruption == DialogueInterruption.Restart)
             {
                 session.Page = 0;
                 session.PageTime = 0f;
             }
-            else if (!retained)
+            else if (!available)
             {
                 session.Restart(false);
                 session.ResetConsumption();
             }
         }
 
-        /// <summary>Captures existing progress after interruption. New spawn clones keep their first activation state.</summary>
-        /// <returns>Progress to restore, or null before a dialogue session exists.</returns>
+        /// <summary>Saves dialogue progress before a container stores this object.</summary>
+        /// <returns>State to restore after storage, or null if the dialogue has yet to initialize.</returns>
         internal StoredProgress? CaptureStoredProgress()
         {
-            // Walk-in staging can suspend a clone before its first OnEnable creates a cursor.
+            // A staged clone can be stored before its first dialogue session starts.
             if (session == null)
                 return null;
             Interrupt();
             return new StoredProgress(this);
         }
 
-        /// <summary>Restores a saved cursor without reopening presentation or emitting signals.</summary>
+        /// <summary>Restores the saved progress for the next time this dialogue opens.</summary>
         /// <param name="progress">Snapshot captured before inventory storage.</param>
         internal void RestoreStoredProgress(StoredProgress progress)
         {
             session = progress.Session;
             armed = progress.Armed;
-            retained = progress.Retained;
+            available = progress.Available;
             presentation = progress.Presentation;
-            receiptRevision = -1;
+            receiptRevision = sauceRevision = -1;
         }
 
         #endregion

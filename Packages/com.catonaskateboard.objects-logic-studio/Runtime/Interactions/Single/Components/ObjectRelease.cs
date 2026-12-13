@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares release physics and material ownership between Drop and Throw.</summary>
+    /// <summary>Applies the shared body and surface settings for Drop and Throw.</summary>
     public abstract class ObjectRelease : ObjectSingleInteraction
     {
         #region Serialized Fields
 
         [Header("Release")]
-        [Tooltip("Body and surface settings applied when releasing the held object.")]
+        [Tooltip("Mass, motion, friction and bounce to use when the object leaves the hand.")]
         [SerializeField]
         private ReleaseSettings physics = new ReleaseSettings();
 
@@ -23,9 +23,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Body and contact response applied by this release action.</summary>
+        /// <summary>Physics settings applied after this release.</summary>
         public ReleaseSettings PhysicsSettings => physics;
-        /// <summary>Grab on the same object; release never affects another object's carry slot.</summary>
+        /// <summary>Grab on the same object, which owns the held body.</summary>
         internal ObjectGrab Grab => grab;
 
         #endregion
@@ -34,22 +34,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Caches the same-object Grab required by this feature.</summary>
+        /// <summary>Finds the local Grab before registering this release action.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // No dependency lookup occurs during normal input or carry updates.
             grab = GetComponent<ObjectGrab>();
             base.OnEnable();
         }
 
-        /// <summary>Restores collider assets before disposing the one cached runtime material.</summary>
+        /// <summary>Restores the original collider materials before freeing the release material.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Deleting a release component must not leave its material assigned to the object.
             if (surface != null)
             {
                 if (grab != null)
@@ -64,12 +62,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Configuration
 
-        /// <summary>Validates the required Grab and shared release settings.</summary>
-        /// <param name="warning">Receives the first dependency or physics issue.</param>
-        /// <returns>True when the release can be configured independently of its input binding.</returns>
+        /// <summary>Checks that Grab is enabled and this card's physics can be applied.</summary>
+        /// <param name="warning">First missing dependency or invalid physics setting.</param>
+        /// <returns>True if the object can use the card's release settings.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            // A disabled Grab is not a usable dependency even if the component still exists.
             warning = "Drop and Throw require an enabled Grab on the same object.";
             if (GetComponent<ObjectGrab>() is not ObjectGrab owner || !owner.enabled)
                 return false;
@@ -81,11 +78,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Release
 
-        /// <summary>Applies common release physics once before a possible throw impulse.</summary>
-        /// <param name="view">Camera defining the aim direction for a Throw.</param>
+        /// <summary>Asks Grab to release using this card's physics and surface.</summary>
+        /// <param name="view">Camera used by Throw to aim the launch.</param>
         internal virtual void Execute(Transform view)
         {
-            // Lazy creation avoids materials on features that never release an object.
+            // Create the temporary material on the first release that uses it.
             if (physics.OverrideSurface)
             {
                 if (surface == null)

@@ -6,23 +6,23 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Runs sequential day flow or independent prefab draws from committed interaction completions.</summary>
+    /// <summary>Runs the day schedule or spawns prefabs when other interactions complete.</summary>
     [AddComponentMenu("Objects Logic Studio/Spawn Management")]
     public sealed class ObjectSpawnManager : ObjectExtendedInteraction
     {
         #region Serialized Fields
 
         [Header("Spawn Management")]
-        [Tooltip("Day-flow plan or independent completion conditions and randomized output prefabs.")]
+        [Tooltip("Choose a day schedule or the conditions and prefabs for a spawn rule.")]
         [SerializeField]
         private SpawnManagementSettings settings = new SpawnManagementSettings();
 
-        [Tooltip("Inactive child authored by Apply so animated prefabs can be prepared before their first activation.")]
+        [Tooltip("Inactive child created by Apply. Used to prepare spawns before they become active.")]
         [SerializeField]
         [HideInInspector]
         private Transform staging;
 
-        [Tooltip("Persistent transition controller; the black panel comes from each scene's existing Canvas.")]
+        [Tooltip("Controller for scene fades. It uses the black panel on each scene's Canvas.")]
         [SerializeField]
         [HideInInspector]
         private MenuSceneTransition transition;
@@ -47,22 +47,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Arrival duration available to this rule's automatic start effect.</summary>
-        internal override float VfxDuration => settings.Mode == SpawnManagementMode.CompletionRules && settings.Animation.Enabled ? settings.Animation.Duration : 0f;
-        /// <summary>Whether any generated batch is still completing its arrival animation.</summary>
+        /// <summary>Length of the arrival animation used by the start effect.</summary>
+        internal override float VfxDuration => settings is { Mode: SpawnManagementMode.CompletionRules, Animation: { Enabled: true } arrival }
+            ? arrival.Duration : 0f;
+        /// <summary>Keeps the effect active while any batch is still arriving.</summary>
         internal override bool VfxRunning => animating > 0;
 
-        /// <summary>Rule configuration shared by editor validation and runtime dispatch.</summary>
+        /// <summary>Saved settings used by the editor and spawn manager.</summary>
         public SpawnManagementSettings Settings => settings;
-        /// <summary>Identifies the dedicated spawn category card.</summary>
+        /// <summary>Identifies the Spawn Management card in the interaction stack.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.SpawnManagement;
-        /// <summary>Number of queued source instances awaiting delay, availability or live capacity.</summary>
+        /// <summary>Number of source instances waiting for a delayed or blocked spawn.</summary>
         public int PendingCount => pending.Count;
         /// <summary>Current one-based day, or zero when no day flow is running.</summary>
         public int CurrentDay => flow?.Day ?? 0;
         /// <summary>Visitors completed during the current day.</summary>
         public int CompletedSpawns => flow?.Completed ?? 0;
-        /// <summary>Fixed spawn budget selected at day start, or zero when the day uses a timed admission window.</summary>
+        /// <summary>Planned visitor count, or zero when the day admits visitors by time.</summary>
         public int PlannedSpawns => flow?.Total ?? 0;
 
         #endregion
@@ -71,30 +72,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Invalidates transient progress on entering a new Play session.</summary>
+        /// <summary>Starts a new set of spawn counts when Play Mode starts.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
         {
-            // Pooling retains progress within a session, even with domain reload disabled.
+            // Re-enabling a pooled manager during the same session keeps its counts.
             session++;
         }
 
-        /// <summary>Restores completion subscriptions when Play keeps existing scene components alive.</summary>
+        /// <summary>Starts managers at Play Mode entry even when scene reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // One discovery pass replaces recurring scene searches.
             foreach (ObjectSpawnManager manager in FindObjectsByType<ObjectSpawnManager>())
                 if (manager.isActiveAndEnabled)
                     manager.OnEnable();
         }
 
-        /// <summary>Validates once and subscribes to committed interaction events.</summary>
+        /// <summary>Checks the settings and starts Day Flow or listens for completion events.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Disabled rules miss completions deliberately; their already queued work resumes on reactivation.
+            // Remove an old subscription before checking the mode and session again.
             Signaled -= Observe;
             if (flow != null && observedSession == session)
                 return;
@@ -107,7 +107,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 pending.Clear();
                 spawned.Clear();
                 animating = 0;
-                random = settings.FixedSeed ? new System.Random(settings.Seed) : new System.Random();
+                random = null;
             }
             ready = TryValidate(out string warning);
             if (!ready)
@@ -124,16 +124,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
                 return;
             }
+            // Keep the existing random stream when a completion rule re-enables during play.
+            random ??= settings.FixedSeed ? new System.Random(settings.Seed) : new System.Random();
             used = new bool[settings.Choices.Length];
             Signaled += Observe;
         }
 
-        /// <summary>Stops receiving events without resetting per-instance progress or live capacity.</summary>
+        /// <summary>Unsubscribes completion rules or stops the Day Flow when disabled.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Re-enabling cannot duplicate an already consumed condition cycle.
             Signaled -= Observe;
             flow?.Stop();
             flow = null;
@@ -143,12 +144,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Conditions
 
-        /// <summary>Checks reusable settings and editor-prepared source identities.</summary>
-        /// <param name="warning">Receives the first missing setting or source binding.</param>
-        /// <returns>True when runtime completion events can be matched safely.</returns>
+        /// <summary>Checks the plan or rule and the dependencies that Apply sets up.</summary>
+        /// <param name="warning">First missing setting, scene or source binding.</param>
+        /// <returns>True if the manager can run in its selected mode.</returns>
         public override bool TryValidate(out string warning)
         {
-            // Only runtime requires prepared tokens; the editor writes them as part of Apply.
             warning = "Spawn Management settings are missing.";
             if (settings == null || !settings.TryValidate(out warning))
                 return false;
@@ -160,6 +160,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return false;
                 if (Application.isPlaying)
                 {
+                    // Day Flow must be able to load every day scene and the final menu.
                     foreach (SpawnFlowDay day in settings.Flow.Days)
                         if (!Application.CanStreamedLevelBeLoaded(day.Scene))
                         {
@@ -180,6 +181,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Apply this spawn rule in Objects Logic Studio to prepare its inactive animation staging child.";
                 return false;
             }
+            // Apply writes the source links. In Play Mode each condition must resolve its instance root.
             if (Application.isPlaying)
                 foreach (SpawnCondition condition in settings.Conditions)
                     if (string.IsNullOrEmpty(condition.SourceId) || !condition.Source.TryResolveCompletionRoot(condition.SourceId, out _))
@@ -190,12 +192,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Records only matching completed interactions under their actual runtime source root.</summary>
-        /// <param name="source">Interaction that committed a lifecycle event.</param>
-        /// <param name="moment">Successful start or completion.</param>
+        /// <summary>Counts a matching completion or dialogue step for its source instance.</summary>
+        /// <param name="source">Card that published the event.</param>
+        /// <param name="moment">Type of signal published by the card.</param>
         private void Observe(ObjectInteraction source, InteractionMoment moment)
         {
-            // Starts, cancelled effects and completions while locked never satisfy this rule.
+            // Ignore events while this spawn rule is locked or unavailable.
             if (!ready || !Available(InteractionChannels.Spawn)
                 || source == null)
                 return;
@@ -214,6 +216,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     state.Counts[index]++;
                 if (!state.Ready(settings))
                     return;
+                // Count the cycle and reset its conditions before rolling for a batch.
                 state.Cycles++;
                 Array.Clear(state.Counts, 0, state.Counts.Length);
                 if (random.NextDouble() >= settings.Chance)
@@ -225,10 +228,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Forgets destroyed source roots after their already committed pending draw has finished.</summary>
+        /// <summary>Removes destroyed sources once their queued batch has run.</summary>
         private void Prune()
         {
-            // Cleanup is event-driven; idle rules do not enumerate source instances or allocate collections.
+            // Clean up on a matching signal so idle rules can skip source checks.
             expired.Clear();
             foreach (KeyValuePair<Transform, SpawnProgress> pair in progress)
                 if (pair.Key == null && !pair.Value.Pending)
@@ -241,18 +244,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Output
 
-        /// <summary>Processes ready draws outside the source interaction's callback stack.</summary>
+        /// <summary>Advances Day Flow or runs one queued batch with room to spawn.</summary>
         private void Update()
         {
-            // Day flow owns its visitor and progresses only through explicit lifecycle states.
             if (flow != null)
             {
                 flow.Tick();
                 return;
             }
-            // Delaying execution prevents recursive spawn chains and respects pause and independent interaction locks.
+            // Run draws outside the source signal so spawned objects cannot re-enter the same draw.
             if (!ready || pending.Count == 0 || Time.timeScale <= 0f || !Available(InteractionChannels.Spawn))
                 return;
+            // Count surviving outputs only when the rule has a limit.
             if (settings.LimitAlive)
                 for (int index = spawned.Count - 1; index >= 0; index--)
                     if (spawned[index] == null)
@@ -265,37 +268,42 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 pending.RemoveAt(index);
                 Spawn(state);
                 state.Pending = false;
-                // Only one cycle is committed per frame; new lifecycle events cannot re-enter this draw.
+                // Let at most one batch start per frame.
                 break;
             }
         }
 
-        /// <summary>Composes Day Flow character offsets after Animator evaluation.</summary>
+        /// <summary>Applies Day Flow pose changes after Unity evaluates the Animator.</summary>
         private void LateUpdate()
         {
-            // Completion rules have no character playback and need no additional sampling.
             flow?.LateTick();
         }
 
-        /// <summary>Creates the selected prefabs at this object's configured output without creating runtime UI.</summary>
-        /// <param name="state">Source instance whose condition cycle is being committed.</param>
+        /// <summary>Draws the batch's prefabs and spawns them at the configured output.</summary>
+        /// <param name="state">Source whose ready cycle triggered the batch.</param>
         private void Spawn(SpawnProgress state)
         {
-            // Reuse a single selection buffer for every cycle and independently track sequence order per source.
+            // Clear previous picks and keep the source's sequence position.
             Array.Clear(used, 0, used.Length);
+            int count = settings.Draws;
             SpawnBatch batch = null;
             if (settings.Animation.Enabled)
             {
                 animating++;
-                batch = new SpawnBatch(this, settings.Draws);
+                batch = new SpawnBatch(this, count);
             }
             Signal(InteractionMoment.Started);
-            for (int draw = 0; draw < settings.Draws; draw++)
+            for (int draw = 0; draw < count; draw++)
             {
                 int selected = SpawnDraw.Select(settings, random, state, used);
                 if (selected < 0)
-                    break;
+                {
+                    // Report missing outputs so a partial batch cannot leave its arrival effect running.
+                    batch?.Finish(false, count - draw);
+                    return;
+                }
                 used[selected] = settings.WithoutReplacement;
+                // Use the square root to spread points evenly across the disk.
                 float angle = (float)random.NextDouble() * Mathf.PI * 2f;
                 float radius = Mathf.Sqrt((float)random.NextDouble()) * settings.Radius;
                 Vector3 position = transform.TransformPoint(settings.Position)
@@ -323,11 +331,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Signal(InteractionMoment.Completed);
         }
 
-        /// <summary>Finishes one arrival batch without removing independent locks on the generated objects.</summary>
-        /// <param name="completed">Whether every generated object reached its final pose.</param>
+        /// <summary>Stops tracking one batch and signals completion if every object arrived.</summary>
+        /// <param name="completed">True if every object reached its final pose.</param>
         internal void CompleteAnimation(bool completed)
         {
-            // Aborted arrivals release their effect lifetime but do not publish a successful completion.
             animating--;
             if (completed)
                 Signal(InteractionMoment.Completed);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Owns one composite recipe and gates the existing interactions on its product prefab.</summary>
+    /// <summary>Tracks ingredients, updates the assembled body and opens interactions when the recipe is ready or finalized.</summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-12000)]
     [RequireComponent(typeof(Rigidbody))]
@@ -14,7 +14,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Assembly Product")]
-        [Tooltip("Ingredient quantities, placement magnets and requirements for existing product interactions.")]
+        [Tooltip("Recipe rows, magnet positions and rules for when the product's interactions open.")]
         [SerializeField]
         private AssemblyProductSettings settings = new AssemblyProductSettings();
 
@@ -40,7 +40,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private string lastWarning;
         private ItemAppearanceChanges completedAppearance;
         private bool completedAppearanceApplied;
-        /// <summary>Routes the first empty-hand input before product interactions are unlocked.</summary>
+        /// <summary>Handles the empty-hand command that finishes a ready recipe.</summary>
         internal AssemblyPickup Pickup { get; private set; }
 
         #endregion
@@ -49,30 +49,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Recipe and local placement configuration shared by instances of this prefab.</summary>
         public AssemblyProductSettings Settings => settings;
-        /// <summary>Source prefab assigned by the spawning table, used when returning an unfinished product.</summary>
+        /// <summary>Prefab the station used to create this product.</summary>
         public GameObject SourcePrefab { get; internal set; }
-        /// <summary>Table currently retaining this product, cleared at the pickup boundary.</summary>
+        /// <summary>Station that currently holds the product, or null once it is released.</summary>
         internal ObjectAssemblyStation Table { get; set; }
-        /// <summary>Number of actual ingredient roots currently attached to the product.</summary>
+        /// <summary>Number of objects attached to magnets.</summary>
         public int IngredientCount => parts.Count;
-        /// <summary>Changes only when composition changes, invalidating a held assembly attempt.</summary>
+        /// <summary>Version used to cancel a hold or strike when the ingredients change.</summary>
         internal uint IngredientRevision { get; private set; }
         /// <summary>Newest recoverable ingredient, with optional rows removed before required rows.</summary>
         internal ObjectAssemblyPart RetrievalPart { get; private set; }
-        /// <summary>Whether the player can dismantle this exact composition while it is still on its station.</summary>
-        internal bool CanDismantle => Pickup != null && Pickup.Waiting && Table != null && Table.CurrentProduct == this;
-        /// <summary>Total logical units supplied by the attached physical ingredients.</summary>
+        /// <summary>Whether the station-held stack can be dismantled with its current settings and locks.</summary>
+        internal bool CanDismantle => Pickup != null && parts.Count > 0 && Table != null && Table.CurrentProduct == this
+            && Available(InteractionChannels.Assembly) && !Item.IsReserved && (settings.Dismantle.AllowUnfinished || Pickup.Waiting);
+        /// <summary>Sum of the units each attached ingredient supplied.</summary>
         public long IngredientUnits { get; private set; }
-        /// <summary>Whether ingredients satisfy the recipe and any required prolonged assembly has completed.</summary>
+        /// <summary>Whether the assembled product finished its required confirmation.</summary>
         public bool IsComplete => IsFinalized;
-        /// <summary>Whether attached quantities and required slots allow finalization to begin.</summary>
+        /// <summary>Whether the attached ingredients meet the counts and numbered slots needed to begin finalization.</summary>
         internal bool RecipeReady { get; private set; }
-        /// <summary>Whether this unconfirmed prolonged recipe may transfer its ingredients to another recipe on its table.</summary>
+        /// <summary>Whether the station can try another recipe using this unfinished product's ingredients.</summary>
         internal bool CanRevise => !IsFinalized && Table != null && parts.Count > 0
             && Available(InteractionChannels.Assembly) && Item != null && !Item.IsReserved && !Item.IsCarried;
-        /// <summary>Whether completed presentation and product interactions have been committed.</summary>
+        /// <summary>Whether the finished look, colliders and interaction rules are applied.</summary>
         public bool IsFinalized { get; private set; }
-        /// <summary>Recipe counts recorded independently of consumption receipts.</summary>
+        /// <summary>Counts by the recipe flag chosen at each insertion.</summary>
         public IReadOnlyDictionary<ObjectFlag, int> IngredientCounts => counts;
         /// <summary>Identifies product configuration in the assembly category.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.AssemblyProduct;
@@ -83,11 +84,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Invalidates recipe caches once per Play session, including retained scene objects.</summary>
+        /// <summary>Starts a new recipe session so reused scene components read their settings again.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
         {
-            // Pooling within one session keeps progress; returning to Play rereads the authored recipe.
             session++;
         }
 
@@ -96,36 +96,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Re-enabling a pooled product retains its real ingredient hierarchy and counts.
+            // Pooling keeps the ingredients. Reapply their locks and pickup binding on enable.
             Initialize();
             if (initialized)
                 RefreshLocks();
             Pickup?.Register();
         }
 
-        /// <summary>Publishes initial assembly events after all prefab-local unlock rules have subscribed.</summary>
+        /// <summary>Publishes pending events for a product that started in the scene.</summary>
         private void Start()
         {
-            // The table normally publishes immediately after activation; scene-authored products use this boundary.
+            // A spawned product's station normally publishes just after activation.
             PublishPending();
         }
 
-        /// <summary>Releases temporary magnet placement before pooling or transferring ingredient ownership.</summary>
+        /// <summary>Unregisters pickup and releases any dock when the product is disabled.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
             Pickup?.Unregister();
-            // Completed recipe progress remains intact when the product is reenabled.
             if (TryGetComponent(out ObjectGrab grab))
                 grab.Dock?.Release();
         }
 
-        /// <summary>Reapplies assembly-owned locks once when entering Play with scene reload disabled.</summary>
+        /// <summary>Reapplies locks and pickup bindings to scene products when Play starts.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // Existing composition remains authoritative; only per-session interaction ownership is refreshed.
             foreach (ObjectAssemblyProduct product in FindObjectsByType<ObjectAssemblyProduct>())
                 if (product.isActiveAndEnabled)
                 {
@@ -136,10 +134,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Prevents child teardown from rebuilding a product that is being destroyed.</summary>
+        /// <summary>Releases renderer hiding and assembly locks while the product is being destroyed.</summary>
         private void OnDestroy()
         {
-            // Release only locks owned by this assembly component if the object itself survives.
+            // Ignore later removal callbacks from this product's attached parts.
             destroying = true;
             foreach (ObjectAssemblyPart part in parts)
                 if (part != null)
@@ -151,10 +149,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     feature.SetLocked(this, false);
         }
 
-        /// <summary>Captures product-owned features once, before any ingredient is parented.</summary>
+        /// <summary>Validates the product and caches its own interactions before adding ingredients.</summary>
         internal void Initialize()
         {
-            // An inactive product can be prepared under the table's authored staging transform.
             RefreshSession();
             if (initialized)
                 return;
@@ -178,10 +175,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshLocks();
         }
 
-        /// <summary>Discards only progress retained from a previous Play session before accessing recipe arrays.</summary>
+        /// <summary>Clears the previous Play session's counts, references and completed look once.</summary>
         private void RefreshSession()
         {
-            // Runtime-created ingredients are removed by Unity on leaving Play, even when scene reload is disabled.
             if (initializationSession == session)
                 return;
             initializationSession = session;
@@ -211,12 +207,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks the recipe and physical root without modifying authored settings.</summary>
+        /// <summary>Checks the root body and recipe before the product can accept ingredients.</summary>
         /// <param name="warning">Receives a missing body, invalid recipe or impossible unlock requirement.</param>
         /// <returns>True when this prefab can own assembled ingredients.</returns>
         public override bool TryValidate(out string warning)
         {
-            // Nested live bodies are rejected separately by ingredient and carry validation.
             Rigidbody owner = GetComponent<Rigidbody>();
             warning = "Assembly Product needs one non-static Rigidbody root without nested live bodies or joints.";
             return !gameObject.isStatic && owner != null && !ObjectGrab.HasNestedBody(gameObject, owner)
@@ -225,18 +220,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 && AssemblyValidation.TryValidate(gameObject, settings, out warning);
         }
 
-        /// <summary>Finds an available slot without consuming an ingredient or changing its carry state.</summary>
+        /// <summary>Checks whether the proposed ingredient can fit in a free magnet.</summary>
         /// <param name="grab">Currently held object proposed as an ingredient.</param>
         /// <param name="magnet">Receives the compatible empty slot index.</param>
         /// <param name="requireHeld">Whether the ingredient must occupy the player's carry slot.</param>
         /// <returns>True when the complete transfer is eligible.</returns>
         internal bool CanAccept(ObjectGrab grab, out int magnet, bool requireHeld = true)
         {
-            // Use the same deterministic selection for preview and committed insertion.
             return TrySelectIngredient(grab, out magnet, out _, requireHeld);
         }
 
-        /// <summary>Assigns exactly one recipe category to an ingredient carrying several flags.</summary>
+        /// <summary>Picks the slot and the one recipe flag to count for the incoming ingredient.</summary>
         /// <param name="grab">Incoming physical ingredient.</param>
         /// <param name="magnet">Receives the compatible slot.</param>
         /// <param name="flag">Receives the single category counted by this recipe.</param>
@@ -244,47 +238,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when a compatible insertion is available.</returns>
         private bool TrySelectIngredient(ObjectGrab grab, out int magnet, out ObjectFlag flag, bool requireHeld)
         {
-            // Single insertion and deferred starts use the same selection rules.
             magnet = -1;
             flag = null;
             return CanReceive(grab, requireHeld) && selection.TrySelect(settings, counts, initialized ? occupied : null,
                 parts.Count + 1, grab, out magnet, out flag);
         }
 
-        /// <summary>Checks shared ownership and recipe requirements before considering an ingredient's magnet.</summary>
+        /// <summary>Checks that the product and ingredient are free for transfer before looking for a magnet.</summary>
         /// <param name="grab">Incoming ingredient.</param>
         /// <param name="requireHeld">Whether insertion requires the player's carry slot.</param>
         /// <param name="previous">Unfinished product supplying suspended ingredients for a recipe revision.</param>
         /// <returns>True when recipe selection can proceed without bypassing an existing transaction.</returns>
         private bool CanReceive(ObjectGrab grab, bool requireHeld, ObjectAssemblyProduct previous = null)
         {
-            // Refresh retained session state before reading composition or ingredient eligibility.
             RefreshSession();
             return enabled && !IsLocked && ToolAllowed && Item != null && !Item.IsConsumed && !Item.IsReserved && !Item.IsCarried
                 && !Item.IsBlocked(InteractionChannels.Assembly) && AssemblyIngredientValidation.Allows(this, grab, requireHeld, previous)
                 && ValidateRecipe();
         }
 
-        /// <summary>Tracks a later ordered ingredient while a completed product waits for a companion.</summary>
+        /// <summary>Checks whether a loose ingredient can wait as a candidate for an empty recipe.</summary>
         /// <param name="grab">Contact candidate for an empty recipe.</param>
-        /// <param name="previous">Unfinished product supplying retained ingredients, or null for independent candidates.</param>
+        /// <param name="previous">Unfinished product supplying available ingredients, or null for independent candidates.</param>
         /// <returns>True when ownership and recipe membership allow the candidate to wait.</returns>
         internal bool CanConsider(ObjectGrab grab, ObjectAssemblyProduct previous = null)
         {
-            // A populated product continues through ordinary insertion checks.
             return CanReceive(grab, false, previous) && parts.Count == 0 && AssemblyIngredientSelection.Matches(settings, grab);
         }
 
-        /// <summary>Checks a whole proposed start without committing one recipe ahead of its alternatives.</summary>
+        /// <summary>Tests a proposed sequence of ingredients before the station chooses a recipe.</summary>
         /// <param name="ingredients">Ordered physical ingredients proposed for an empty recipe.</param>
         /// <param name="complete">Receives whether the proposal finishes this recipe.</param>
-        /// <param name="previous">Unfinished product whose retained ingredients participate in this proposal.</param>
+        /// <param name="previous">Unfinished product whose available ingredients participate in this proposal.</param>
         /// <param name="enforceOrder">Disable only to keep competing recipes pending until their earlier ingredients arrive.</param>
         /// <returns>True when all objects fit compatible magnets without overlapping ownership.</returns>
         internal bool CanAcceptSequence(IReadOnlyList<ObjectGrab> ingredients, out bool complete, ObjectAssemblyProduct previous = null,
             bool enforceOrder = true)
         {
-            // Validate ownership before any scratch selection accesses recipe arrays.
             complete = false;
             if (ingredients.Count == 0 || !CanConsider(ingredients[0], previous))
                 return false;
@@ -294,6 +284,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 ObjectGrab ingredient = ingredients[index];
                 if (!CanConsider(ingredient, previous))
                     return false;
+                // A parent and its attached child cannot count as two separate ingredients.
                 for (int earlier = 0; earlier < index; earlier++)
                     if (ingredient.transform.IsChildOf(ingredients[earlier].transform)
                         || ingredients[earlier].transform.IsChildOf(ingredient.transform))
@@ -309,7 +300,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when the current session has a usable recipe and product root.</returns>
         private bool ValidateRecipe()
         {
-            // Failed configuration remains retryable; successful checks need no recurring layout allocations.
+            // Remember a valid layout. A failed check can be retried after a setup change.
             if (!Application.isPlaying)
                 return TryValidate(out _);
             return recipeValidated || (recipeValidated = TryValidate(out _));
@@ -319,10 +310,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Assembly
 
-        /// <summary>Frees the table as soon as pickup begins, even if the product is dropped before another input.</summary>
+        /// <summary>Releases the dock and station when the product begins to leave.</summary>
         internal void ReleaseTable()
         {
-            // A later ingredient starts a new product unless this one is explicitly returned.
             if (TryGetComponent(out ObjectGrab grab))
                 grab.Dock?.Release();
             if (Table != null)
@@ -330,7 +320,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Table = null;
         }
 
-        /// <summary>Frees a station-owned product for an explicit ejection that permits kinematic bodies.</summary>
+        /// <summary>Releases the product from the station and wakes its rigidbody for ejection.</summary>
         internal void ReleaseForEjection()
         {
             if (!initialized || !isActiveAndEnabled || !Item.isActiveAndEnabled || Item.IsConsumed || Item.IsReserved || Item.IsCarried
@@ -342,13 +332,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.WakeUp();
         }
 
-        /// <summary>Attaches exactly one carried ingredient after every recipe and ownership check succeeds.</summary>
-        /// <param name="grab">Ingredient currently occupying the observer's carry slot.</param>
+        /// <summary>Checks an ingredient, prepares its appearance and attaches it to the chosen magnet.</summary>
+        /// <param name="grab">Ingredient proposed by pickup or a contact rule.</param>
         /// <param name="requireHeld">Whether insertion comes from the player carry slot.</param>
         /// <returns>True when the ingredient became part of this product.</returns>
         internal bool Accept(ObjectGrab grab, bool requireHeld = true)
         {
-            // No source component is destroyed; the part retains its standalone configuration.
             if (!TrySelectIngredient(grab, out int magnet, out ObjectFlag flag, requireHeld))
                 return false;
             Initialize();
@@ -359,12 +348,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Commits a resolved recipe proposal before activating the newly spawned product.</summary>
+        /// <summary>Attaches the chosen sequence while the new product is inactive.</summary>
         /// <param name="ingredients">Ordered ingredients that distinguish this recipe from its alternatives.</param>
-        /// <returns>True when every appearance and insertion was prepared before taking ownership.</returns>
+        /// <returns>True if every ingredient was prepared and attached.</returns>
         internal bool AcceptSequence(IReadOnlyList<ObjectGrab> ingredients)
         {
-            // Preparation is atomic: a failed binding must leave every pending ingredient usable.
+            // Prepare each insertion first so a failed binding leaves all the ingredients free.
             if (gameObject.activeInHierarchy || !CanAcceptSequence(ingredients, out _))
                 return false;
             Initialize();
@@ -381,7 +370,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return false;
                 prepared[index] = (magnet, flag, appearance);
             }
-            // No ingredient can fire completion callbacks until the whole proposal has been attached.
+            // Attach the sequence before activation so listeners see the entire composition.
             for (int index = 0; index < ingredients.Count; index++)
                 AttachIngredient(ingredients[index], prepared[index].Magnet, prepared[index].Flag, prepared[index].Appearance);
             return true;
@@ -391,10 +380,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="grab">Ingredient whose transfer has passed validation.</param>
         /// <param name="magnet">Reserved recipe slot.</param>
         /// <param name="flag">Single recipe category counted for this insertion.</param>
-        /// <param name="appearance">Prepared ingredient appearance transaction.</param>
+        /// <param name="appearance">Mesh and material changes prepared for this ingredient.</param>
         private void AttachIngredient(ObjectGrab grab, int magnet, ObjectFlag flag, ItemAppearanceChanges appearance)
         {
-            // Deferred proposals remain inactive until all insertions have completed.
             bool first = parts.Count == 0;
             ObjectAssemblyPart part = grab.GetComponent<ObjectAssemblyPart>();
             if (part == null)
@@ -416,10 +404,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 PublishPending();
         }
 
-        /// <summary>Emits committed ingredient events after the complete product hierarchy has become active.</summary>
+        /// <summary>Sends any pending start and completion signals for the current composition.</summary>
         internal void PublishPending()
         {
-            // Clear each flag before notifying listeners, which may start another interaction synchronously.
+            // Clear each pending flag before a listener can start another interaction.
             if (pendingStart)
             {
                 pendingStart = false;
@@ -439,7 +427,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="part">Previously attached ingredient leaving this product.</param>
         internal void Remove(ObjectAssemblyPart part)
         {
-            // Partial teardown never restores another ingredient or removes its collision branch.
             if (destroying || !parts.Remove(part))
                 return;
             IngredientRevision++;
@@ -453,7 +440,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             RefreshLocks();
             RefreshGeometry();
-            // Retrieving the only ingredient frees the table and removes its now empty product shell.
+            // Remove the empty product and free the station after the last ingredient leaves.
             if (parts.Count == 0 && Application.isPlaying)
             {
                 ReleaseTable();
@@ -462,20 +449,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Reads a recipe count without exposing mutable progress.</summary>
+        /// <summary>Reads the number of units assigned to one recipe flag.</summary>
         /// <param name="flag">Ingredient flag captured at insertion.</param>
         /// <returns>The logical units supplied by attached ingredients bearing that recipe flag.</returns>
         public int Count(ObjectFlag flag)
         {
-            // An absent flag never acts as a wildcard.
             return flag != null && counts.TryGetValue(flag, out int count) ? count : 0;
         }
 
-        /// <summary>Collects insertion identities only from ingredients still belonging to this assembled product.</summary>
-        /// <param name="destination">Caller-owned set receiving recipe modifier identities.</param>
+        /// <summary>Adds the flags captured from each ingredient that is still attached.</summary>
+        /// <param name="destination">Set used for recipe and delivery checks.</param>
         internal void CollectIngredientFlags(HashSet<ObjectFlag> destination)
         {
-            // Detached ingredients no longer participate; root identity changes cannot add recipe modifiers.
             foreach (ObjectAssemblyPart part in parts)
                 if (part != null && part.Product == this)
                     foreach (ObjectFlag flag in part.IngredientFlags)
@@ -519,7 +504,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Pickup?.RefreshGeometry();
         }
 
-        /// <summary>Commits a validated empty-hand pickup before the carry transition captures geometry.</summary>
+        /// <summary>Confirms completion and updates the body and locks before any pickup starts.</summary>
         internal void ConfirmPickup()
         {
             Pickup.Confirmed = true;
@@ -527,10 +512,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshGeometry();
         }
 
-        /// <summary>Applies assembly-owned locks while preserving independent unlock rules.</summary>
+        /// <summary>Updates readiness, final appearance, ingredient colliders and the product's interaction locks.</summary>
         private void RefreshLocks()
         {
-            // Ingredient readiness permits charging; prolonged recipes become complete only after confirmation.
             if (features == null)
                 return;
             RecipeReady = AssemblyIngredientSelection.Completes(settings, counts, occupied, parts.Count > 0);
@@ -539,6 +523,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Pickup.Confirmed = false;
                 pendingCompletion = false;
             }
+            // A ready recipe can charge. Its finished look and interactions wait for confirmation.
             bool finalized = RecipeReady && Pickup.Confirmed;
             pendingCompletion |= finalized && !IsFinalized;
             IsFinalized = finalized;
@@ -550,7 +535,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     completedAppearance.Restore();
                 completedAppearanceApplied = IsFinalized;
             }
-            // Optional ingredients take pickup priority while the recipe is still incomplete.
+            // Before readiness, offer the newest optional ingredient first. Otherwise offer the newest part.
             RetrievalPart = null;
             foreach (ObjectAssemblyPart part in parts)
             {
@@ -573,7 +558,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                             available &= AssemblyCapacity.Count(counts, requirement.Flags) >= requirement.Count;
                         break;
                     }
-                // A partial-interaction override cannot bypass prolonged assembly's pickup boundary.
+                // Early-use rules can open other interactions. Grab waits for finalization.
                 feature.SetLocked(this, !available || feature is ObjectGrab && !IsFinalized);
             }
         }
@@ -582,22 +567,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Dismantling
 
-        /// <summary>Releases and launches every original while making it ineligible for automatic reinsertion.</summary>
-        /// <returns>True when the ready product was dismantled.</returns>
-        internal bool Dismantle()
+        /// <summary>Restores every ingredient, blocks immediate reinsertion and removes the product.</summary>
+        /// <param name="ingredients">Reusable list for the detached ingredients.</param>
+        /// <returns>True when the product was dismantled.</returns>
+        internal bool Dismantle(List<ObjectGrab> ingredients)
         {
             if (!CanDismantle)
                 return false;
 
-            // Restore the original bodies together before the physics step can process the separated parts.
-            List<ObjectGrab> ingredients = new List<ObjectGrab>(parts.Count);
+            // Block reinsertion before reactivation restores the ingredients' normal interactions.
             CollectIngredients(ingredients);
-            Vector3 center = transform.position;
-            foreach (ObjectGrab ingredient in ingredients)
-                ingredient.RequiresAssemblyRelease = true;
+            AssemblyDismantleMotion.BlockReinsertion(ingredients);
             ReleaseIngredientsForRevision();
             ReleaseTable();
-            AssemblyDismantleMotion.Launch(ingredients, center, settings.Dismantle);
             Destroy(gameObject);
             return true;
         }
@@ -606,7 +588,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Recipe Revision
 
-        /// <summary>Retains the actual ingredient roots in insertion order before evaluating an extended recipe.</summary>
+        /// <summary>Collects the attached ingredients in their original insertion order.</summary>
         /// <param name="destination">Reusable list cleared and populated with this product's suspended original Grabs.</param>
         internal void CollectIngredients(List<ObjectGrab> destination)
         {
@@ -616,12 +598,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     destination.Add(part.Grab);
         }
 
-        /// <summary>Restores all original ingredients in one inactive transaction without destroying the empty rollback shell.</summary>
+        /// <summary>Detaches all ingredients and keeps the empty product available in case a revision fails.</summary>
         internal void ReleaseIngredientsForRevision()
         {
             gameObject.SetActive(false);
             revising = true;
-            // Parent-change callbacks restore each ingredient; expensive product caches refresh only once afterwards.
+            // Let each parent change restore its part, then refresh the product once at the end.
             while (parts.Count > 0)
                 parts[parts.Count - 1].transform.SetParent(null, true);
             revising = false;
@@ -630,13 +612,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshGeometry();
         }
 
-        /// <summary>Restores a failed recipe revision without replaying the previous product's start or completion events.</summary>
+        /// <summary>Puts the original ingredients back when a recipe revision fails and resumes the previous product.</summary>
         /// <param name="ingredients">Original ordered ingredient roots, excluding the newly offered object.</param>
         /// <returns>True when the previous recipe regained every ingredient and became active again.</returns>
         internal bool RestoreIngredientsAfterRevision(IReadOnlyList<ObjectGrab> ingredients)
         {
             if (!AcceptSequence(ingredients))
                 return false;
+            // The restored composition already sent its events before the failed revision.
             pendingStart = pendingCompletion = false;
             gameObject.SetActive(true);
             return true;

@@ -9,14 +9,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Validation
 
-        /// <summary>Validates supported module data without modifying or normalizing it.</summary>
-        /// <param name="asset">Persistent asset or temporary Editor proposal.</param>
-        /// <param name="warning">Receives the first configuration incompatibility.</param>
-        /// <param name="toolSwitching">Whether the selected player uses tool selection roles.</param>
-        /// <returns>True when the module supplies a usable configuration.</returns>
+        /// <summary>Checks an Input, Camera or Tools preset with its runtime rules.</summary>
+        /// <param name="asset">Saved preset or temporary draft copy.</param>
+        /// <param name="warning">Receives the first setting to fix.</param>
+        /// <param name="toolSwitching">Whether Input needs actions for switching tools.</param>
+        /// <returns>True when the preset's settings pass.</returns>
         public static bool TryValidate(ScriptableObject asset, out string warning, bool toolSwitching = true)
         {
-            // Type-specific rules remain in their runtime configuration contracts.
+            // Let each preset check its own settings.
             warning = string.Empty;
             switch (asset)
             {
@@ -28,7 +28,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     return input.TryGetMovementId(out _, out warning) && input.TryGetJumpId(out _, out warning) && input.TryGetCrouchId(out _, out warning)
                         && input.TryGetLookIds(out _, out _, out _, out warning) && input.Tools.TryValidate(out warning, toolSwitching);
                 default:
-                    warning = "Assign an Input or Camera preset before editing this module.";
+                    warning = "Assign an Input, Camera or Tools preset.";
                     return false;
             }
         }

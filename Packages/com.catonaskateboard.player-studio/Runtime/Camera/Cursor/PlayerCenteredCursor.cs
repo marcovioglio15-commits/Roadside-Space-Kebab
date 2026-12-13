@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Draws the locked-pointer marker as an existing graphic on the scene Canvas.</summary>
+    /// <summary>Draws a marker on the scene Canvas while the camera owns the locked cursor.</summary>
     [RequireComponent(typeof(CanvasRenderer))]
     [AddComponentMenu("Player Studio/Centered Cursor")]
     public sealed class PlayerCenteredCursor : MaskableGraphic
@@ -19,7 +19,7 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Properties
 
-        /// <summary>Texture used by the shared UI material, with white geometry for the default crosshair.</summary>
+        /// <summary>Cursor texture, or white so the default crosshair can be drawn from colored quads.</summary>
         public override Texture mainTexture => texture != null ? texture : Texture2D.whiteTexture;
 
         #endregion
@@ -28,8 +28,8 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Binding
 
-        /// <summary>Connects an existing player rig without creating UI or changing its cursor-capture policy.</summary>
-        /// <param name="owner">Rig supplying capture state, or null when the observer leaves.</param>
+        /// <summary>Reads cursor state from the rig selected by the observer.</summary>
+        /// <param name="owner">Selected rig, or null to hide the marker.</param>
         public void Bind(PlayerCameraRig owner)
         {
             rig = owner;
@@ -37,7 +37,7 @@ namespace CatOnASkateboard.PlayerStudio
             SetVerticesDirty();
         }
 
-        /// <summary>Updates visibility and texture only when they change, after the camera finishes moving.</summary>
+        /// <summary>Tracks the camera viewport and refreshes the marker when visibility, size or texture changes.</summary>
         private void LateUpdate()
         {
             bool next = rig != null && rig.CenteredCursorVisible;
@@ -55,7 +55,7 @@ namespace CatOnASkateboard.PlayerStudio
                 SetMaterialDirty();
                 SetVerticesDirty();
             }
-            // Preserve original-pixel sizing even when the scene Canvas uses reference-resolution scaling.
+            // Cancel Canvas scaling to keep the marker at its configured pixel size.
             rectTransform.anchorMin = rectTransform.anchorMax = rig.View.rect.center;
             rectTransform.anchoredPosition = Vector2.zero;
             rectTransform.localScale = Vector3.one / canvas.scaleFactor;
@@ -65,7 +65,7 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Geometry
 
-        /// <summary>Draws the selected texture or a contrasting crosshair through the existing CanvasRenderer.</summary>
+        /// <summary>Draws the cursor texture or the default crosshair with a black border.</summary>
         /// <param name="vertices">Reused UI mesh builder.</param>
         protected override void OnPopulateMesh(VertexHelper vertices)
         {
@@ -83,7 +83,7 @@ namespace CatOnASkateboard.PlayerStudio
             }
         }
 
-        /// <summary>Appends one centered, textured quad using the rig's original-pixel scale.</summary>
+        /// <summary>Adds one centered rectangle at the rig's cursor scale.</summary>
         /// <param name="vertices">Destination mesh builder.</param>
         /// <param name="size">Unscaled dimensions in pixels.</param>
         /// <param name="tint">Crosshair border, center or texture color.</param>

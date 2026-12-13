@@ -2,21 +2,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Estimates the size of a thrown object's solid collision geometry at impact.</summary>
+    /// <summary>Estimates how the size of a thrown object's colliders affects wobble strength.</summary>
     internal static class KnockbackImpact
     {
         #region Methods
 
         #region Measurement
 
-        /// <summary>Compares the compound collider bounds with a reference volume.</summary>
+        /// <summary>Calculates a size multiplier using the combined collider bounds.</summary>
         /// <param name="shapes">Cached shapes owned by the thrown body.</param>
-        /// <param name="contact">Contact shape used when the body has no cached solid bounds.</param>
-        /// <param name="settings">Influence and neutral volume for the response.</param>
-        /// <returns>Bounded size contribution to the effective impact.</returns>
+        /// <param name="contact">Hit collider used to start the bounds.</param>
+        /// <param name="settings">Reference volume and how much size affects the hit.</param>
+        /// <returns>Multiplier to apply to the measured impact.</returns>
         internal static float VolumeMultiplier(Collider[] shapes, Collider contact, KnockbackSettings settings)
         {
-            // One aggregate bound avoids counting overlapping colliders several times.
+            // Use one box around the shapes so overlapping colliders do not add their volumes twice.
             Bounds bounds = contact.bounds;
             if (shapes != null)
                 foreach (Collider shape in shapes)
@@ -24,6 +24,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         bounds.Encapsulate(shape.bounds);
             Vector3 size = bounds.size;
             float ratio = size.x * size.y * size.z / settings.ReferenceVolume;
+            // Compare linear size and limit how much it can change the impact.
             float sizeFactor = Mathf.Clamp(Mathf.Pow(ratio, 1f / 3f), 0.25f, 3f);
             return Mathf.Lerp(1f, sizeFactor, settings.VolumeInfluence);
         }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Caches one collider's geometry relative to the grab body for allocation-free carry queries.</summary>
+    /// <summary>Saves a collider's shape so Grab can test a carry pose before moving the body.</summary>
     internal readonly struct CarryShape
     {
         #region Fields
@@ -20,10 +20,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Whether the cached shape currently contributes solid collision geometry.</summary>
+        /// <summary>True if the collider can block movement in the current scene.</summary>
         internal bool Active => Collider != null && Collider.enabled && !Collider.isTrigger && Collider.gameObject.activeInHierarchy;
 
-        /// <summary>Conservative distance from the body origin to this shape's farthest point.</summary>
+        /// <summary>Upper limit on how far the shape extends from the body origin.</summary>
         internal float Reach => position.magnitude + center.magnitude + extents.magnitude;
 
         #endregion
@@ -32,15 +32,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Geometry
 
-        /// <summary>Captures scale and compound offsets once when pickup begins.</summary>
-        /// <param name="collider">Supported solid collider belonging to the body.</param>
-        /// <param name="body">Root rigidbody owning the carry pose.</param>
+        /// <summary>Saves the shape and child offset when pickup begins.</summary>
+        /// <param name="collider">Solid collider owned by the carried body.</param>
+        /// <param name="body">Rigidbody that will move during carry.</param>
         internal CarryShape(Collider collider, Rigidbody body)
         {
-            // All cached offsets use metres; parenting and authored scale remain unchanged.
+            // Store offsets in body space and dimensions in world metres.
             Collider = collider;
-            position = Quaternion.Inverse(body.rotation) * (collider.transform.position - body.position);
-            rotation = Quaternion.Inverse(body.rotation) * collider.transform.rotation;
+            Quaternion toBody = Quaternion.Inverse(body.rotation);
+            position = toBody * (collider.transform.position - body.position);
+            rotation = toBody * collider.transform.rotation;
             Vector3 scale = collider.transform.lossyScale;
             scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
             Vector3 localCenter = Vector3.zero;
@@ -65,26 +66,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     extents = Vector3.one * radius + segment;
                     break;
                 case MeshCollider { sharedMesh: not null } mesh:
-                    // A convex mesh uses a conservative oriented box for continuous translation casts.
+                    // Use the convex mesh's bounding box for casts along the carry path.
                     localCenter = mesh.sharedMesh.bounds.center;
                     extents = Vector3.Scale(mesh.sharedMesh.bounds.extents, scale);
                     break;
             }
             center = Quaternion.Inverse(collider.transform.rotation)
                 * (collider.transform.TransformPoint(localCenter) - collider.transform.position);
-            // A small query core avoids PhysX's synthetic initial-overlap normals at resting contact.
+            // Shrink the cast slightly so resting contact does not look like a starting overlap.
             inset = Mathf.Min(0.001f, Mathf.Min(extents.x, extents.y, extents.z) * 0.01f);
         }
 
-        /// <summary>Tests a translated shape without moving its actual collider.</summary>
-        /// <param name="pose">Proposed body pose.</param>
-        /// <param name="direction">Normalized travel direction.</param>
-        /// <param name="distance">Requested sweep distance including clearance.</param>
-        /// <param name="hits">Reusable result buffer.</param>
-        /// <returns>The number of hits, or the buffer length when results may be truncated.</returns>
+        /// <summary>Casts from a proposed pose to find obstacles on the carry path.</summary>
+        /// <param name="pose">Body pose where the cast starts.</param>
+        /// <param name="direction">Unit direction of travel.</param>
+        /// <param name="distance">Distance to cast, including clearance.</param>
+        /// <param name="hits">Array that receives cast hits.</param>
+        /// <returns>Number written to the array. A full array may have missed hits.</returns>
         internal int Cast(Pose pose, Vector3 direction, float distance, RaycastHit[] hits)
         {
-            // Sweep a slightly inset core; the solver restores its support distance along the hit normal.
+            // Cast the inset shape. The caller adds the missing clearance along the hit normal.
             Quaternion orientation = pose.rotation * rotation;
             Vector3 origin = pose.position + pose.rotation * position + orientation * center;
             return Collider switch
@@ -96,39 +97,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             };
         }
 
-        /// <summary>Restores the support distance removed from a sweep to keep its origin outside numerical contact.</summary>
-        /// <param name="pose">Body orientation used by the sweep.</param>
-        /// <param name="normal">Surface normal returned by the sweep.</param>
-        /// <returns>Support distance removed along the contact normal.</returns>
+        /// <summary>Finds how much clearance the inset cast removed along a hit normal.</summary>
+        /// <param name="pose">Body pose used by the cast.</param>
+        /// <param name="normal">Surface normal reported by the cast.</param>
+        /// <returns>Distance to add back along the contact normal.</returns>
         internal float Inset(Pose pose, Vector3 normal)
         {
-            // Boxes lose support on each local axis; round shapes lose only their radius inset.
+            // A box loses clearance along all three axes. Round casts lose only radius.
             if (Collider is SphereCollider or CapsuleCollider)
                 return inset;
             Vector3 local = Quaternion.Inverse(pose.rotation * rotation) * normal;
             return inset * (Mathf.Abs(local.x) + Mathf.Abs(local.y) + Mathf.Abs(local.z));
         }
 
-        /// <summary>Finds potential penetrations for a proposed rotation or external moving obstacle.</summary>
-        /// <param name="pose">Proposed body pose.</param>
-        /// <param name="overlaps">Reusable collider result buffer.</param>
-        /// <returns>The number of nearby colliders.</returns>
+        /// <summary>Finds nearby colliders before the more precise overlap test.</summary>
+        /// <param name="pose">Body pose to check.</param>
+        /// <param name="overlaps">Array that receives nearby colliders.</param>
+        /// <returns>Number of colliders written to the array.</returns>
         internal int Overlap(Pose pose, Collider[] overlaps)
         {
-            // A sphere encloses every supported shape regardless of its rotation.
+            // One sphere covers the shape at any rotation.
             return Physics.OverlapSphereNonAlloc(pose.position + pose.rotation * (position + rotation * center),
                 extents.magnitude + 0.002f, overlaps, ~0, QueryTriggerInteraction.Ignore);
         }
 
-        /// <summary>Uses the exact collider shape to reject or separate a proposed pose.</summary>
-        /// <param name="pose">Proposed body pose.</param>
-        /// <param name="other">Potential world contact.</param>
-        /// <param name="direction">Receives the minimum separation direction.</param>
-        /// <param name="distance">Receives penetration depth in metres.</param>
-        /// <returns>True when the shapes overlap.</returns>
+        /// <summary>Checks an exact overlap to reject a carry pose or move it clear.</summary>
+        /// <param name="pose">Body pose to check.</param>
+        /// <param name="other">Obstacle to test against.</param>
+        /// <param name="direction">Direction to move the body out of the obstacle.</param>
+        /// <param name="distance">Distance in metres to separate the colliders.</param>
+        /// <returns>True if the colliders overlap.</returns>
         internal bool Penetrates(Pose pose, Collider other, out Vector3 direction, out float distance)
         {
-            // ComputePenetration accepts virtual poses and does not depend on moving the body first.
+            // Test the proposed pose without moving the Rigidbody.
             return Physics.ComputePenetration(Collider, pose.position + pose.rotation * position, pose.rotation * rotation,
                 other, other.transform.position, other.transform.rotation, out direction, out distance);
         }

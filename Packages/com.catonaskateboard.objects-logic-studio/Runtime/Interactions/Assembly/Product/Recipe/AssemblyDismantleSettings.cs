@@ -4,29 +4,31 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Configures dismantling input, the scatter impulse and optional camera movement.</summary>
+    /// <summary>Sets the input, scatter, and camera motion for dismantling a recipe.</summary>
     [Serializable]
     public sealed class AssemblyDismantleSettings
     {
         #region Fields
 
         [Header("Dismantling")]
-        [Tooltip("Dedicated Button for a ready recipe. Leave empty to disable dismantling for this recipe.")]
+        [Tooltip("Button that dismantles the recipe on its station. Leave empty to disable.")]
         public InputActionReference Action;
-        [Tooltip("Require a continuous hold on the dismantle button.")]
+        [Tooltip("Allow dismantling before the recipe is ready, including while ingredients wait for a recipe choice.")]
+        public bool AllowUnfinished = true;
+        [Tooltip("Hold the button to dismantle. Turn off to use a press.")]
         public bool Hold;
         [Tooltip("Seconds to hold while aiming at the same recipe.")]
         [Range(0.1f, 5f)]
         public float Duration = 0.6f;
-        [Tooltip("Upward speed added to each separated ingredient, in metres per second.")]
+        [Tooltip("Upward speed in metres per second as the ingredients separate.")]
         [Range(0.1f, 4f)]
         public float Lift = 1.4f;
-        [Tooltip("Outward speed added to each separated ingredient, in metres per second.")]
+        [Tooltip("Outward speed in metres per second as the ingredients separate.")]
         [Range(0f, 3f)]
         public float Spread = 0.65f;
 
         [Header("Camera")]
-        [Tooltip("Arc above the dish, strike vertically and spring back.")]
+        [Tooltip("Move the camera over the dish and scatter the ingredients at the strike.")]
         public bool CameraImpact;
         [Tooltip("Total time for the flight, strike and return, in seconds.")]
         [Range(0.25f, 2f)]
@@ -44,10 +46,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks active input, launch and feedback settings.</summary>
+        /// <summary>Checks the button and the settings used to dismantle the recipe.</summary>
         /// <param name="assembly">Button used for prolonged assembly.</param>
-        /// <param name="warning">Receives the first configuration problem.</param>
-        /// <returns>True when dismantling is disabled or can run safely.</returns>
+        /// <param name="warning">First setting that needs a fix.</param>
+        /// <returns>True if dismantling is disabled or the settings are valid.</returns>
         internal bool TryValidate(InputActionReference assembly, out string warning)
         {
             warning = string.Empty;

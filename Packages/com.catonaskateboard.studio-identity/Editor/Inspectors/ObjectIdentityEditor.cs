@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Edits combined object membership with the shared searchable flag picker.</summary>
+    /// <summary>Edits the item's starting flags and shows the current flags during Play.</summary>
     [CustomEditor(typeof(ObjectIdentity))]
     internal sealed class ObjectIdentityEditor : UnityEditor.Editor
     {
@@ -26,7 +26,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             ObjectIdentity.Changed -= RefreshFlags;
         }
 
-        /// <summary>Rebinds after Play resets the identity event and refreshes the displayed labels.</summary>
+        /// <summary>Reconnects the live preview after Play clears the old event listeners.</summary>
         /// <param name="state">Current editor Play transition.</param>
         private void RefreshPlayState(PlayModeStateChange state)
         {
@@ -37,7 +37,7 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         }
 
         /// <summary>Repaints only when this target's gameplay membership changes.</summary>
-        /// <param name="identity">Object whose active flags were committed.</param>
+        /// <param name="identity">Object that reported a flag change.</param>
         private void RefreshFlags(ObjectIdentity identity)
         {
             if (identity == target)
@@ -48,10 +48,9 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Drawing
 
-        /// <summary>Shows saved membership and the live flags during Play.</summary>
+        /// <summary>Draws the starting flag picker and shows the active set above it in Play.</summary>
         public override void OnInspectorGUI()
         {
-            // In Play, show the membership used by gameplay before the saved activation defaults.
             ObjectIdentity identity = (ObjectIdentity)target;
             if (Application.isPlaying)
             {

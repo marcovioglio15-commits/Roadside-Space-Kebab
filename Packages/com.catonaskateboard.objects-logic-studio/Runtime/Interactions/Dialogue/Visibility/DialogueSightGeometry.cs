@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Requires the player's centered cursor to intersect the dialogue's actual collider hierarchy.</summary>
+    /// <summary>Checks whether the center of the camera points at a dialogue collider.</summary>
     internal sealed class DialogueSightGeometry
     {
         #region State
@@ -15,11 +15,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Binding
 
-        /// <summary>Caches target colliders at activation or an explicit geometry refresh.</summary>
+        /// <summary>Collects the colliders used by later cursor checks.</summary>
         /// <param name="root">Dialogue root whose child colliders may receive the cursor.</param>
         internal void Bind(Transform root)
         {
-            // Moving colliders retain their references; inactive children become eligible when enabled.
+            // Keep inactive children in the list so they can be hit once enabled.
             colliders = root.GetComponentsInChildren<Collider>(true);
         }
 
@@ -27,14 +27,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Queries
 
-        /// <summary>Combines a centered surface hit with camera clipping and the dialogue's obstruction mask.</summary>
-        /// <param name="observer">Camera and player supplying the fake cursor's viewport center.</param>
-        /// <param name="dialogue">Root excluded from its own obstruction check.</param>
-        /// <param name="physics">Shared nonallocating sight queries.</param>
-        /// <returns>True only while an enabled collider is under the fake cursor and unobstructed.</returns>
+        /// <summary>Checks the center hit against camera clipping and obstacles.</summary>
+        /// <param name="observer">Observer with the camera used for the cursor.</param>
+        /// <param name="dialogue">Dialogue whose own colliders are ignored as obstacles.</param>
+        /// <param name="physics">Shared helper for sight checks.</param>
+        /// <returns>True if the center ray reaches a visible dialogue collider.</returns>
         internal bool Visible(HoverObserver observer, ObjectDialogue dialogue, HoverPhysics physics)
         {
-            // Use the same collider test as Center Collider Hover; renderer bounds cannot imply a hit.
+            // Use the same hit check as Center Collider Hover.
             Camera view = observer.View;
             if (colliders == null || !HoverPhysics.TryCursorHit(view.ScreenPointToRay(view.pixelRect.center), colliders,
                 view.cullingMask, view.farClipPlane, out Vector3 point))

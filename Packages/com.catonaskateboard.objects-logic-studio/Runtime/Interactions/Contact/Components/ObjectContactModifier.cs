@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Runs independently configured contact modifications through one object-local interaction.</summary>
+    /// <summary>Runs this object's contact rules and publishes their effects, receipts and payouts.</summary>
     [DefaultExecutionOrder(200)]
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Modify By Contact")]
@@ -14,7 +14,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Modify By Contact")]
-        [Tooltip("Reusable flag-filtered modifications evaluated in array order. Each retains independent contact timers and effects.")]
+        [Tooltip("Rules checked from top to bottom. Each has its own contact timer and effects.")]
         [SerializeField]
         private ContactModificationSettings settings = new ContactModificationSettings();
         private ContactModificationRun[] runs = Array.Empty<ContactModificationRun>();
@@ -35,19 +35,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Shared modification definitions selected by this interaction.</summary>
+        /// <summary>Contact rules and their shared settings.</summary>
         public ContactModificationSettings Settings => settings;
-        /// <summary>Whether at least one snapped modification needs confirmation.</summary>
+        /// <summary>Whether a rule needs a confirmation button after snapping or docking.</summary>
         public override bool UsesInput => settings.RequiresInput;
         /// <summary>Shared confirmation targeting for this object's modifications.</summary>
         public override TransferTargetSettings Target => settings.Target;
-        /// <summary>Logical units exposed only during the current consumption completion event.</summary>
+        /// <summary>Units consumed by the completion currently being published.</summary>
         internal int ConsumedUnits { get; private set; }
-        /// <summary>Rule context available only while publishing its start or completion.</summary>
+        /// <summary>Rule that is currently publishing a signal.</summary>
         internal ContactModificationRun SignalingRun => signaling;
-        /// <summary>Docking ownership shared by this interaction's independent rules.</summary>
+        /// <summary>Contact magnets shared by the modifier's rules.</summary>
         internal ContactMagnetRun Magnets => magnets;
-        /// <summary>Duration of the rule currently starting its visual effect.</summary>
+        /// <summary>Current rule duration for VFX, or the shortest rule duration outside a signal.</summary>
         internal override float VfxDuration => signaling != null ? signaling.Settings.Duration : settings.MinimumDuration;
         /// <summary>Whether any rule still owns an active transition.</summary>
         internal override bool VfxRunning => IsModifying || IsPaused;
@@ -55,29 +55,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal override bool VfxPaused => IsPaused;
         /// <summary>Whether any rule is actively modifying a participant.</summary>
         public bool IsModifying => Array.Exists(runs, run => run != null && run.IsRunning);
-        /// <summary>Whether an interrupted rule retains its appearance for later resumption.</summary>
+        /// <summary>Whether a rule is paused and can resume.</summary>
         public bool IsPaused => Array.Exists(runs, run => run != null && run.IsPaused);
-        /// <summary>Identifies this object's sole contact interaction.</summary>
+        /// <summary>Interaction type used by the workspace and action router.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.ModifyByContact;
-        /// <summary>Changes only on a qualifying gated contact, gate release or real consumption.</summary>
+        /// <summary>Counter for refused offerings, gate changes and successful consumptions.</summary>
         internal int ContactRevision { get; private set; }
-        /// <summary>Whether the latest contact event was rejected solely by the consumption dialogue gate.</summary>
+        /// <summary>Whether the modifier is reporting a contact refused by the dialogue gate.</summary>
         internal bool AwaitingContact { get; private set; }
-        /// <summary>Raised when this collector releases a positive payment, including deferred batches.</summary>
+        /// <summary>Raised when an immediate or deferred payout reaches the HUD.</summary>
         internal event Action PriceCollected;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Notifies this spawn's animation when a real payment is released.</summary>
+        /// <summary>Notifies payout listeners, such as the collection animation.</summary>
         internal void NotifyPriceCollected()
         {
-            // Keep animation callbacks separate from contact completion and order accounting.
             PriceCollected?.Invoke();
         }
 
-        /// <summary>Starts reusable rule state only when an object enters gameplay.</summary>
+        /// <summary>Loads the rules when this interaction becomes active during play.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -86,17 +85,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Initialize();
         }
 
-        /// <summary>Recovers cached rule state when scene or domain reload is disabled.</summary>
+        /// <summary>Initializes active modifiers at Play Mode entry, including when scene reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
-            // Discovery is restricted to Play entry.
             foreach (ObjectContactModifier modifier in FindObjectsByType<ObjectContactModifier>())
                 if (modifier.isActiveAndEnabled)
                     modifier.Initialize();
         }
 
-        /// <summary>Validates once and reuses one distinct reservation owner per modification.</summary>
+        /// <summary>Checks the modifier and prepares rules, magnets, pricing and the dialogue gate.</summary>
         private void Initialize()
         {
             OnDisable();
@@ -106,6 +104,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning(warning, this);
                 return;
             }
+            // Reset the dialogue and rejection history when the item begins a new spawn.
             Item.PrepareSpawn(ObjectSpawnHistory.Source, ObjectSpawnHistory.Occurrence);
             bool newSpawn = gateGeneration != ObjectSpawnHistory.Generation || gateSpawn != Item.Spawn.Index;
             if (newSpawn)
@@ -121,7 +120,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             price.Configure(settings.ConsumesAny ? settings.Price : null, this, newSpawn);
             consumeDialogue = settings.ConsumesAny && settings.ConsumeOn.Enabled ? settings.ConsumeOn.Resolve(gameObject) : null;
             ObjectInteraction.Signaled += ObserveDialogue;
-            // Runtime state needs distinct Unity identities for existing reservation and temporary-flag ownership.
+            // Give each rule its own Unity object to own reservations and temporary flags.
             if (runs.Length != settings.Modifications.Length)
             {
                 DisposeRuns();
@@ -139,15 +138,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             base.OnEnable();
         }
 
-        /// <summary>Advances cached rules after carried objects settle without allocating per frame.</summary>
+        /// <summary>Moves magnets, updates active rules and plays their process sounds after carry motion.</summary>
         private void LateUpdate()
         {
             if (!ready)
                 return;
-            // A callback may disable this component while a preceding rule publishes an event.
+            // Move docked items before the rules check their contacts.
             magnets.Tick(Time.deltaTime);
             bool audible = false;
             bool heating = false;
+            // Stop the update if a rule callback disables the modifier.
             for (int index = 0; index < runs.Length && isActiveAndEnabled; index++)
             {
                 runs[index].Tick();
@@ -156,11 +156,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             frying.Tick(isActiveAndEnabled && audible, "sfx_frying", transform);
             oven.Tick(isActiveAndEnabled && heating, "sfx_ovenON", transform);
-            // Self-removal and preset replacement run only after this rule iteration has completed.
+            // Apply queued component edits after stepping all rules.
             InteractionRuntimeState.Flush();
         }
 
-        /// <summary>Releases only this interaction's active reservations and reversible effects.</summary>
+        /// <summary>Stops audio and releases rules and magnets when the interaction is disabled.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -178,29 +178,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (run != null)
                     run.Disable();
             magnets.Clear();
-            // Feature toggles and held animation/inventory suspension do not end the customer's lifetime.
-            if (!gameObject.activeInHierarchy && Item != null && !Item.Spawn.IsRetained)
+            // Settle prices only when the spawn ends. Temporary suspension keeps the visit open.
+            if (!gameObject.activeInHierarchy && Item != null && !Item.Spawn.Isavailable)
                 price.EndLifetime();
             ready = false;
         }
 
-        /// <summary>Releases the cached runtime containers when their owning object is destroyed.</summary>
+        /// <summary>Settles pending prices and releases rule objects when destroyed.</summary>
         private void OnDestroy()
         {
             price.EndLifetime();
             DisposeRuns();
         }
 
-        /// <summary>Closes prices before a whole root is permanently removed, including collectors suspended during walk-out.</summary>
+        /// <summary>Ends pricing for all collectors under a despawning root, including disabled ones.</summary>
         /// <param name="root">Visitor or physical root whose current lifetime is ending.</param>
         internal static void EndPrices(GameObject root)
         {
-            // Discovery occurs only at explicit despawn boundaries, never during ordinary frame updates.
             foreach (ObjectContactModifier modifier in root.GetComponentsInChildren<ObjectContactModifier>(true))
                 modifier.price.EndLifetime();
         }
 
-        /// <summary>Cancels active preparation before a docked item is picked up or despawned.</summary>
+        /// <summary>Ends each rule's hold on an item leaving the magnet.</summary>
         /// <param name="item">Participant leaving its magnet.</param>
         internal void ReleaseMagnetContact(ObjectItem item)
         {
@@ -209,7 +208,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     run.ReleaseMagnetContact(item);
         }
 
-        /// <summary>Disposes per-rule Unity ownership identities outside the frame update path.</summary>
+        /// <summary>Disables and destroys the objects that own rule reservations.</summary>
         private void DisposeRuns()
         {
             foreach (ContactModificationRun run in runs)
@@ -227,10 +226,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Validation
 
-        /// <summary>Recaches rule geometry after assembly changes without discarding contact history.</summary>
+        /// <summary>Reloads the collider shapes after assembly changes the item's geometry.</summary>
         internal void RefreshGeometry()
         {
-            // Assembly may supply usable geometry after activation initially failed validation.
+            // Start the rules again if assembly provided the shapes missing at activation.
             if (!ready || runs.Length != settings.Modifications.Length)
             {
                 Initialize();
@@ -247,7 +246,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 run.RefreshGeometry();
         }
 
-        /// <summary>Checks the authored rule array and this object's contact geometry.</summary>
+        /// <summary>Checks the applied rules, collider setup and required input.</summary>
         /// <param name="warning">Receives invalid settings or missing dependencies.</param>
         /// <returns>True when every modification can run on this object.</returns>
         public override bool TryValidate(out string warning)
@@ -255,9 +254,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return TryValidate(settings, out warning) && ValidateInput(settings.RequiresInput, Action, out warning);
         }
 
-        /// <summary>Validates a detached proposal against the destination's existing collider hierarchy.</summary>
-        /// <param name="configuration">Proposed shared modification references.</param>
-        /// <param name="warning">Receives an invalid definition or unusable contact geometry.</param>
+        /// <summary>Checks the supplied rules against this object's dialogues, transforms and colliders.</summary>
+        /// <param name="configuration">Modifier settings to check.</param>
+        /// <param name="warning">Receives the first rule setting or local dependency to fix.</param>
         /// <returns>True when every rule has valid data and compatible geometry.</returns>
         public bool TryValidate(ContactModificationSettings configuration, out string warning)
         {
@@ -265,19 +264,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ObjectItem item = GetComponent<ObjectItem>();
             if (item == null || configuration == null || !configuration.TryValidate(out warning))
                 return false;
-            if (configuration.ConsumesAny && !configuration.Price.TryValidate(gameObject, out warning))
+            bool consumes = configuration.ConsumesAny;
+            if (consumes && !configuration.Price.TryValidate(gameObject, out warning))
                 return false;
-            if (configuration.ConsumesAny && configuration.ConsumeOn.Enabled
-                && !configuration.ConsumeOn.Step.TryValidate(configuration.ConsumeOn.Resolve(gameObject), out warning))
-                return false;
-            if (configuration.ConsumesAny && configuration.ConsumeOn.Enabled && configuration.ConsumeOn.Resolve(gameObject) == null)
+            if (consumes && configuration.ConsumeOn.Enabled)
             {
-                warning = "Consume On must select an existing Dialogue on this same object.";
-                return false;
+                ObjectDialogue dialogue = configuration.ConsumeOn.Resolve(gameObject);
+                warning = "Choose a local dialogue and a valid completion in Consume On.";
+                if (dialogue == null || configuration.ConsumeOn.Step == null
+                    || !configuration.ConsumeOn.Step.TryValidate(dialogue, out warning))
+                    return false;
             }
             if (configuration.ScoopAnimation?.Motion is { Animate: true } batchMotion && !batchMotion.ValidateTarget(item, out warning))
                 return false;
-            // Collider discovery is limited to activation and explicit authoring checks.
+            // Every rule needs usable item colliders for its own trigger setting.
             Collider[] colliders = GetComponentsInChildren<Collider>(true);
             foreach (ContactModificationDefinition definition in configuration.Modifications)
             {
@@ -304,29 +304,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Events
 
-        /// <summary>Opens pricing before a consumption can deactivate its own collector or trigger despawn callbacks.</summary>
-        /// <param name="victim">Reserved physical item proposed for consumption.</param>
-        /// <param name="units">Positive logical units captured before deactivation.</param>
+        /// <summary>Starts the price receipt while the consumed item and its settings are still available.</summary>
+        /// <param name="victim">Reserved item about to be consumed.</param>
+        /// <param name="units">Number of units proposed for consumption.</param>
         internal void BeginPrice(ObjectItem victim, int units)
         {
-            // Publish confirms whether consumption succeeded before any price reaches the ledger.
             price.Begin(victim, units);
         }
 
-        /// <summary>Retains solver-confirmed impacts without executing effects inside physics callbacks.</summary>
+        /// <summary>Queues a physics contact for eligible rules to process on update.</summary>
         /// <param name="candidate">Other item identified by the collision.</param>
         /// <param name="surface">Exact collider owned by this modifier's item.</param>
         /// <param name="otherSurface">Exact counterpart collider that produced the impact.</param>
         internal void RecordImpact(ObjectItem candidate, Collider surface, Collider otherSurface)
         {
-            // Disabled modifiers and paused gameplay cannot retain offerings for later activation.
+            // Accept hits only while the modifier is active and gameplay is running.
             if (!ready || !isActiveAndEnabled || Time.timeScale <= 0f)
                 return;
             foreach (ContactModificationRun run in runs)
                 run.RecordImpact(candidate, surface, otherSurface);
         }
 
-        /// <summary>Reports whether a consuming rule is still waiting for its selected local dialogue.</summary>
+        /// <summary>Checks whether the dialogue gate still blocks this consuming rule.</summary>
         /// <param name="rule">Rule being considered for contact activation.</param>
         /// <returns>True only for gated consumption before successful dialogue completion.</returns>
         internal bool AwaitsDialogue(ContactModificationRule rule)
@@ -334,18 +333,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return !consumeEnabled && consumeDialogue != null && (rule.Self.Consume || rule.Other.Consume);
         }
 
-        /// <summary>Publishes a contact attempt without creating a receipt or completing an order.</summary>
+        /// <summary>Records a refused offering for dialogue without finishing a delivery.</summary>
         /// <param name="candidate">Offering refused until it is picked up and released again.</param>
         internal void ReportAwaitingContact(ObjectItem candidate)
         {
-            // Repeated contact only publishes again when the player submits a new offering.
+            // Report the same item again only after another pickup.
             if (!rejections.Reject(candidate))
                 return;
             AwaitingContact = true;
             ContactRevision++;
         }
 
-        /// <summary>Preserves dialogue-gated rejection across contact loss and modifier reactivation.</summary>
+        /// <summary>Checks whether the player still needs to offer a refused item again.</summary>
         /// <param name="candidate">Contact being considered for a consuming modification.</param>
         /// <param name="rule">Rule whose consumption policy determines whether rejection applies.</param>
         /// <returns>True while a previously rejected offering still requires a new pickup and release.</returns>
@@ -354,9 +353,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return (rule.Self.Consume || rule.Other.Consume) && rejections.Blocks(candidate);
         }
 
-        /// <summary>Opens consumption only for completion of the exact selected dialogue.</summary>
+        /// <summary>Opens consumption when the selected dialogue or checkpoint completes.</summary>
         /// <param name="source">Interaction publishing its lifecycle event.</param>
-        /// <param name="moment">Successful start or completion.</param>
+        /// <param name="moment">Signal reported by the interaction.</param>
         private void ObserveDialogue(ObjectInteraction source, InteractionMoment moment)
         {
             if (source != consumeDialogue || !settings.ConsumeOn.Step.Matches(source, moment) || consumeEnabled)
@@ -366,14 +365,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ContactRevision++;
         }
 
-        /// <summary>Offers confirmation only while an acquired modification is waiting.</summary>
+        /// <summary>Checks whether a waiting rule can use the confirmation button.</summary>
         /// <returns>True when the local tool and lock policies allow confirmation.</returns>
         internal override bool CanRequest()
         {
             return ready && isActiveAndEnabled && !IsLocked && ToolAllowed && Array.Exists(runs, run => run.Waiting);
         }
 
-        /// <summary>Confirms the first waiting modification in authored priority order.</summary>
+        /// <summary>Confirms the first waiting rule in list order.</summary>
         /// <returns>True when one process consumed the player's request.</returns>
         internal override bool Request()
         {
@@ -385,15 +384,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Publishes a successful rule boundary with its exact receipt and temporary identity context.</summary>
+        /// <summary>Publishes a rule signal with its receipt and settles prices after listeners finish.</summary>
         /// <param name="run">Independent rule publishing the event.</param>
-        /// <param name="moment">Successful start or completion.</param>
+        /// <param name="moment">Start or completion to publish.</param>
         /// <param name="receipt">Consumed identity flags, or an empty array for non-consumption.</param>
         /// <param name="units">Number of logical units consumed by this completion.</param>
         /// <param name="ingredients">Captured assembly ingredient flags, or null for non-consumption events.</param>
         /// <param name="victim">Consumed item retaining its recipe price, or null for non-consumption events.</param>
         internal void Publish(ContactModificationRun run, InteractionMoment moment, ObjectFlag[] receipt, int units, ObjectFlag[] ingredients = null, ObjectItem victim = null)
         {
+            // Expose the exact rule and receipt only while listeners handle this signal.
             signaling = run;
             consumedFlags = receipt;
             consumedIngredients = ingredients;
@@ -424,14 +424,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Applies a ticket's price to the same receipt that fulfilled it, before HUD settlement.</summary>
+        /// <summary>Lets a matched order replace one portion's price before the receipt settles.</summary>
         /// <param name="order">Catalog entry whose open ticket accepted one consumed unit.</param>
         internal void OverrideConsumedPrice(OrderEntry order)
         {
             price.Override(order);
         }
 
-        /// <summary>Matches only the victim of the completion currently being published.</summary>
+        /// <summary>Checks whether the current receipt contains any of the requested identity flags.</summary>
         /// <param name="flags">Alternative identity flags required by an order or availability condition.</param>
         /// <returns>True when this successful consumption included any requested flag.</returns>
         internal bool ConsumedAny(ObjectFlag[] flags)
@@ -439,13 +439,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return ConsumedMatches(flags, false);
         }
 
-        /// <summary>Checks this completion's receipt against one order's identity selection.</summary>
+        /// <summary>Matches requested flags against the current receipt.</summary>
         /// <param name="flags">Flags identifying the requested item.</param>
         /// <param name="requireAll">Whether the same item must carry every selected flag.</param>
         /// <returns>True when the current receipt satisfies the requested identity.</returns>
         internal bool ConsumedMatches(ObjectFlag[] flags, bool requireAll)
         {
-            // Cumulative receipts and later identity changes cannot satisfy this event's filter.
+            // Use the flags captured at consumption so later changes do not affect this delivery.
             if (flags == null || flags.Length == 0 || consumedFlags.Length == 0)
                 return false;
             foreach (ObjectFlag flag in flags)
@@ -454,7 +454,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return requireAll;
         }
 
-        /// <summary>Checks both the consumed root identity and the actual recipe ingredients for one drawn candidate.</summary>
+        /// <summary>Checks the current receipt's item flags and ingredients against one order.</summary>
         /// <param name="candidate">Base or recipe-specific order drawn for this spawn.</param>
         /// <returns>True when this exact receipt satisfies every active order requirement.</returns>
         internal bool ConsumedMatches(OrderCandidate candidate)
@@ -472,7 +472,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
 
-        /// <summary>Keeps this interaction's identity change scoped to the rule that published it.</summary>
+        /// <summary>Applies the modifier's flag change under the current rule for While Contact effects.</summary>
         /// <param name="moment">Successful event being published.</param>
         protected override void ApplyIdentityChange(InteractionMoment moment)
         {

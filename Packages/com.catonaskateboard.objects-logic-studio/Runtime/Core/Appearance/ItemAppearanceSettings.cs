@@ -4,40 +4,40 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Replaces the shared material slots on one existing renderer.</summary>
+    /// <summary>Lists the materials to assign to one renderer.</summary>
     [Serializable]
     public sealed class ItemMaterialReplacement
     {
         #region Fields
 
         [Header("Material Replacement")]
-        [Tooltip("Renderer selected from the affected item's hierarchy. Empty addresses the root renderer.")]
+        [Tooltip("Path to the renderer. Leave empty to use the item's root.")]
         public string Path = string.Empty;
-        [Tooltip("Shared material assets assigned in slot order without instantiating materials.")]
+        [Tooltip("Materials to assign in slot order.")]
         public Material[] Materials = Array.Empty<Material>();
 
         #endregion
     }
 
-    /// <summary>Groups optional mesh and material substitutions for one item.</summary>
+    /// <summary>Lists the mesh, material, and visibility changes for an item.</summary>
     [Serializable]
     public sealed class ItemAppearanceSettings
     {
         #region Fields
 
         [Header("Appearance Changes")]
-        [Tooltip("Mesh replacements on existing branches of the affected item.")]
+        [Tooltip("Meshes to replace on this item.")]
         public ContactMeshReplacement[] Meshes = Array.Empty<ContactMeshReplacement>();
-        [Tooltip("Shared material replacements on existing renderers of the affected item.")]
+        [Tooltip("Materials to replace on this item's renderers.")]
         public ItemMaterialReplacement[] Materials = Array.Empty<ItemMaterialReplacement>();
-        [Tooltip("Show or hide existing renderers without disabling their colliders or interactions.")]
+        [Tooltip("Renderers to show or hide. Their colliders and interactions stay active.")]
         public ItemVisibilitySettings[] Visibility = Array.Empty<ItemVisibilitySettings>();
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether this configuration requests any visual substitution.</summary>
+        /// <summary>Whether the complete set of lists contains at least one change.</summary>
         public bool HasChanges => Meshes != null && Materials != null && Visibility != null
             && (Meshes.Length > 0 || Materials.Length > 0 || Visibility.Length > 0);
 
@@ -47,34 +47,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Validates a saved appearance configuration before binding it to an item.</summary>
-        /// <param name="warning">Receives invalid or duplicate replacement data.</param>
-        /// <returns>True when all configured replacements have valid asset references.</returns>
+        /// <summary>Checks the saved lists before looking up components on an item.</summary>
+        /// <param name="warning">Explains missing data or duplicate paths.</param>
+        /// <returns>True when all three lists pass validation.</returns>
         public bool TryValidate(out string warning)
         {
-            // Empty replacement lists leave the item unchanged.
+            // An empty list skips that kind of change.
             return TryValidate(Meshes, Materials, out warning) && ItemVisibilityChanges.TryValidate(Visibility, out warning);
         }
 
-        /// <summary>Checks existing destination components without capturing reversible appearance snapshots.</summary>
-        /// <param name="item">Item whose hierarchy supplies the selected branches.</param>
-        /// <returns>True when every requested mesh and renderer belongs to this item.</returns>
+        /// <summary>Checks whether an item can receive these changes without saving its current look.</summary>
+        /// <param name="item">Item tested for the recipe or interaction.</param>
+        /// <returns>True when every change has a valid target on the item.</returns>
         public bool CanBind(ObjectItem item)
         {
-            // Eligibility and editor validation resolve the same hierarchy without appearance snapshots.
             return TryValidateBindings(item, out _);
         }
 
-        /// <summary>Checks selected branches before Apply or recipe activation and identifies missing components.</summary>
-        /// <param name="item">Item whose existing hierarchy must receive the replacements.</param>
-        /// <param name="warning">Receives the first invalid target and the component it requires.</param>
-        /// <returns>True when every replacement can bind without creating runtime components.</returns>
+        /// <summary>Checks for the components needed by the editor's Apply action or a recipe.</summary>
+        /// <param name="item">Item that would receive the changes.</param>
+        /// <param name="warning">Explains the failed check.</param>
+        /// <returns>True when every change can use an existing component.</returns>
         public bool TryValidateBindings(ObjectItem item, out string warning)
         {
-            // Data validation precedes this lightweight eligibility check.
             warning = "Appearance replacements require an Object Item and complete replacement lists.";
             if (item == null || Meshes == null || Materials == null || Visibility == null)
                 return false;
+            // Check each list against the same item before accepting it.
             foreach (ContactMeshReplacement replacement in Meshes)
                 if (!ItemAppearanceBindings.TryMesh(item, replacement, out _, out warning))
                     return false;
@@ -88,14 +87,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Shares replacement validation with Slice sequences without copying arrays.</summary>
-        /// <param name="meshes">Requested mesh changes.</param>
-        /// <param name="materials">Requested renderer material arrays.</param>
-        /// <param name="warning">Receives the first invalid replacement.</param>
-        /// <returns>True when each branch has at most one valid replacement of each type.</returns>
+        /// <summary>Checks the mesh and material lists used by appearance and Slice steps.</summary>
+        /// <param name="meshes">Mesh changes to check.</param>
+        /// <param name="materials">Material changes to check.</param>
+        /// <param name="warning">Explains why the lists could not be accepted.</param>
+        /// <returns>True when the paths are unique within each list and every asset is assigned.</returns>
         internal static bool TryValidate(ContactMeshReplacement[] meshes, ItemMaterialReplacement[] materials, out string warning)
         {
-            // Duplicate branches would make results depend on array order.
+            // Duplicate paths would make the last entry win.
             warning = "Assign complete replacement arrays with unique hierarchy selections and non-null assets.";
             if (meshes == null || materials == null)
                 return false;

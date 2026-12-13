@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Creates a named custom flag from the same small form used by every selector.</summary>
+    /// <summary>Creates a flag from a selector or the Studio Identity catalog.</summary>
     internal sealed class ObjectFlagCreateWindow : EditorWindow
     {
         #region State
@@ -24,14 +24,13 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Lifecycle
 
-        /// <summary>Opens a nonmodal creation form and retains an optional destination field callback.</summary>
-        /// <param name="onCreated">Receives the newly saved flag.</param>
-        /// <param name="suggested">Optional name copied from the selector search.</param>
-        /// <param name="suggestedGroup">Group selected in catalog management.</param>
-        /// <param name="draft">Optional management proposal receiving the new flag.</param>
+        /// <summary>Opens the flag form with the name and group suggested by the caller.</summary>
+        /// <param name="onCreated">Callback that receives the new flag, if supplied.</param>
+        /// <param name="suggested">Starting name, often from the selector search.</param>
+        /// <param name="suggestedGroup">Starting group from the catalog.</param>
+        /// <param name="draft">Draft to receive the new flag. Null saves it to the catalog immediately.</param>
         internal static void Open(Action<ObjectFlag> onCreated, string suggested = "", string suggestedGroup = "", ObjectFlagDraftSession draft = null)
         {
-            // A separate form preserves the original selector's field and its current draft.
             ObjectFlagCreateWindow window = CreateInstance<ObjectFlagCreateWindow>();
             window.titleContent = new GUIContent("Create Object Flag");
             window.flagName = suggested;
@@ -46,22 +45,22 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Drawing
 
-        /// <summary>Validates the entered name before creating any persistent asset.</summary>
+        /// <summary>Collects flag details and creates the flag when the user confirms.</summary>
         private void OnGUI()
         {
-            // Creation is explicit; closing the form leaves the destination unchanged.
-            flagName = StudioGUI.TextField(new GUIContent("Name", "Unique name shown in every object flag selector."), flagName);
-            group = StudioGUI.TextField(new GUIContent("Group", "Optional category used by selector filters."), group);
+            flagName = StudioGUI.TextField(new GUIContent("Name", "Unique flag name shown in selectors."), flagName);
+            group = StudioGUI.TextField(new GUIContent("Group", "Group used to find the flag in selectors. Optional."), group);
             description = StudioGUI.TextField(new GUIContent("Description", "Short tooltip explaining when to use this flag."), description);
             GUILayout.Space(8f);
             if (warning.Length > 0)
                 EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
             using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(flagName)))
                 if (StudioButton.Draw(new GUIContent("Create Flag", session != null
-                    ? "Add this definition to the main draft. Apply saves its asset."
-                    : "Save this definition and assign it to the field that opened this form.")))
+                    ? "Add the flag to the draft. Apply saves it to the project."
+                    : "Save the flag and select it in the field that opened this window.")))
                     try
                     {
+                        // The catalog can wait for Apply. A standalone picker needs a saved asset now.
                         ObjectFlag flag = session != null ? session.Create(flagName, group, description) : ObjectFlagCatalog.Create(flagName, group, description);
                         created?.Invoke(flag);
                         Close();

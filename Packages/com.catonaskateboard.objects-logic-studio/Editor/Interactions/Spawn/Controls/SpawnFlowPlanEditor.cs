@@ -6,31 +6,29 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors day scenes, prefab completion links and walk paths through explicit selectors.</summary>
+    /// <summary>Draws the scenes, visits, completion rules and paths in a Day Flow Plan.</summary>
     [CustomEditor(typeof(SpawnFlowPlan))]
     public sealed class SpawnFlowPlanEditor : UnityEditor.Editor
     {
         #region Methods
         #region Plan
 
-        /// <summary>Edits the shared plan with Undo and compact, conditional controls.</summary>
+        /// <summary>Shows the plan and day settings, any validation warning and the scene registration button.</summary>
         public override void OnInspectorGUI()
         {
-            // A dedicated asset editor makes changes visible to every manager referencing the same plan.
             serializedObject.Update();
             PlanSettings();
             Days(serializedObject.FindProperty("Days"));
             serializedObject.ApplyModifiedProperties();
             if (!((SpawnFlowPlan)target).TryValidate(out string warning))
                 EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
-            if (StudioButton.Draw(new GUIContent("Register Scenes", "Enable the plan's days, pause scene and final menu in Build Settings without removing existing entries.")))
+            if (StudioButton.Draw(new GUIContent("Register Scenes", "Add or enable the scenes used by this plan in Build Settings.")))
                 RegisterScenes((SpawnFlowPlan)target);
         }
 
-        /// <summary>Groups plan-wide scene, transition and random settings into themed dropdowns.</summary>
+        /// <summary>Shows the scene links, fade times and seed used by the whole plan.</summary>
         private void PlanSettings()
         {
-            // Independent expansion states keep long plans compact while editing a single visitor.
             if (SpawnFlowKeyframeControls.Section(serializedObject.FindProperty("Loop"), "Flow and Scenes"))
                 using (new StudioIndentScope())
                 {
@@ -56,16 +54,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
         }
 
-        /// <summary>Links a plan from an interaction card with direct creation and editing commands.</summary>
-        /// <param name="property">Shared plan reference.</param>
+        /// <summary>Lets the spawn card pick, create or open a plan asset.</summary>
+        /// <param name="property">Field that stores the plan asset.</param>
         internal static void Link(SerializedProperty property)
         {
-            // The edit window works independently of Inspector locks or selection state.
             StudioGUI.PropertyField(property, new GUIContent("Day Plan", property.tooltip));
             using StudioButton.RowScope row = new StudioButton.RowScope();
             if (StudioButton.Draw(new GUIContent("New", "Create a shared day plan asset.")))
             {
-                string path = EditorUtility.SaveFilePanelInProject("Create Day Plan", "DayFlowPlan", "asset", "Choose a shared plan location.");
+                string path = EditorUtility.SaveFilePanelInProject("Create Day Plan", "DayFlowPlan", "asset", "Choose where to save the plan.");
                 if (!string.IsNullOrEmpty(path))
                 {
                     SpawnFlowPlan plan = CreateInstance<SpawnFlowPlan>();
@@ -75,15 +72,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             }
             using (new EditorGUI.DisabledScope(property.objectReferenceValue == null))
-                if (StudioButton.Draw(new GUIContent("Edit", "Open the linked days and keyframes in a dedicated window.")))
+                if (StudioButton.Draw(new GUIContent("Edit", "Open the linked plan in its own window.")))
                     SpawnFlowPlanWindow.Open((SpawnFlowPlan)property.objectReferenceValue);
         }
 
-        /// <summary>Draws reorderable day entries with fixed or inclusive random spawn counts.</summary>
-        /// <param name="days">Ordered day array.</param>
+        /// <summary>Shows each day in play order with its scene and visit list.</summary>
+        /// <param name="days">Days in the plan.</param>
         private static void Days(SerializedProperty days)
         {
-            // Reordering days changes scene progression while preserving each day's independent step list.
+            // Stop drawing old rows after moving or removing a day.
             for (int index = 0; index < days.arraySize; index++)
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
@@ -103,7 +100,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     DayLength(day);
                     Steps(day.FindPropertyRelative("Steps"), day.FindPropertyRelative("Selection").enumValueIndex == (int)SpawnSelection.WeightedRandom);
                 }
-            if (StudioButton.Draw(new GUIContent("+ Add Day", "Append a new day to the scene sequence.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Day", "Add a day at the end of the plan.")))
             {
                 days.arraySize++;
                 SerializedProperty added = days.GetArrayElementAtIndex(days.arraySize - 1);
@@ -112,11 +109,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows only the budget controls used by this day's admission policy.</summary>
-        /// <param name="day">Day whose length and selection are being edited.</param>
+        /// <summary>Shows a timer or visit count, depending on how the day ends.</summary>
+        /// <param name="day">Day whose duration and visit order are being edited.</param>
         private static void DayLength(SerializedProperty day)
         {
-            // Timer and count policies expose only their active budget settings.
             if (!SpawnFlowKeyframeControls.Section(day.FindPropertyRelative("LengthMode"), "Duration and Selection"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
@@ -140,12 +136,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             HoverControls.Field(day, "Selection");
         }
 
-        /// <summary>Draws independent prefab templates and exact completion component selectors.</summary>
-        /// <param name="steps">Spawn templates for the current day.</param>
-        /// <param name="weighted">Whether weights affect this day's selection.</param>
+        /// <summary>Shows each visitor prefab, its arrival and departure settings and the conditions that finish its visit.</summary>
+        /// <param name="steps">Visit steps for this day.</param>
+        /// <param name="weighted">True if this day's visitor choice uses weights.</param>
         private static void Steps(SerializedProperty steps, bool weighted)
         {
-            // Each row retains its own prefab and paths when another step is selected or reordered.
             for (int index = 0; index < steps.arraySize; index++)
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
@@ -181,7 +176,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     SpawnFlowKeyframeControls.Path(step.FindPropertyRelative("WalkOut"), "Walk Out · Travel Path");
                     SpawnFlowAnimatorControls.Draw(step);
                 }
-            if (StudioButton.Draw(new GUIContent("+ Add Spawn", "Append a prefab template with its own completion interaction.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Spawn", "Add a visitor step at the end of the list.")))
             {
                 steps.arraySize++;
                 SerializedProperty added = steps.GetArrayElementAtIndex(steps.arraySize - 1);
@@ -195,11 +190,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Edits the distinct interactions that finish this visitor's step.</summary>
-        /// <param name="step">Spawn template containing completion sources.</param>
+        /// <summary>Shows which cards or dialogue steps can end this visit.</summary>
+        /// <param name="step">Visit step that owns the completion rules.</param>
         private static void Completions(SerializedProperty step)
         {
-            // A single selection retains the same departure behavior as an ordinary completion event.
             SerializedProperty sources = step.FindPropertyRelative("Completions");
             SerializedProperty checkpoints = step.FindPropertyRelative("CompletionSteps");
             if (sources.arraySize > 1)
@@ -208,9 +202,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    Completion(step, sources.GetArrayElementAtIndex(index), "Complete On " + (index + 1));
+                    Completion(step, sources.GetArrayElementAtIndex(index), "Complete On " + (index + 1), index: index);
                     if (GUILayout.Button(new GUIContent("−", "Remove this completion requirement."), GUILayout.Width(24f)))
                     {
+                        // Remove the checkpoint at the same index as its card.
                         sources.GetArrayElementAtIndex(index).objectReferenceValue = null;
                         sources.DeleteArrayElementAtIndex(index);
                         if (index < checkpoints.arraySize)
@@ -220,21 +215,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
                 DialogueStepControls.DrawArray(checkpoints, index, sources.GetArrayElementAtIndex(index).objectReferenceValue as ObjectInteraction);
             }
-            if (StudioButton.Draw(new GUIContent("+ Completion", "Select another interaction whose final completion can finish this visit.")))
+            if (StudioButton.Draw(new GUIContent("+ Completion", "Add another card that can finish this visit.")))
             {
                 sources.arraySize++;
                 sources.GetArrayElementAtIndex(sources.arraySize - 1).objectReferenceValue = null;
             }
         }
 
-        /// <summary>Selects an existing interaction by component identity within the chosen prefab.</summary>
-        /// <param name="step">Spawn row receiving the exact completion source.</param>
-        /// <param name="property">Serialized component link.</param>
-        /// <param name="title">Selector caption.</param>
-        /// <param name="dialogueOnly">Restrict the menu to dialogue components.</param>
-        private static void Completion(SerializedProperty step, SerializedProperty property, string title, bool dialogueOnly = false)
+        /// <summary>Lets the visit pick a card from its prefab for completion or arrival dialogue.</summary>
+        /// <param name="step">Visit step that supplies the prefab.</param>
+        /// <param name="property">Card field to update.</param>
+        /// <param name="title">Field label in the tool.</param>
+        /// <param name="dialogueOnly">True to list only Dialogue cards.</param>
+        /// <param name="index">Index of its checkpoint, or minus one for arrival dialogue.</param>
+        private static void Completion(SerializedProperty step, SerializedProperty property, string title, bool dialogueOnly = false, int index = -1)
         {
-            // Build the menu only on demand; normal repaints allocate no hierarchy catalog.
             GameObject prefab = step.FindPropertyRelative("Prefab").objectReferenceValue as GameObject;
             ObjectInteraction current = property.objectReferenceValue as ObjectInteraction;
             using StudioFieldLayout field = new StudioFieldLayout(new GUIContent(title, property.tooltip));
@@ -242,13 +237,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             rect = field.ValueRect(rect);
             if (!GUI.Button(rect, current != null ? current.InteractionName : "Select Interaction", EditorStyles.popup))
                 return;
+            string checkpoints = index >= 0 ? step.FindPropertyRelative("CompletionSteps").propertyPath : null;
             GenericMenu menu = new GenericMenu { allowDuplicateNames = true };
+            // Find cards only when the picker opens.
             if (prefab != null)
                 foreach (ObjectInteraction source in prefab.GetComponentsInChildren<ObjectInteraction>(true))
                     if (source is not ObjectSpawnManager && (!dialogueOnly || source is ObjectDialogue))
                     {
                         menu.AddItem(new GUIContent(source.InteractionName), current == source,
-                            StudioFieldMenu.DelayedEdit(property, field => field.objectReferenceValue = source));
+                            StudioFieldMenu.DelayedEdit(property, field =>
+                            {
+                                // A new completion card must not keep the old card's dialogue checkpoint.
+                                if (checkpoints != null && field.objectReferenceValue != source)
+                                {
+                                    SerializedProperty selectedSteps = field.serializedObject.FindProperty(checkpoints);
+                                    if (selectedSteps != null && index < selectedSteps.arraySize)
+                                        selectedSteps.GetArrayElementAtIndex(index).boxedValue = new DialogueStepReference();
+                                }
+                                field.objectReferenceValue = source;
+                            }));
                     }
             if (menu.GetItemCount() == 0)
                 menu.AddDisabledItem(new GUIContent("No interactions on this prefab"));
@@ -258,12 +265,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #endregion
         #region Shared Controls
 
-        /// <summary>Draws a scene asset selector while retaining its runtime-safe path.</summary>
+        /// <summary>Shows the scene asset and saves its path for the runtime plan.</summary>
         /// <param name="property">Serialized scene path.</param>
-        /// <param name="label">Visible field label.</param>
+        /// <param name="label">Field label in the tool.</param>
         private static void Scene(SerializedProperty property, string label)
         {
-            // Runtime assemblies never need SceneAsset or editor reflection.
             SceneAsset current = AssetDatabase.LoadAssetAtPath<SceneAsset>(property.stringValue);
             EditorGUI.BeginChangeCheck();
             SceneAsset selected = (SceneAsset)StudioGUI.ObjectField(StudioFieldMenu.Value(property, new GUIContent(label, property.tooltip)), current, typeof(SceneAsset), false);
@@ -271,47 +277,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 property.stringValue = selected != null ? AssetDatabase.GetAssetPath(selected) : string.Empty;
         }
 
-        /// <summary>Draws a top-level plan field with its declared tooltip.</summary>
-        /// <param name="data">Plan serializer.</param>
+        /// <summary>Draws a plan field with its Inspector label and tooltip.</summary>
+        /// <param name="data">Serialized plan draft.</param>
         /// <param name="name">Serialized field name.</param>
         private static void Field(SerializedObject data, string name)
         {
-            // Unity handles native Undo and scalar field types on the shared asset.
             StudioGUI.PropertyField(data.FindProperty(name));
         }
 
-        /// <summary>Draws an integer with a slider while preserving saved values on repaint.</summary>
-        /// <param name="property">Serialized integer receiving explicit edits.</param>
-        /// <param name="minimum">Slider's lower guide.</param>
-        /// <param name="maximum">Slider's upper guide.</param>
+        /// <summary>Shows a number field and a slider for the usual range.</summary>
+        /// <param name="property">Integer field to draw.</param>
+        /// <param name="minimum">Low end of the slider.</param>
+        /// <param name="maximum">High end of the slider.</param>
         private static void Integer(SerializedProperty property, int minimum, int maximum)
         {
-            // Numeric entry remains unrestricted; the slider supplies a suggested interval.
-            using StudioFieldLayout layout = new StudioFieldLayout(new GUIContent(property.displayName, property.tooltip));
-            Rect row = layout.GetRect(EditorGUIUtility.singleLineHeight);
-            StudioFieldMenu.Context(row, property);
-            using StudioFieldColors colors = new StudioFieldColors(row, StudioFieldColors.Key(property));
-            Rect value = layout.ValueRect(row);
-            using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope(-EditorGUI.indentLevel);
-            Rect number = new Rect(value.x, value.y, Mathf.Min(72f, value.width * 0.45f), value.height);
-            EditorGUI.BeginChangeCheck();
-            int selected = EditorGUI.IntField(number, property.intValue);
-            if (EditorGUI.EndChangeCheck())
-                property.intValue = selected;
-            if (value.xMax - number.xMax < 34f)
-                return;
-            EditorGUI.BeginChangeCheck();
-            float guided = GUI.HorizontalSlider(new Rect(number.xMax + 6f, value.y, value.xMax - number.xMax - 6f, value.height),
-                Mathf.Clamp(property.intValue, minimum, maximum), minimum, maximum);
-            if (EditorGUI.EndChangeCheck())
-                property.intValue = Mathf.RoundToInt(guided);
+            property.intValue = StudioGUI.IntField(StudioFieldMenu.Value(property, new GUIContent(property.displayName, property.tooltip)),
+                property.intValue, minimum, maximum);
         }
 
-        /// <summary>Enables referenced scenes without replacing the project's existing build order.</summary>
-        /// <param name="plan">Plan whose scene links should be registered.</param>
+        /// <summary>Enables scenes already in Build Settings and adds missing ones at the end.</summary>
+        /// <param name="plan">Plan whose scene links to register.</param>
         private static void RegisterScenes(SpawnFlowPlan plan)
         {
-            // Explicit registration keeps invalid or unassigned paths visible for correction.
             System.Collections.Generic.List<EditorBuildSettingsScene> scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             foreach (string path in Paths(plan))
             {
@@ -331,15 +318,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        /// <summary>Enumerates only scene links used by the current plan options.</summary>
-        /// <param name="plan">Authored day plan.</param>
-        /// <returns>Day scenes, optional pause overlay and the non-looping destination.</returns>
+        /// <summary>Lists the scenes the plan can open with its current settings.</summary>
+        /// <param name="plan">Configured day plan.</param>
+        /// <returns>Day scenes, pause scene and Main Menu when looping is off.</returns>
         private static System.Collections.Generic.IEnumerable<string> Paths(SpawnFlowPlan plan)
         {
-            // Optional hidden destinations need no build entry until they participate in the flow.
-            foreach (SpawnFlowDay day in plan.Days)
-                if (day != null)
-                    yield return day.Scene;
+            if (plan.Days != null)
+                foreach (SpawnFlowDay day in plan.Days)
+                    if (day != null)
+                        yield return day.Scene;
             yield return plan.PauseScene;
             if (!plan.Loop)
                 yield return plan.MainMenu;

@@ -5,19 +5,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Shows only camera fields that affect the selected view and follow mode.</summary>
+    /// <summary>Shows the settings used by the selected camera mode and its active options.</summary>
     internal static class PlayerCameraControls
     {
         #region Methods
 
         #region Fields
 
-        /// <summary>Draws a serialized settings block on an asset Inspector or an isolated draft.</summary>
+        /// <summary>Draws the camera groups in a preset or the Player Studio draft.</summary>
         /// <param name="serialized">Camera preset properties owned by the caller.</param>
-        /// <param name="sections">Persistent visibility of the individual camera groups.</param>
+        /// <param name="sections">Saved foldouts for each camera group.</param>
         public static void Draw(SerializedObject serialized, PlayerStudioSections sections)
         {
-            // One conditional field list serves both Inspector and Player Studio.
             SerializedProperty settings = serialized.FindProperty("settings");
             PlayerCameraMode mode = (PlayerCameraMode)settings.FindPropertyRelative("mode").enumValueIndex;
             if (sections.Draw("Camera.View", "View"))
@@ -29,6 +28,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                         Field(settings, "targetOffset");
                     if (mode != PlayerCameraMode.Fixed)
                     {
+                        // Only a moving camera uses follow and initial orbit angles.
                         Field(settings, "follow");
                         if ((PlayerCameraFollow)settings.FindPropertyRelative("follow").enumValueIndex == PlayerCameraFollow.Damped)
                         {
@@ -55,9 +55,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     if (settings.FindPropertyRelative("lookEnabled").boolValue)
                     {
                         Sensitivity(settings, "deltaSensitivity", new Vector2(0.12f, 0.12f), "Mouse Sensitivity",
-                            "Per-axis multiplier: 1 = 0.12 degrees per mouse delta unit. Mouse travel is independent of frame duration and depends on device DPI.");
+                            "At 1, each mouse delta unit turns the camera 0.12 degrees on that axis.");
                         Sensitivity(settings, "rateSensitivity", new Vector2(160f, 120f), "Stick Sensitivity",
-                            "Per-axis multiplier: 1 = 160 degrees/second horizontally and 120 vertically at full deflection. The stick value is integrated over time.");
+                            "At 1, full stick input turns at 160 degrees per second horizontally and 120 vertically.");
                         Field(settings, "smoothLook");
                         if (settings.FindPropertyRelative("smoothLook").boolValue)
                         {
@@ -110,7 +110,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     Field(settings, "nearClip");
                     Field(settings, "farClip");
                 }
-            if (sections.Draw("Camera.Presentation", "Player Presentation"))
+            if (sections.Draw("Camera.Presentation", "Movement and Model"))
                 using (new StudioFieldLayout.SectionScope(1))
                 {
                     Field(settings, "movementFrame");
@@ -122,12 +122,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 }
         }
 
-        /// <summary>Shows a model selection only when facing or first-person hiding needs it.</summary>
+        /// <summary>Checks whether the camera draft needs a model for turning or hiding.</summary>
         /// <param name="data">Current Camera preset draft.</param>
         /// <returns>True when the camera uses a model child.</returns>
         internal static bool UsesModel(SerializedObject data)
         {
-            // Read the proposal so visibility updates before Apply.
             if (data == null)
                 return false;
             SerializedProperty settings = data.FindProperty("settings");
@@ -136,29 +135,28 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 && settings.FindPropertyRelative("hideVisualInFirstPerson").boolValue;
         }
 
-        /// <summary>Draws a field with its serialized tooltip and a consistent layout.</summary>
+        /// <summary>Draws one camera field with the tooltip from the preset.</summary>
         /// <param name="settings">Parent settings property.</param>
         /// <param name="name">Serialized child field name.</param>
         private static void Field(SerializedProperty settings, string name)
         {
-            // Tooltips remain defined beside the data instead of being repeated in Editor strings.
             PlayerPresetField.Draw(settings, name);
         }
 
-        /// <summary>Presents device calibration on a common multiplier scale while preserving stored angular units.</summary>
+        /// <summary>Shows a sensitivity multiplier and converts edits back to the device's angle units.</summary>
         /// <param name="settings">Serialized camera settings.</param>
-        /// <param name="name">Raw angular calibration property.</param>
+        /// <param name="name">Serialized sensitivity field.</param>
         /// <param name="calibration">Angular units corresponding to multiplier one.</param>
         /// <param name="label">Device-specific field label.</param>
         /// <param name="tooltip">Explanation of calibration and timing.</param>
         private static void Sensitivity(SerializedProperty settings, string name, Vector2 calibration, string label, string tooltip)
         {
-            // Repainting never rewrites an existing value through a floating-point round trip.
             using SerializedProperty property = settings.FindPropertyRelative(name);
             EditorGUI.BeginChangeCheck();
             Vector2 value = StudioGUI.Vector2Field(StudioFieldMenu.Value(property, new GUIContent(label, tooltip)),
                 new Vector2(property.vector2Value.x / calibration.x, property.vector2Value.y / calibration.y));
             if (EditorGUI.EndChangeCheck())
+                // Convert only on edit to preserve the saved value during repaint.
                 property.vector2Value = Vector2.Scale(value, calibration);
         }
 

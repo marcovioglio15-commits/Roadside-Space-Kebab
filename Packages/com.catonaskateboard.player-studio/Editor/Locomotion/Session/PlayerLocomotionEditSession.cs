@@ -4,14 +4,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Holds movement numbers apart from their asset until the shared session confirms them.</summary>
+    /// <summary>Keeps Locomotion edits in Player Studio until Apply writes them to the preset.</summary>
     [Serializable]
     internal sealed class PlayerLocomotionEditSession
     {
         #region Serialized State
 
         [Header("Source")]
-        [Tooltip("Locomotion asset opened through the selected master's applied slot.")]
+        [Tooltip("Locomotion preset assigned to the selected master preset.")]
         [SerializeField]
         private PlayerLocomotionPreset source;
 
@@ -20,106 +20,106 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         [SerializeField]
         private float originalSpeed;
 
-        [Tooltip("Acceleration last read from the asset.")]
+        [Tooltip("Movement acceleration saved when the draft was loaded.")]
         [SerializeField]
         private float originalAcceleration;
 
-        [Tooltip("Deceleration last read from the asset.")]
+        [Tooltip("Movement braking saved when the draft was loaded.")]
         [SerializeField]
         private float originalDeceleration;
 
         [Header("Draft")]
-        [Tooltip("Proposed maximum speed in metres per second; not applied to the asset yet.")]
+        [Tooltip("Top movement speed in metres per second.")]
         [SerializeField]
         private float speed;
 
-        [Tooltip("Proposed response rate while input requests a direction.")]
+        [Tooltip("How quickly movement follows held input.")]
         [SerializeField]
         private float acceleration;
 
-        [Tooltip("Proposed braking rate after release.")]
+        [Tooltip("How quickly movement stops after you release input.")]
         [SerializeField]
         private float deceleration;
 
         [Header("Gravity Baseline and Draft")]
-        [Tooltip("Gravity baseline used to detect external edits.")]
+        [Tooltip("Gravity toggle saved when the draft was loaded.")]
         [SerializeField]
         private bool originalUseGravity;
 
-        [Tooltip("Apply world-down gravity through the native controller; disable for planar-only movement.")]
+        [Tooltip("Applies downward gravity through the Character Controller.")]
         [SerializeField]
         private bool useGravity;
 
-        [Tooltip("Gravity baseline used to detect external edits.")]
+        [Tooltip("Downward acceleration saved when the draft was loaded.")]
         [SerializeField]
         private float originalGravityAcceleration;
 
-        [Tooltip("Downward acceleration in metres per second squared; must be positive when gravity is enabled.")]
+        [Tooltip("Downward acceleration in metres per second squared. Use a positive value when gravity is on.")]
         [SerializeField]
         private float gravityAcceleration;
 
-        [Tooltip("Gravity baseline used to detect external edits.")]
+        [Tooltip("Fall speed limit saved when the draft was loaded.")]
         [SerializeField]
         private float originalTerminalSpeed;
 
-        [Tooltip("Maximum downward speed in metres per second; this limits falling without changing the stored preset.")]
+        [Tooltip("Fall speed limit in metres per second.")]
         [SerializeField]
         private float terminalSpeed;
 
-        [Tooltip("Gravity baseline used to detect external edits.")]
+        [Tooltip("Ground contact speed saved when the draft was loaded.")]
         [SerializeField]
         private float originalGroundSpeed;
 
-        [Tooltip("Downward request after ground contact, in metres per second. Positive and no greater than Terminal Speed; not a ground teleport.")]
+        [Tooltip("Downward speed used to keep ground contact. Use a positive value up to Terminal Speed.")]
         [SerializeField]
         private float groundSpeed;
 
         [Header("Jump Baseline and Draft")]
-        [Tooltip("Applied jump baseline used to detect outside edits.")]
+        [Tooltip("Jump toggle saved when the draft was loaded.")]
         [SerializeField]
         private bool originalUseJump;
 
-        [Tooltip("Whether the draft enables jumping; requires gravity and a Button mapping.")]
+        [Tooltip("Enables jumping. Requires gravity and a Jump button action.")]
         [SerializeField]
         private bool useJump;
 
-        [Tooltip("Applied jump baseline used to detect outside edits.")]
+        [Tooltip("Jump height saved when the draft was loaded.")]
         [SerializeField]
         private float originalJumpHeight;
 
-        [Tooltip("Proposed jump height above takeoff, in metres.")]
+        [Tooltip("Jump height above takeoff in metres.")]
         [SerializeField]
         private float jumpHeight;
 
-        [Tooltip("Applied jump baseline used to detect outside edits.")]
+        [Tooltip("Jump buffer saved when the draft was loaded.")]
         [SerializeField]
         private float originalJumpBufferTime;
 
-        [Tooltip("Seconds a press can wait for support; zero disables the extra interval.")]
+        [Tooltip("Seconds a jump press can wait for the player to land. Zero turns off the buffer.")]
         [SerializeField]
         private float jumpBufferTime;
 
-        [Tooltip("Applied jump baseline used to detect outside edits.")]
+        [Tooltip("Coyote time saved when the draft was loaded.")]
         [SerializeField]
         private float originalCoyoteTime;
 
-        [Tooltip("Seconds one jump remains available after walking off support.")]
+        [Tooltip("Seconds the player can still jump after walking off an edge.")]
         [SerializeField]
         private float coyoteTime;
 
         [Header("Crouch Draft")]
-        [Tooltip("Detached crouch settings retained until Apply or Discard.")]
+        [Tooltip("Pending crouch settings for the selected preset.")]
         [SerializeField]
         private PlayerCrouchSettings crouch = new PlayerCrouchSettings();
-        [Tooltip("Crouch baseline used to detect edits outside this session.")]
+        [Tooltip("Crouch settings saved when the draft was loaded.")]
         [SerializeField]
         private string originalCrouch = JsonUtility.ToJson(new PlayerCrouchSettings());
 
         [Header("Audio Draft")]
-        [Tooltip("Detached footstep and collision proposal.")]
+        [Tooltip("Pending footstep and collision sound settings.")]
         [SerializeField]
         private PlayerAudioSettings audio = new PlayerAudioSettings();
-        [Tooltip("Audio snapshot last read from the preset for external-edit detection.")]
+        [Tooltip("Sound settings saved when the draft was loaded.")]
         [SerializeField]
         private string originalAudio = JsonUtility.ToJson(new PlayerAudioSettings());
         private bool headTilt;
@@ -128,46 +128,46 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>The asset that may receive this draft.</summary>
+        /// <summary>Locomotion preset to update on Apply.</summary>
         public PlayerLocomotionPreset Source => source;
 
-        /// <summary>The exact speed entered in the draft.</summary>
+        /// <summary>Pending top movement speed in metres per second.</summary>
         public float Speed => speed;
 
-        /// <summary>The exact active-input response rate entered in the draft.</summary>
+        /// <summary>Pending movement response while input is held.</summary>
         public float Acceleration => acceleration;
 
-        /// <summary>The exact release braking rate entered in the draft.</summary>
+        /// <summary>Pending braking rate after input is released.</summary>
         public float Deceleration => deceleration;
 
-        /// <summary>Apply world-down gravity through the native controller; disable for planar-only movement.</summary>
+        /// <summary>Whether the draft applies downward gravity.</summary>
         public bool UseGravity => useGravity;
 
-        /// <summary>Downward acceleration in metres per second squared; must be positive when gravity is enabled.</summary>
+        /// <summary>Pending downward acceleration in metres per second squared.</summary>
         public float GravityAcceleration => gravityAcceleration;
 
-        /// <summary>Maximum downward speed in metres per second; this limits falling without changing the stored preset.</summary>
+        /// <summary>Pending fall speed limit in metres per second.</summary>
         public float TerminalSpeed => terminalSpeed;
 
-        /// <summary>Downward request after ground contact, in metres per second. Positive and no greater than Terminal Speed; not a ground teleport.</summary>
+        /// <summary>Pending downward speed used to keep ground contact.</summary>
         public float GroundSpeed => groundSpeed;
 
-        /// <summary>Whether the draft enables jumping; requires gravity and a Button mapping.</summary>
+        /// <summary>Whether the draft enables jumping.</summary>
         public bool UseJump => useJump;
 
-        /// <summary>Proposed jump height above takeoff, in metres.</summary>
+        /// <summary>Pending jump height above takeoff in metres.</summary>
         public float JumpHeight => jumpHeight;
 
-        /// <summary>Seconds a press can wait for support; zero disables the extra interval.</summary>
+        /// <summary>Seconds a jump press can wait for landing.</summary>
         public float JumpBufferTime => jumpBufferTime;
 
-        /// <summary>Seconds one jump remains available after walking off support.</summary>
+        /// <summary>Seconds the player can still jump after walking off an edge.</summary>
         public float CoyoteTime => coyoteTime;
 
-        /// <summary>Detects pending values even after the source reference is lost.</summary>
+        /// <summary>Whether the selected first-person Camera preset uses head tilt.</summary>
         public bool HeadTilt => headTilt;
 
-        /// <summary>Detects audio changes alongside movement proposals.</summary>
+        /// <summary>Whether movement, crouch or sound differs from the values last loaded.</summary>
         public bool HasChanges => JsonUtility.ToJson(crouch) != originalCrouch || JsonUtility.ToJson(audio) != originalAudio || !speed.Equals(originalSpeed) || !acceleration.Equals(originalAcceleration)
             || !deceleration.Equals(originalDeceleration)
             || !useGravity.Equals(originalUseGravity)
@@ -185,11 +185,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Draft
 
-        /// <summary>Follows the selected master only while no movement numbers are pending.</summary>
-        /// <param name="master">Selected applied master, or null for direct Body editing.</param>
+        /// <summary>Loads the selected master's movement settings when no edits are pending.</summary>
+        /// <param name="master">Selected master preset, or null when editing the body directly.</param>
         public void Refresh(PlayerMasterPreset master)
         {
-            // Preserve a dirty draft even when its slot changes outside the window.
+            // Keep pending edits with their original preset when the slot changes.
             if (HasChanges)
                 return;
 
@@ -199,52 +199,49 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             Discard();
         }
 
-        /// <summary>Retains entered values, including invalid input, for explicit confirmation or correction.</summary>
-        /// <param name="newSpeed">Proposed speed.</param>
-        /// <param name="newAcceleration">Proposed active-input response rate.</param>
-        /// <param name="newDeceleration">Proposed release braking rate.</param>
+        /// <summary>Stores entered movement values for the Apply check.</summary>
+        /// <param name="newSpeed">Top movement speed.</param>
+        /// <param name="newAcceleration">Movement response while input is held.</param>
+        /// <param name="newDeceleration">Braking rate after input is released.</param>
         public void SetDraft(float newSpeed, float newAcceleration, float newDeceleration)
         {
-            // Only window state changes here, so Undo belongs to the owning window.
             speed = newSpeed;
             acceleration = newAcceleration;
             deceleration = newDeceleration;
         }
 
-        /// <summary>Retains the optional gravity proposal without writing the asset.</summary>
-        /// <param name="enabled">Whether the gravity fields will be used.</param>
-        /// <param name="newAcceleration">Proposed downward acceleration.</param>
-        /// <param name="newTerminalSpeed">Proposed falling speed limit.</param>
-        /// <param name="newGroundSpeed">Proposed downward contact refresh speed.</param>
+        /// <summary>Stores the gravity toggle and values, including fields hidden when gravity is off.</summary>
+        /// <param name="enabled">Whether gravity should run.</param>
+        /// <param name="newAcceleration">Downward acceleration.</param>
+        /// <param name="newTerminalSpeed">Fall speed limit.</param>
+        /// <param name="newGroundSpeed">Downward speed used to keep ground contact.</param>
         public void SetGravityDraft(bool enabled, float newAcceleration, float newTerminalSpeed, float newGroundSpeed)
         {
-            // Hidden values are preserved when gravity is disabled.
             useGravity = enabled;
             gravityAcceleration = newAcceleration;
             terminalSpeed = newTerminalSpeed;
             groundSpeed = newGroundSpeed;
         }
 
-        /// <summary>Stores jump choices in the same asset draft without changing the Input preset.</summary>
-        /// <param name="enabled">Whether jumping will be active.</param>
-        /// <param name="height">Requested free-space height.</param>
-        /// <param name="bufferTime">Requested press retention interval.</param>
-        /// <param name="graceTime">Requested support grace interval.</param>
+        /// <summary>Stores jump settings in the Locomotion draft.</summary>
+        /// <param name="enabled">Whether jumping should run.</param>
+        /// <param name="height">Jump height in open space.</param>
+        /// <param name="bufferTime">Seconds a press can wait for landing.</param>
+        /// <param name="graceTime">Seconds a jump stays available after leaving the ground.</param>
         public void SetJumpDraft(bool enabled, float height, float bufferTime, float graceTime)
         {
-            // Invalid and hidden values remain available for an explicit correction.
             useJump = enabled;
             jumpHeight = height;
             jumpBufferTime = bufferTime;
             coyoteTime = graceTime;
         }
 
-        /// <summary>Checks draft numbers using the same rules as the saved preset.</summary>
-        /// <param name="warning">Receives a numeric configuration warning.</param>
-        /// <returns>True when the draft can be confirmed without correcting its values.</returns>
+        /// <summary>Checks the draft with the same settings checks used at runtime.</summary>
+        /// <param name="warning">Receives the first setting to fix.</param>
+        /// <returns>True when all movement, crouch and sound settings pass.</returns>
         public bool TryValidate(out string warning)
         {
-            // The immutable settings type owns the rules for both editing and runtime initialization.
+            // Check sound and crouch first. Jump needs the checked gravity settings.
             if (!audio.TryValidate(out warning) || !crouch.TryValidate(out warning))
                 return false;
             return PlayerGravitySettings.TryCreate(useGravity, gravityAcceleration, terminalSpeed, groundSpeed,
@@ -254,10 +251,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 && PlayerLocomotionSettings.TryCreate(speed, acceleration, deceleration, gravity, jump, out _, out warning);
         }
 
-        /// <summary>Reloads the current asset without writing over external edits.</summary>
+        /// <summary>Replaces the draft with the preset's current values.</summary>
         public void Discard()
         {
-            // Read raw serialized numbers so an invalid preset can still be repaired explicitly.
+            // Keep invalid saved values visible so they can be corrected in the editor.
             if (source != null)
             {
                 using SerializedObject serialized = new SerializedObject(source);
@@ -281,6 +278,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 originalGravityAcceleration = originalTerminalSpeed = originalGroundSpeed = 0f;
             }
 
+            // Copy crouch and sound settings so draft edits stay in the window.
             originalCrouch = JsonUtility.ToJson(source != null ? source.Crouch : new PlayerCrouchSettings());
             crouch = JsonUtility.FromJson<PlayerCrouchSettings>(originalCrouch);
             originalAudio = JsonUtility.ToJson(source != null ? source.Audio : new PlayerAudioSettings());
@@ -294,14 +292,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Confirmation
 
-        /// <summary>Prepares properties without writing them ahead of a simultaneous Transform confirmation.</summary>
-        /// <param name="master">Master that must still refer to the opened locomotion asset.</param>
-        /// <param name="changes">Receives pending properties owned and disposed by the shared confirmation path.</param>
-        /// <param name="warning">Receives a numeric, identity or outside-edit conflict.</param>
-        /// <returns>True when this asset draft is ready for the shared Apply operation.</returns>
+        /// <summary>Prepares Locomotion edits for the same Apply as scene edits.</summary>
+        /// <param name="master">Master preset that opened this Locomotion draft.</param>
+        /// <param name="changes">Receives pending properties to apply and dispose, if any.</param>
+        /// <param name="warning">Receives the first problem with the values, source preset or slot.</param>
+        /// <returns>True when the draft passes the checks, including when there are no edits.</returns>
         public bool TryPrepareApply(PlayerMasterPreset master, out SerializedObject changes, out string warning)
         {
-            // A lost or redirected slot must not silently send this draft to another preset.
+            // Apply only in Edit Mode and only to the preset that opened this draft.
             changes = null;
             warning = string.Empty;
             if (EditorApplication.isPlayingOrWillChangePlaymode || master == null || source == null
@@ -314,7 +312,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (!TryValidate(out warning) || !HasChanges)
                 return warning.Length == 0;
 
-            // Compare every edited property immediately before preparing the candidate.
+            // Check the saved values again before staging the draft for Apply.
             SerializedObject serialized = new SerializedObject(source);
             if (JsonUtility.ToJson(source.Crouch) != originalCrouch || JsonUtility.ToJson(source.Audio) != originalAudio
                 || !serialized.FindProperty("speed").floatValue.Equals(originalSpeed)
@@ -339,8 +337,8 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Copies current movement values to an isolated candidate shared by Apply and exchange.</summary>
-        /// <param name="destination">Serialized locomotion candidate.</param>
+        /// <summary>Copies the draft into the pending properties used by Apply or Excel Exchange.</summary>
+        /// <param name="destination">Locomotion properties to fill.</param>
         internal void WriteDraft(SerializedObject destination)
         {
             destination.FindProperty("Crouch").boxedValue = JsonUtility.FromJson<PlayerCrouchSettings>(JsonUtility.ToJson(crouch));
@@ -358,11 +356,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             destination.FindProperty("coyoteTime").floatValue = coyoteTime;
         }
 
-        /// <summary>Loads reviewed exchange values into the pending session without changing its baseline.</summary>
-        /// <param name="incoming">Validated conversion result, including raw values needing later correction.</param>
+        /// <summary>Loads Excel Exchange values into the draft and keeps the original values for conflict checks.</summary>
+        /// <param name="incoming">Imported Locomotion properties, including values that may need correction.</param>
         internal void ReadDraft(SerializedObject incoming)
         {
-            // Existing setters retain the same session behavior used by the regular controls.
             SetDraft(incoming.FindProperty("speed").floatValue, incoming.FindProperty("acceleration").floatValue, incoming.FindProperty("deceleration").floatValue);
             SetGravityDraft(incoming.FindProperty("useGravity").boolValue, incoming.FindProperty("gravityAcceleration").floatValue,
                 incoming.FindProperty("terminalSpeed").floatValue, incoming.FindProperty("groundSpeed").floatValue);

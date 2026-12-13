@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Composes overlapping generator ownership with carry and release gravity policies.</summary>
+    /// <summary>Keeps gravity off until the last field releases a Rigidbody.</summary>
     internal static class GravitySuspension
     {
         #region State
 
-        /// <summary>Retains the underlying gravity policy until the last generator releases a body.</summary>
+        /// <summary>Stores the gravity setting to restore and which fields currently own the body.</summary>
         private sealed class Lease
         {
             internal bool Gravity;
@@ -22,26 +22,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Ownership
 
-        /// <summary>Checks active suspension without confusing authored gravity-free bodies with pulse participants.</summary>
+        /// <summary>Checks whether a generator is actively suspending the body.</summary>
         /// <param name="body">Contacted or newly activated body.</param>
-        /// <param name="owner">Optional generator whose particular lease must exist.</param>
-        /// <returns>True when the body has an active matching suspension lease.</returns>
+        /// <param name="owner">Generator to check. Null accepts any active generator.</param>
+        /// <returns>True when the body is suspended by a matching generator.</returns>
         internal static bool Contains(Rigidbody body, Object owner = null)
         {
             return body != null && bodies.TryGetValue(body, out Lease lease)
                 && (owner == null ? lease.Owners.Count > 0 : lease.Owners.Contains(owner));
         }
 
-        /// <summary>Disables gravity once while retaining independent ownership for overlapping pulses.</summary>
+        /// <summary>Registers a generator on the body and turns gravity off.</summary>
         /// <param name="body">Active dynamic body selected by a pulse.</param>
         /// <param name="owner">Generator acquiring the suspension.</param>
         internal static void Acquire(Rigidbody body, Object owner)
         {
             if (!bodies.TryGetValue(body, out Lease lease))
             {
+                // Remember the base gravity setting before the first generator changes it.
                 lease = new Lease { Gravity = body.useGravity };
                 bodies.Add(body, lease);
-                // Passive floating cannot offer an ingredient; only a later player release or placement can.
+                // Mark the ingredient so drifting into an assembly station cannot place it by itself.
                 if (body.TryGetComponent(out ObjectGrab grab))
                     grab.RequiresAssemblyPlacement = true;
             }
@@ -49,8 +50,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.useGravity = false;
         }
 
-        /// <summary>Restores gravity only when no other generator still owns this body.</summary>
-        /// <param name="body">Body retained by this pulse, possibly destroyed since acquisition.</param>
+        /// <summary>Removes a generator and restores gravity when the last one leaves.</summary>
+        /// <param name="body">Suspended body, which may have been destroyed since registration.</param>
         /// <param name="owner">Generator relinquishing ownership.</param>
         internal static void Release(Rigidbody body, Object owner)
         {
@@ -66,20 +67,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bodies.Remove(body);
         }
 
-        /// <summary>Lets one active generator steer a body while other suspension leases retain gravity ownership.</summary>
+        /// <summary>Lets one generator at a time control a floating path.</summary>
         /// <param name="body">Suspended body ready for continuous motion.</param>
         /// <param name="owner">Generator requesting control of the float path.</param>
-        /// <returns>True when this generator is the body's continuous motion owner.</returns>
+        /// <returns>True when this generator can steer the body.</returns>
         internal static bool OwnMotion(Rigidbody body, Object owner)
         {
-            // The first ready controller wins until it releases or yields to another interaction.
+            // Keep the first field in control until it gives up steering.
             if (!bodies.TryGetValue(body, out Lease lease) || lease.MotionOwner != null && lease.MotionOwner != owner)
                 return false;
             lease.MotionOwner = owner;
             return true;
         }
 
-        /// <summary>Yields continuous steering without ending the suspension lease.</summary>
+        /// <summary>Stops one generator from steering while the body stays suspended.</summary>
         /// <param name="body">Body now controlled by carrying or another interaction.</param>
         /// <param name="owner">Generator that may currently steer the body.</param>
         internal static void YieldMotion(Rigidbody body, Object owner)
@@ -88,15 +89,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 lease.MotionOwner = null;
         }
 
-        /// <summary>Reads the underlying policy before carrying temporarily disables physics.</summary>
+        /// <summary>Reads the gravity setting to keep in a carry snapshot.</summary>
         /// <param name="body">Body whose carry snapshot is being captured.</param>
-        /// <returns>Gravity policy to restore after all temporary owners release it.</returns>
+        /// <returns>The gravity setting before suspension, or the body's current setting when free.</returns>
         internal static bool Original(Rigidbody body)
         {
             return bodies.TryGetValue(body, out Lease lease) ? lease.Gravity : body.useGravity;
         }
 
-        /// <summary>Updates the underlying release policy without overriding an active generator.</summary>
+        /// <summary>Sets the gravity value that will apply when the body is no longer suspended.</summary>
         /// <param name="body">Body restored by carrying or an explicit release profile.</param>
         /// <param name="gravity">Desired policy after suspension ends.</param>
         internal static void Set(Rigidbody body, bool gravity)
@@ -110,7 +111,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 body.useGravity = gravity;
         }
 
-        /// <summary>Restores retained bodies before a new Play session clears generator state.</summary>
+        /// <summary>Restores bodies still recorded from the previous Play session and clears the lookup.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {

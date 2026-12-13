@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Releases a carried object in place with its independently configured fall and contact response.</summary>
+    /// <summary>Puts down a carried object using the Drop card's release settings.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ObjectGrab))]
     [AddComponentMenu("Objects Logic Studio/Object Drop")]
@@ -10,7 +10,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region Properties
 
-        /// <summary>Identifies the Drop feature in the tool.</summary>
+        /// <summary>Identifies the Drop card in the interaction stack.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.Drop;
 
         #endregion

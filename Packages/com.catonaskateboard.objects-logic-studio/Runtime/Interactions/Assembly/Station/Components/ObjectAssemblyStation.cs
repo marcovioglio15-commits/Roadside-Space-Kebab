@@ -4,20 +4,20 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Accepts recipe ingredients through a player command or sustained contact.</summary>
+    /// <summary>Builds or continues one recipe when an ingredient touches the table or the player inserts it.</summary>
     [AddComponentMenu("Objects Logic Studio/Assembly Table")]
     public sealed class ObjectAssemblyStation : ObjectExtendedInteraction
     {
         #region Serialized Fields
 
         [Header("Assembly Table")]
-        [Tooltip("Product prefab, reach and output placement for this assembly table.")]
+        [Tooltip("Recipe prefab, insertion trigger and output pose for this table.")]
         [SerializeField]
         private AssemblyStationSettings settings = new AssemblyStationSettings();
-        [Tooltip("Dedicated Button action resolved in the observer player's active Input Actions asset.")]
+        [Tooltip("Button from the player's Input Actions asset for inserting or returning a held object.")]
         [SerializeField]
         private InputActionReference action;
-        [Tooltip("Inactive child authored by the tool so a product can receive its first ingredient before activation.")]
+        [Tooltip("Inactive child set up by the tool so the product can receive ingredients before it starts.")]
         [SerializeField]
         private Transform staging;
 
@@ -37,21 +37,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Reusable table configuration.</summary>
+        /// <summary>Saved recipe and table settings.</summary>
         public AssemblyStationSettings Settings => settings;
-        /// <summary>Product definition used to compare empty recipes on this table.</summary>
-        internal ObjectAssemblyProduct Template => settings.ProductPrefab != null ? settings.ProductPrefab.GetComponent<ObjectAssemblyProduct>() : null;
-        /// <summary>Shared visual placements that have not yet committed to a recipe.</summary>
+        /// <summary>Product component on the recipe prefab, used to test ingredients before spawning.</summary>
+        internal ObjectAssemblyProduct Template => settings?.ProductPrefab != null ? settings.ProductPrefab.GetComponent<ObjectAssemblyProduct>() : null;
+        /// <summary>Ingredients waiting on magnets until a recipe is chosen.</summary>
         internal AssemblyPendingIngredients Pending { get; } = new AssemblyPendingIngredients();
-        /// <summary>Whether this configured empty station can take part in choosing a new recipe.</summary>
+        /// <summary>True when the empty table can consider a new recipe.</summary>
         internal bool CanPlan => CanPlanFor(null);
         /// <summary>Player command used to insert a carried ingredient.</summary>
         public InputActionReference Action => action;
-        /// <summary>World-space pose at which a product begins or returns.</summary>
+        /// <summary>World point where a new or returned product sits.</summary>
         public Vector3 OutputPosition => transform.TransformPoint(settings.OutputPosition);
-        /// <summary>Root scale inherited by a product instantiated under the authored staging transform.</summary>
+        /// <summary>Scale a new product gets from its prefab and the staging child.</summary>
         internal Vector3 OutputScale => (staging.localToWorldMatrix * settings.ProductPrefab.transform.localToWorldMatrix).lossyScale;
-        /// <summary>Product still waiting on this table; pickup releases the table immediately.</summary>
+        /// <summary>Active product still owned by the table, until pickup or consumption.</summary>
         public ObjectAssemblyProduct CurrentProduct => current != null && current.isActiveAndEnabled
             && !current.Item.IsCarried && !current.Item.IsConsumed ? current : null;
         /// <summary>Identifies the table card in Object Assemble.</summary>
@@ -63,24 +63,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Registers this table without searching for players or binding input in every frame.</summary>
+        /// <summary>Registers the table and sets up contact checks when enabled.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // The shared observer resolves the current PlayerInput for all tables.
+            // The observer binds table actions after finding the player.
             AssemblyInteractionRegistry.Register(this);
             InitializeContact();
         }
 
-        /// <summary>Starts a fresh contact session after activation or a retained-scene Play entry.</summary>
+        /// <summary>Clears contact state for an enable or a new Play session.</summary>
         internal void InitializeContact()
         {
-            // Reusing the detector also discards any elapsed dwell from the previous session.
+            // Clear waiting pieces and elapsed contact time before using these settings again.
             contact?.Reset();
             Pending.Release();
             contactReady = false;
-            if (settings.Trigger != AssemblyStationTrigger.InputAction)
+            if (settings?.Trigger != AssemblyStationTrigger.InputAction)
             {
                 contactReady = TryValidate(out string warning);
                 if (!contactReady && lastWarning != warning)
@@ -94,12 +94,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Removes input ownership while leaving any real assembled product in the world.</summary>
+        /// <summary>Unregisters input and releases ingredients still waiting on magnets.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // A table never destroys a completed or partially built product when disabled.
+            // A product already on the table keeps its ingredients when the card is disabled.
             AssemblyInteractionRegistry.Unregister(this);
             contact?.Reset();
             Pending.Release();
@@ -111,11 +111,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Contact
 
-        /// <summary>Evaluates throttled contact only for the selected direct-contact mode.</summary>
+        /// <summary>Runs the contact check at physics intervals for a contact-driven table.</summary>
         private void FixedUpdate()
         {
-            // Input stations do no contact queries or geometry work.
-            if (contactReady && settings.Trigger != AssemblyStationTrigger.InputAction)
+            if (contactReady && settings?.Trigger is AssemblyStationTrigger.IngredientContact or AssemblyStationTrigger.ImmediateContact)
                 contact.Tick(this, Time.time);
         }
 
@@ -123,23 +122,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks the configured product, input and authored inactive staging transform.</summary>
-        /// <param name="warning">Receives a missing dependency or invalid setting.</param>
-        /// <returns>True when the table can assemble safely.</returns>
+        /// <summary>Checks the saved recipe, trigger and staging child before the table runs.</summary>
+        /// <param name="warning">First missing dependency or invalid setting.</param>
+        /// <returns>True if the table can start assembly.</returns>
         public override bool TryValidate(out string warning)
         {
-            // Editor proposals use the same checks as runtime input registration.
             return TryValidate(settings, action, out warning);
         }
 
-        /// <summary>Validates detached table settings without modifying its prefab or linked product.</summary>
-        /// <param name="configuration">Proposed product and placement settings.</param>
-        /// <param name="command">Proposed player Button.</param>
-        /// <param name="warning">Receives the first configuration issue.</param>
-        /// <returns>True when all dependencies are ready.</returns>
+        /// <summary>Checks the draft settings against the table's current input and hierarchy.</summary>
+        /// <param name="configuration">Recipe and table settings to validate.</param>
+        /// <param name="command">Button action to validate in Input Action mode.</param>
+        /// <param name="warning">First setting or dependency to fix.</param>
+        /// <returns>True if the draft can run on this table.</returns>
         public bool TryValidate(AssemblyStationSettings configuration, InputActionReference command, out string warning)
         {
-            // Local bindings are independent of reusable table settings.
             warning = "Configure the table settings first.";
             if (configuration == null || !configuration.TryValidate(out warning))
                 return false;
@@ -149,6 +146,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             if (configuration.Trigger != AssemblyStationTrigger.InputAction)
             {
+                // Contact checks need a usable shape owned by this table.
                 warning = "Contact assembly requires an Object Item and an enabled primitive or convex collider.";
                 bool hasShape = false;
                 foreach (Collider shape in GetComponentsInChildren<Collider>(true))
@@ -171,34 +169,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Assembly
 
-        /// <summary>Reserves shared recipe choices for one product while allowing its explicit continuation.</summary>
-        /// <param name="previous">Product being revised, or null for a new independent assembly.</param>
-        /// <returns>True when this empty recipe may use its table without overlapping another product.</returns>
+        /// <summary>Checks whether the table can plan this recipe or replace an existing product.</summary>
+        /// <param name="previous">Product allowed to make way for a replacement, if any.</param>
+        /// <returns>True if the empty station can use the table.</returns>
         internal bool CanPlanFor(ObjectAssemblyProduct previous)
         {
-            // Sibling recipes share a surface; distinct input commands retain independent choices.
+            // Contact recipes share a surface. Separate buttons can choose separate recipes.
             return CurrentProduct == null && Available(InteractionChannels.Assembly) && Item != null && !Item.IsReserved
                 && Template != null && (settings.Trigger == AssemblyStationTrigger.InputAction ? TryValidate(out _) : contactReady)
                 && !AssemblyInteractionRegistry.HasOtherProduct(this, previous);
         }
 
-        /// <summary>Releases only the product that was picked up from this table.</summary>
-        /// <param name="product">Product beginning carry ownership.</param>
+        /// <summary>Clears the table when its own product leaves.</summary>
+        /// <param name="product">Product leaving the table.</param>
         internal void Release(ObjectAssemblyProduct product)
         {
-            // Another table cannot accidentally clear this table's newly started product.
             if (current == product)
                 current = null;
         }
 
-        /// <summary>Checks whether this table can use the player's held object without making changes.</summary>
-        /// <param name="held">Current carry-slot owner.</param>
-        /// <param name="requireHeld">True for input insertion; false for physical contact insertion.</param>
-        /// <returns>True for a valid next ingredient or a matching product being returned.</returns>
+        /// <summary>Checks whether the table can use the offered ingredient or take back a product.</summary>
+        /// <param name="held">Object offered by the player or found in contact.</param>
+        /// <param name="requireHeld">True for a button insertion from the player's hand.</param>
+        /// <returns>True if the item can be inserted or returned.</returns>
         internal bool CanAccept(ObjectGrab held, bool requireHeld = true)
         {
-            // Availability includes independent Unlock Interactions and temporary contact restrictions.
-            if (!Available(InteractionChannels.Assembly) || Item == null || Item.IsReserved || Template == null || held == null || held.RequiresAssemblyRelease || !held.isActiveAndEnabled
+            // Locks, reservations and an ingredient awaiting a new release block insertion.
+            if (!Available(InteractionChannels.Assembly) || Item == null || Item.IsReserved || Template == null
+                || held == null || held.RequiresAssemblyRelease || !held.isActiveAndEnabled
                 || requireHeld && !held.IsHeld || !requireHeld && !AssemblyIngredientDock.Allows(this, held))
                 return false;
             current = CurrentProduct;
@@ -211,7 +209,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     || (continuation ??= new AssemblyRecipeContinuation()).Find(this, held, requireHeld) != null;
             if (!requireHeld)
                 return Template.CanAccept(held, out _, false);
-            // Shared input actions retain explicitly placed ingredients until a later command distinguishes a recipe.
+            // Include pieces already placed before testing the held item against shared recipes.
             proposed.Clear();
             AssemblyInteractionRegistry.CollectPending(this, proposed);
             if (!proposed.Contains(held))
@@ -223,33 +221,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Checks whether automatic insertion must wait for another ingredient to start this empty station.</summary>
-        /// <param name="ingredient">Contact candidate that may be a completed product.</param>
-        /// <returns>True when the candidate requests deferred insertion into a new recipe.</returns>
+        /// <summary>Checks if a completed product must wait for another piece before contact can start a recipe.</summary>
+        /// <param name="ingredient">Object the table might use as its first ingredient.</param>
+        /// <returns>True if the product asks to wait on an empty table.</returns>
         internal bool WaitsForIngredient(ObjectGrab ingredient)
         {
-            // An assembly already in progress has received the new ingredient that releases this restriction.
             return CurrentProduct == null && ingredient != null && ingredient.TryGetComponent(out ObjectAssemblyProduct product)
                 && product.IsComplete && product.Settings.WaitForNextIngredient;
         }
 
-        /// <summary>Checks whether an independent ingredient can participate in this empty table's proposals.</summary>
-        /// <param name="ingredient">Physical ingredient or shared preview.</param>
-        /// <returns>True while station, ingredient and recipe eligibility remain available.</returns>
+        /// <summary>Checks whether this table can hold an ingredient while comparing recipes.</summary>
+        /// <param name="ingredient">Loose piece or piece already waiting on this table.</param>
+        /// <returns>True if the table and recipe can still use the ingredient.</returns>
         internal bool CanPreview(ObjectGrab ingredient)
         {
-            // Pending ingredients are never reserved and keep their own interaction locks unchanged.
             return CanPlan
                 && AssemblyIngredientDock.Allows(this, ingredient) && Template.CanConsider(ingredient);
         }
 
-        /// <summary>Determines whether a complete proposal can select this recipe now.</summary>
-        /// <param name="ingredients">Ordered ingredients available for a new assembly.</param>
-        /// <param name="requireHeld">Whether an explicit input command supplied the final ingredient.</param>
-        /// <returns>True when the proposal resolves competing recipes and any deferred product requirement.</returns>
+        /// <summary>Checks whether the proposed ingredients let this recipe start now.</summary>
+        /// <param name="ingredients">Starting ingredients in insertion order.</param>
+        /// <param name="requireHeld">True if the player offered the last ingredient with a button.</param>
+        /// <returns>True if the sequence fits and this recipe wins the table.</returns>
         internal bool CanStart(IReadOnlyList<ObjectGrab> ingredients, bool requireHeld = false)
         {
-            // Contact previews wait for a companion; an explicit command keeps its original insertion behavior.
+            // A product that asks to wait for another piece can be placed alone by a button.
             if (ingredients.Count == 0 || !CanPlan || !AssemblyInteractionRegistry.IncludesPending(this, ingredients)
                 || !requireHeld && ingredients.Count == 1 && WaitsForIngredient(ingredients[0]))
                 return false;
@@ -260,16 +256,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 && !AssemblyInteractionRegistry.IsAmbiguous(this, ingredients, complete);
         }
 
-        /// <summary>Returns a carried product, stages an ambiguous input, or inserts an unambiguous ingredient.</summary>
+        /// <summary>Inserts the offered object, returns it to the table or places it on a waiting magnet.</summary>
         /// <param name="held">Ingredient supplied by the player or by physical contact.</param>
-        /// <param name="requireHeld">True for input insertion; false for physical contact insertion.</param>
-        /// <returns>True when the command performed a transfer or an explicit provisional placement.</returns>
+        /// <param name="requireHeld">True for a button insertion from the player's hand.</param>
+        /// <returns>True if the item was placed or transferred.</returns>
         internal bool Execute(ObjectGrab held, bool requireHeld = true)
         {
-            // A failed proposal leaves the carry slot and existing product untouched.
             if (!CanAccept(held, requireHeld))
                 return false;
-            // Explicit placement may offer a suspended ingredient, but a failed transfer keeps its previous restriction.
+            // Button placement can clear the suspension restriction. Put it back if placement fails.
             bool requiredPlacement = held.RequiresAssemblyPlacement;
             if (requireHeld)
                 held.RequiresAssemblyPlacement = false;
@@ -279,13 +274,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return placed;
         }
 
-        /// <summary>Commits a validated player placement or automatic contact proposal.</summary>
+        /// <summary>Makes the placement after the table accepts the offered object.</summary>
         /// <param name="held">Eligible ingredient or returning product.</param>
-        /// <param name="requireHeld">Whether an explicit player command owns this placement.</param>
-        /// <returns>True after a return, insertion or provisional placement succeeds.</returns>
+        /// <param name="requireHeld">True for a button insertion from the player's hand.</param>
+        /// <returns>True if the object reached the product or waiting stack.</returns>
         private bool PlaceIngredient(ObjectGrab held, bool requireHeld)
         {
-            // Returning a product and offering a new ingredient retain their existing ownership paths.
+            // Return a product from the same prefab before trying it as an ingredient.
             if (CanReturn(held, requireHeld, out ObjectAssemblyProduct returning))
             {
                 held.Cancel();
@@ -305,7 +300,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (CanStart(inputProposal.Ingredients, true))
                 return Commit(null, false, inputProposal.Ingredients);
-            // The input placed the shared prefix, but no station or product start event is emitted yet.
+            // Keep the ingredient on a magnet. Send the start signal once a recipe takes it.
             held.Cancel();
             if (held.TryGetComponent(out ObjectAssemblyProduct product))
                 product.ReleaseTable();
@@ -313,27 +308,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Commits contact ingredients only after their combined sequence identifies a recipe.</summary>
-        /// <param name="ingredients">Ordered ready contacts, including shared snapped ingredients.</param>
-        /// <returns>True when a new product took ownership of the entire proposal.</returns>
+        /// <summary>Starts the winning recipe with all the ready contacts.</summary>
+        /// <param name="ingredients">Ordered contacts, including pieces waiting on shared magnets.</param>
+        /// <returns>True if the product accepted the whole sequence.</returns>
         internal bool ExecuteSequence(IReadOnlyList<ObjectGrab> ingredients)
         {
-            // Recheck at the commit boundary: another station may have accepted these objects in the same frame.
+            // Check again because another recipe can take pieces during the same frame.
             return CanStart(ingredients) && Commit(null, false, ingredients);
         }
 
-        /// <summary>Creates and activates one product only after every prepared ingredient can transfer.</summary>
-        /// <param name="ingredient">Single ingredient for an existing product, or null for a new sequence.</param>
-        /// <param name="requireHeld">Whether the single insertion must still be carried.</param>
-        /// <param name="sequence">Complete starting proposal, or null when continuing a product.</param>
-        /// <returns>True when committed insertion succeeded.</returns>
+        /// <summary>Applies an insertion and enables a new product once it owns the starting pieces.</summary>
+        /// <param name="ingredient">Piece for the current product, or null when starting a sequence.</param>
+        /// <param name="requireHeld">True if the single ingredient must still be in hand.</param>
+        /// <param name="sequence">Starting ingredients, or null when adding to an existing product.</param>
+        /// <returns>True if the product accepted the insertion.</returns>
         private bool Commit(ObjectGrab ingredient, bool requireHeld, IReadOnlyList<ObjectGrab> sequence)
         {
-            // Inactive staging prevents premature locks and callbacks before all starting ingredients exist.
+            // Keep a new instance inactive until it can accept every starting piece.
             bool spawned = current == null;
             if (spawned)
                 current = PrepareProduct();
-            // Activation and completion may release table ownership through a matching gravity pulse.
+            // Keep a local reference because activation listeners can remove the product from the table.
             ObjectAssemblyProduct product = current;
             if (!(sequence != null ? product.AcceptSequence(sequence) : product.Accept(ingredient, requireHeld)))
             {
@@ -348,10 +343,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Prepares an inactive product before ingredient ownership or completion events can change.</summary>
-        /// <returns>The initialized product placed at this station's authored output.</returns>
+        /// <summary>Spawns an inactive recipe prefab and positions it at the table output.</summary>
+        /// <returns>Product ready to receive its starting ingredients.</returns>
         internal ObjectAssemblyProduct PrepareProduct()
         {
+            // Spawn under the inactive child, then detach with the same world pose.
             GameObject instance = ObjectSpawnHistory.Create(settings.ProductPrefab, staging, false);
             instance.SetActive(false);
             instance.transform.SetParent(null, true);
@@ -362,8 +358,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return product;
         }
 
-        /// <summary>Publishes one successful insertion after an ordinary commit or a full recipe revision.</summary>
-        /// <param name="product">Prepared product that now owns all accepted ingredients.</param>
+        /// <summary>Enables the accepted product, clears waiting magnets and announces the insertion.</summary>
+        /// <param name="product">Product that accepted the ingredients.</param>
         internal void ActivateProduct(ObjectAssemblyProduct product)
         {
             current = product;
@@ -374,34 +370,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Signal(InteractionMoment.Started);
         }
 
-        /// <summary>Publishes delayed station completion only after its product finishes prolonged assembly.</summary>
-        /// <param name="product">Finalized product still associated with this station.</param>
+        /// <summary>Signals completion once the current product finishes finalization.</summary>
+        /// <param name="product">Product reporting that it is ready.</param>
         internal void Complete(ObjectAssemblyProduct product)
         {
-            // Another station's product or a previously released product cannot complete this station.
             if (current == product && product.IsFinalized)
                 Signal(InteractionMoment.Completed);
         }
 
-        /// <summary>Separates returning this table's own product from supplying another recipe's ingredient.</summary>
-        /// <param name="held">Candidate root interaction.</param>
-        /// <param name="requireHeld">Only an explicit carry command can return an existing product.</param>
-        /// <param name="product">Receives the matching product when return is allowed.</param>
-        /// <returns>True when the table should retain the existing product instead of using it as an ingredient.</returns>
+        /// <summary>Checks whether a button press can put this recipe's product back on the table.</summary>
+        /// <param name="held">Object offered by the player.</param>
+        /// <param name="requireHeld">True for a button insertion, which can return a product.</param>
+        /// <param name="product">Matching product component when found.</param>
+        /// <returns>True if this recipe can take the existing product back.</returns>
         private bool CanReturn(ObjectGrab held, bool requireHeld, out ObjectAssemblyProduct product)
         {
-            // Completed products with other source prefabs continue through normal flag and magnet matching.
+            // Products from other recipes may still qualify as ingredients through their flags.
             product = null;
             return requireHeld && current == null && settings.AcceptReturnedProduct && held.TryGetComponent(out product)
                 && product.isActiveAndEnabled && product.SourcePrefab == settings.ProductPrefab && !product.Item.IsConsumed
                 && !product.Item.IsReserved && !product.Item.IsBlocked(InteractionChannels.Assembly);
         }
 
-        /// <summary>Sets a stable world-space output pose without parenting the product to table physics.</summary>
+        /// <summary>Places the product at the output and lets the table hold its body in place.</summary>
         /// <param name="product">New or returned product.</param>
         private void Place(ObjectAssemblyProduct product)
         {
-            // Product pickup captures this kinematic policy; Drop and Throw can still make it dynamic.
+            // Release other physics control before keeping the product still at the table.
             product.Table = this;
             Rigidbody body = product.GetComponent<Rigidbody>();
             ObjectGravityGenerator.Forget(body);

@@ -3,28 +3,29 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows the first or active day's visitor origins and animation paths on selection.</summary>
+    /// <summary>Shows visitor spawn points and paths in the Scene view for the selected manager.</summary>
     internal static class SpawnFlowGizmos
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Draws compact walk-in and walk-out guides for the selected manager.</summary>
-        /// <param name="manager">Scene manager defining the plan's placement frame.</param>
+        /// <summary>Draws placement guides for the first day in Edit Mode or the active day in Play Mode.</summary>
+        /// <param name="manager">Selected Day Flow manager.</param>
         /// <param name="type">Unity selection flags.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Draw(ObjectSpawnManager manager, GizmoType type)
         {
-            // Invalid plans stay editable without passing nonfinite positions to Handles.
-            if (!manager.DrawGizmos || manager.Settings.Mode != SpawnManagementMode.DayFlow
-                || manager.Settings.Flow == null || !manager.Settings.Flow.TryValidate(out _))
+            if (!manager.DrawGizmos || manager.Settings is not { Mode: SpawnManagementMode.DayFlow, Flow: not null } settings)
                 return;
-            SpawnFlowPlan plan = manager.Settings.Flow;
+            SpawnFlowPlan plan = settings.Flow;
             int day = Application.isPlaying && manager.CurrentDay > 0 ? manager.CurrentDay - 1 : 0;
-            if (day >= plan.Days.Length)
+            if (plan.Days == null || day >= plan.Days.Length || plan.Days[day]?.Steps == null)
                 return;
+            // Check only pose data here. Full plan validation is done on Apply.
             foreach (SpawnFlowStep step in plan.Days[day].Steps)
             {
+                if (step == null || !InteractionValues.Finite(step.Position) || !InteractionValues.Finite(step.Rotation))
+                    continue;
                 Vector3 origin = manager.transform.TransformPoint(step.Position);
                 Quaternion orientation = manager.transform.rotation * Quaternion.Euler(step.Rotation);
                 float size = HandleUtility.GetHandleSize(origin) * 0.04f;
@@ -34,18 +35,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Connects configured keyframes and labels their relative travel times.</summary>
+        /// <summary>Draws the path through the keyframes and labels each move's duration.</summary>
         /// <param name="animation">Arrival or departure path.</param>
-        /// <param name="start">Initial world position, including the preceding arrival path.</param>
+        /// <param name="start">World position before this path starts.</param>
         /// <param name="origin">World spawn origin.</param>
         /// <param name="orientation">World spawn orientation.</param>
-        /// <param name="color">Path colour identifying its phase.</param>
-        /// <param name="size">Screen-scaled marker size.</param>
-        /// <returns>The final world position, or the unchanged start when disabled.</returns>
+        /// <param name="color">Guide colour for arrival or departure.</param>
+        /// <param name="size">Marker size for the current Scene view zoom.</param>
+        /// <returns>Last point drawn, or the start when the path is disabled or invalid.</returns>
         private static Vector3 Path(SpawnFlowAnimation animation, Vector3 start, Vector3 origin, Quaternion orientation, Color color, float size)
         {
-            // Departure starts from the live pose at runtime; this guide uses the preceding arrival endpoint.
-            if (!animation.Enabled)
+            // The departure guide starts where arrival ends. In play it starts at the visitor's live position.
+            if (animation is not { Enabled: true } || !animation.TryValidate(out _))
                 return start;
             using Handles.DrawingScope scope = new Handles.DrawingScope(color);
             bool world = animation.Space == SpawnFlowSpace.World;
@@ -56,7 +57,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 SpawnFlowKeyframe frame = animation.Keyframes[index];
                 Vector3 exitVelocity = SpawnFlowPathSampling.ExitVelocity(animation, index, from);
-                // Sample the same curve as runtime so continuous corners remain visible before Play.
+                // Draw the same curve used in Play Mode so continuous turns are visible.
                 for (int sample = 1; sample <= 16; sample++)
                 {
                     Vector3 position = SpawnFlowPathSampling.Position(animation.Interpolation, from, frame.Pose.Position,

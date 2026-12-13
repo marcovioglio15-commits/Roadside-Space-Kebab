@@ -18,15 +18,15 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         #region Methods
         #region Lifecycle
 
-        /// <summary>Connects loading-thread requests to a single deferred editor validation pass.</summary>
+        /// <summary>Queues identity changes and checks them on the editor update loop.</summary>
         static ObjectIdentityValidation()
         {
             ObjectIdentity.ValidationRequested += Queue;
             EditorApplication.update += ValidatePending;
         }
 
-        /// <summary>Retains a request without reading Unity objects from a loading thread.</summary>
-        /// <param name="identity">Component whose serialized membership changed.</param>
+        /// <summary>Stores the request for the editor thread so validation can wait for assets.</summary>
+        /// <param name="identity">Component whose saved flags changed.</param>
         private static void Queue(ObjectIdentity identity)
         {
             pending.Enqueue(identity);
@@ -35,10 +35,10 @@ namespace CatOnASkateboard.StudioIdentity.Editor
         #endregion
         #region Validation
 
-        /// <summary>Reports stable invalid selections once per queued component without modifying assets.</summary>
+        /// <summary>Checks each queued identity once and logs invalid flag lists.</summary>
         internal static void ValidatePending()
         {
-            // Imports and compilation can leave otherwise valid asset references temporarily unresolved.
+            // Wait for imports and compilation so references have time to resolve.
             if (pending.IsEmpty || EditorApplication.isCompiling || EditorApplication.isUpdating)
                 return;
             while (pending.TryDequeue(out ObjectIdentity identity))
