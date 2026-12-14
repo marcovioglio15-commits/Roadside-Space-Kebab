@@ -31,8 +31,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="observer">Observer with the camera used for the cursor.</param>
         /// <param name="dialogue">Dialogue whose own colliders are ignored as obstacles.</param>
         /// <param name="physics">Shared helper for sight checks.</param>
+        /// <param name="mask">Layers that can block sight for the candidate block.</param>
         /// <returns>True if the center ray reaches a visible dialogue collider.</returns>
-        internal bool Visible(HoverObserver observer, ObjectDialogue dialogue, HoverPhysics physics)
+        internal bool Visible(HoverObserver observer, ObjectDialogue dialogue, HoverPhysics physics, LayerMask mask)
         {
             // Use the same hit check as Center Collider Hover.
             Camera view = observer.View;
@@ -41,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             float depth = view.WorldToViewportPoint(point).z;
             return depth >= view.nearClipPlane && depth <= view.farClipPlane
-                && physics.HasSight(observer, dialogue.transform, point, dialogue.Presentation.ObstacleMask);
+                && physics.HasSight(observer, dialogue.transform, point, mask);
         }
 
         #endregion

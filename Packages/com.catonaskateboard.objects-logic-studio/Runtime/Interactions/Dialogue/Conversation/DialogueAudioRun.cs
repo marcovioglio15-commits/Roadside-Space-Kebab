@@ -26,15 +26,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Playback
 
-        /// <summary>Starts audio after the dialogue gets the HUD.</summary>
-        /// <param name="settings">Voice and result options.</param>
-        /// <param name="source">Speaking object.</param>
-        internal void Begin(DialogueAudioSettings settings, Transform source)
+        /// <summary>Stops the previous page's voice and prepares the new page for its first visible update.</summary>
+        internal void StartPage()
         {
             Stop();
             ResetCharacters(0);
             nextVoice = Time.time;
-            Tick(settings, source, 0);
         }
 
         /// <summary>Resets the voice count for a new page or skips speech for text shown all at once.</summary>

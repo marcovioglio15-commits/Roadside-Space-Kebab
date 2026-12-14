@@ -39,6 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private Vector3 receiverPoint;
         private ObjectFlag[] ingredientFlags = Array.Empty<ObjectFlag>();
         private ObjectItem sourceItem;
+        private SprayEmission emission;
         #endregion
         #region Properties
         /// <summary>Rigidbody used for flight and gravity fields.</summary>
@@ -106,6 +107,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             shot = source.CaptureWeaponShot(position);
             sourceItem = source.Item;
             ingredientFlags = source.IngredientFlags;
+            emission = source.Emission;
             SpraySauceSettings settings = source.Settings;
             Generation++;
             previous = older;
@@ -193,6 +195,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Source = null;
             shot = default;
             sourceItem = null;
+            emission = null;
             ingredientFlags = Array.Empty<ObjectFlag>();
             previous = next = null;
             trail = null;
@@ -354,7 +357,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Vector3 endpoint = contact.Point + contact.Normal * Radius * 0.25f;
             receiverPoint = receiverTransform.InverseTransformPoint(endpoint);
             // Use the flags and colors saved at launch. The bottle may be gone.
-            ObjectItem item = SprayExposure.ApplyFlags(renderer, sourceItem, ingredientFlags);
+            ObjectItem item = SprayExposure.ApplyFlags(renderer, sourceItem, ingredientFlags, emission);
             if (Source != null)
                 Source.Hit(contact, velocity, item, in colorBlend);
             else if (leavesTrail && trail != null && (depositLayers & 1 << renderer.gameObject.layer) != 0)

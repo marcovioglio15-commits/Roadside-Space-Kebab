@@ -306,17 +306,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="sections">Foldouts in the current editor.</param>
         /// <param name="includeTree">Whether to include the interaction's tree and spawn selection.</param>
         /// <param name="overrides">Groups a block overrides. Null when editing the card defaults.</param>
-        internal static void DrawDialogue(SerializedProperty settings, ObjectStudioSections sections, bool includeTree = true, SerializedProperty overrides = null)
+        /// <param name="interruptionBlock">Whether to show settings used by interruption blocks.</param>
+        internal static void DrawDialogue(SerializedProperty settings, ObjectStudioSections sections, bool includeTree = true,
+            SerializedProperty overrides = null, bool interruptionBlock = false)
         {
             if (includeTree && sections.Draw("Dialogue Tree", "Default graph and graphs for specific spawn counts.", settings, "Tree", "UseSpawnTrees", "SpawnTrees"))
                 using (new StudioIndentScope())
                     DialogueTreeControls.Draw(settings);
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Range,
-                "Dialogue Range", "Start and exit distances and who gets shared buttons first.", "Distance", "ExitDistance", "Priority", "PreferSingleActions", "PreferredActions"))
+                "Dialogue Range", "Start and exit distances and who gets shared buttons first.", "RangeMode", "Distance",
+                "ExitDistance", "Priority", "PreferSingleActions", "PreferredActions"))
                 using (new StudioIndentScope())
                 {
-                    Field(settings, "Distance");
-                    Field(settings, "ExitDistance");
+                    Field(settings, "RangeMode");
+                    if (settings.FindPropertyRelative("RangeMode").intValue == (int)DialogueRangeMode.Limited)
+                    {
+                        Field(settings, "Distance");
+                        Field(settings, "ExitDistance");
+                    }
                     Field(settings, "Priority");
                     Field(settings, "PreferSingleActions");
                     if (settings.FindPropertyRelative("PreferSingleActions").boolValue)
@@ -340,6 +347,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Field(settings, "Interruption");
                     Field(settings, "ReplayOnReturn");
                     Field(settings, "ReplayOnInput");
+                }
+            if ((overrides == null || interruptionBlock) && DialoguePolicyControls.Section(settings, sections, overrides,
+                DialoguePolicySection.InterruptionBlock, "Interruption Blocks",
+                "Controls repeated activation of an interruption block.", "AllowSelfInterruption", "InterruptionCooldown"))
+                using (new StudioIndentScope())
+                {
+                    Field(settings, "AllowSelfInterruption");
+                    Field(settings, "InterruptionCooldown");
                 }
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Box,
                 "Dialogue Box", "Fade times and speaker label position.", "Box"))

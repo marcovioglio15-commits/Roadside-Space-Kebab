@@ -11,7 +11,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         private readonly ObjectSettingsTreeViewport viewport = new ObjectSettingsTreeViewport();
         private readonly DialogueGraphLayout layout = new DialogueGraphLayout();
+        private readonly DialogueGraphConnections connections = new DialogueGraphConnections();
         private string linking = string.Empty;
+        private bool linkingInterruption;
         private bool draggingLink;
         private bool framed;
         private DialogueNode dragged;
@@ -39,8 +41,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal void Frame(DialogueTree tree, Vector2 size)
         {
             layout.Build(tree);
-            viewport.Fit(layout.Bounds.size + Vector2.one * 32f, size);
-            viewport.Offset -= (layout.Bounds.min - Vector2.one * 16f) * viewport.Zoom;
+            connections.Build(tree, layout);
+            Rect bounds = connections.Bounds(layout.Bounds);
+            viewport.Fit(bounds.size + Vector2.one * 32f, size);
+            viewport.Offset -= (bounds.min - Vector2.one * 16f) * viewport.Zoom;
             framed = true;
         }
 
@@ -61,18 +65,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             GUI.BeginGroup(area);
             inputBounds = new Rect(Vector2.zero, area.size);
             HandleNavigation(area, repaint);
+            if (Event.current.type is EventType.Repaint or EventType.ContextClick or EventType.MouseDown)
+                connections.Build(tree, layout);
             if (!readOnly && GUI.enabled)
             {
                 HandleConnection(tree, changed, repaint);
+                if (dragged == null && !draggingStart && string.IsNullOrEmpty(linking))
+                    connections.HandlePointer(tree, viewport, inputBounds.Contains(Event.current.mousePosition), changed, repaint);
                 if (dragged != null || draggingStart || inputBounds.Contains(Event.current.mousePosition))
                     HandleBlocks(tree, changed, repaint);
             }
-            DrawConnections(tree);
-            // Draw the blocks over the links so their titles and rows stay readable.
+            if (Event.current.type == EventType.Repaint)
+            {
+                connections.Draw(tree, viewport, SelectedRow);
+                DrawPreview(tree);
+            }
             foreach (DialogueNode block in tree.Nodes)
                 if (block != null && !string.IsNullOrEmpty(block.Id) && layout.Blocks.TryGetValue(block.Id, out Rect rect))
                     DrawBlock(tree, block, rect, active, changed, readOnly);
             DrawStart(tree);
+            if (!readOnly && Event.current.type == EventType.Repaint)
+                connections.DrawHandles(tree, viewport);
             GUI.EndGroup();
         }
 
@@ -138,15 +151,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 DialogueNode hovered = Array.Find(tree.Nodes, block => block != null && !string.IsNullOrEmpty(block.Id)
                     && layout.Blocks.TryGetValue(block.Id, out Rect rect) && rect.Contains(point));
                 GenericMenu menu = new GenericMenu();
-                menu.AddItem(new GUIContent("Add Block"), false, () =>
+                if (connections.AddWaypointContext(menu, tree, point, 6f / viewport.Zoom, changed)
+                    || DialogueGraphPins.AddContext(menu, tree, layout, viewport, current.mousePosition, changed))
                 {
-                    if (tree == null)
-                        return;
-                    Selected = DialogueGraphEdits.Add(tree, point).Id;
-                    SelectedRow = string.Empty;
-                    changed();
-                });
+                    menu.ShowAsContext();
+                    current.Use();
+                    return;
+                }
                 if (hovered != null)
+                {
+                    Color defaultColor = EditorGUIUtility.isProSkin ? new Color(0.24f, 0.24f, 0.24f) : new Color(0.72f, 0.72f, 0.72f);
+                    DialogueGraphColors.AddMenu(menu, string.Empty, hovered.HasColor ? hovered.Color : defaultColor, hovered.HasColor, value =>
+                    {
+                        if (tree == null || FindBlock(tree, hovered.Id) is not DialogueNode block)
+                            return;
+                        Undo.RecordObject(tree, "Set dialogue block color");
+                        block.HasColor = value.HasValue;
+                        block.Color = value.GetValueOrDefault();
+                        EditorUtility.SetDirty(tree);
+                        changed();
+                    });
+                    menu.AddItem(new GUIContent("Copy Block"), false,
+                        () => DialogueGraphClipboard.CopyBlock(hovered, layout.Blocks[hovered.Id].position));
+                    AddPasteBlock(menu, tree, point, changed);
                     menu.AddItem(new GUIContent("Delete Block"), false, () =>
                     {
                         if (tree == null)
@@ -155,8 +182,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         Selected = SelectedRow = string.Empty;
                         changed();
                     });
-                else
-                    menu.AddDisabledItem(new GUIContent("Delete Block"));
+                }
+                else if (layout.StartRect.Contains(point))
+                {
+                    Color defaultColor = EditorGUIUtility.isProSkin ? new Color(0.24f, 0.24f, 0.24f) : new Color(0.72f, 0.72f, 0.72f);
+                    DialogueGraphColors.AddMenu(menu, string.Empty, tree.HasStartBlockColor ? tree.StartBlockColor : defaultColor,
+                        tree.HasStartBlockColor, value =>
+                        {
+                            if (tree == null)
+                                return;
+                            Undo.RecordObject(tree, "Set Start block color");
+                            tree.HasStartBlockColor = value.HasValue;
+                            tree.StartBlockColor = value.GetValueOrDefault();
+                            EditorUtility.SetDirty(tree);
+                            changed();
+                        });
+                }
+                else if (!connections.AddContext(menu, tree, point, 6f / viewport.Zoom, changed))
+                {
+                    menu.AddItem(new GUIContent("Add Block"), false, () =>
+                    {
+                        if (tree == null)
+                            return;
+                        Selected = DialogueGraphEdits.Add(tree, point).Id;
+                        SelectedRow = string.Empty;
+                        changed();
+                    });
+                    AddPasteBlock(menu, tree, point, changed);
+                }
                 menu.ShowAsContext();
                 current.Use();
                 return;
@@ -206,9 +259,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 if (block != null && !string.IsNullOrEmpty(block.Id) && layout.Blocks.TryGetValue(block.Id, out Rect rect)
                     && viewport.ToScreen(new Rect(rect.x, rect.y, rect.width, block.End ? rect.height : 44f)).Contains(current.mousePosition))
                 {
-                    BeginDrag(block, rect.position, repaint);
+                    if (block.End || !Port(DialogueGraphLayout.InterruptionOutput(rect)).Contains(current.mousePosition))
+                        BeginDrag(block, rect.position, repaint);
                     break;
                 }
+        }
+
+        /// <summary>Offers to paste a block at the point that opened the menu.</summary>
+        /// <param name="menu">Context menu for a block or blank area.</param>
+        /// <param name="tree">Graph draft that receives the new block.</param>
+        /// <param name="point">Pointer location in the graph.</param>
+        /// <param name="changed">Callback after pasting.</param>
+        private void AddPasteBlock(GenericMenu menu, DialogueTree tree, Vector2 point, Action changed)
+        {
+            if (!DialogueGraphClipboard.HasBlock)
+            {
+                menu.AddDisabledItem(new GUIContent("Paste Block"));
+                return;
+            }
+            menu.AddItem(new GUIContent("Paste Block"), false, () =>
+            {
+                if (tree == null || DialogueGraphClipboard.PasteBlock(tree, point) is not DialogueNode pasted)
+                    return;
+                Selected = pasted.Id;
+                SelectedRow = string.Empty;
+                changed();
+            });
         }
 
         /// <summary>Captures the pointer and starting position before a graph item moves.</summary>
@@ -248,46 +324,109 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 draggingLink = true;
                 current.Use();
             }
-            else if (current.type == EventType.MouseUp && current.button == 0 && draggingLink)
+            else if (current.button == 0 && (current.type == EventType.MouseUp && draggingLink || current.type == EventType.MouseDown))
             {
-                bool connected = false;
-                foreach (DialogueNode block in tree.Nodes)
-                    if (block != null && !string.IsNullOrEmpty(block.Id) && layout.Blocks.TryGetValue(block.Id, out Rect rect)
-                        && viewport.ToScreen(new Rect(rect.x, rect.y, rect.width, 44f)).Contains(current.mousePosition))
-                    {
-                        DialogueRow row = FindRow(tree, linking);
-                        if (row != null)
-                        {
-                            DialogueGraphEdits.Connect(tree, row, block.Id);
-                            changed();
-                            connected = true;
-                        }
-                        break;
-                    }
-                if (!connected && inputBounds.Contains(current.mousePosition))
+                DialogueNode target = PointedTarget(tree, current.mousePosition);
+                if (target != null && Connect(tree, linking, linkingInterruption, target))
                 {
-                    string rowId = linking;
-                    Vector2 point = viewport.ToTree(current.mousePosition);
-                    GenericMenu menu = new GenericMenu();
-                    menu.AddItem(new GUIContent("Create Block"), false, () =>
-                    {
-                        // The source can be removed or the draft closed while the menu is open.
-                        if (tree == null || FindRow(tree, rowId) is not DialogueRow row)
-                            return;
-                        DialogueNode block = DialogueGraphEdits.Add(tree, point);
-                        DialogueGraphEdits.Connect(tree, row, block.Id);
-                        Selected = block.Id;
-                        SelectedRow = string.Empty;
-                        changed();
-                    });
-                    menu.AddItem(new GUIContent("Cancel"), false, () => { });
-                    menu.ShowAsContext();
+                    Selected = target.Id;
+                    SelectedRow = linking = string.Empty;
+                    draggingLink = false;
+                    changed();
+                    current.Use();
                 }
-                linking = string.Empty;
-                draggingLink = false;
-                current.Use();
+                else if (current.type == EventType.MouseUp)
+                {
+                    string source = linking;
+                    bool interruption = linkingInterruption;
+                    Vector2 point = viewport.ToTree(current.mousePosition);
+                    if (inputBounds.Contains(current.mousePosition) && target == null && !layout.StartRect.Contains(point)
+                        && !ContainsBlock(point))
+                    {
+                        GenericMenu menu = new GenericMenu();
+                        menu.AddItem(new GUIContent(interruption ? "Create Interruption Block" : "Create Block"), false, () =>
+                        {
+                            if (tree == null || (interruption ? FindBlock(tree, source) == null : FindRow(tree, source).row == null))
+                                return;
+                            DialogueNode block = DialogueGraphEdits.Add(tree, point);
+                            if (interruption)
+                            {
+                                block.Type = DialogueBlockType.Interruption;
+                                block.Name = "Interruption";
+                            }
+                            Connect(tree, source, interruption, block);
+                            Selected = block.Id;
+                            SelectedRow = string.Empty;
+                            changed();
+                        });
+                        menu.ShowAsContext();
+                    }
+                    linking = string.Empty;
+                    draggingLink = false;
+                    current.Use();
+                }
             }
             repaint();
+        }
+
+        /// <summary>Finds the destination pin or block header under the pointer.</summary>
+        /// <param name="tree">Graph supplying the available blocks.</param>
+        /// <param name="mouse">Pointer in viewport coordinates.</param>
+        /// <returns>Block under the selected type of input pin, or null.</returns>
+        private DialogueNode PointedTarget(DialogueTree tree, Vector2 mouse)
+        {
+            for (int index = tree.Nodes.Length - 1; index >= 0; index--)
+            {
+                DialogueNode block = tree.Nodes[index];
+                if (block == null || string.IsNullOrEmpty(block.Id) || !layout.Blocks.TryGetValue(block.Id, out Rect rect))
+                    continue;
+                if (linkingInterruption)
+                {
+                    if (!block.End && block.Type == DialogueBlockType.Interruption && !block.IsGlobalInterruption
+                        && Port(DialogueGraphLayout.Input(rect, true)).Contains(mouse))
+                        return block;
+                }
+                else if (Port(DialogueGraphLayout.Input(rect, false)).Contains(mouse)
+                    || viewport.ToScreen(new Rect(rect.x, rect.y, rect.width - 12f, 40f)).Contains(mouse))
+                    return block;
+            }
+            return null;
+        }
+
+        /// <summary>Checks if a point is inside a block before offering to create a new destination.</summary>
+        /// <param name="point">Pointer in graph coordinates.</param>
+        /// <returns>True when a block already occupies the point.</returns>
+        private bool ContainsBlock(Vector2 point)
+        {
+            foreach (Rect block in layout.Blocks.Values)
+                if (block.Contains(point))
+                    return true;
+            return false;
+        }
+
+        /// <summary>Saves a link if the source and destination types can be connected.</summary>
+        /// <param name="tree">Graph draft that stores the connections.</param>
+        /// <param name="source">ID of the output block or row.</param>
+        /// <param name="interruption">Whether the source is the alternative pin.</param>
+        /// <param name="target">Destination block.</param>
+        /// <returns>True if the source can reach the target through this pin.</returns>
+        private static bool Connect(DialogueTree tree, string source, bool interruption, DialogueNode target)
+        {
+            if (interruption)
+            {
+                DialogueNode block = FindBlock(tree, source);
+                if (block == null || block.End || target.End || target.Type != DialogueBlockType.Interruption || target.IsGlobalInterruption)
+                    return false;
+                DialogueGraphEdits.Connect(tree, block, target.Id);
+                return true;
+            }
+            (DialogueNode owner, DialogueRow row, int _) = FindRow(tree, source);
+            if (row == null || owner.End || owner.Type == DialogueBlockType.Routing && (target.End || target.Type != DialogueBlockType.Dialogue)
+                || owner.Type == DialogueBlockType.Dialogue && !target.End && target.Type == DialogueBlockType.Interruption
+                || owner.Type == DialogueBlockType.Interruption && owner == target)
+                return false;
+            DialogueGraphEdits.Connect(tree, row, target.Id);
+            return true;
         }
 
         #endregion
@@ -304,25 +443,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private void DrawBlock(DialogueTree tree, DialogueNode block, Rect rect, string active, Action changed, bool readOnly)
         {
             Rect screen = viewport.ToScreen(rect);
+            Color previous = GUI.backgroundColor;
+            if (block.HasColor)
+                GUI.backgroundColor = block.Color;
             GUI.Box(screen, GUIContent.none, EditorStyles.helpBox);
+            GUI.backgroundColor = previous;
+            if (block.HasColor)
+                EditorGUI.DrawRect(viewport.ToScreen(new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, 4f)), block.Color);
             if (block.Id == active || block.Id == Selected)
                 Handles.DrawSolidRectangleWithOutline(screen, Color.clear, block.Id == active ? new Color(0.45f, 0.72f, 0.48f) : new Color(0.35f, 0.63f, 0.86f));
-            Rect header = viewport.ToScreen(new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, 30f));
-            if (GUI.Button(header, new GUIContent(block.Name, "Select or move the block. When linking, click to use it as the destination."), titleStyle))
-            {
-                if (!readOnly && !string.IsNullOrEmpty(linking))
-                {
-                    DialogueRow row = FindRow(tree, linking);
-                    if (row != null)
-                        DialogueGraphEdits.Connect(tree, row, block.Id);
-                    linking = string.Empty;
-                    changed();
-                }
-                Selected = block.Id;
-                SelectedRow = string.Empty;
-            }
+            Rect header = viewport.ToScreen(new Rect(rect.x + 16f, rect.y + 6f, rect.width - 32f, 28f));
+            GUI.Label(header, new GUIContent(block.Name, "Select or drag the block by its header."), titleStyle);
+            DialogueGraphPins.Draw(Port(DialogueGraphLayout.Input(rect, false)),
+                new GUIContent("I", "Input for the normal dialogue route or an interruption return."), block.InputPin);
             if (block.End)
                 return;
+            if (block.Type == DialogueBlockType.Interruption)
+            {
+                if (!block.IsGlobalInterruption)
+                    DialogueGraphPins.Draw(Port(DialogueGraphLayout.Input(rect, true)),
+                        new GUIContent("I", "Drag or click an interruption output, then connect it to this pin."), block.InterruptionInputPin);
+                GUI.Label(viewport.ToScreen(new Rect(rect.x + 16f, rect.y + 33f, rect.width - 32f, 16f)),
+                    new GUIContent(block.IsGlobalInterruption ? "Always Interrupt" : "Interruption",
+                        "This block can take over when one of its triggers matches."), captionStyle);
+            }
+            else if (block.Type == DialogueBlockType.Routing)
+                GUI.Label(viewport.ToScreen(new Rect(rect.x + 16f, rect.y + 33f, rect.width - 32f, 16f)), "Routing", captionStyle);
+            DrawOutput(DialogueGraphLayout.InterruptionOutput(rect), block.Id, block.InterruptionOutputPin,
+                "Link to an Interruption pin to let that block take over on its triggers.", true, readOnly);
             for (int index = 0; index < (block.Entries?.Length ?? 0); index++)
             {
                 DialogueRow row = block.Entries[index];
@@ -330,7 +478,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     continue;
                 Rect rowRect = DialogueGraphLayout.Row(rect, index);
                 Rect child = viewport.ToScreen(rowRect);
-                Color previous = GUI.backgroundColor;
                 if (SelectedRow == row.Id)
                     GUI.backgroundColor = new Color(0.45f, 0.68f, 0.9f);
                 if (GUI.Button(child, GUIContent.none, EditorStyles.helpBox))
@@ -341,19 +488,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 GUI.backgroundColor = previous;
                 GUI.Label(viewport.ToScreen(new Rect(rowRect.x + 9f, rowRect.y + 5f, rowRect.width - 20f, 22f)), row.Name, captionStyle);
                 GUI.Label(viewport.ToScreen(new Rect(rowRect.x + 9f, rowRect.y + 28f, rowRect.width - 20f, 22f)), TriggerLabel(row), captionStyle);
-                // Connect the row to its parent block before drawing the output port.
-                Vector3 parent = viewport.ToScreen(new Rect(rect.x + 14f, rect.y + 36f, 0f, 0f)).position;
-                Vector3 corner = viewport.ToScreen(new Rect(rect.x + 14f, rowRect.center.y, 0f, 0f)).position;
-                Handles.color = new Color(0.5f, 0.5f, 0.5f);
-                Handles.DrawAAPolyLine(parent, corner, new Vector3(child.x, child.center.y));
-                Rect port = viewport.ToScreen(new Rect(rect.xMax - 8f, rowRect.center.y - 8f, 16f, 16f));
-                GUI.Box(port, new GUIContent("●", "Drag to a block header, or click the output and then the header."), EditorStyles.miniButton);
-                if (!readOnly && Event.current.type == EventType.MouseDown && Event.current.button == 0 && port.Contains(Event.current.mousePosition))
-                {
-                    linking = row.Id;
-                    draggingLink = false;
-                    Event.current.Use();
-                }
+                bool returning = block.Type == DialogueBlockType.Interruption;
+                DrawOutput(DialogueGraphLayout.Output(rect, index), row.Id, row.OutputPin, returning
+                    ? "Connect to a return block, or leave empty to resume the interrupted block."
+                    : "Drag to the next block's input, or click this pin and then the block header.", false, readOnly);
             }
             if (!readOnly && GUI.Button(viewport.ToScreen(new Rect(rect.x + 24f, rect.yMax - 30f, rect.width - 36f, 24f)), new GUIContent("+ Add Entry", "Add a row to this block."), EditorStyles.miniButton))
             {
@@ -363,81 +501,107 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Draws the saved links and the arrow being dragged.</summary>
-        /// <param name="tree">Tree supplying the entry connections.</param>
-        private void DrawConnections(DialogueTree tree)
+        /// <summary>Draws a pin and records the output when the user starts a connection.</summary>
+        /// <param name="pin">Pin in graph coordinates.</param>
+        /// <param name="id">Block or row ID that owns the pin.</param>
+        /// <param name="color">Optional tint of the output pin.</param>
+        /// <param name="tooltip">Instructions for connecting the pin.</param>
+        /// <param name="interruption">Whether the pin sends an alternative interruption link.</param>
+        /// <param name="readOnly">Whether the graph is a preview.</param>
+        private void DrawOutput(Vector2 pin, string id, DialoguePinColor color, string tooltip, bool interruption, bool readOnly)
         {
-            foreach (DialogueNode block in tree.Nodes)
-                if (block is { End: false, Entries: not null } && !string.IsNullOrEmpty(block.Id) && layout.Blocks.TryGetValue(block.Id, out Rect origin))
-                    for (int index = 0; index < block.Entries.Length; index++)
-                    {
-                        DialogueRow row = block.Entries[index];
-                        if (row == null)
-                            continue;
-                        if (row.Id == linking)
-                        {
-                            Vector3 port = viewport.ToScreen(new Rect(origin.xMax, DialogueGraphLayout.Row(origin, index).center.y, 0f, 0f)).position;
-                            Handles.DrawBezier(port, Event.current.mousePosition, port + Vector3.right * 60f,
-                                (Vector3)Event.current.mousePosition - Vector3.right * 60f, new Color(0.4f, 0.7f, 0.95f), null, 2f);
-                        }
-                        if (string.IsNullOrEmpty(row.Next) || row.Next == block.Id || !layout.Blocks.TryGetValue(row.Next, out Rect destination))
-                            continue;
-                        Vector3 from = viewport.ToScreen(new Rect(origin.xMax, DialogueGraphLayout.Row(origin, index).center.y, 0f, 0f)).position;
-                        Vector3 to = viewport.ToScreen(new Rect(destination.x, destination.y + 22f, 0f, 0f)).position;
-                        float bend = Mathf.Max(30f, Mathf.Abs(to.x - from.x) * 0.45f);
-                        Color color = row.Id == SelectedRow ? new Color(0.4f, 0.7f, 0.95f) : new Color(0.5f, 0.5f, 0.5f);
-                        // A link going backward enters from the other side of the block.
-                        if (destination.x <= origin.x)
-                            to = viewport.ToScreen(new Rect(destination.xMax, destination.y + 20f, 0f, 0f)).position;
-                        Vector3 endTangent = destination.x <= origin.x ? to + Vector3.right * bend : to - Vector3.right * bend;
-                        Handles.DrawBezier(from, to, from + Vector3.right * bend, endTangent, color, null, 2f);
-                        Vector3 direction = (to - endTangent).normalized;
-                        Vector3 side = new Vector3(-direction.y, direction.x) * 4f;
-                        Handles.color = color;
-                        Handles.DrawAAConvexPolygon(to, to - direction * 9f + side, to - direction * 9f - side);
-                    }
+            Rect port = Port(pin);
+            DialogueGraphPins.Draw(port, new GUIContent("O", tooltip), color);
+            if (readOnly || Event.current.type != EventType.MouseDown || Event.current.button != 0 || !port.Contains(Event.current.mousePosition))
+                return;
+            linking = id;
+            linkingInterruption = interruption;
+            draggingLink = false;
+            Event.current.Use();
         }
 
-        /// <summary>Draws Start and its link to the first block.</summary>
-        /// <param name="tree">Tree that supplies the first block ID.</param>
+        /// <summary>Converts a graph pin to its visible control rectangle.</summary>
+        /// <param name="pin">Pin center in graph coordinates.</param>
+        /// <returns>Pin bounds in viewport coordinates with a minimum hit area.</returns>
+        private Rect Port(Vector2 pin)
+        {
+            return DialogueGraphPins.Bounds(pin, viewport);
+        }
+
+        /// <summary>Draws the path from the selected output to the hovered pin or pointer.</summary>
+        /// <param name="tree">Tree that supplies the source and destination pins.</param>
+        private void DrawPreview(DialogueTree tree)
+        {
+            if (string.IsNullOrEmpty(linking) || !inputBounds.Contains(Event.current.mousePosition))
+                return;
+            (DialogueNode owner, DialogueRow _, int index) = FindRow(tree, linking);
+            DialogueNode block = linkingInterruption ? FindBlock(tree, linking) : owner;
+            if (block == null || !layout.Blocks.TryGetValue(block.Id, out Rect origin))
+                return;
+            DialogueNode target = PointedTarget(tree, Event.current.mousePosition);
+            Vector2 from = linkingInterruption ? DialogueGraphLayout.InterruptionOutput(origin) : DialogueGraphLayout.Output(origin, index);
+            Vector2 to = target == null ? viewport.ToTree(Event.current.mousePosition) : DialogueGraphLayout.Input(layout.Blocks[target.Id], linkingInterruption);
+            connections.DrawPreview(from, to, viewport, target == null, linkingInterruption || block.Type == DialogueBlockType.Interruption);
+        }
+
+        /// <summary>Draws the Start marker over the beginning of its arrow.</summary>
+        /// <param name="tree">Tree that stores the marker pin color.</param>
         private void DrawStart(DialogueTree tree)
         {
             Rect start = viewport.ToScreen(layout.StartRect);
+            Color previous = GUI.backgroundColor;
+            if (tree.HasStartBlockColor)
+                GUI.backgroundColor = tree.StartBlockColor;
             GUI.Box(start, new GUIContent("Start", "Where the conversation begins. Drag to move the marker."), EditorStyles.helpBox);
-            if (string.IsNullOrEmpty(tree.Start) || !layout.Blocks.TryGetValue(tree.Start, out Rect block))
-                return;
-            Vector3 to = viewport.ToScreen(new Rect(block.x, block.y + 22f, 0f, 0f)).position;
-            Handles.color = new Color(0.5f, 0.5f, 0.5f);
-            Handles.DrawAAPolyLine(new Vector3(start.xMax, start.center.y), to);
+            GUI.backgroundColor = previous;
+            if (tree.HasStartBlockColor)
+                EditorGUI.DrawRect(new Rect(start.x + 2f, start.y + 2f, start.width - 4f, 2f), tree.StartBlockColor);
+            DialogueGraphPins.Draw(Port(DialogueGraphLayout.StartOutput(layout.StartRect)),
+                new GUIContent("O", "Output for the Start Block selected in the Inspector."), tree.StartPin);
         }
 
         #endregion
 
-        #region Row Lookups
+        #region Lookups
+
+        /// <summary>Finds the block that owns a graph pin.</summary>
+        /// <param name="tree">Graph draft to search.</param>
+        /// <param name="id">ID of the block that owns the pin.</param>
+        /// <returns>The block or null after deletion.</returns>
+        private static DialogueNode FindBlock(DialogueTree tree, string id) => Array.Find(tree.Nodes, block => block?.Id == id);
 
         /// <summary>Finds the source row before completing a connection.</summary>
         /// <param name="tree">Tree draft to search.</param>
         /// <param name="id">ID of the row that owns the output.</param>
-        /// <returns>The source row, or null after deletion.</returns>
-        private static DialogueRow FindRow(DialogueTree tree, string id)
+        /// <returns>Source block, row and index, or the default tuple after deletion.</returns>
+        private static (DialogueNode block, DialogueRow row, int index) FindRow(DialogueTree tree, string id)
         {
             foreach (DialogueNode block in tree.Nodes)
                 if (block?.Entries != null)
-                    foreach (DialogueRow row in block.Entries)
-                        if (row != null && row.Id == id)
-                            return row;
-            return null;
+                    for (int index = 0; index < block.Entries.Length; index++)
+                    {
+                        DialogueRow row = block.Entries[index];
+                        if (row?.Id == id)
+                            return (block, row, index);
+                    }
+            return default;
         }
 
-        /// <summary>Shows what can start the row, including its type of delivery check.</summary>
+        /// <summary>Shows the trigger and the kind of delivery or contact it accepts.</summary>
         /// <param name="row">Entry whose trigger is displayed.</param>
         /// <returns>Trigger label, or a prompt if there is no trigger.</returns>
         internal static string TriggerLabel(DialogueRow row)
         {
-            return row.Trigger == null ? "Choose Trigger" : row.Trigger.Type == DialogueTrigger.Consumption
-                ? row.Trigger.Consumption == null ? "Configure Consumption"
-                    : "Consumption / " + ObjectNames.NicifyVariableName(row.Trigger.Consumption.Result.ToString())
-                : ObjectNames.NicifyVariableName(row.Trigger.Type.ToString());
+            if (row.Trigger == null)
+                return "Choose Trigger";
+            return row.Trigger.Type switch
+            {
+                DialogueTrigger.Consumption => row.Trigger.Consumption == null ? "Configure Consumption"
+                    : "Consumption / " + ObjectNames.NicifyVariableName(row.Trigger.Consumption.Result.ToString()),
+                DialogueTrigger.Contact => row.Trigger.Contact == null ? "Configure Contact"
+                    : "Contact / " + ObjectNames.NicifyVariableName(row.Trigger.Contact.Source.ToString()),
+                _ => ObjectNames.NicifyVariableName(row.Trigger.Type.ToString())
+            };
         }
 
         #endregion

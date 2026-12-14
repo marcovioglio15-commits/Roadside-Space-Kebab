@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using CatOnASkateboard.StudioColors.Editor;
+using CatOnASkateboard.StudioIdentity.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -111,6 +113,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     DialogueConsumptionControls.Draw(serializedObject.FindProperty("Consumption"), "Filter Consumption",
                         orders?.Catalog, orders, destination);
                     break;
+                case DialogueTrigger.Contact:
+                    SerializedProperty contact = serializedObject.FindProperty("Contact");
+                    HoverControls.Field(contact, "Source", "Contact Source");
+                    SerializedProperty flags = contact.FindPropertyRelative("Flags");
+                    ObjectFlagSelector.Draw(flags, new GUIContent("Accepted Flags", flags.tooltip));
+                    if (flags.arraySize > 1)
+                        HoverControls.Field(contact, "Match");
+                    break;
             }
             serializedObject.ApplyModifiedProperties();
         }
@@ -128,11 +138,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             string[] choices = type.enumDisplayNames;
             int current = type.enumValueIndex;
-            if (current == (int)DialogueTrigger.Ejection)
-                choices[current] = "Ejection (Requires Self-Ejection)";
+            int ejection = (int)DialogueTrigger.Ejection;
+            if (current == ejection)
+                choices[ejection] = "Ejection (Requires Self-Ejection)";
             else
-                Array.Resize(ref choices, choices.Length - 1);
-            int selected = StudioFieldGUI.Popup(StudioFieldMenu.Value(type, new GUIContent("Type", type.tooltip)), current, choices);
+            {
+                List<string> options = new List<string>(choices);
+                options.RemoveAt(ejection);
+                choices = options.ToArray();
+            }
+            int index = current > ejection ? current - 1 : current;
+            int selected = StudioFieldGUI.Popup(StudioFieldMenu.Value(type, new GUIContent("Type", type.tooltip)), index, choices);
+            if (current != ejection && selected >= ejection)
+                selected++;
             if (selected != current)
                 type.enumValueIndex = selected;
         }

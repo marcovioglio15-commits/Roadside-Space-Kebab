@@ -22,7 +22,7 @@ MonoBehaviour:
     Position: {x: 148.82692, y: 40}
     HasPosition: 1
     End: 0
-    Routing: 1
+    Type: 1
     Overrides: 0
     Policy:
       Distance: 3
@@ -69,7 +69,7 @@ MonoBehaviour:
     Position: {x: 562.0525, y: -189.8809}
     HasPosition: 1
     End: 0
-    Routing: 0
+    Type: 0
     Overrides: 0
     Policy:
       Distance: 3
@@ -122,7 +122,7 @@ MonoBehaviour:
     Position: {x: 1401.5087, y: 116.21857}
     HasPosition: 1
     End: 0
-    Routing: 0
+    Type: 0
     Overrides: 31
     Policy:
       Distance: 15
@@ -163,7 +163,7 @@ MonoBehaviour:
     Position: {x: 1402.5631, y: -225.3787}
     HasPosition: 1
     End: 0
-    Routing: 0
+    Type: 0
     Overrides: 31
     Policy:
       Distance: 15
@@ -216,7 +216,7 @@ MonoBehaviour:
     Position: {x: 557.4599, y: 397.48926}
     HasPosition: 1
     End: 0
-    Routing: 0
+    Type: 0
     Overrides: 0
     Policy:
       Distance: 15
@@ -257,7 +257,7 @@ MonoBehaviour:
     Position: {x: 1959.1829, y: 438.6948}
     HasPosition: 1
     End: 1
-    Routing: 0
+    Type: 0
     Overrides: 0
     Policy:
       Distance: 3
@@ -292,7 +292,7 @@ MonoBehaviour:
     Position: {x: 968.60736, y: -73.366554}
     HasPosition: 1
     End: 0
-    Routing: 1
+    Type: 1
     Overrides: 0
     Policy:
       Distance: 3

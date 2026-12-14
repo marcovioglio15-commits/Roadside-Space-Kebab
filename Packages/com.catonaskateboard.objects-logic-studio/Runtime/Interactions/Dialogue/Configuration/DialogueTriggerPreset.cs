@@ -10,12 +10,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Trigger")]
-        [Tooltip("Event that starts this entry. Ejection needs Self-Ejection. Consumption can check delivered items or sprayed sauce.")]
+        [Tooltip("Event that starts this entry. Contact checks collisions or spray hits. Ejection needs Self-Ejection.")]
         public DialogueTrigger Type;
         [Tooltip("Button for Input Action entries. Leave it empty to use Start Action from Dialogue.")]
         public InputActionReference Action;
         [Tooltip("Checks order progress or the amount of an item, group or sauce used.")]
         public DialogueConsumptionFilter Consumption = new DialogueConsumptionFilter();
+        [Tooltip("Select which collisions and spray hits can start this entry.")]
+        public DialogueContactFilter Contact = new DialogueContactFilter();
         [Tooltip("Use this entry's distances for Proximity or Input Action.")]
         public bool OverrideRange;
         [Tooltip("Farthest distance in metres at which the entry can start.")]
@@ -40,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             warning = "Choose a supported dialogue trigger.";
             if (Type is not (DialogueTrigger.Proximity or DialogueTrigger.InputAction or DialogueTrigger.Consumption
-                or DialogueTrigger.SpawnArrival or DialogueTrigger.OnEnter or DialogueTrigger.Ejection))
+                or DialogueTrigger.SpawnArrival or DialogueTrigger.OnEnter or DialogueTrigger.Ejection or DialogueTrigger.Contact))
                 return false;
             // Only player-triggered entries can use their own range.
             warning = "Range needs finite positive distances; Exit Distance must be at least Distance.";
@@ -52,6 +54,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             warning = "Configure the Consumption trigger.";
             if (Type == DialogueTrigger.Consumption && (Consumption == null || !Consumption.TryValidate(orders, out warning, !bound)))
+                return false;
+            warning = "Configure the Contact trigger.";
+            if (Type == DialogueTrigger.Contact && (Contact == null || !Contact.TryValidate(out warning)))
                 return false;
             warning = string.Empty;
             return true;

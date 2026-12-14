@@ -7,7 +7,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region State
         private readonly Dictionary<DialogueNode, DialoguePolicy> policies = new Dictionary<DialogueNode, DialoguePolicy>();
+        private readonly List<DialogueNode> alwaysInterruptions = new List<DialogueNode>();
         private DialoguePolicy defaults;
+        #endregion
+
+        #region Properties
+
+        /// <summary>Tree-wide interruption blocks in their saved graph order.</summary>
+        internal IReadOnlyList<DialogueNode> AlwaysInterruptions => alwaysInterruptions;
+
         #endregion
 
         #region Methods
@@ -18,12 +26,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void Configure(DialogueTree tree, DialoguePolicy settings)
         {
             policies.Clear();
+            alwaysInterruptions.Clear();
             defaults = settings;
             if (tree == null)
                 return;
             foreach (DialogueNode node in tree.Nodes)
+            {
                 if (!node.End && node.Overrides != DialoguePolicySection.None)
                     policies.Add(node, Compose(settings, node.Policy, node.Overrides));
+                if (node.IsGlobalInterruption)
+                    alwaysInterruptions.Add(node);
+            }
         }
 
         /// <summary>Gets the settings used when a block is checked or shown.</summary>
@@ -46,6 +59,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if ((sections & DialoguePolicySection.Range) != 0)
             {
                 policy.Distance = replacement.Distance;
+                policy.RangeMode = replacement.RangeMode;
                 policy.ExitDistance = replacement.ExitDistance;
                 policy.Priority = replacement.Priority;
                 policy.PreferSingleActions = replacement.PreferSingleActions;
@@ -68,6 +82,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 policy.Box = replacement.Box;
             if ((sections & DialoguePolicySection.Audio) != 0)
                 policy.Audio = replacement.Audio;
+            if ((sections & DialoguePolicySection.InterruptionBlock) != 0)
+            {
+                policy.AllowSelfInterruption = replacement.AllowSelfInterruption;
+                policy.InterruptionCooldown = replacement.InterruptionCooldown;
+            }
             return policy;
         }
         #endregion

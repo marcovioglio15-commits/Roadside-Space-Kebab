@@ -48,9 +48,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal static DialogueRow AddEntry(DialogueTree tree, DialogueNode block)
         {
             Undo.RecordObject(tree, "Add dialogue entry");
-            DialogueNode end = Array.Find(tree.Nodes, candidate => candidate.End);
+            DialogueNode end = block.Type == DialogueBlockType.Dialogue ? Array.Find(tree.Nodes, candidate => candidate is { End: true }) : null;
             DialogueRow row = new DialogueRow { Id = Guid.NewGuid().ToString("N"), Name = "New Entry", Next = end?.Id ?? string.Empty };
-            List<DialogueRow> entries = new List<DialogueRow>(block.Entries) { row };
+            List<DialogueRow> entries = new List<DialogueRow>(block.Entries ?? Array.Empty<DialogueRow>()) { row };
             block.Entries = entries.ToArray();
             EditorUtility.SetDirty(tree);
             return row;
@@ -67,20 +67,51 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             EditorUtility.SetDirty(tree);
         }
 
+        /// <summary>Adds a distinct interruption target to the block's output pin.</summary>
+        /// <param name="tree">Dialogue tree draft.</param>
+        /// <param name="block">Block that can be interrupted.</param>
+        /// <param name="destination">ID of the interruption block.</param>
+        internal static void Connect(DialogueTree tree, DialogueNode block, string destination)
+        {
+            DialogueInterruptionLink[] links = block.Interruptions ?? Array.Empty<DialogueInterruptionLink>();
+            if (Array.Exists(links, link => link?.Target == destination))
+                return;
+            Undo.RecordObject(tree, "Connect interruption block");
+            List<DialogueInterruptionLink> updated = new List<DialogueInterruptionLink>(links) { new DialogueInterruptionLink { Target = destination } };
+            block.Interruptions = updated.ToArray();
+            EditorUtility.SetDirty(tree);
+        }
+
+        /// <summary>Removes the selected alternative link from its block.</summary>
+        /// <param name="tree">Dialogue tree draft.</param>
+        /// <param name="block">Block that owns the link.</param>
+        /// <param name="link">Link being removed.</param>
+        internal static void Disconnect(DialogueTree tree, DialogueNode block, DialogueInterruptionLink link)
+        {
+            Undo.RecordObject(tree, "Disconnect interruption block");
+            block.Interruptions = Array.FindAll(block.Interruptions, candidate => candidate != link);
+            EditorUtility.SetDirty(tree);
+        }
+
         /// <summary>Removes the selection and leaves any broken links visible for repair.</summary>
         /// <param name="tree">Dialogue tree draft.</param>
         /// <param name="blockId">ID of the selected block.</param>
         /// <param name="rowId">ID of the selected row, if one is selected.</param>
         internal static void Remove(DialogueTree tree, string blockId, string rowId)
         {
-            DialogueNode block = Array.Find(tree.Nodes, candidate => candidate.Id == blockId);
+            DialogueNode block = Array.Find(tree.Nodes, candidate => candidate?.Id == blockId);
             if (block == null)
                 return;
             Undo.RecordObject(tree, "Remove dialogue selection");
             if (!string.IsNullOrEmpty(rowId))
-                block.Entries = Array.FindAll(block.Entries, row => row.Id != rowId);
+                block.Entries = Array.FindAll(block.Entries, row => row?.Id != rowId);
             else
+            {
                 tree.Nodes = Array.FindAll(tree.Nodes, node => node != block);
+                foreach (DialogueNode remaining in tree.Nodes)
+                    if (remaining?.Interruptions != null && Array.Exists(remaining.Interruptions, link => link?.Target == blockId))
+                        remaining.Interruptions = Array.FindAll(remaining.Interruptions, link => link?.Target != blockId);
+            }
             EditorUtility.SetDirty(tree);
         }
 

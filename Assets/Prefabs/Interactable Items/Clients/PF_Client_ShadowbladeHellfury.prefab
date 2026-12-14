@@ -257,6 +257,8 @@ MonoBehaviour:
     Interruption: 2
     ReplayOnReturn: 1
     ReplayOnInput: 1
+    AllowSelfInterruption: 0
+    InterruptionCooldown: 2
     Audio:
       Voice: 1
       Mode: 1

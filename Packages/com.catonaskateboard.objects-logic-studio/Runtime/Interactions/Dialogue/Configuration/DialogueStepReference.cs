@@ -54,7 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (tree?.Nodes == null)
                 return false;
             foreach (DialogueNode block in tree.Nodes)
-                if (block is { End: false, Routing: false, Entries: not null } && block.Id == Block)
+                if (block is { End: false, Type: not DialogueBlockType.Routing, Entries: not null } && block.Id == Block)
                     foreach (DialogueRow row in block.Entries)
                         if (row != null && (string.IsNullOrEmpty(Entry) || row.Id == Entry))
                             return true;

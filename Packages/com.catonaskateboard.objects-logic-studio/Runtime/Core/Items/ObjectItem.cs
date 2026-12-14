@@ -43,6 +43,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public ObjectIdentity Identity => identity != null ? identity : identity = GetComponent<ObjectIdentity>();
         /// <summary>Counts of consumed item flags available for this runtime instance.</summary>
         public IReadOnlyDictionary<ObjectFlag, int> ConsumedFlags => consumedFlags;
+        /// <summary>Reports a solid contact or a spray hit to dialogue listeners on this item.</summary>
+        internal event Action<Transform, ObjectFlag[], SprayEmission> DialogueContact;
         /// <summary>Changes only when consumption receipts change.</summary>
         public int ConsumptionRevision { get; private set; }
         /// <summary>Whether this item has a receipt for a consumed object.</summary>
@@ -140,10 +142,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             for (int index = 0; index < collision.contactCount; index++)
             {
                 ContactPoint contact = collision.GetContact(index);
-                if (contact.thisCollider.GetComponentInParent<ObjectItem>() != this
-                    || contact.otherCollider.GetComponentInParent<ObjectItem>() is not ObjectItem other || other == this
-                    || !other.isActiveAndEnabled || other.IsConsumed)
+                if (contact.thisCollider.GetComponentInParent<ObjectItem>() != this)
                     continue;
+                ObjectItem other = contact.otherCollider.GetComponentInParent<ObjectItem>();
+                if (other != null && (other == this || !other.isActiveAndEnabled || other.IsConsumed))
+                    continue;
+                // A flag may belong to a collider that has no Object Item.
+                DialogueContact?.Invoke(contact.otherCollider.transform, null, null);
+                if (other == null)
+                    continue;
+                other.DialogueContact?.Invoke(contact.thisCollider.transform, null, null);
                 contactModifier?.RecordImpact(other, contact.thisCollider, contact.otherCollider);
                 other.contactModifier?.RecordImpact(this, contact.otherCollider, contact.thisCollider);
             }
@@ -386,8 +394,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Records sprayed identity flags once per receiver and retains them for later delivery.</summary>
         /// <param name="flags">Sauce flags carried by the drop.</param>
-        internal void ApplySauce(ObjectFlag[] flags)
+        /// <param name="emission">Spray that launched this drop.</param>
+        internal void ApplySauce(ObjectFlag[] flags, SprayEmission emission)
         {
+            // Dialogue can use the impact even when the sauce is already in the receipts.
+            DialogueContact?.Invoke(null, flags, emission);
             // Count a sauce flag only on its first hit. Later drops can still refresh the mark.
             List<ObjectFlag> added = null;
             foreach (ObjectFlag flag in flags)

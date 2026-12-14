@@ -6,11 +6,59 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     /// <summary>Keeps the active dialogue block, page and trigger history for one object.</summary>
     internal sealed class DialogueSession
     {
+        #region Types
+
+        /// <summary>Stores the source block and page to restart when an interruption ends.</summary>
+        internal readonly struct PageProgress
+        {
+            internal readonly DialogueNode Block;
+            private readonly DialogueRow row;
+            private readonly DialogueTriggerPreset activation;
+            private readonly string activationId;
+            private readonly int page;
+            private readonly bool waitForReturnTrigger;
+            private readonly bool projectileStarted;
+            private readonly bool ignoreExitRange;
+
+            /// <summary>Captures the part of the conversation replaced by an interruption.</summary>
+            /// <param name="session">Current source block and its page, if open.</param>
+            internal PageProgress(DialogueSession session)
+            {
+                Block = session.Block;
+                row = session.Row;
+                activation = session.ActivationTrigger;
+                activationId = session.ActivationId;
+                page = session.Page;
+                waitForReturnTrigger = session.WaitForReturnTrigger;
+                projectileStarted = session.ProjectileStarted;
+                ignoreExitRange = session.IgnoreExitRange;
+            }
+
+            /// <summary>Restores the same page at the beginning while keeping the trigger history.</summary>
+            /// <param name="session">Session completing an interruption.</param>
+            internal void Restore(DialogueSession session)
+            {
+                session.Block = Block;
+                session.Row = row;
+                session.ActivationTrigger = activation;
+                session.ActivationId = activationId;
+                session.Page = page;
+                session.PageTime = 0f;
+                session.WaitForReturnTrigger = waitForReturnTrigger;
+                session.ProjectileStarted = projectileStarted;
+                session.IgnoreExitRange = ignoreExitRange;
+                session.EnterInterruptions = session.ArrivalInterruptions = false;
+            }
+        }
+
+        #endregion
+
         #region State
 
         private readonly Dictionary<string, DialogueNode> nodes = new Dictionary<string, DialogueNode>();
         private readonly Dictionary<string, int> cursors = new Dictionary<string, int>();
         internal readonly HashSet<string> ProximityUsed = new HashSet<string>();
+        internal readonly DialogueInterruptionRun Interruptions = new DialogueInterruptionRun();
         internal readonly DialogueTree Tree;
         internal DialogueNode Block;
         internal DialogueRow Row;
@@ -20,6 +68,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal string ActivationId;
         internal int Page;
         internal float PageTime;
+        internal bool WaitForReturnTrigger;
+        internal bool EnterInterruptions;
+        internal bool ArrivalInterruptions;
+        internal bool ProjectileStarted;
+        internal bool IgnoreExitRange;
         private int consumptionRevision;
         private int sauceRevision;
         private int contactRevision;
@@ -54,6 +107,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (DialogueNode node in tree.Nodes)
                 nodes.Add(node.Id, node);
             Block = nodes[tree.Start];
+            EnterInterruptions = true;
             consumptionRevision = item.ConsumptionRevision;
             sauceRevision = item.SauceRevision;
             ejectionRevision = item.EjectionRevision;
@@ -90,8 +144,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="item">Item that recorded the events.</param>
         /// <param name="contact">Optional contact rule that recorded blocked attempts.</param>
         /// <param name="orders">Optional Available Orders card.</param>
-        internal void AcceptEvents(ObjectItem item, ObjectContactModifier contact, ObjectAvailableOrders orders)
+        /// <param name="resumeTrigger">Fresh event used to resume a saved page when required.</param>
+        internal void AcceptEvents(ObjectItem item, ObjectContactModifier contact, ObjectAvailableOrders orders, DialogueTriggerPreset resumeTrigger = null)
         {
+            if (resumeTrigger != null)
+            {
+                AcceptTrigger(resumeTrigger, item, contact, orders);
+                if (resumeTrigger.Type == DialogueTrigger.Proximity)
+                    ProximityUsed.Add(Row.Id);
+                return;
+            }
             // The route and the text it opens may use different triggers.
             AcceptTrigger(ActivationTrigger, item, contact, orders);
             if (Row.Trigger != ActivationTrigger)
@@ -138,12 +200,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Picks a matching row. The sequence advances only when the row opens.</summary>
         /// <param name="eligible">Matching row indices in the request block.</param>
+        /// <param name="target">Interruption block that can replace the request block.</param>
         /// <returns>Selected row index, or minus one when none match.</returns>
-        internal int Choose(List<int> eligible)
+        internal int Choose(List<int> eligible, DialogueNode target = null)
         {
             if (eligible.Count == 0)
                 return -1;
-            DialogueNode block = RequestBlock;
+            DialogueNode block = target ?? RequestBlock;
             switch (block.Selection)
             {
                 case DialogueSelection.Random:
@@ -176,12 +239,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Opens the row at page one and remembers where to start the next sequence search.</summary>
         /// <param name="index">Selected row in the request block.</param>
-        internal void Begin(int index)
+        /// <param name="target">Interruption that will replace the active block, when present.</param>
+        internal void Begin(int index, DialogueNode target = null)
         {
-            DialogueNode request = RequestBlock;
-            DialogueRow activation = RouteRow ?? request.Entries[index];
+            DialogueNode request = target ?? RequestBlock;
+            DialogueRow activation = target == null ? RouteRow ?? request.Entries[index] : target.Entries[index];
             if (Completed)
                 Restart(true);
+            EnterInterruptions |= request != Block || !Started;
+            ArrivalInterruptions &= target == null && request == Block;
             Block = request;
             Row = Block.Entries[index];
             ActivationTrigger = activation.Trigger;
@@ -190,6 +256,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RouteRow = null;
             Page = 0;
             PageTime = 0f;
+            WaitForReturnTrigger = false;
             cursors[Block.Id] = (index + 1) % Block.Entries.Length;
         }
 
@@ -201,13 +268,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Row != null && ++Page >= Row.Entry.Lines.Length;
         }
 
-        /// <summary>Moves to the finished row's next block and clears its page.</summary>
-        internal void Follow()
+        /// <summary>Follows the completed row or returns from an interruption.</summary>
+        /// <returns>True if the return block should open on the same advance press.</returns>
+        internal bool Follow()
         {
-            Block = nodes[Row.Next];
-            Row = null;
-            Page = 0;
-            PageTime = 0f;
+            bool interruption = Block.Type == DialogueBlockType.Interruption;
+            bool immediate = interruption && Row.OpenReturnImmediately;
+            DialogueNode destination = string.IsNullOrEmpty(Row.Next) ? null : nodes[Row.Next];
+            if (interruption && Interruptions.Resume(this, destination))
+            {
+                // A waiting block resumes waiting. Only a saved page can reopen without a trigger.
+                WaitForReturnTrigger |= !immediate && Row != null;
+                return Row != null && !WaitForReturnTrigger;
+            }
+            Block = destination ?? nodes[Tree.Start];
+            if (interruption)
+                Interruptions.Redirect(Block);
+            ClearPage();
+            EnterInterruptions = true;
+            return immediate && !Block.End && Block.Type != DialogueBlockType.Routing;
         }
 
         /// <summary>Returns to Start and keeps each block's place in its row sequence.</summary>
@@ -217,14 +296,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Block = nodes[Tree.Start];
             Route = null;
             RouteRow = null;
+            ClearPage();
+            EnterInterruptions = true;
+            ProximityUsed.Clear();
+            Interruptions.Clear();
+            if (newRequest)
+                Started = false;
+        }
+
+        /// <summary>Clears the current row when moving to a new block.</summary>
+        private void ClearPage()
+        {
             ActivationTrigger = null;
             ActivationId = string.Empty;
             Row = null;
             Page = 0;
             PageTime = 0f;
-            ProximityUsed.Clear();
-            if (newRequest)
-                Started = false;
+            WaitForReturnTrigger = ArrivalInterruptions = ProjectileStarted = IgnoreExitRange = false;
         }
 
         /// <summary>Looks up the block for a branch destination that passed validation.</summary>

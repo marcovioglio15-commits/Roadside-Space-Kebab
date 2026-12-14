@@ -98,7 +98,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             foreach (DialogueNode block in tree.Nodes)
             {
                 // Routing and End never publish a finished entry.
-                if (block == null || block.End || block.Routing || block.Entries == null || block.Entries.Length == 0)
+                if (block == null || block.End || block.Type == DialogueBlockType.Routing || block.Entries == null || block.Entries.Length == 0)
                     continue;
                 string prefix = tree.name + "/" + block.Name + "/";
                 Add(menu, prefix + "Any Entry", selected, new DialogueStepReference { Block = block.Id }, owner, path, guard, index);

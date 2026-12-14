@@ -74,15 +74,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="renderer">Renderer hit by the drop.</param>
         /// <param name="source">Bottle to exclude from its own hits.</param>
         /// <param name="applied">Bottle flags copied at launch.</param>
+        /// <param name="emission">Spray shared by the droplets launched together.</param>
         /// <returns>The item that received the sauce, or null for scenery or a blocked item.</returns>
-        internal static ObjectItem ApplyFlags(Renderer renderer, ObjectItem source, ObjectFlag[] applied)
+        internal static ObjectItem ApplyFlags(Renderer renderer, ObjectItem source, ObjectFlag[] applied, SprayEmission emission)
         {
             // Sauce on an attached ingredient counts for the assembled product.
             ObjectAssemblyProduct product = renderer.GetComponentInParent<ObjectAssemblyProduct>();
             ObjectItem item = product != null ? product.Item : renderer.GetComponentInParent<ObjectItem>();
             if (item == null || item == source || item.IsConsumed || !item.isActiveAndEnabled)
                 return null;
-            item.ApplySauce(applied);
+            item.ApplySauce(applied, emission);
             return item;
         }
 

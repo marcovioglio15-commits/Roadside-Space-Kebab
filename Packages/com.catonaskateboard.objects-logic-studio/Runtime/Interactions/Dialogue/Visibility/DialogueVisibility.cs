@@ -22,15 +22,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Checks whether the cursor can reach the dialogue's colliders.</summary>
         /// <param name="context">Observer with the player and camera for this check.</param>
         /// <param name="dialogue">Dialogue that requires sight.</param>
+        /// <param name="mask">Layers that can block sight for the candidate block.</param>
         /// <returns>True if the cursor hits the dialogue and the obstacle mask permits the hit.</returns>
-        internal bool HasSight(HoverObserver context, ObjectDialogue dialogue)
+        internal bool HasSight(HoverObserver context, ObjectDialogue dialogue, LayerMask mask)
         {
             if (context == null || context.View == null || context.Player == null || dialogue == null)
                 return false;
             // Projectile input already provides a specific hit point.
             if (InteractionProjectileInput.CursorUse)
                 return InteractionProjectileInput.Allows(dialogue) && physics.HasSight(context, dialogue.transform,
-                    InteractionProjectileInput.TargetPoint, dialogue.Presentation.ObstacleMask);
+                    InteractionProjectileInput.TargetPoint, mask);
             // Update physics once for this observer before checking its first dialogue.
             if (frame != Time.frameCount || observer != context)
             {
@@ -39,10 +40,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 observer = context;
                 Physics.SyncTransforms();
             }
-            if (!results.TryGetValue((dialogue, dialogue.Presentation.ObstacleMask.value), out bool visible))
+            if (!results.TryGetValue((dialogue, mask.value), out bool visible))
             {
-                visible = dialogue.SightGeometry.Visible(context, dialogue, physics);
-                results.Add((dialogue, dialogue.Presentation.ObstacleMask.value), visible);
+                visible = dialogue.SightGeometry.Visible(context, dialogue, physics, mask);
+                results.Add((dialogue, mask.value), visible);
             }
             return visible;
         }

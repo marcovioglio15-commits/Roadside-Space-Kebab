@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
     /// <summary>Events that can make a dialogue row available.</summary>
-    public enum DialogueTrigger { Proximity, InputAction, Consumption, SpawnArrival, OnEnter, Ejection }
+    public enum DialogueTrigger { Proximity, InputAction, Consumption, SpawnArrival, OnEnter, Ejection, Contact }
     /// <summary>Ways a dialogue block can choose among matching rows.</summary>
     public enum DialogueSelection { Sequence, Random, WeightedRandom, FirstMatching }
     /// <summary>Where the dialogue restarts after losing range, sight or availability.</summary>

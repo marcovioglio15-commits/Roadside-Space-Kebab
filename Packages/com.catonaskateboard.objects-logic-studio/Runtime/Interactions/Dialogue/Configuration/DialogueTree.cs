@@ -22,6 +22,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Use the saved position for Start instead of the default position.")]
         [HideInInspector]
         public bool HasStartPosition;
+        [Tooltip("Use the saved Start arrow color in the tree editor.")]
+        [HideInInspector]
+        public bool HasStartColor;
+        [Tooltip("Color of the Start arrow in the tree editor.")]
+        [HideInInspector]
+        public Color StartColor;
+        [Tooltip("Optional tint for the output pin on the Start marker.")]
+        [HideInInspector]
+        public DialoguePinColor StartPin;
+        [Tooltip("Use a custom color on the Start marker.")]
+        [HideInInspector]
+        public bool HasStartBlockColor;
+        [Tooltip("Custom color of the Start marker.")]
+        [HideInInspector]
+        public Color StartBlockColor;
+        [Tooltip("Fixed points on the Start arrow in the tree editor.")]
+        [HideInInspector]
+        public DialogueWaypoints StartRoute;
         [Tooltip("Blocks and their rows in the conversation graph.")]
         public DialogueNode[] Nodes = Array.Empty<DialogueNode>();
 

@@ -88,6 +88,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal LiquidDroplet Latest => latest;
         /// <summary>Copy of the bottle's ingredient flags for the next drops.</summary>
         internal ObjectFlag[] IngredientFlags => exposure.CaptureFlags();
+        /// <summary>Spray shared by the droplets launched during the current activation.</summary>
+        internal SprayEmission Emission { get; private set; }
         /// <summary>Keeps start effects active through squeezing and spraying.</summary>
         internal override bool VfxRunning => active;
         #endregion
@@ -98,6 +100,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             flowAudio.Stop();
             active = IsEmitting = recompress = false;
+            Emission = null;
             heldInput = null;
             weaponPlayer = null;
             weaponTool = null;
@@ -212,6 +215,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             heldInput = null;
             active = true;
+            Emission = new SprayEmission();
             burstRemaining = duration;
             pending = 0f;
             latest = null;
@@ -245,6 +249,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!active)
                 return;
             active = IsEmitting = recompress = aimed = false;
+            Emission = null;
             squeezeRemaining = burstRemaining = 0f;
             heldInput = null;
             pending = 0f;

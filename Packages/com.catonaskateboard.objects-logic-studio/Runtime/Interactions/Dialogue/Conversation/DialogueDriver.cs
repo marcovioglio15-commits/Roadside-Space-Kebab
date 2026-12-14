@@ -139,7 +139,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     selected = pair.Key;
             InteractionButton consumed = null;
             // Preferred single actions can take the shared press before this dialogue uses it.
-            if (active != null && input.Read(active, bindings[active].Advance) is InteractionButton advance)
+            if (active != null && active.CanInterrupt(player, bindings[active].Starts, input, observer, visibility))
+            {
+                active.PrepareRequest();
+                consumed = ReadStart(active);
+                DialoguePolicy policy = active.InterruptionPresentation;
+                if (consumed == null || !policy.PreferSingleActions || !singles.TryPrioritize(observer, consumed, policy.PreferredActions))
+                {
+                    if (consumed != null)
+                        InteractionProjectileInput.Confirm(active);
+                    active.Begin(observer.DialogueHud);
+                }
+            }
+            else if (active != null && input.Read(active, bindings[active].Advance) is InteractionButton advance)
             {
                 consumed = advance;
                 if ((!active.Presentation.PreferSingleActions || !singles.TryPrioritize(observer, advance, active.Presentation.PreferredActions))
@@ -152,9 +164,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             else if (active == null && selected != null)
             {
                 selected.PrepareRequest();
-                InputActionReference requested = selected.RequestedAction;
-                InteractionButton start = requested != null && bindings[selected].Starts.TryGetValue(requested, out InteractionButton targeting)
-                    ? input.Read(selected, targeting) : null;
+                InteractionButton start = ReadStart(selected);
                 bool preferred = start != null && selected.Presentation.PreferSingleActions
                     && singles.TryPrioritize(observer, start, selected.Presentation.PreferredActions);
                 if (preferred)
@@ -171,6 +181,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 singles.Suppress(consumed);
             input.ClearSignals();
             return consumed?.Id ?? Guid.Empty;
+        }
+
+        /// <summary>Reads the button chosen by the starting entry or interruption.</summary>
+        /// <param name="dialogue">Dialogue selected for the pending request.</param>
+        /// <returns>Button used by the entry, or null for an automatic trigger.</returns>
+        private InteractionButton ReadStart(ObjectDialogue dialogue)
+        {
+            InputActionReference requested = dialogue.RequestedAction;
+            return requested != null && bindings[dialogue].Starts.TryGetValue(requested, out InteractionButton button)
+                ? input.Read(dialogue, button) : null;
         }
 
         #endregion

@@ -15,7 +15,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private readonly Dictionary<string, int> columns = new Dictionary<string, int>();
         private readonly Queue<string> pending = new Queue<string>();
         private readonly Dictionary<int, float> heights = new Dictionary<int, float>();
-        internal Vector2 Size { get; private set; }
         internal Rect Bounds { get; private set; }
         internal Rect StartRect { get; private set; }
 
@@ -47,16 +46,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 string id = pending.Dequeue();
                 DialogueNode block = nodes[id];
-                if (block.End || block.Entries == null)
+                if (block.End)
                     continue;
-                foreach (DialogueRow row in block.Entries)
-                    if (!string.IsNullOrEmpty(row?.Next) && nodes.ContainsKey(row.Next) && !columns.ContainsKey(row.Next))
-                    {
-                        columns[row.Next] = columns[id] + 1;
-                        pending.Enqueue(row.Next);
-                    }
+                if (block.Entries != null)
+                    foreach (DialogueRow row in block.Entries)
+                        PlaceAfter(row?.Next, id);
+                if (block.Interruptions != null)
+                    foreach (DialogueInterruptionLink link in block.Interruptions)
+                        if (!string.IsNullOrEmpty(link?.Target) && nodes.TryGetValue(link.Target, out DialogueNode target)
+                            && !target.IsGlobalInterruption)
+                            PlaceAfter(link.Target, id);
             }
-            Size = Vector2.zero;
             StartRect = new Rect(tree.HasStartPosition ? tree.StartPosition : new Vector2(18f, 40f), new Vector2(90f, 32f));
             Bounds = StartRect;
             // Dragged blocks keep their saved positions.
@@ -72,11 +72,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     rect.position = block.Position;
                 Blocks[block.Id] = rect;
                 heights[column] = rect.yMax + 70f;
-                Size = Vector2.Max(Size, rect.max + new Vector2(50f, 30f));
                 Bounds = Rect.MinMaxRect(Mathf.Min(Bounds.xMin, rect.xMin), Mathf.Min(Bounds.yMin, rect.yMin),
                     Mathf.Max(Bounds.xMax, rect.xMax), Mathf.Max(Bounds.yMax, rect.yMax));
             }
         }
+
+        /// <summary>Assigns an unplaced destination to the column after its source.</summary>
+        /// <param name="target">ID of a linked destination.</param>
+        /// <param name="source">ID of the block already placed.</param>
+        private void PlaceAfter(string target, string source)
+        {
+            if (string.IsNullOrEmpty(target) || !nodes.ContainsKey(target) || columns.ContainsKey(target))
+                return;
+            columns[target] = columns[source] + 1;
+            pending.Enqueue(target);
+        }
+
+        /// <summary>Places the normal input or the alternative interruption input.</summary>
+        /// <param name="block">Block rectangle.</param>
+        /// <param name="interruption">Whether the link enters the interruption pin.</param>
+        /// <returns>Pin center in graph coordinates.</returns>
+        internal static Vector2 Input(Rect block, bool interruption) => new Vector2(block.xMin, block.yMin + (interruption ? 43f : 20f));
+
+        /// <summary>Places the block-level interruption output in its header.</summary>
+        /// <param name="block">Block rectangle.</param>
+        /// <returns>Pin center in graph coordinates.</returns>
+        internal static Vector2 InterruptionOutput(Rect block) => new Vector2(block.xMax, block.yMin + 20f);
+
+        /// <summary>Places the output pin on the Start marker.</summary>
+        /// <param name="start">Start marker rectangle.</param>
+        /// <returns>Pin center in graph coordinates.</returns>
+        internal static Vector2 StartOutput(Rect start) => new Vector2(start.xMax, start.center.y);
+
+        /// <summary>Places the output for an entry or a return on an interruption.</summary>
+        /// <param name="block">Block rectangle.</param>
+        /// <param name="index">Index of the entry.</param>
+        /// <returns>Pin center in graph coordinates.</returns>
+        internal static Vector2 Output(Rect block, int index) => new Vector2(block.xMax, Row(block, index).center.y);
 
         /// <summary>Places a row inside its block before zoom is applied.</summary>
         /// <param name="block">Parent block rectangle.</param>

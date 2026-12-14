@@ -2,7 +2,7 @@ using System;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects which settings an entry can override on the Dialogue card.</summary>
+    /// <summary>Selects which settings a block can override on the Dialogue card.</summary>
     [Flags]
     public enum DialoguePolicySection
     {
@@ -12,6 +12,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         Replay = 4,
         Box = 8,
         Audio = 16,
-        All = Range | Cursor | Replay | Box | Audio
+        InterruptionBlock = 32,
+        All = Range | Cursor | Replay | Box | Audio | InterruptionBlock
     }
 }

@@ -34,9 +34,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 hasEnd |= node.End;
             }
             warning = "Choose an existing Start block and include an End block.";
-            if (!hasEnd || string.IsNullOrEmpty(tree.Start) || !nodes.ContainsKey(tree.Start))
+            if (!hasEnd || string.IsNullOrEmpty(tree.Start) || !nodes.TryGetValue(tree.Start, out DialogueNode start)
+                || start.End || start.Type == DialogueBlockType.Interruption)
                 return false;
-            if (!string.IsNullOrEmpty(tree.ArrivalBlock) && (!nodes.TryGetValue(tree.ArrivalBlock, out DialogueNode arrival) || arrival.End || arrival.Routing))
+            if (!string.IsNullOrEmpty(tree.ArrivalBlock) && (!nodes.TryGetValue(tree.ArrivalBlock, out DialogueNode arrival)
+                || arrival.End || arrival.Type != DialogueBlockType.Dialogue))
             {
                 warning = "Choose a conversation block for spawn arrival.";
                 return false;
@@ -47,9 +49,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 if (node.End)
                     continue;
+                bool interruption = node.Type == DialogueBlockType.Interruption;
+                bool routing = node.Type == DialogueBlockType.Routing;
+                warning = node.Name + ": choose a supported block type.";
+                if (node.Type is not (DialogueBlockType.Dialogue or DialogueBlockType.Routing or DialogueBlockType.Interruption))
+                    return false;
+                if (!ValidateInterruptions(node, nodes, out warning))
+                    return false;
+                DialoguePolicySection sections = interruption ? node.Overrides : node.Overrides & ~DialoguePolicySection.InterruptionBlock;
                 warning = node.Name + ": configure the selected dialogue override sections.";
-                if (node.Overrides != DialoguePolicySection.None
-                    && (node.Policy == null || !node.Policy.TryValidatePolicy(out warning, node.Overrides)))
+                if (sections != DialoguePolicySection.None
+                    && (node.Policy == null || !node.Policy.TryValidatePolicy(out warning, sections)))
                     return false;
                 warning = node.Name + ": add at least one entry and choose a supported selection mode.";
                 if (node.Entries == null || node.Entries.Length == 0
@@ -57,18 +67,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return false;
                 foreach (DialogueRow row in node.Entries)
                 {
-                    warning = node.Name + (node.Routing
+                    warning = node.Name + (routing
                         ? ": each routing row needs a unique ID, a trigger and a destination."
-                        : ": each row needs a unique ID, text, a trigger and a destination.");
-                    if (row == null || string.IsNullOrEmpty(row.Id) || !rows.Add(row.Id) || !node.Routing && row.Entry == null || row.Trigger == null
-                        || string.IsNullOrEmpty(row.Next) || !nodes.TryGetValue(row.Next, out DialogueNode next))
+                        : ": each entry needs a unique ID, a dialogue entry and a trigger.");
+                    if (row == null || string.IsNullOrEmpty(row.Id) || !rows.Add(row.Id) || !routing && row.Entry == null || row.Trigger == null)
                         return false;
-                    if (node.Routing && (next.End || next.Routing))
+                    DialogueNode next = null;
+                    if ((!interruption || !string.IsNullOrEmpty(row.Next)) && (string.IsNullOrEmpty(row.Next) || !nodes.TryGetValue(row.Next, out next)))
+                    {
+                        warning = node.Name + " / " + row.Name + ": choose an existing destination block.";
+                        return false;
+                    }
+                    if (routing && (next.End || next.Type != DialogueBlockType.Dialogue))
                     {
                         warning = node.Name + ": routing entries must lead to conversation blocks.";
                         return false;
                     }
-                    if (!node.Routing && !row.Entry.TryValidate(out warning) || !row.Trigger.TryValidate(orders, bound, out warning))
+                    if (!interruption && next.Type == DialogueBlockType.Interruption && !next.End)
+                    {
+                        warning = node.Name + ": use an interruption pin to link to an Interruption block.";
+                        return false;
+                    }
+                    if (interruption && next == node)
+                    {
+                        warning = node.Name + " / " + row.Name + ": return to the source or choose a different block.";
+                        return false;
+                    }
+                    if (!routing && !row.Entry.TryValidate(out warning) || !row.Trigger.TryValidate(orders, bound, out warning))
                     {
                         warning = node.Name + " / " + row.Name + ": " + warning;
                         return false;
@@ -84,6 +109,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     if (node.Selection == DialogueSelection.WeightedRandom && (!float.IsFinite(row.Weight) || row.Weight < 0f))
                         return false;
                 }
+                if (!routing && node.Selection == DialogueSelection.WeightedRandom
+                    && !System.Array.Exists(node.Entries, row => row.Weight > 0f))
+                {
+                    warning = node.Name + ": Weighted Random needs at least one entry with a positive weight.";
+                    return false;
+                }
             }
             HashSet<string> path = new HashSet<string>();
             HashSet<string> complete = new HashSet<string>();
@@ -98,6 +129,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
+        /// <summary>Checks that the alternative pin leads to distinct interruption blocks.</summary>
+        /// <param name="node">Block that can be interrupted.</param>
+        /// <param name="nodes">Blocks by ID.</param>
+        /// <param name="warning">First invalid interruption link.</param>
+        /// <returns>True when all linked blocks can receive an interruption.</returns>
+        private static bool ValidateInterruptions(DialogueNode node, Dictionary<string, DialogueNode> nodes, out string warning)
+        {
+            warning = string.Empty;
+            if (node.Interruptions == null || node.Interruptions.Length == 0)
+                return true;
+            HashSet<string> targets = new HashSet<string>();
+            foreach (DialogueInterruptionLink link in node.Interruptions)
+                if (string.IsNullOrEmpty(link?.Target) || !nodes.TryGetValue(link.Target, out DialogueNode target)
+                    || target.End || target.Type != DialogueBlockType.Interruption || !targets.Add(link.Target))
+                {
+                    warning = node.Name + ": interruption links need distinct Interruption blocks as destinations.";
+                    return false;
+                }
+            return true;
+        }
+
         /// <summary>Looks for a loop that can repeat through On Enter rows alone.</summary>
         /// <param name="node">Block being checked.</param>
         /// <param name="nodes">Blocks by ID.</param>
@@ -106,7 +158,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True if an On Enter link returns to a block on the current path.</returns>
         private static bool AutomaticLoop(DialogueNode node, Dictionary<string, DialogueNode> nodes, HashSet<string> path, HashSet<string> complete)
         {
-            if (node.End || complete.Contains(node.Id))
+            if (node.End || node.Type == DialogueBlockType.Interruption || complete.Contains(node.Id))
                 return false;
             // Visiting a block again on the same path closes a loop.
             if (!path.Add(node.Id))

@@ -87,7 +87,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     canvas.Frame(tree, new Vector2(leftWidth, height - 26f));
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(new GUIContent("Save As Preset", "Save a copy of the graph with the same entry and trigger assets."), EditorStyles.toolbarButton))
-                    Export(tree);
+                {
+                    if (tree.TryValidate(out string exportIssue, orders, destination: destination))
+                        Export(tree);
+                    else
+                        EditorUtility.DisplayDialog("Dialogue Tree", exportIssue, "OK");
+                }
             }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -158,15 +163,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     tree.ArrivalBlock = template.ArrivalBlock;
                     tree.StartPosition = template.StartPosition;
                     tree.HasStartPosition = template.HasStartPosition;
+                    tree.StartColor = template.StartColor;
+                    tree.HasStartColor = template.HasStartColor;
+                    tree.StartPin = template.StartPin;
+                    tree.HasStartBlockColor = template.HasStartBlockColor;
+                    tree.StartBlockColor = template.StartBlockColor;
+                    tree.StartRoute = ObjectWorkspace.Copy(template.StartRoute);
                     tree.Nodes = Array.ConvertAll(template.Nodes, block => ObjectWorkspace.Copy(block));
                     EditorUtility.SetDirty(tree);
                     serializedObject.Update();
                     Changed();
                 }
-            DialogueNodeInspector.Connection(serializedObject.FindProperty("Start"), tree, "Start Block");
-            if (Array.Exists(tree.Nodes, block => block.Routing))
-                DialogueNodeInspector.Connection(serializedObject.FindProperty("ArrivalBlock"), tree, "Arrival Block");
-            int index = Array.FindIndex(tree.Nodes, block => block.Id == canvas.Selected);
+            DialogueNodeInspector.Connection(serializedObject.FindProperty("Start"), tree, "Start Block",
+                block => !block.End && block.Type != DialogueBlockType.Interruption);
+            if (!string.IsNullOrEmpty(tree.ArrivalBlock) || Array.Exists(tree.Nodes, block => block is { End: false, Type: DialogueBlockType.Routing }))
+                DialogueNodeInspector.Connection(serializedObject.FindProperty("ArrivalBlock"), tree, "Arrival Block",
+                    block => !block.End && block.Type == DialogueBlockType.Dialogue, "Use Start Block");
+            int index = Array.FindIndex(tree.Nodes, block => block?.Id == canvas.Selected);
             if (index >= 0)
             {
                 EditorGUILayout.Space(8f);
