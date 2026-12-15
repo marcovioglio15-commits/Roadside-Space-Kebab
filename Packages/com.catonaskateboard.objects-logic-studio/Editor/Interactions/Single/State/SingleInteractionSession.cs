@@ -4,32 +4,32 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Persists one single-interaction proposal inside the common object workspace transaction.</summary>
+    /// <summary>Keeps the selected card's draft and saved settings for Apply and Discard.</summary>
     [Serializable]
     internal sealed class SingleInteractionSession
     {
         #region Fields
 
         [Header("Selection")]
-        [Tooltip("Single-interaction feature currently selected on the workspace object.")]
+        [Tooltip("Type of card selected in the workspace.")]
         public SingleInteractionKind Kind;
-        [Tooltip("Stable prefab identifier of the selected interaction card.")]
+        [Tooltip("Prefab file ID of the selected card.")]
         public long ComponentId;
-        [Tooltip("Whether the selected feature's settings are expanded.")]
+        [Tooltip("Show the selected card's settings.")]
         public bool Expanded = true;
-        [Tooltip("Whether this session began with an existing component.")]
+        [Tooltip("True when the selected card exists on the object.")]
         public bool HasBinding;
         [Header("Draft")]
-        [Tooltip("Retained proposed settings, applied only through the common footer.")]
+        [Tooltip("Pending card settings saved by Apply.")]
         public SingleInteractionDraft Draft = new SingleInteractionDraft();
-        [Tooltip("Applied settings captured when the selected feature was opened.")]
+        [Tooltip("Card settings saved when the workspace opened this draft.")]
         public SingleInteractionDraft Baseline = new SingleInteractionDraft();
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether this proposal differs from its applied baseline.</summary>
+        /// <summary>True when the selected card's draft differs from its saved copy.</summary>
         internal bool HasChanges => HasBinding && JsonUtility.ToJson(Draft) != JsonUtility.ToJson(Baseline);
 
         #endregion
@@ -38,7 +38,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Selection
 
-        /// <summary>Resolves the exact card so duplicate dispensers or containers keep independent drafts.</summary>
+        /// <summary>Finds the selected card by type and file ID, even when the object has several of that type.</summary>
         /// <param name="target">Workspace object in the prefab or its stage.</param>
         /// <returns>The matching component, or null when it is unavailable.</returns>
         internal ObjectSingleInteraction Resolve(GameObject target)
@@ -50,7 +50,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return null;
         }
 
-        /// <summary>Opens a specific card and captures its independent proposal.</summary>
+        /// <summary>Selects a card and loads its saved settings into the draft.</summary>
         /// <param name="feature">Selected card on the current workspace object.</param>
         internal void Select(ObjectSingleInteraction feature)
         {
@@ -59,11 +59,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Read(feature.gameObject);
         }
 
-        /// <summary>Loads the applied component after an explicit selection or Discard.</summary>
+        /// <summary>Reloads the card after selection or Discard.</summary>
         /// <param name="target">Current workspace object.</param>
         internal void Read(GameObject target)
         {
-            // An absent feature stays absent rather than changing an unfinished proposal's identity.
+            // Keep the selected file ID even if the card went away.
             ObjectSingleInteraction feature = Resolve(target);
             HasBinding = feature != null;
             if (feature != null)
@@ -76,13 +76,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Transaction
 
-        /// <summary>Checks outside edits and complete feature configuration before any workspace writes occur.</summary>
-        /// <param name="target">Object captured by the common workspace identity.</param>
-        /// <param name="warning">Receives a missing component, conflict or invalid setting.</param>
-        /// <returns>True when this session is unchanged or its proposal is valid.</returns>
+        /// <summary>Checks that the card still exists and matches the saved copy before validating the draft.</summary>
+        /// <param name="target">Object being edited in the workspace.</param>
+        /// <param name="warning">First outside edit, missing card or invalid setting to fix.</param>
+        /// <returns>True if there is nothing to apply or the draft is valid.</returns>
         internal bool TryValidate(GameObject target, out string warning)
         {
-            // A missing or externally changed component must never be silently recreated or overwritten.
             warning = string.Empty;
             if (!HasChanges)
                 return true;
@@ -95,18 +94,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return warning.Length == 0 && Draft.TryValidate(feature, out warning);
         }
 
-        /// <summary>Writes one validated feature as part of the existing Apply Undo group.</summary>
+        /// <summary>Saves one validated card as part of workspace Apply.</summary>
         /// <param name="target">Object receiving the pending settings.</param>
-        /// <param name="prepare">Whether real-object dependencies should be prepared.</param>
-        /// <param name="recordUndo">Whether the real-object write belongs to an Undo operation.</param>
+        /// <param name="prepare">True when Apply can add a Rigidbody needed by Eject.</param>
+        /// <param name="recordUndo">True to record the card changes in Undo.</param>
         internal void Apply(GameObject target, bool prepare = true, bool recordUndo = true)
         {
-            // The caller validates every workspace domain before entering this method.
             if (!HasChanges)
                 return;
             ObjectSingleInteraction feature = Resolve(target);
             if (recordUndo)
                 Undo.RecordObject(feature, "Apply " + Kind);
+            // Self-ejection can need a body that stays kinematic until the launch.
             if (prepare && Kind == SingleInteractionKind.Eject && Draft.Eject.Behavior == EjectBehavior.Impulse && Draft.Eject.SelfEject && Draft.Eject.TemporaryPhysics && target.GetComponent<Rigidbody>() == null)
             {
                 Rigidbody body = Undo.AddComponent<Rigidbody>(target);
@@ -122,6 +121,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     data.FindProperty("drawGizmos").boolValue = Draft.DrawGizmos;
                 data.ApplyModifiedPropertiesWithoutUndo();
             }
+            // Write the selected card's payload and keep the other component fields.
             string settings = Kind switch
             {
                 SingleInteractionKind.Grab => "\"settings\":" + JsonUtility.ToJson(Draft.Grab),

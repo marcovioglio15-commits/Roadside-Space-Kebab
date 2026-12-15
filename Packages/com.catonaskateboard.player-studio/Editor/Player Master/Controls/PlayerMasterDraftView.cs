@@ -3,15 +3,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Draws pending preset assignments without editing the contents of the candidate assets.</summary>
+    /// <summary>Shows the master's preset slots and their Excel commands.</summary>
     internal static class PlayerMasterDraftView
     {
         #region Labels
 
-        private static readonly GUIContent bodyLabel = new GUIContent("Body Slot", "Propose a Body for this master. Apply Slot saves only the reference; the Body asset is unchanged.");
-        private static readonly GUIContent inputLabel = new GUIContent("Input Slot", "Optional Input mapping. Apply confirms the reference; action bindings stay in the assigned Input Actions asset.");
-        private static readonly GUIContent locomotionLabel = new GUIContent("Locomotion Slot", "Optional movement preset. Confirm its reference before editing its numbers.");
-
+        private static readonly GUIContent bodyLabel = new GUIContent("Body Slot", "Required preset for the player's capsule dimensions.");
+        private static readonly GUIContent inputLabel = new GUIContent("Input Slot", "Optional preset that selects actions from an Input Actions asset.");
+        private static readonly GUIContent locomotionLabel = new GUIContent("Locomotion Slot", "Optional preset for movement, gravity, jump and crouch.");
 
         #endregion
 
@@ -19,13 +18,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Drawing
 
-        /// <summary>Records the pending slot change on the window before updating its master draft.</summary>
-        /// <param name="session">Assignment draft being displayed.</param>
-        /// <param name="undoTarget">Window that serializes the draft and owns its Undo records.</param>
-        /// <returns>True when a proposed slot changed in this GUI event.</returns>
+        /// <summary>Shows the slot pickers and records any draft changes for Undo.</summary>
+        /// <param name="session">Master draft with the pending slot assignments.</param>
+        /// <param name="undoTarget">Window to record for Undo.</param>
+        /// <returns>True when a slot choice changes.</returns>
         public static bool Draw(PlayerMasterEditSession session, Object undoTarget)
         {
-            // The object picker accepts only assets; Apply also checks persistence and dimensions.
+            // Show Excel commands beside each preset selected in the draft.
             EditorGUI.BeginChangeCheck();
             PlayerStudioWindow window = undoTarget as PlayerStudioWindow;
             PlayerBodyPreset body = PlayerPresetPicker.Draw(bodyLabel, session.BodyPreset);
@@ -34,14 +33,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             window?.DrawExcel(input, 2);
             PlayerLocomotionPreset locomotion = PlayerPresetPicker.Draw(locomotionLabel, session.LocomotionPreset);
             window?.DrawExcel(locomotion, 1);
-            PlayerCameraPreset camera = PlayerPresetPicker.Draw(new GUIContent("Camera Slot", "Optional view and follow configuration."), session.CameraPreset);
+            PlayerCameraPreset camera = PlayerPresetPicker.Draw(new GUIContent("Camera Slot", "Optional preset for the player's view and camera movement."), session.CameraPreset);
             window?.DrawExcel(camera, 3);
-            PlayerToolsPreset tools = PlayerPresetPicker.Draw(new GUIContent("Tools Slot", "Optional manual tools and visual switching configuration."), session.ToolsPreset);
+            PlayerToolsPreset tools = PlayerPresetPicker.Draw(new GUIContent("Tools Slot", "Optional preset for tools the player can equip and switch between."), session.ToolsPreset);
             window?.DrawExcel(tools, 4);
             if (!EditorGUI.EndChangeCheck())
                 return false;
 
-            // Choosing references edits the window state, never the master's serialized slots.
+            // Store the new references in the window until Apply.
             Undo.RecordObject(undoTarget, "Edit Preset Assignments");
             session.SetDraft(body, input, locomotion, camera, tools);
             return true;

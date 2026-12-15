@@ -6,21 +6,21 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Compares scene values and stages either saved configuration to the selected player.</summary>
+    /// <summary>Compares a scene player with its saved presets and queues setup when they differ.</summary>
     internal static class PlayerSceneSynchronization
     {
         #region Methods
 
         #region Proposal
 
-        /// <summary>Lists differing modules without creating pending edits or changing the scene.</summary>
-        /// <param name="state">Clean workspace whose selected player supplies the comparison context.</param>
-        /// <param name="differences">Receives the names of the modules requiring confirmation.</param>
-        /// <param name="warning">Receives invalid preset data or an unsupported player context.</param>
+        /// <summary>Lists the parts of the scene setup that differ from the saved setup.</summary>
+        /// <param name="state">Player Studio session with a scene player selected.</param>
+        /// <param name="differences">Receives the names of the parts that differ.</param>
+        /// <param name="warning">Receives a preset or prefab problem, if found.</param>
         /// <returns>True when the scene differs from its saved presets.</returns>
         internal static bool TryCompare(PlayerStudioState state, out string differences, out string warning)
         {
-            // Opening another view never replaces work that was already pending.
+            // Compare only in Edit Mode with the player's saved master and no pending edits.
             differences = warning = string.Empty;
             PlayerHost host = state.PreviewHost;
             if (EditorApplication.isPlayingOrWillChangePlaymode || state.HasChanges || host == null
@@ -30,6 +30,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 || !PlayerPrefabUtility.TryGetPath(host, out string path, out warning))
                 return false;
 
+            // Compare the managed component settings and check for prefab changes.
             List<string> changed = new List<string>();
             if (!BodyMatches(host))
                 changed.Add("Body");
@@ -48,21 +49,21 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Proposes reapplying saved presets after the synchronization direction is chosen.</summary>
-        /// <param name="state">Clean workspace whose scene player receives the proposal.</param>
-        /// <param name="owner">Window recorded for draft Undo.</param>
-        /// <param name="warning">Receives invalid data or a pending-session warning.</param>
-        /// <returns>True when the saved configuration is ready for the shared Apply action.</returns>
+        /// <summary>Queues the saved setup for the next Apply when the scene differs.</summary>
+        /// <param name="state">Player Studio session with the selected scene player.</param>
+        /// <param name="owner">Window to record for Undo.</param>
+        /// <param name="warning">Receives a preset problem or a reminder to resolve pending edits.</param>
+        /// <returns>True when the saved setup has been queued.</returns>
         internal static bool TryStage(PlayerStudioState state, Object owner, out string warning)
         {
-            // Comparison is read-only; opening or cancelling the prompt must not create drafts.
+            // Confirm the scene still differs before adding a draft change.
             if (!TryCompare(state, out _, out warning))
             {
                 if (state.HasChanges)
-                    warning = "Apply or discard the current session before synchronizing saved presets.";
+                    warning = "Apply or discard the current edits before loading the saved presets into the scene.";
                 return false;
             }
-            Undo.RecordObject(owner, "Stage Player Synchronization");
+            Undo.RecordObject(owner, "Prepare Player Settings");
             state.Transform.Open(state.PreviewHost);
             state.CameraScene.Refresh(state.PreviewHost);
             state.CameraScene.RequestSynchronization();
@@ -75,12 +76,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Comparison
 
-        /// <summary>Compares only dimensions owned by the Body preset; other native controller options stay authored.</summary>
+        /// <summary>Checks the Body binding and the capsule dimensions it sets.</summary>
         /// <param name="host">Selected scene player.</param>
         /// <returns>True when the existing controller represents the saved Body.</returns>
         private static bool BodyMatches(PlayerHost host)
         {
-            // Body currently owns radius, height and the derived center.
             host.MasterPreset.TryGetBodySettings(out PlayerBodySettings settings, out _);
             CharacterController body = host.BodyController;
             return host.BodyBinding == PlayerBodyBinding.CharacterController && body != null && body.gameObject == host.gameObject
@@ -88,7 +88,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 && Near(body.center, settings.Center);
         }
 
-        /// <summary>Checks action ownership, the initial map and the bridge references without inspecting hard-coded action names.</summary>
+        /// <summary>Checks the Player Input asset, initial map and bridge links.</summary>
         /// <param name="host">Selected scene player.</param>
         /// <param name="actions">Validated selected asset, or null for an unassigned Input slot.</param>
         /// <returns>True when Input components match the saved configuration.</returns>
@@ -102,13 +102,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 || input.notificationBehavior != PlayerNotifications.InvokeCSharpEvents
                 || !ReferencesMatch(bridge, ("host", host), ("playerInput", input)))
                 return false;
-            // A map name and its ID are equivalent when they resolve to the same authored map.
+            // Accept either the map name or ID when it resolves to Movement's map.
             using SerializedObject preset = new SerializedObject(host.MasterPreset.InputPreset);
             InputActionReference movement = (InputActionReference)preset.FindProperty("movementAction").objectReferenceValue;
             return actions.FindActionMap(input.defaultActionMap, false) == movement.action.actionMap;
         }
 
-        /// <summary>Checks the motor's applied dependencies; numeric movement values are read from its preset at activation.</summary>
+        /// <summary>Checks that the motor is enabled and connected when Locomotion is assigned.</summary>
         /// <param name="host">Selected scene player.</param>
         /// <returns>True when the optional motor is connected and enabled as configured.</returns>
         private static bool MovementMatches(PlayerHost host)
@@ -118,12 +118,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return motor == null || !motor.enabled;
             return motor != null && motor.enabled && ReferencesMatch(motor, ("host", host), ("input", host.GetComponent<PlayerInputBridge>()));
         }
-
-
-
         /// <summary>Checks lens, pose, activation and the rig's references against the saved Camera preset.</summary>
         /// <param name="host">Selected scene player.</param>
-        /// <returns>True when the applied camera is ready without further synchronization.</returns>
+        /// <returns>True when the existing camera already matches the settings.</returns>
         private static bool CameraMatches(PlayerHost host)
         {
             PlayerCameraRig rig = host.GetComponent<PlayerCameraRig>();
@@ -133,6 +130,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 || !ReferencesMatch(rig, ("host", host), ("input", host.GetComponent<PlayerInput>()),
                     ("motor", host.GetComponent<PlayerCharacterControllerMotor>())))
                 return false;
+            // Calculate the expected initial pose from the focus anchor and preset angles.
             host.MasterPreset.CameraPreset.TryGetSettings(out PlayerCameraSettings settings, out _);
             Vector3 focus = (rig.Target != null ? rig.Target : host.transform).TransformPoint(settings.TargetOffset);
             PlayerCameraRig.CalculatePose(settings, focus, host.transform.eulerAngles.y, settings.InitialAngles,
@@ -144,9 +142,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 && Mathf.Approximately(rig.View.farClipPlane, settings.FarClip) && (listener == null || listener.enabled);
         }
 
-        /// <summary>Checks known serialized references without runtime reflection or scene searches.</summary>
-        /// <param name="component">Existing owned component.</param>
-        /// <param name="expected">Field names and the objects required by this player.</param>
+        /// <summary>Checks whether the given component fields link to the expected player objects.</summary>
+        /// <param name="component">Scene component to check.</param>
+        /// <param name="expected">Serialized field names and expected objects.</param>
         /// <returns>True when every reference matches its expected object.</returns>
         private static bool ReferencesMatch(Component component, params (string Name, Object Value)[] expected)
         {
@@ -166,9 +164,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return (left - right).sqrMagnitude < 0.00000001f;
         }
 
-        /// <summary>Detects managed additions and property overrides while preserving unrelated scene customization.</summary>
+        /// <summary>Checks for Player Studio overrides or added components still on the instance.</summary>
         /// <param name="host">Player with a source prefab.</param>
-        /// <returns>True when confirmed configuration still needs to be stored in that prefab.</returns>
+        /// <returns>True when at least one Player Studio addition or field override can be saved.</returns>
         private static bool HasManagedOverrides(PlayerHost host)
         {
             foreach (AddedComponent added in PrefabUtility.GetAddedComponents(host.gameObject))

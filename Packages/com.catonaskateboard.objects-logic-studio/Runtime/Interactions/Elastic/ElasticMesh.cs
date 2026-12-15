@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Deforms a private visual mesh while retaining the original asset for colliders and appearance transactions.</summary>
+    /// <summary>Squashes a copy of a renderer's mesh so physics and appearance changes can still use the original.</summary>
     internal sealed class ElasticMesh : IDisposable
     {
         #region State
@@ -26,17 +26,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Ownership
 
-        /// <summary>Captures renderer routing without allocating a mesh before its first response.</summary>
-        /// <param name="renderer">Owned static or skinned renderer.</param>
+        /// <summary>Stores the renderer and waits until the first squash to copy its mesh.</summary>
+        /// <param name="renderer">Mesh or skinned mesh renderer owned by the item.</param>
         internal ElasticMesh(Renderer renderer)
         {
-            // Only visual mesh references are changed; physics keeps its authored shared mesh.
+            // Keep the visual reference separate from the collider's mesh.
             target = renderer.transform;
             skinned = renderer as SkinnedMeshRenderer;
             filter = renderer.GetComponent<MeshFilter>();
         }
 
-        /// <summary>Returns visual geometry to the current source without undoing an external replacement.</summary>
+        /// <summary>Restores the original mesh if this copy is still assigned.</summary>
         internal void Restore()
         {
             if (target != null && instance != null && Current() == instance)
@@ -47,7 +47,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Releases private buffers when the feature or its geometry is rebuilt.</summary>
+        /// <summary>Restores the renderer and destroys the mesh copy when the binding ends.</summary>
         public void Dispose()
         {
             Restore();
@@ -56,12 +56,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             instance = null;
         }
 
-        /// <summary>Resolves the renderer's current mesh without allocating an implicit MeshFilter copy.</summary>
-        /// <returns>The visible shared mesh, or null after hierarchy destruction.</returns>
+        /// <summary>Reads the current shared reference to avoid creating another mesh copy.</summary>
+        /// <returns>Mesh assigned to the renderer, or null if it is gone.</returns>
         private Mesh Current() => skinned != null ? skinned.sharedMesh : filter != null ? filter.sharedMesh : null;
 
-        /// <summary>Assigns a visual mesh without touching materials or collider references.</summary>
-        /// <param name="mesh">Original or privately deformed mesh.</param>
+        /// <summary>Swaps only the renderer's mesh reference.</summary>
+        /// <param name="mesh">Original mesh or the deformation copy.</param>
         private void Assign(Mesh mesh)
         {
             if (skinned != null)
@@ -70,13 +70,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 filter.sharedMesh = mesh;
         }
 
-        /// <summary>Refreshes cached buffers only when an appearance operation selects a different source mesh.</summary>
-        /// <returns>True when a readable source is available.</returns>
+        /// <summary>Reuses the copy, or makes one when the visible source mesh changes.</summary>
+        /// <returns>True if the renderer has a readable source mesh and a copy ready to deform.</returns>
         private bool Prepare()
         {
             Mesh mesh = Current();
             if (mesh == instance && instance != null || mesh == source && instance != null)
                 return true;
+            // Report each unreadable source once until the renderer switches meshes.
             if (mesh == null || !mesh.isReadable)
             {
                 if (mesh != null && rejected != mesh)
@@ -84,6 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 rejected = mesh;
                 return false;
             }
+            // Store the original data so later frames can start from the same vertex positions.
             Dispose();
             source = mesh;
             instance = UnityEngine.Object.Instantiate(source);
@@ -103,20 +105,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Deformation
 
-        /// <summary>Applies impact and sustained compression in owner-local coordinates using cached vertex buffers.</summary>
-        /// <param name="owner">Stable gameplay root, never moved by this operation.</param>
-        /// <param name="pose">Frame's shared owner-local deformation.</param>
+        /// <summary>Deforms a renderer's vertices, normals and tangents with the current squash pose.</summary>
+        /// <param name="owner">Object whose local axes define the squash.</param>
+        /// <param name="pose">Squash pose shared by the mesh and attachments this frame.</param>
         internal void Apply(Transform owner, ElasticPose pose)
         {
             if (target == null || !Prepare())
                 return;
+            // Work in the object's space so every renderer squashes around the same point.
             Matrix4x4 toOwner = owner.worldToLocalMatrix * target.localToWorldMatrix;
             Matrix4x4 fromOwner = toOwner.inverse;
             Matrix4x4 normalToOwner = fromOwner.transpose;
             Matrix4x4 normalFromOwner = toOwner.transpose;
             Vector3 minimum = Vector3.positiveInfinity;
             Vector3 maximum = Vector3.negativeInfinity;
-            // Original positions and normals remain immutable, preventing accumulated shape drift.
+            // Start from the original mesh each frame to avoid adding deformation on top of itself.
             for (int index = 0; index < positions.Length; index++)
             {
                 output[index] = fromOwner.MultiplyPoint3x4(pose.Point(toOwner.MultiplyPoint3x4(positions[index])));
@@ -133,6 +136,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Vector3 normal = normalToOwner.MultiplyVector(normals[index]);
                 outputNormals[index] = normalFromOwner.MultiplyVector(pose.Normal(normal)).normalized;
             }
+            // Upload the buffers and keep enough bounds for the original skin and its squash.
             instance.SetVertices(output, 0, output.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
             if (outputNormals.Length > 0)
                 instance.SetNormals(outputNormals);

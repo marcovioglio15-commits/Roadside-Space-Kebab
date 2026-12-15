@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Collects independent preset drafts and resolves their combined configuration before any writes.</summary>
+    /// <summary>Collects preset drafts and checks the resulting configuration before Apply.</summary>
     internal sealed class PlayerPresetBatch : IDisposable
     {
         #region State
@@ -16,7 +16,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>Prepared asset properties owned by this synchronous confirmation.</summary>
+        /// <summary>Changes to write to the preset assets during Apply.</summary>
         internal IReadOnlyList<SerializedObject> Items => items;
 
         #endregion
@@ -25,22 +25,21 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Collection
 
-        /// <summary>Adds a prepared asset only when it contains an actual draft.</summary>
-        /// <param name="preset">Optional unapplied properties.</param>
+        /// <summary>Adds a preset's pending write to the batch when there is one.</summary>
+        /// <param name="preset">Properties to apply, or null for a clean draft.</param>
         private void Add(SerializedObject preset)
         {
-            // Clean sessions return null rather than a redundant asset operation.
             if (preset != null)
                 items.Add(preset);
         }
 
-        /// <summary>Prepares every dirty module without requiring other tabs to Apply first.</summary>
-        /// <param name="state">Workspace with independently retained drafts.</param>
-        /// <param name="warning">Receives the first conflict, retaining every draft.</param>
-        /// <returns>True when all asset baselines and raw values are valid.</returns>
+        /// <summary>Checks and stages changes from every edited module tab.</summary>
+        /// <param name="state">Player Studio session with the current drafts.</param>
+        /// <param name="warning">Receives the first reason Apply must stop.</param>
+        /// <returns>True when each draft can be staged for the same Apply.</returns>
         internal bool TryPrepare(PlayerStudioState state, out string warning)
         {
-            // Each module keeps its original destination even while other modules are edited.
+            // Stage each draft against the saved preset it was opened from.
             warning = string.Empty;
             if (state.Selection.MasterSession.HasChanges)
             {
@@ -76,10 +75,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Releases only properties allocated for this batch.</summary>
+        /// <summary>Disposes the pending property views when Apply finishes or stops.</summary>
         public void Dispose()
         {
-            // Prepared data must not survive its conflict checks into another Editor event.
             foreach (SerializedObject item in items)
                 item.Dispose();
             items.Clear();
@@ -89,51 +87,49 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Resolution
 
-        /// <summary>Finds the pending properties for one persistent asset.</summary>
-        /// <param name="asset">Original asset identity.</param>
-        /// <returns>Its prepared properties, or null when unchanged.</returns>
+        /// <summary>Finds the staged edits for a saved preset.</summary>
+        /// <param name="asset">Preset to look for.</param>
+        /// <returns>Its pending properties, or null when it has none.</returns>
         internal SerializedObject Find(UnityEngine.Object asset)
         {
-            // The batch is small and only queried at explicit validation boundaries.
             foreach (SerializedObject item in items)
                 if (item.targetObject == asset)
                     return item;
             return null;
         }
 
-        /// <summary>Reads a proposed master slot while retaining unchanged references.</summary>
+        /// <summary>Reads the preset that will occupy a master slot after Apply.</summary>
         /// <typeparam name="T">Preset type expected by the slot.</typeparam>
-        /// <param name="master">Original master.</param>
+        /// <param name="master">Master whose slot may change.</param>
         /// <param name="slot">Serialized slot name.</param>
         /// <param name="applied">Currently assigned module.</param>
-        /// <returns>The proposed or unchanged module asset.</returns>
+        /// <returns>The resulting preset, or null when the slot is empty.</returns>
         internal T Slot<T>(PlayerMasterPreset master, string slot, T applied) where T : ScriptableObject
         {
-            // A deliberately cleared slot must remain null.
+            // A draft can explicitly clear the slot. Use the saved value only when there is no master draft.
             SerializedObject candidate = Find(master);
             return candidate != null ? candidate.FindProperty(slot).objectReferenceValue as T : applied;
         }
 
-        /// <summary>Tests whether a slot or its selected module has pending changes.</summary>
+        /// <summary>Checks whether Apply changes a slot or the preset it will use.</summary>
         /// <typeparam name="T">Preset type stored in this slot.</typeparam>
-        /// <param name="master">Original master identity.</param>
+        /// <param name="master">Master whose slot may change.</param>
         /// <param name="slot">Serialized slot name.</param>
         /// <param name="applied">Currently assigned module.</param>
-        /// <returns>True when this batch affects the resulting module configuration.</returns>
+        /// <returns>True when the slot changes or its resulting preset has edits.</returns>
         internal bool Affects<T>(PlayerMasterPreset master, string slot, T applied) where T : ScriptableObject
         {
-            // A module no longer used by this player may still be saved for other users of that asset.
             T proposed = Slot(master, slot, applied);
             return proposed != applied || proposed != null && Find(proposed) != null;
         }
 
-        /// <summary>Validates a complete proposed master using disposable copies of every changed module.</summary>
-        /// <param name="master">Persistent master to evaluate.</param>
-        /// <param name="warning">Receives an incompatible combination of settings.</param>
-        /// <returns>True when all modules work together after this batch.</returns>
+        /// <summary>Checks the master's resulting configuration using copies of the edited presets.</summary>
+        /// <param name="master">Saved master to check.</param>
+        /// <param name="warning">Receives the first incompatible setting or reference.</param>
+        /// <returns>True when the resulting modules can be set up together.</returns>
         internal bool TryValidate(PlayerMasterPreset master, out string warning)
         {
-            // No shared asset is temporarily overwritten during combined validation.
+            // Apply the master edits to a copy, then replace edited slots with temporary preset copies.
             PlayerMasterPreset candidate = UnityEngine.Object.Instantiate(master);
             List<ScriptableObject> copies = new List<ScriptableObject>();
             try
@@ -155,7 +151,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             finally
             {
-                // Release candidates even when validation rejects a cross-module dependency.
+                // Remove the temporary presets even when the check fails.
                 foreach (ScriptableObject copy in copies)
                     UnityEngine.Object.DestroyImmediate(copy);
                 UnityEngine.Object.DestroyImmediate(candidate);

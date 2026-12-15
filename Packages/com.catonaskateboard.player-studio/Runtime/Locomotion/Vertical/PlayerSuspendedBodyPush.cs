@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Shares suspended-body collision response between walking and floating players.</summary>
+    /// <summary>Helps players push objects that a gravity field has suspended.</summary>
     public static class PlayerSuspendedBodyPush
     {
         #region Fields
@@ -14,23 +14,23 @@ namespace CatOnASkateboard.PlayerStudio
         #region Methods
         #region Ownership
 
-        /// <summary>Clears pulse ownership before a new Play session.</summary>
+        /// <summary>Clears registered gravity pulses on Play entry.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
             sources.Clear();
         }
 
-        /// <summary>Registers collision assistance independently of player gravity.</summary>
-        /// <param name="owner">Active pulse implementing body membership.</param>
-        /// <param name="settings">Existing mass and push response settings.</param>
+        /// <summary>Registers a pulse that lets the player push its floating bodies more easily.</summary>
+        /// <param name="owner">Pulse that can report which bodies it suspends.</param>
+        /// <param name="settings">Mass and push settings for this pulse.</param>
         public static void Register(Object owner, PlayerFloatSettings settings)
         {
             if (owner is IPlayerSuspensionSource && settings != null && settings.PushSuspendedBodies && settings.ValidatePush(out _))
                 sources[owner] = settings;
         }
 
-        /// <summary>Releases only the ending pulse's collision assistance.</summary>
+        /// <summary>Stops using this pulse for collision assistance when it ends.</summary>
         /// <param name="owner">Pulse being restored or disabled.</param>
         public static void Release(Object owner)
         {
@@ -40,19 +40,20 @@ namespace CatOnASkateboard.PlayerStudio
         #endregion
         #region Collision
 
-        /// <summary>Transfers closing speed once, using the strongest applicable mass advantage.</summary>
-        /// <param name="body">Actual contacted body.</param>
+        /// <summary>Shares impact speed between the player and a suspended body.</summary>
+        /// <param name="body">Rigidbody hit by the player controller.</param>
         /// <param name="normal">Surface normal pointing toward the player.</param>
-        /// <param name="velocity">Requested player velocity, reduced by the resolved resistance.</param>
-        /// <returns>True when an active pulse handles this contact.</returns>
+        /// <param name="velocity">Player velocity before and after the push.</param>
+        /// <returns>True when a registered pulse covers this contact.</returns>
         internal static bool TryPush(Rigidbody body, Vector3 normal, ref Vector3 velocity)
         {
-            // Authored floating scenery and fixed bodies never qualify merely because gravity is disabled.
+            // Only movable bodies can receive the push.
             if (body == null || body.isKinematic
                 || (body.constraints & RigidbodyConstraints.FreezePosition) == RigidbodyConstraints.FreezePosition)
                 return false;
             PlayerFloatSettings policy = null;
             float share = -1f;
+            // If fields overlap, use the one that sends the largest share into this body.
             foreach (KeyValuePair<Object, PlayerFloatSettings> source in sources)
                 if (source.Key != null && ((IPlayerSuspensionSource)source.Key).IsBodySuspended(body))
                 {
@@ -68,7 +69,7 @@ namespace CatOnASkateboard.PlayerStudio
             float closing = -Vector3.Dot(velocity - body.linearVelocity, normal);
             if (closing > 0f)
             {
-                // Compound contacts observe the new velocity rather than stacking identical impulses.
+                // Later hits from the same move see the updated velocities.
                 body.linearVelocity -= normal * (closing * share * policy.SuspendedPushSpeed);
                 velocity += normal * (closing * (1f - share));
                 body.WakeUp();

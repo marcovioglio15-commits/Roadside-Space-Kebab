@@ -7,17 +7,17 @@ using Object = UnityEngine.Object;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Builds an isolated import proposal before any tool values can change.</summary>
+    /// <summary>Reads a workbook into a temporary preset copy for preview.</summary>
     public static class ExcelImportService
     {
         #region Methods
         #region Preview
 
-        /// <summary>Previews exact cells and repeated rows using the linked preset's current schema.</summary>
-        /// <param name="context">Tool session retaining the current values.</param>
-        /// <param name="preset">Linked exchange configuration.</param>
-        /// <param name="path">Optional source override for explicit verification.</param>
-        /// <returns>An owned preview, including conversion errors.</returns>
+        /// <summary>Applies mapped cells and lists to a temporary copy and records changes and errors.</summary>
+        /// <param name="context">Open tool session that supplies the current preset values.</param>
+        /// <param name="preset">Layout linked to the active preset section.</param>
+        /// <param name="path">Workbook override. Null uses the path saved in the layout.</param>
+        /// <returns>Import preview to display and dispose when closed.</returns>
         public static ExcelImportPreview Preview(StudioPresetContext context, ExcelExchangePreset preset, string path = null)
         {
             if (context == null || !context.IsCurrent())
@@ -29,9 +29,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 ExcelMappingRules.Validate(context, preset, fields, false);
                 ExcelWorkbook workbook = ExcelWorkbookReader.Read(preview.Path);
                 HashSet<string> occupied = new HashSet<string>(StringComparer.Ordinal);
-                // Single values are independent from structural collection operations.
+                // Read standalone mappings before list operations change item counts.
                 foreach (ExcelCellMapping mapping in preset.Mappings.Where(mapping => ExcelMappingRules.Enabled(mapping, false) && mapping.Group.Length == 0))
                     ApplyCell(preview, mapping, workbook.Sheets, fields, ExcelAddress.Parse(mapping.Cell).Row, mapping.Indices, occupied);
+                // Build parent lists before resolving repeated rows inside them.
                 foreach (ExcelCollectionGroup group in preset.Groups.OrderBy(group => ExcelPropertyPath.Collections(group.Path).Length))
                 {
                     ExcelCellMapping[] columns = ExcelMappingRules.Columns(preset, group, false);
@@ -52,7 +53,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                             mapping: columns[0].Path, anchor: columns[0].Cell));
                     }
                 }
-                // Incomplete conversions must not produce misleading follow-on preset warnings.
+                // Run preset validation only after all mapped cells were converted.
                 if (!preview.Rows.Exists(row => row.Error))
                 {
                     string warning = context.Validate?.Invoke(preview.Proposal) ?? Validate(preview.Proposal);
@@ -71,15 +72,15 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return preview;
         }
 
-        /// <summary>Converts one mapped cell, recording errors without changing the real tool.</summary>
+        /// <summary>Converts one cell in the preview copy and records its value or error.</summary>
         /// <param name="preview">Isolated transaction.</param>
         /// <param name="mapping">Mapped property or parent key.</param>
         /// <param name="sheets">Available source sheets.</param>
-        /// <param name="fields">Scoped type metadata.</param>
-        /// <param name="row">Expanded source row.</param>
+        /// <param name="fields">Preset fields and types in the active section.</param>
+        /// <param name="row">Actual row being read for this mapping.</param>
         /// <param name="indices">Resolved collection element positions.</param>
-        /// <param name="occupied">Coordinates already consumed by this layout.</param>
-        /// <param name="original">Optional original element value for a rebuilt collection.</param>
+        /// <param name="occupied">Worksheet addresses already read by this preview.</param>
+        /// <param name="original">Previous display value when import already rebuilt the list.</param>
         /// <param name="item">Parent and item names shown in the review.</param>
         internal static void ApplyCell(ExcelImportPreview preview, ExcelCellMapping mapping,
             Dictionary<string, ExcelSheet> sheets, List<ExcelField> fields, int row, int[] indices, HashSet<string> occupied, string original = null, string item = "Preset values")
@@ -87,6 +88,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             string address = preview.Preset.Worksheet + "!" + ExcelAddress.Format(row, ExcelAddress.Parse(mapping.Cell).Column);
             try
             {
+                // Check the address before reading or changing the preset copy.
                 if (!occupied.Add(address))
                     throw new FormatException("Repeated mappings overlap at " + address);
                 if (!sheets.TryGetValue(preview.Preset.Worksheet, out ExcelSheet sheet))
@@ -94,6 +96,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 if (sheet.IsMerged(row, ExcelAddress.Parse(mapping.Cell).Column))
                     throw new FormatException("Unmerge this mapped cell before importing.");
                 ExcelCell cell = sheet.Get(row, ExcelAddress.Parse(mapping.Cell).Column);
+                // Parent keys locate items. Only data mappings write values.
                 if (mapping.Kind != ExcelMappingKind.Data || mapping.KeepEmpty && cell.Text.Length == 0 && cell.Formula.Length == 0)
                     return;
                 ExcelField field = fields.First(candidate => candidate.Path == mapping.Path);
@@ -110,9 +113,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Runs an existing simple preset validator as a warning on the proposal.</summary>
-        /// <param name="proposal">Detached typed preset.</param>
-        /// <returns>The original validation warning or an empty string.</returns>
+        /// <summary>Runs the preset's validation method when the source tool has no validator.</summary>
+        /// <param name="proposal">Temporary preset copy containing imported values.</param>
+        /// <returns>The preset warning, or empty when there is no warning or supported validator.</returns>
         private static string Validate(Object proposal)
         {
             MethodInfo method = proposal.GetType().GetMethod("TryValidate", new[] { typeof(string).MakeByRefType() });
@@ -123,7 +126,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                     && candidate.GetParameters().Last().ParameterType == typeof(string).MakeByRefType());
             if (method == null || method.ReturnType != typeof(bool))
                 return string.Empty;
-            // Out-only settings readers validate the snapshot without requiring live scene context.
+            // Settings readers can also validate a copy if they take only output parameters.
             object[] arguments = new object[method.GetParameters().Length];
             arguments[arguments.Length - 1] = string.Empty;
             return (bool)method.Invoke(proposal, arguments) ? string.Empty : (string)arguments[arguments.Length - 1];

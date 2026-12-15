@@ -2,14 +2,14 @@ using CatOnASkateboard.PlayerStudio;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Maps existing interaction cards to the categories used by weapon impact filters.</summary>
+    /// <summary>Maps object components to the categories selected by tool impact filters.</summary>
     internal static class InteractionImpactCategories
     {
         #region Methods
 
         #region Categories
 
-        /// <summary>Identifies the existing card without inspecting its runtime type metadata.</summary>
+        /// <summary>Finds the category for this interaction type or kind.</summary>
         /// <param name="interaction">Enabled component on the struck object.</param>
         /// <returns>The category for this card, or None for an unlisted interaction.</returns>
         internal static PlayerToolImpactInteraction Get(ObjectInteraction interaction)
@@ -23,8 +23,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             };
         }
 
-        /// <summary>Maps input cards through their stable interaction kind.</summary>
-        /// <param name="kind">Kind used by the single interaction card.</param>
+        /// <summary>Finds the impact category for a single interaction.</summary>
+        /// <param name="kind">Single interaction kind.</param>
         /// <returns>The matching impact category.</returns>
         private static PlayerToolImpactInteraction GetSingle(SingleInteractionKind kind)
         {
@@ -41,8 +41,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             };
         }
 
-        /// <summary>Maps extended and passive cards through their stable interaction kind.</summary>
-        /// <param name="kind">Kind used by the extended interaction card.</param>
+        /// <summary>Finds the impact category for an extended interaction.</summary>
+        /// <param name="kind">Extended interaction kind.</param>
         /// <returns>The matching impact category.</returns>
         private static PlayerToolImpactInteraction GetExtended(ExtendedInteractionKind kind)
         {

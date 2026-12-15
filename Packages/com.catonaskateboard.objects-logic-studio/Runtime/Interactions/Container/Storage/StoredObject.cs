@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Keeps one inventory instance and its shared suspension snapshot until the Dispenser retrieves it.</summary>
+    /// <summary>Keeps the original stored item and restores it when the dispenser takes it out.</summary>
     internal sealed class StoredObject
     {
         #region State
@@ -13,7 +13,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Original object retained in inventory.</summary>
+        /// <summary>Grab component on the original stored object.</summary>
         internal ObjectGrab Grab { get; }
 
         #endregion
@@ -22,21 +22,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Transfer
 
-        /// <summary>Captures original physics and interaction state after carry overrides have been released.</summary>
+        /// <summary>Saves the item's physics and interactions after Grab releases it.</summary>
         /// <param name="grab">Deposited object, including any assembled ingredient hierarchy.</param>
         internal StoredObject(ObjectGrab grab)
         {
-            // One snapshot is reused even if a later retrieval attempt fails.
+            // Keep the same snapshot if a failed withdrawal puts the item back.
             Grab = grab;
             state = new SuspendedItemState(grab.gameObject);
         }
 
-        /// <summary>Suspends the instance and arranges it inside its owning inventory.</summary>
-        /// <param name="container">Container retaining the original object.</param>
-        /// <param name="slot">Placement slot for visible storage.</param>
+        /// <summary>Pauses the item and places it inside the container.</summary>
+        /// <param name="container">Container keeping the original.</param>
+        /// <param name="slot">Index used to space visible items.</param>
         internal void Suspend(ObjectContainer container, int slot)
         {
-            // Hidden and visible inventory use identical interaction and collision restrictions.
+            // Suspend physics and interactions even when stored items stay visible.
             state.Suspend();
             Grab.transform.SetParent(container.transform, true);
             Grab.transform.localPosition = container.Settings.Position + container.Settings.Spacing * slot;
@@ -44,12 +44,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Grab.gameObject.SetActive(container.Settings.KeepVisible);
         }
 
-        /// <summary>Restores the original instance at the dispenser output before attempting its Grab.</summary>
+        /// <summary>Detaches the original and restores it at the dispenser outlet or pickup pose.</summary>
         /// <param name="position">World output position.</param>
         /// <param name="rotation">World output orientation.</param>
         internal void Restore(Vector3 position, Quaternion rotation)
         {
-            // Detaching first prevents the container's own body from becoming a competing grab owner.
+            // Detach while inactive so Grab sees the item's own physics hierarchy on activation.
             Grab.gameObject.SetActive(false);
             Grab.transform.SetParent(null, true);
             Grab.transform.SetPositionAndRotation(position, rotation);

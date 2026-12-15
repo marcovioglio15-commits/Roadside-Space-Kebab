@@ -2,16 +2,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Owns one preauthored panel on the scene Canvas without changing its hierarchy or Canvas state.</summary>
+    /// <summary>Gives the Hover Observer control of a panel on the scene Canvas.</summary>
     public abstract class ObserverHudPanel : MonoBehaviour
     {
         #region Serialized Fields
 
         [Header("Shared Scene UI")]
-        [Tooltip("Scene Canvas shared with the other gameplay panels.")]
+        [Tooltip("Screen-space overlay Canvas used by the gameplay HUD.")]
         [SerializeField]
         private Canvas canvas;
-        [Tooltip("Existing child rectangle hidden independently of the shared Canvas.")]
+        [Tooltip("Child to show and hide. Its parent and the other panels stay active.")]
         [SerializeField]
         private RectTransform panel;
 
@@ -25,13 +25,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Shared rendering surface used for screen-to-UI coordinate conversion.</summary>
+        /// <summary>Canvas used to convert screen positions to panel positions.</summary>
         public Canvas Canvas => canvas;
-        /// <summary>Existing presentation rectangle, authored before Play.</summary>
+        /// <summary>Child that contains the panel graphics.</summary>
         public RectTransform Panel => panel;
-        /// <summary>Whether an active observer owns this usable scene panel.</summary>
+        /// <summary>Whether the panel is assigned to an observer and ready to show.</summary>
         internal bool Ready => owner != null && PresentationReady;
-        /// <summary>Whether this active component can present on its authored scene Canvas.</summary>
+        /// <summary>Whether the panel and its Canvas are ready to use.</summary>
         protected bool PresentationReady => isActiveAndEnabled && canvas != null && canvas.isActiveAndEnabled && panel != null;
 
         #endregion
@@ -40,30 +40,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Ownership
 
-        /// <summary>Starts hidden without disabling sibling gameplay panels.</summary>
+        /// <summary>Keeps the panel hidden until an interaction needs it.</summary>
         protected virtual void OnEnable()
         {
             Hide();
         }
 
-        /// <summary>Releases presentation when the scene or the panel host is disabled.</summary>
+        /// <summary>Hides the panel and clears its observer when it is disabled.</summary>
         protected virtual void OnDisable()
         {
             Hide();
             owner = null;
         }
 
-        /// <summary>Claims an already validated panel for the current observer.</summary>
-        /// <param name="observer">Observer controlling this scene's gameplay view.</param>
+        /// <summary>Hands the panel to the current observer and clears any old display.</summary>
+        /// <param name="observer">Observer taking over the panel.</param>
         internal void Bind(HoverObserver observer)
         {
             if (owner == observer)
                 return;
+            // Hide content left over from the previous observer.
             Hide();
             owner = observer;
         }
 
-        /// <summary>Releases this observer's panel without affecting another owner's presentation.</summary>
+        /// <summary>Hides and releases the panel if the departing observer owns it.</summary>
         /// <param name="observer">Observer leaving gameplay.</param>
         internal void Unbind(HoverObserver observer)
         {
@@ -73,34 +74,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             owner = null;
         }
 
-        /// <summary>Checks exclusive presentation ownership before an interaction starts.</summary>
+        /// <summary>Checks that an observer can use the panel for an interaction.</summary>
         /// <param name="observer">Observer requesting the panel.</param>
-        /// <returns>True for the current owner of a usable panel.</returns>
+        /// <returns>True when the panel belongs to this observer and is ready.</returns>
         internal bool IsOwnedBy(HoverObserver observer) => Ready && owner == observer;
 
         #endregion
 
-        #region Presentation
+        #region Visibility and Setup
 
-        /// <summary>Hides only this panel, retaining its authored graphics for the next interaction.</summary>
+        /// <summary>Hides this panel while leaving the rest of the HUD available.</summary>
         public virtual void Hide()
         {
             if (panel != null && panel.gameObject.activeSelf)
                 panel.gameObject.SetActive(false);
         }
 
-        /// <summary>Reveals existing graphics after their content and layout have been updated.</summary>
+        /// <summary>Shows the panel after the caller sets its content and position.</summary>
         protected void ShowPanel()
         {
             if (!panel.gameObject.activeSelf)
                 panel.gameObject.SetActive(true);
         }
 
-        /// <summary>Validates the shared hierarchy once at binding or authoring boundaries.</summary>
-        /// <returns>True when the panel belongs to an existing screen-space scene Canvas.</returns>
+        /// <summary>Checks the panel hierarchy before the scene HUD takes control.</summary>
+        /// <returns>True when the panel uses the shared overlay Canvas and has no separate Canvas or physics body.</returns>
         public virtual bool IsValid()
         {
-            // Panels must not disable their controller or own nested rendering surfaces.
+            // Keep the controller outside the child that Hide turns off.
             return canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay && transform.IsChildOf(canvas.transform)
                 && panel != null && panel != transform && panel.IsChildOf(transform)
                 && GetComponentsInChildren<Canvas>(true).Length == 0

@@ -3,20 +3,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Draws compact selected-object grab geometry and an ideal launch preview without runtime debug objects.</summary>
+    /// <summary>Shows grab reach, the carry target and the expected throw arc in the Scene view.</summary>
     internal static class SingleInteractionGizmos
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Shows grab range and an aim-relative ballistic guide when a gameplay camera is available.</summary>
+        /// <summary>Draws the grab radius and previews the throw from the Scene view camera.</summary>
         /// <param name="grab">Selected Grab component.</param>
         /// <param name="type">Selection flags supplied by Unity.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Draw(ObjectGrab grab, GizmoType type)
         {
-            // Invalid authored values are left untouched and never reach Handles calculations.
             if (!grab.DrawGizmos || grab.Settings == null || !grab.Settings.TryValidate(out _))
                 return;
             Vector3 anchor = (grab.Settings.SolidHitOnly || grab.Settings.TargetMode == HoverTargetMode.CenterCollider) ? grab.transform.position : grab.WorldTarget;
@@ -31,7 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (grab.IsHeld)
                 using (new Handles.DrawingScope(new Color(0.3f, 1f, 0.55f)))
                 {
-                    // The gap between requested and resolved pose makes blocking contacts easy to inspect.
+                    // The line shows the gap between the held item and its requested carry point.
                     Handles.DrawDottedLine(grab.transform.position, grab.CarryTarget, 4f);
                     Handles.SphereHandleCap(0, grab.CarryTarget, Quaternion.identity, size, EventType.Repaint);
                     Handles.Label(grab.CarryTarget, "Carry target");
@@ -52,7 +51,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Vector3 previous = grab.transform.position;
             using (new Handles.DrawingScope(new Color(0.3f, 0.85f, 1f)))
             {
-                // This deliberately ideal guide excludes drag, contacts and frozen axes.
+                // Plot the expected arc using the launch speed and gravity alone.
                 for (int step = 1; step <= 20; step++)
                 {
                     float time = step * 0.075f;
@@ -60,7 +59,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Handles.DrawLine(previous, point);
                     previous = point;
                 }
-                Handles.Label(previous, "Throw · ideal arc from Scene view aim");
+                Handles.Label(previous, "Throw arc from Scene view");
             }
         }
 

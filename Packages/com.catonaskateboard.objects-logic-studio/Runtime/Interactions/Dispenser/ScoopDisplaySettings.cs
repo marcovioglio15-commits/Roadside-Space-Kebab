@@ -3,42 +3,42 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses local supply magnets or offsets from a triggering contact's docking slot.</summary>
+    /// <summary>Chooses whether displayed stock uses local slots or follows a contact magnet.</summary>
     public enum ScoopMagnetMode { Custom, ContactMagnet }
 
-    /// <summary>Configures floating stock around custom positions or a captured contact slot.</summary>
+    /// <summary>Sets how the dispenser shows, floats and restocks scoop portions.</summary>
     [Serializable]
     public sealed class ScoopDisplaySettings
     {
         #region Fields
 
         [Header("Floating Supply")]
-        [Tooltip("Use local magnets or the matching Modify By Contact slot of the item that loads this supply.")]
+        [Tooltip("Place portions at custom points or around the contact magnet used to load them.")]
         public ScoopMagnetMode Placement;
         [Tooltip("Maximum portions this ingredient can supply in one scoop.")]
         [Range(1, 32)]
         public int ScoopLimit = 32;
-        [Tooltip("Refill empty supply for a fresh compatible container. Also allows loading packs into Custom placement.")]
+        [Tooltip("Refill empty supply for a new compatible container. Custom placement can also be loaded by packs.")]
         public bool RestockForNewContainer;
-        [Tooltip("Optional prefab used for restock. Leave empty to use the initial portion prefab.")]
+        [Tooltip("Prefab to use for refills. Leave empty to reuse the starting portion.")]
         public GameObject RestockPrefab;
-        [Tooltip("Uniform scale multiplier for the restock prefab. Use smaller values for densely spaced magnets.")]
+        [Tooltip("Scale multiplier for portions made with the restock prefab.")]
         [Range(0.05f, 2f)]
         public float RestockScale = 1f;
         [Tooltip("Visible portions when supply is unlimited.")]
         [Range(1, 100)]
         public int VisibleCount = 1;
-        [Tooltip("One position per visible portion. Relative to the dispenser pivot in Custom, or to the selected slot in Contact Magnet.")]
+        [Tooltip("One point per visible portion. Custom uses the dispenser pivot. Contact Magnet uses the chosen slot.")]
         public Vector3[] Magnets = { Vector3.zero };
         [Tooltip("Maximum drift in metres on each local axis.")]
         public Vector3 Drift = new Vector3(0.02f, 0.015f, 0.02f);
-        [Tooltip("Approximate cycles per second of the floating motion.")]
+        [Tooltip("How many times per second the portions bob.")]
         [Range(0.05f, 3f)]
         public float Speed = 0.45f;
-        [Tooltip("Shape of the vertical bob. Higher values keep portions lower for longer and briefly reach the full height.")]
+        [Tooltip("Higher values keep portions low for longer before the top of each bob.")]
         [Range(1f, 5f)]
         public float BobCrestPower = 1f;
-        [Tooltip("Remaining visible counts after successive scoops. A batch advances at most one step and may remove extra stock to reach it.")]
+        [Tooltip("Stock levels after successive scoops. Each batch can advance one step and remove extra portions to reach it.")]
         public int[] Steps = Array.Empty<int>();
 
         #endregion
@@ -47,14 +47,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks supply positions, floating motion and decreasing stock steps.</summary>
+        /// <summary>Checks the slots, motion and stock levels needed by the display.</summary>
         /// <param name="count">Number of portions displayed after activation.</param>
         /// <param name="warning">Receives the first configuration problem.</param>
         /// <returns>True when the display can start.</returns>
         internal bool TryValidate(int count, out string warning)
         {
-            // Every slot is required and all offsets must be safe for transform writes.
-            warning = "Use a Scoop Limit from 1 to 32, valid supply positions, non-negative drift and positive floating timing and restock scale.";
+            // Custom needs one offset per portion. A single contact portion can use the magnet pose directly.
+            warning = "Use 1–32 as the Scoop Limit. Check the slot count, drift, bob settings and restock scale.";
             if (ScoopLimit is < 1 or > 32 || RestockForNewContainer && RestockPrefab != null && !InteractionValues.Positive(RestockScale)
                 || count < 1 || Placement is not (ScoopMagnetMode.Custom or ScoopMagnetMode.ContactMagnet)
                 || (Placement == ScoopMagnetMode.Custom || count > 1) && (Magnets == null || Magnets.Length != count)
@@ -67,8 +67,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     if (!InteractionValues.Finite(magnet))
                         return false;
 
-            // Steps describe visible stock, including zero for an exhausted interaction.
-            warning = "Scoop steps must be non-negative and strictly decrease from the initial count.";
+            // Each step must reduce the previous count. The last can empty the display.
+            warning = "Each scoop step must be below the previous stock count and at least zero.";
             if (Steps == null)
                 return false;
             foreach (int step in Steps)

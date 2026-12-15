@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Performs bounded visibility queries with reused buffers and conservative overflow handling.</summary>
+    /// <summary>Finds owned collider hits and checks whether a solid obstacle blocks sight.</summary>
     internal sealed class HoverPhysics
     {
         #region State
@@ -29,7 +29,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when an enabled owned collider was hit.</returns>
         internal static bool TryCursorHit(Ray ray, IReadOnlyList<Collider> colliders, int cameraMask, float distance, out Vector3 point, bool solidOnly = false)
         {
-            // Collider.Raycast includes target triggers without making unrelated triggers obstruct sight.
+            // Test the target's colliders directly so its triggers can be valid aim surfaces.
             point = default;
             bool found = false;
             for (int index = 0; index < colliders.Count; index++)
@@ -54,7 +54,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True only when all relevant colliders are known and none blocks sight.</returns>
         internal bool HasSight(HoverObserver observer, ObjectHover target, Vector3 point)
         {
-            // Hover and Grab share the same conservative obstruction policy.
             return HasSight(observer, target.transform, point, target.Settings.ObstacleMask);
         }
 
@@ -67,7 +66,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when no external solid collider blocks the complete sight segment.</returns>
         internal bool HasSight(HoverObserver observer, Transform target, Vector3 point, int mask, ISet<Collider> extra = null)
         {
-            // Query the observer's physics scene, including projects using local physics scenes.
+            // Sight uses the physics scene containing the view.
             PhysicsScene scene = observer.View.gameObject.scene.GetPhysicsScene();
             Vector3 origin = observer.View.transform.position;
             Vector3 segment = point - origin;
@@ -75,9 +74,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (IsFull(count, overlaps.Length, observer))
                 return false;
 
-            // Carried items belong to the player even when Grab keeps them outside the player hierarchy.
+            // A held object can sit outside the player hierarchy and still needs to be skipped.
             Transform carried = observer.HeldObject != null ? observer.HeldObject.transform : null;
-            // Rays do not report a collider containing their origin; check that case explicitly.
+            // The overlap check catches a blocker at the camera that the ray could miss.
             for (int index = 0; index < count; index++)
                 if (Blocks(overlaps[index], observer.Player, target, carried, extra))
                     return false;
@@ -87,7 +86,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (IsFull(count, hits.Length, observer))
                 return false;
 
-            // Results are unordered, so every returned collider must be inspected.
+            // Ray hits can arrive in any order. Check every returned collider.
             for (int index = 0; index < count; index++)
                 if (Blocks(hits[index].collider, observer.Player, target, carried, extra))
                     return false;
@@ -98,7 +97,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Filtering
 
-        /// <summary>Separates external occluders from the player and hovered object's own hierarchy.</summary>
+        /// <summary>Checks whether a hit belongs to an outside obstacle rather than the player or target.</summary>
         /// <param name="collider">Collider returned by the physics scene.</param>
         /// <param name="player">Flagged player root.</param>
         /// <param name="target">Hovered object root.</param>
@@ -107,21 +106,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True for an external solid collider.</returns>
         private static bool Blocks(Collider collider, Transform player, Transform target, Transform carried, ISet<Collider> extra)
         {
-            // Transform ownership avoids runtime reflection and per-query component searches.
             return collider != null && !collider.transform.IsChildOf(player) && !collider.transform.IsChildOf(target)
                 && (carried == null || !collider.transform.IsChildOf(carried))
                 && !(collider.attachedRigidbody is Rigidbody body && body.TryGetComponent(out ObjectGrab grab) && player != null && grab.Carrier == player)
                 && (extra == null || !extra.Contains(collider));
         }
 
-        /// <summary>Fails closed when a fixed buffer cannot prove that all hits were returned.</summary>
+        /// <summary>Warns once and blocks the target when the result buffer may have missed an obstacle.</summary>
         /// <param name="count">Number of populated entries.</param>
         /// <param name="capacity">Maximum entries in the reusable array.</param>
         /// <param name="context">Observer receiving the one-time diagnostic.</param>
         /// <returns>True when the query may have omitted a blocker.</returns>
         private bool IsFull(int count, int capacity, Object context)
         {
-            // No growth or allocating fallback occurs in the frame loop.
             if (count < capacity)
                 return false;
             if (!overflowReported)

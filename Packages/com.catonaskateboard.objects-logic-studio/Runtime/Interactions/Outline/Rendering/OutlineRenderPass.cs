@@ -7,18 +7,18 @@ using UnityEngine.Rendering.Universal;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Masks visible geometry once and adds glow only along its silhouette.</summary>
+    /// <summary>Draws a mask of visible outline surfaces, then adds glow along their edges.</summary>
     internal sealed class OutlineRenderPass : ScriptableRenderPass
     {
         #region Pass Data
 
-        /// <summary>Retains the renderer list needed by the mask pass.</summary>
+        /// <summary>Renderers the mask pass draws for this camera.</summary>
         private sealed class MaskData
         {
             internal RendererListHandle Renderers;
         }
 
-        /// <summary>Retains the mask and shared material for one composite invocation.</summary>
+        /// <summary>Mask and material used to add glow to this camera's image.</summary>
         private sealed class CompositeData
         {
             internal TextureHandle Mask;
@@ -45,11 +45,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Setup
 
-        /// <summary>Requests scene depth and composites outlines after bloom has processed the scene.</summary>
-        /// <param name="sharedMaterial">Shared two-pass silhouette material.</param>
+        /// <summary>Requests scene depth and places the glow pass after post-processing.</summary>
+        /// <param name="sharedMaterial">Material with the mask and glow passes.</param>
         internal OutlineRenderPass(Material sharedMaterial)
         {
-            // Scene bloom stays active; the later outline composite cannot enter its source image.
+            // Draw after bloom so the outline stays inside the silhouette.
             material = sharedMaterial;
             renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             ConfigureInput(ScriptableRenderPassInput.Depth);
@@ -59,16 +59,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Graph
 
-        /// <summary>Registers transient surface masks and the final additive composite in URP's render graph.</summary>
-        /// <param name="graph">Current camera render graph.</param>
-        /// <param name="frameData">Culling results, camera descriptors and active render targets.</param>
+        /// <summary>Adds the outline mask and glow passes to the camera's render graph.</summary>
+        /// <param name="graph">URP render graph for this camera.</param>
+        /// <param name="frameData">Camera settings, visible renderers and active targets.</param>
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
         {
-            // Matching final scene depth preserves source culling and alpha cuts, including transparent cutouts.
             UniversalResourceData resources = frameData.Get<UniversalResourceData>();
             UniversalCameraData camera = frameData.Get<UniversalCameraData>();
             UniversalRenderingData rendering = frameData.Get<UniversalRenderingData>();
             UniversalLightData lights = frameData.Get<UniversalLightData>();
+            // Store mask colour, edge width and the rendered surface depth in temporary targets.
             RenderTextureDescriptor descriptor = camera.cameraTargetDescriptor;
             descriptor.depthBufferBits = 0;
             descriptor.graphicsFormat = GraphicsFormat.R16G16B16A16_SFloat;
@@ -78,6 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             DrawingSettings drawing = RenderingUtils.CreateDrawingSettings(shaderTags, rendering, camera, lights, camera.defaultOpaqueSortFlags);
             drawing.overrideMaterial = material;
             drawing.overrideMaterialPassIndex = 0;
+            // Draw only marked renderers still visible to this camera.
             FilteringSettings filter = new FilteringSettings(RenderQueueRange.all, camera.camera.cullingMask, OutlineRendererState.RenderingLayer);
             RendererListParams parameters = new RendererListParams(rendering.cullResults, drawing, filter);
             using (IRasterRenderGraphBuilder builder = graph.AddRasterRenderPass("Object Glow Surfaces", out MaskData data, maskSampler))
@@ -102,21 +103,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Renders the culled original surfaces with per-object glow data.</summary>
-        /// <param name="data">Renderer list belonging to this camera.</param>
-        /// <param name="context">Validated raster commands for the mask targets.</param>
+        /// <summary>Draws the selected mesh surfaces into the outline mask.</summary>
+        /// <param name="data">Visible marked renderers for this camera.</param>
+        /// <param name="context">Commands for drawing the mask.</param>
         private static void DrawMask(MaskData data, RasterGraphContext context)
         {
-            // Native renderer lists preserve skinning, submeshes and LOD culling.
+            // Draw the same skinned meshes, submeshes and LODs as the scene.
             context.cmd.DrawRendererList(data.Renderers);
         }
 
-        /// <summary>Adds edge light to existing camera color while preserving its alpha.</summary>
-        /// <param name="data">Surface mask and shared composite material.</param>
-        /// <param name="context">Validated raster commands for the camera target.</param>
+        /// <summary>Adds edge light to the camera image and keeps its alpha.</summary>
+        /// <param name="data">Surface mask and material that adds glow.</param>
+        /// <param name="context">Commands for drawing into the camera image.</param>
         private static void DrawGlow(CompositeData data, RasterGraphContext context)
         {
-            // Additive blending loads existing camera color without sampling and writing the same texture.
+            // Blend into camera colour while reading the mask as the source.
             Blitter.BlitTexture(context.cmd, data.Mask, new Vector4(1f, 1f, 0f, 0f), data.Material, 1);
         }
 

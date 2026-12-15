@@ -3,18 +3,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Overrides a dialogue tree for one occurrence or from a threshold onward.</summary>
+    /// <summary>Uses another dialogue tree at a given spawn number.</summary>
     [Serializable]
     public sealed class DialogueSpawnTree
     {
         #region Fields
         [Header("Spawn Tree")]
-        [Tooltip("Exact wins for its single occurrence; From uses the highest applicable threshold.")]
+        [Tooltip("Exact matches this spawn only. From matches this spawn and later ones. Exact wins over any From rule.")]
         public OrderSpawnMatch Match;
-        [Tooltip("One-based prefab spawn occurrence shared with Available Orders.")]
+        [Tooltip("Prefab spawn number, starting at one. Uses the same count as Available Orders.")]
         [Range(1, 10000)]
         public int Spawn = 1;
-        [Tooltip("Conversation used when this spawn rule wins.")]
+        [Tooltip("Dialogue tree used when this rule matches.")]
         public DialogueTree Tree;
         #endregion
     }

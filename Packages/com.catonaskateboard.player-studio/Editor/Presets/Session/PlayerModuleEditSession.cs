@@ -5,22 +5,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Retains an Input or Camera proposal independently of its temporary Inspector object.</summary>
+    /// <summary>Keeps Input, Camera or Tools edits in JSON and exposes a copy for the tab controls.</summary>
     [Serializable]
     internal sealed class PlayerModuleEditSession
     {
         #region Serialized Fields
 
         [Header("Source and Draft")]
-        [Tooltip("Original module asset; it is never edited by the temporary Inspector object.")]
+        [Tooltip("Saved module preset to update on Apply.")]
         [SerializeField]
         private ScriptableObject source;
 
-        [Tooltip("Source values captured when this session was opened or discarded.")]
+        [Tooltip("Preset values last loaded. Apply compares them with the current source.")]
         [SerializeField]
         private string baseline = string.Empty;
 
-        [Tooltip("Unconfirmed module values retained across reload and workspace recovery.")]
+        [Tooltip("Pending module values kept across script reloads.")]
         [SerializeField]
         private string draft = string.Empty;
 
@@ -28,18 +28,25 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Editor Cache
 
-        [NonSerialized] private ScriptableObject working;
-        [NonSerialized] private SerializedObject editor;
-        [NonSerialized] private string cached;
-        [NonSerialized] private UnityEngine.Object draftOwner;
+        [NonSerialized]
+        private ScriptableObject working;
+
+        [NonSerialized]
+        private SerializedObject editor;
+
+        [NonSerialized]
+        private string cached;
+
+        [NonSerialized]
+        private UnityEngine.Object draftOwner;
 
         #endregion
 
         #region Properties
 
-        /// <summary>The only persistent asset this session may update.</summary>
+        /// <summary>Preset that opened this draft.</summary>
         public ScriptableObject Source => source;
-        /// <summary>Raw differences remain pending even when a source reference disappears.</summary>
+        /// <summary>Whether the draft differs from the values last loaded.</summary>
         public bool HasChanges => draft != baseline;
 
         #endregion
@@ -48,31 +55,30 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Draft
 
-        /// <summary>Follows the applied slot only when no draft would be abandoned.</summary>
-        /// <param name="asset">Input or Camera asset currently assigned to the master.</param>
+        /// <summary>Loads the current slot while the draft is clean.</summary>
+        /// <param name="asset">Input, Camera or Tools preset assigned to the master.</param>
         public void Refresh(ScriptableObject asset)
         {
-            // Slot changes never redirect an unfinished proposal to a different asset.
+            // Keep pending edits with their original preset.
             if (HasChanges)
                 return;
             source = asset;
             Discard();
         }
 
-        /// <summary>Reloads applied values without writing to the source.</summary>
+        /// <summary>Replaces the pending values with the current preset values.</summary>
         public void Discard()
         {
-            // JsonUtility captures user fields and excludes temporary object names and hide flags.
             baseline = source != null ? JsonUtility.ToJson(source) : string.Empty;
             draft = baseline;
         }
 
-        /// <summary>Returns a cached Editor-only copy suitable for conditional serialized fields.</summary>
-        /// <param name="owner">Optional window whose retained draft owns Undo for delayed field edits.</param>
-        /// <returns>The temporary SerializedObject, or null without a source.</returns>
+        /// <summary>Gets the editable preset copy and loads the latest draft values into it.</summary>
+        /// <param name="owner">Window to record for Undo when a field menu changes the draft.</param>
+        /// <returns>The serialized view of the copy, or null when the slot is empty.</returns>
         public SerializedObject GetEditor(UnityEngine.Object owner = null)
         {
-            // Rebuild only after a source type change; ordinary repaints reuse this object.
+            // Reuse the same copy while drawing this preset type.
             if (owner != null)
                 draftOwner = owner;
             if (source == null)
@@ -86,6 +92,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 StudioFieldMenu.BeforeChange += BeforePaste;
                 StudioFieldMenu.Changed += AfterPaste;
             }
+            // Reapply the stored values after a draft edit, reload or discard.
             if (cached != draft)
             {
                 JsonUtility.FromJsonOverwrite(draft, working);
@@ -95,18 +102,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return editor;
         }
 
-        /// <summary>Copies temporary Inspector input into the serialized draft after the window records Undo.</summary>
+        /// <summary>Stores edits from the temporary preset after the window records Undo.</summary>
         public void Capture()
         {
-            // Only the temporary clone changes here; the source remains untouched until Apply.
             editor.ApplyModifiedPropertiesWithoutUndo();
             draft = cached = JsonUtility.ToJson(working);
         }
 
-        /// <summary>Releases transient Inspector resources without abandoning serialized values.</summary>
+        /// <summary>Unhooks field menu events and releases the temporary preset.</summary>
         public void Dispose()
         {
-            // Window close and script reload must not leak hidden ScriptableObjects.
+            // Keep the stored JSON so the next editor copy can resume the draft.
             StudioFieldMenu.BeforeChange -= BeforePaste;
             StudioFieldMenu.Changed -= AfterPaste;
             editor?.Dispose();
@@ -117,20 +123,20 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             cached = null;
         }
 
-        /// <summary>Records the retained window state before Paste changes its temporary module.</summary>
-        /// <param name="edited">Object targeted by the shared field menu.</param>
+        /// <summary>Records this window for Undo before its field menu pastes a value.</summary>
+        /// <param name="edited">Preset copy targeted by Paste.</param>
         private void BeforePaste(UnityEngine.Object edited)
         {
-            // Recording the window preserves the actual serialized session, not only its disposable inspector copy.
+            // Ignore Paste events for other windows and copies.
             if (edited == working && draftOwner != null)
                 Undo.RecordObject(draftOwner, "Paste Player Module Field");
         }
 
-        /// <summary>Captures a delayed Paste into the module's persistent proposal.</summary>
-        /// <param name="edited">Object changed by the shared field menu.</param>
+        /// <summary>Stores a paste from the field menu in this draft.</summary>
+        /// <param name="edited">Preset copy changed by Paste.</param>
         private void AfterPaste(UnityEngine.Object edited)
         {
-            // Capture keeps the next repaint from restoring the previous JSON draft over the pasted value.
+            // Save the pasted value before the next repaint reads the draft.
             if (edited != working)
                 return;
             editor.Update();
@@ -143,26 +149,25 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Confirmation
 
-        /// <summary>Validates the active module fields on its temporary copy.</summary>
-        /// <param name="warning">Receives unsupported roles or numeric values.</param>
-        /// <param name="toolSwitching">Whether selection roles are used by the pending player configuration.</param>
-        /// <returns>True when this proposal can be confirmed.</returns>
+        /// <summary>Checks current draft values on the temporary preset.</summary>
+        /// <param name="warning">Receives the first setting or action to fix.</param>
+        /// <param name="toolSwitching">Whether Input needs actions for switching tools.</param>
+        /// <returns>True when the module settings pass their checks.</returns>
         public bool TryValidate(out string warning, bool toolSwitching = true)
         {
-            // Validation reads current raw draft values, including invalid values still being edited.
             GetEditor();
             return PlayerModuleValidation.TryValidate(working, out warning, toolSwitching);
         }
 
-        /// <summary>Prepares pending properties after checking source identity and outside changes.</summary>
-        /// <param name="assigned">Asset still assigned to the current master slot.</param>
-        /// <param name="changes">Receives properties for the shared transaction.</param>
-        /// <param name="warning">Receives a conflict or validation warning.</param>
-        /// <param name="toolSwitching">Whether the resulting player configuration uses tool selection roles.</param>
-        /// <returns>True when the unchanged source can receive this proposal.</returns>
+        /// <summary>Checks the source and stages the draft for the shared Apply operation.</summary>
+        /// <param name="assigned">Preset currently assigned to the master slot.</param>
+        /// <param name="changes">Receives pending properties for the caller to apply and dispose, if any.</param>
+        /// <param name="warning">Receives the reason Apply must stop.</param>
+        /// <param name="toolSwitching">Whether the resulting setup uses tool switching actions.</param>
+        /// <returns>True when the source and draft pass the checks, including when there are no edits.</returns>
         public bool TryPrepare(ScriptableObject assigned, out SerializedObject changes, out string warning, bool toolSwitching = true)
         {
-            // Never write to a redirected slot or save over external Inspector changes.
+            // Compare the slot and values with the source that opened the draft.
             changes = null;
             warning = string.Empty;
             if (!HasChanges)
@@ -175,6 +180,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             if (!TryValidate(out warning, toolSwitching))
                 return false;
+            // Stage visible fields and keep the original script link.
             changes = new SerializedObject(source);
             using SerializedProperty property = editor.GetIterator();
             if (property.NextVisible(true))

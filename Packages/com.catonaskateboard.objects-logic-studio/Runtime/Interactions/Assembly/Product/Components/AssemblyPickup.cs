@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Routes empty-hand finalization through the same input arbitration and targeting as ordinary pickup.</summary>
+    /// <summary>Lets an empty-handed player finish a ready recipe through the pickup controls.</summary>
     internal sealed class AssemblyPickup
     {
         #region State
@@ -18,11 +18,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Local Grab binding, or the standalone product's explicitly selected finalization action.</summary>
+        /// <summary>Action that starts this product's finalization hold.</summary>
         internal InputActionReference Action => Owner.Settings.Charge.Action;
-        /// <summary>Product and proxy surfaces cached together when the composition changes.</summary>
+        /// <summary>Product and ingredient proxy colliders used to aim at the stack.</summary>
         internal Collider[] Colliders => colliders;
-        /// <summary>Whether this assembled recipe still needs its empty-hand pickup confirmation.</summary>
+        /// <summary>Whether the ready recipe can still be finalized.</summary>
         internal bool Waiting => Owner != null && Owner.RecipeReady && !Owner.IsFinalized && Owner.Item != null && !Owner.Item.IsReserved
             && Owner.Available(InteractionChannels.Assembly);
 
@@ -30,7 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Lifecycle
 
-        /// <summary>Captures the product's optional carry feature without adding runtime components.</summary>
+        /// <summary>Remembers the product and its Grab, if present, for pickup after finalization.</summary>
         /// <param name="owner">Product whose existing interactions will be unlocked.</param>
         internal AssemblyPickup(ObjectAssemblyProduct owner)
         {
@@ -38,7 +38,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Grab = owner.GetComponent<ObjectGrab>();
         }
 
-        /// <summary>Clears only scene discovery when Play retains static data.</summary>
+        /// <summary>Clears the previous Play session's list of products.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
@@ -60,7 +60,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             SingleInteractionRegistry.Invalidate();
         }
 
-        /// <summary>Refreshes geometry only when composition changes, not while awaiting input.</summary>
+        /// <summary>Refreshes the aim colliders when the composition changes.</summary>
         internal void RefreshGeometry()
         {
             colliders = Owner.GetComponentsInChildren<Collider>(true);
@@ -69,9 +69,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Pickup
 
-        /// <summary>Tests the product using its Grab targeting or an explicitly authored standalone target.</summary>
+        /// <summary>Checks the recipe's finalization target while the player's hands are empty.</summary>
         /// <param name="observer">Player and camera providing empty-hand targeting.</param>
-        /// <param name="targeting">Shared nonallocating targeting service.</param>
+        /// <param name="targeting">Shared reach and obstruction checks.</param>
         /// <param name="score">Receives the candidate distance for normal pickup arbitration.</param>
         /// <returns>True when a pending finalization is reachable.</returns>
         internal bool Eligible(HoverObserver observer, InteractionTargeting targeting, out float score)
@@ -80,15 +80,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!Waiting || observer.HeldObject != null)
                 return false;
             TransferTargetSettings target = Owner.Settings.Charge.Target;
-            return targeting.Eligible(observer, Owner.transform, colliders, Owner.transform.TransformPoint(target.Offset),
-                target.Distance, target.Mode, target.Mode == HoverTargetMode.Cursor ? float.PositiveInfinity : target.CenterRadius,
-                target.ObstacleMask, target.SolidHitOnly, out score);
+            return Aim(observer, targeting, Owner.transform, colliders, Owner.transform.TransformPoint(target.Offset), target, out score);
         }
 
-        /// <summary>Finalizes appearance and gates, then starts an available Grab with the same button press.</summary>
+        /// <summary>Applies the same aim and reach checks for finalizing and dismantling a stack.</summary>
+        /// <param name="observer">Player and camera supplying the aim.</param>
+        /// <param name="targeting">Shared reach and obstruction checks.</param>
+        /// <param name="root">Product or station hierarchy.</param>
+        /// <param name="surfaces">Colliders that can be aimed at.</param>
+        /// <param name="anchor">World-space aim fallback.</param>
+        /// <param name="target">Configured completion target.</param>
+        /// <param name="score">Receives the candidate distance.</param>
+        /// <param name="extra">Preview colliders outside the station hierarchy.</param>
+        /// <returns>True when the aim can reach the composition.</returns>
+        internal static bool Aim(HoverObserver observer, InteractionTargeting targeting, Transform root, IReadOnlyList<Collider> surfaces,
+            Vector3 anchor, TransferTargetSettings target, out float score, ISet<Collider> extra = null)
+        {
+            return targeting.Eligible(observer, root, surfaces, anchor,
+                target.Distance, target.Mode, target.Mode == HoverTargetMode.Cursor ? float.PositiveInfinity : target.CenterRadius,
+                target.ObstacleMask, target.SolidHitOnly, out score, extra: extra);
+        }
+
+        /// <summary>Finalizes the recipe, signals completion and tries Grab if the hold can also pick it up.</summary>
         /// <param name="observer">Observer whose carry slot must still be empty.</param>
         /// <param name="carried">Receives the grabbed product when carrying is supported and available.</param>
-        /// <param name="allowGrab">Whether this completed input may also execute the product's compatible Grab.</param>
+        /// <param name="allowGrab">Whether the same press can also pick up the product.</param>
         /// <returns>True when this press finalized the product.</returns>
         internal bool Execute(HoverObserver observer, out ObjectGrab carried, bool allowGrab = true)
         {
@@ -97,7 +113,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             Owner.ConfirmPickup();
             Owner.PublishPending();
-            // Completion listeners may consume, disable or move the product before a same-input pickup.
+            // Let Grab check availability again. A completion listener may have removed or moved the product.
             if (allowGrab && Grab != null && Grab.Begin(observer))
                 carried = Grab;
             return true;

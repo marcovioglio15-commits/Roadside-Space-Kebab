@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Prepares matching scene controllers before a preset save and updates them in the same Undo group.</summary>
+    /// <summary>Checks and updates the scene Character Controllers that use an edited Body.</summary>
     internal sealed class PlayerBodySceneChange
     {
         #region State
@@ -19,21 +19,21 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Preparation
 
-        /// <summary>Checks all loaded scene instances before the preset or any controller is changed.</summary>
-        /// <param name="serialized">Preset view containing the proposed Body dimensions or master slot.</param>
-        /// <param name="transformSession">Optional pose proposal included in the same confirmation.</param>
-        /// <param name="change">Receives the prepared scene changes, including an empty plan when no player matches.</param>
-        /// <param name="warning">Receives a candidate or instance incompatibility without changing data.</param>
-        /// <returns>True when every affected native controller accepts the candidate Body.</returns>
+        /// <summary>Checks the Body settings against every affected controller before Apply.</summary>
+        /// <param name="serialized">Pending Body edits and master slot choices.</param>
+        /// <param name="transformSession">Pose session used to check the Body at its proposed transform.</param>
+        /// <param name="change">Receives the controller changes, which can be empty.</param>
+        /// <param name="warning">Receives the first problem with a Body or scene player.</param>
+        /// <returns>True when every matching controller can use the Body.</returns>
         public static bool TryPrepare(PlayerPresetBatch serialized, PlayerTransformEditSession transformSession,
             out PlayerBodySceneChange change, out string warning)
         {
-            // Read candidate properties before ApplyModifiedProperties changes the shared asset.
+            // Read pending values first, while the saved preset still has its original settings.
             change = new PlayerBodySceneChange();
             warning = string.Empty;
             foreach (PlayerHost host in UnityEngine.Object.FindObjectsByType<PlayerHost>(FindObjectsInactive.Include))
             {
-                // A shared Body affects all masters using it; a slot assignment affects only its master.
+                // A Body edit reaches every master using it. A slot change reaches its own master.
                 if (!IsAffected(host, serialized))
                     continue;
                 if (!TryReadCandidate(serialized, host.MasterPreset, out PlayerBodySettings settings, out warning)
@@ -50,16 +50,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Combines a pending Body slot with the draft on that selected asset.</summary>
-        /// <param name="batch">All properties joining the confirmation.</param>
-        /// <param name="master">Master whose resulting body is requested.</param>
-        /// <param name="settings">Receives the proposed collision geometry.</param>
+        /// <summary>Reads the dimensions from the Body slot and values that Apply will save.</summary>
+        /// <param name="batch">Pending preset edits.</param>
+        /// <param name="master">Master whose resulting Body is needed.</param>
+        /// <param name="settings">Receives the checked capsule dimensions.</param>
         /// <param name="warning">Receives a missing or invalid body warning.</param>
-        /// <returns>True when the combined body proposal is valid.</returns>
+        /// <returns>True when the resulting Body has usable dimensions.</returns>
         internal static bool TryReadCandidate(PlayerPresetBatch batch, PlayerMasterPreset master,
             out PlayerBodySettings settings, out string warning)
         {
-            // The slot is resolved before its asset values, so replacement and editing can share Apply.
+            // Resolve the slot first. Apply may change both the slot and the Body it points to.
             PlayerBodyPreset body = batch.Slot(master, "bodyPreset", master.BodyPreset);
             settings = default;
             warning = "Assign a Body preset before applying this master.";
@@ -70,14 +70,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 : body.TryGetSettings(out settings, out warning);
         }
 
-        /// <summary>Reads only the geometry proposed by the two supported preset edits.</summary>
-        /// <param name="serialized">Pending Body or master properties, not yet applied to their asset.</param>
-        /// <param name="settings">Receives valid candidate geometry.</param>
-        /// <param name="warning">Receives a missing-slot or geometry warning.</param>
-        /// <returns>True when the proposed preset edit supplies a usable Body.</returns>
+        /// <summary>Reads the capsule from pending Body fields or a master slot.</summary>
+        /// <param name="serialized">Body or master properties staged for Apply.</param>
+        /// <param name="settings">Receives the checked capsule dimensions.</param>
+        /// <param name="warning">Receives the reason the Body is missing or invalid.</param>
+        /// <returns>True when the selected preset supplies a usable capsule.</returns>
         internal static bool TryReadCandidate(SerializedObject serialized, out PlayerBodySettings settings, out string warning)
         {
-            // Keep asset field names at this serialized save boundary.
+            // Read draft dimensions from a Body, or follow the selected slot on a master.
             settings = default;
             switch (serialized.targetObject)
             {
@@ -91,18 +91,18 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     warning = "Assign a saved Body before applying this master.";
                     return false;
                 default:
-                    warning = "Scene synchronization requires a Body or master preset.";
+                    warning = "Choose a Body or Master preset before applying the settings to the scene.";
                     return false;
             }
         }
 
-        /// <summary>Limits synchronization to matching players in loaded scenes or the currently open prefab.</summary>
-        /// <param name="host">Potential scene instance, including inactive objects.</param>
-        /// <param name="asset">Body being edited or master receiving a new slot.</param>
-        /// <returns>True when this native binding is part of the confirmed edit.</returns>
+        /// <summary>Checks whether a scene or Prefab Mode controller uses the edited Body or slot.</summary>
+        /// <param name="host">Player to check, which may be inactive.</param>
+        /// <param name="asset">Pending Body or master edits.</param>
+        /// <returns>True when the player's Character Controller needs to be updated.</returns>
         private static bool IsAffected(PlayerHost host, PlayerPresetBatch asset)
         {
-            // Exclude asset contents and unrelated temporary preview scenes.
+            // Skip asset objects and preview scenes outside the open prefab.
             if (EditorUtility.IsPersistent(host) || !host.gameObject.scene.IsValid() || !host.gameObject.scene.isLoaded
                 || host.BodyBinding != PlayerBodyBinding.CharacterController || host.MasterPreset == null)
                 return false;
@@ -119,10 +119,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Application
 
-        /// <summary>Changes native geometry after asset application, using the caller's active Undo group.</summary>
+        /// <summary>Writes the checked capsule dimensions to the scene controllers after preset Apply.</summary>
         public void Apply()
         {
-            // Complete snapshots also allow synchronous rollback if a later controller or save fails.
+            // Record each controller so the caller can roll back all changes if a later write fails.
             foreach ((PlayerHost Host, PlayerBodySettings Settings) operation in operations)
             {
                 PlayerHost host = operation.Host;
@@ -130,7 +130,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 if (!PlayerCharacterControllerBody.TryConfigure(host.BodyController, host.transform, operation.Settings, out string warning))
                     throw new InvalidOperationException(warning);
 
-                // Native setters need explicit prefab override recording after the write.
+                // Record prefab overrides after changing native controller fields.
                 if (PrefabUtility.IsPartOfPrefabInstance(host.BodyController))
                     PrefabUtility.RecordPrefabInstancePropertyModifications(host.BodyController);
             }

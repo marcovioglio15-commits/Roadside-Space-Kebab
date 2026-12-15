@@ -3,32 +3,32 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses whether throw strength describes impulse or a mass-independent launch speed.</summary>
+    /// <summary>Chooses whether mass affects the launch speed.</summary>
     public enum ThrowStrengthMode { Impulse, Speed }
 
-    /// <summary>Defines a ballistic launch in the Observer camera's reference frame.</summary>
+    /// <summary>Sets the throw strength and direction relative to the camera.</summary>
     [Serializable]
     public sealed class ThrowSettings
     {
         #region Fields
 
         [Header("Launch")]
-        [Tooltip("Impulse uses newton-seconds and respects mass. Speed adds metres per second independently of mass.")]
+        [Tooltip("Impulse moves heavier objects less. Speed adds the same metres per second to every body.")]
         public ThrowStrengthMode Mode = ThrowStrengthMode.Speed;
-        [Tooltip("Launch impulse or speed, according to Strength Mode.")]
+        [Tooltip("Launch strength in newton-seconds for Impulse or metres per second for Speed.")]
         [Range(0.1f, 40f)]
         public float Strength = 8f;
-        [Tooltip("Yaw in degrees to the right of camera aim.")]
+        [Tooltip("Horizontal turn from the camera aim in degrees. Positive turns right.")]
         [Range(-180f, 180f)]
         public float Yaw;
-        [Tooltip("Elevation in degrees above camera aim. Positive values create an upward arc.")]
+        [Tooltip("Vertical turn from the camera aim in degrees. Positive aims higher.")]
         [Range(-90f, 90f)]
         public float Elevation = 10f;
-        [Tooltip("Initial angular velocity in radians per second around camera right, up and forward axes.")]
+        [Tooltip("Starting spin in radians per second around the camera's right, up and forward axes.")]
         public Vector3 Spin;
 
         [Header("Audio")]
-        [Tooltip("Play the throw cue after this action releases and launches the object.")]
+        [Tooltip("Play the throw sound at the object when it launches.")]
         public bool Sound = true;
 
         #endregion
@@ -37,12 +37,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Rejects unusable launch values before any held object is released.</summary>
-        /// <param name="warning">Receives the first invalid launch setting.</param>
-        /// <returns>True when the configured trajectory is finite.</returns>
+        /// <summary>Checks strength, direction and spin before the player can throw.</summary>
+        /// <param name="warning">Message listing the limits when a value is invalid.</param>
+        /// <returns>True if the launch settings can be used.</returns>
         public bool TryValidate(out string warning)
         {
-            // Angular limits describe an aim-relative cone without rewriting authored values.
             warning = string.Empty;
             if (Mode is not (ThrowStrengthMode.Impulse or ThrowStrengthMode.Speed) || !InteractionValues.Positive(Strength)
                 || !InteractionValues.Finite(Yaw) || Mathf.Abs(Yaw) > 180f
@@ -55,7 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Launch
 
-        /// <summary>Calculates the aim-relative launch direction for runtime and debug drawing.</summary>
+        /// <summary>Turns the camera aim by the saved yaw and elevation for the launch and gizmo.</summary>
         /// <param name="rotation">Gameplay camera rotation.</param>
         /// <returns>A normalized launch direction in world space.</returns>
         public Vector3 Direction(Quaternion rotation)

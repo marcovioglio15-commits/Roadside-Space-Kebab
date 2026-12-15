@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Identifies supported object features without runtime type discovery.</summary>
+    /// <summary>Interaction types a gravity field can filter by.</summary>
     [Flags]
     public enum GravityInteractionFilter
     {
@@ -17,46 +17,46 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         Deathbox = 8388608, PresenceCap = 16777216, Knockback = 33554432, All = 67108863
     }
 
-    /// <summary>Combines independently enabled layer, identity and interaction filters for a gravity pulse.</summary>
+    /// <summary>Chooses which objects a gravity field can catch.</summary>
     [Serializable]
     public sealed class GravityFilter
     {
         #region Fields
 
         [Header("Selection")]
-        [Tooltip("Allow this generator's own body and child bodies to participate.")]
+        [Tooltip("Let the field affect its own body and child bodies.")]
         public bool IncludeSelf;
-        [Tooltip("Require all enabled filter groups; disable to accept a match in any enabled group.")]
+        [Tooltip("Require every enabled filter group to match. Turn off to accept any one group.")]
         public bool RequireAllGroups = true;
-        [Tooltip("Filter using each Rigidbody object's layer.")]
+        [Tooltip("Check the body's GameObject layer.")]
         public bool UseLayers = true;
         [Tooltip("Layers accepted by the layer filter.")]
         public LayerMask Layers = ~0;
-        [Tooltip("Filter using the owning Object Item's identity flags, or the body's nearest identity when no item exists.")]
+        [Tooltip("Check the item's flags, or the closest Object Identity if there is no item.")]
         public bool UseFlags;
         [Tooltip("Identity flags accepted by the flag filter.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
         [Tooltip("Require any selected flag or all selected flags.")]
         public ObjectFlagMatch FlagMatch;
-        [Tooltip("Filter by enabled, unlocked interactions on the body's owning object. Recipe and availability locks exclude unfinished features.")]
+        [Tooltip("Check interactions on the item's root. Disabled and locked interactions are skipped.")]
         public bool UseInteractions;
         [Tooltip("Object interactions accepted by this filter.")]
         public GravityInteractionFilter Interactions = GravityInteractionFilter.Grab;
-        [Tooltip("Require all selected interaction types; disable to accept any one.")]
+        [Tooltip("Require all selected interactions. Turn off to accept any one.")]
         public bool RequireAllInteractions;
 
         #endregion
         #region Methods
         #region Selection
 
-        /// <summary>Evaluates configured groups when a pulse starts or an object joins an active suspension.</summary>
-        /// <param name="body">Active dynamic body being considered.</param>
-        /// <param name="owner">Generator defining the optional self exclusion.</param>
-        /// <param name="interactions">Optional reusable component buffer for repeated admission checks.</param>
-        /// <returns>True when this body satisfies the selected combination.</returns>
+        /// <summary>Checks a body when the field starts or the body enters it.</summary>
+        /// <param name="body">Body to check.</param>
+        /// <param name="owner">Field root used by Include Self.</param>
+        /// <param name="interactions">List to reuse when reading the item's interactions, if supplied.</param>
+        /// <returns>True if the body passes the enabled filters.</returns>
         internal bool Matches(Component body, Transform owner, List<ObjectInteraction> interactions = null)
         {
-            // Liquid may opt out independently of its emitter and of the enabled filter groups.
+            // Check the drop's own setting first. When the bottle survives, use its flags and layer below.
             if (body.TryGetComponent(out LiquidDroplet droplet))
             {
                 if (!droplet.AllowGravitySuspension)
@@ -101,9 +101,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return enabled > 0 && (RequireAllGroups ? matched == enabled : matched > 0);
         }
 
-        /// <summary>Maps known component types explicitly for pulse filtering.</summary>
-        /// <param name="interaction">Enabled, unlocked feature on the owning object.</param>
-        /// <returns>The corresponding feature bit.</returns>
+        /// <summary>Maps a component to its filter option.</summary>
+        /// <param name="interaction">Interaction found on the item.</param>
+        /// <returns>The option that represents the interaction type.</returns>
         private static GravityInteractionFilter Kind(ObjectInteraction interaction)
         {
             return interaction switch
@@ -139,8 +139,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
         /// <summary>Checks only enabled selection groups.</summary>
-        /// <param name="warning">Receives missing or unsupported filter choices.</param>
-        /// <returns>True when the pulse has an explicit usable selection policy.</returns>
+        /// <param name="warning">First missing or invalid filter choice.</param>
+        /// <returns>True if there is at least one usable filter.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Enable at least one gravity filter and select its layers, flags or interaction types.";

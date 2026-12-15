@@ -5,23 +5,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shares gravity pulse controls between reusable presets and pending object settings.</summary>
+    /// <summary>Shows gravity generator settings in both the preset editor and object draft.</summary>
     internal static class GravityControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Shows enabled selection groups, timing, force and restoration branches.</summary>
+        /// <summary>Shows fields used by the selected gravity mode and enabled options.</summary>
         /// <param name="settings">Serialized gravity configuration.</param>
-        /// <param name="sections">Retained window foldout state.</param>
+        /// <param name="sections">Foldout state for this window.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
             SerializedProperty area = settings.FindPropertyRelative("Area");
             SerializedProperty motion = settings.FindPropertyRelative("Float");
-            // The operating mode belongs to the same Gravity Generator configuration.
             HoverControls.Field(settings, "Mode", "Gravity Mode");
             bool continuous = settings.FindPropertyRelative("Mode").enumValueIndex == (int)GravityMode.ContinuousFloating;
-            if (sections.Draw("Area of Effect", "Optional spatial selection shared by objects and the player.", settings, "Area"))
+            if (sections.Draw("Area of Effect", "Limit where the field can affect objects or the player.", settings, "Area"))
                 using (new StudioIndentScope())
                     Area(area, continuous);
             HoverControls.Field(settings, "AffectObjects");
@@ -38,17 +37,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (settings.FindPropertyRelative("AffectPlayer").boolValue)
             {
                 HoverControls.Field(settings, "FilterPlayer");
-                if (sections.Draw("Player Suspension", "Simulate an existing CharacterController as a weightless body.", settings, "Player"))
+                if (sections.Draw("Player Suspension", "Set how the player moves and collides while floating.", settings, "Player"))
                     using (new StudioIndentScope())
                         Player(settings.FindPropertyRelative("Player"));
             }
             if ((settings.FindPropertyRelative("AffectObjects").boolValue
                 || settings.FindPropertyRelative("AffectPlayer").boolValue && settings.FindPropertyRelative("FilterPlayer").boolValue)
-                && sections.Draw("Affected Objects", "Combine the enabled layer, identity and interaction groups.", settings, "Filter"))
+                && sections.Draw("Affected Objects", "Choose which layers, flags, and interactions the field accepts.", settings, "Filter"))
                 using (new StudioIndentScope())
                     Filter(settings.FindPropertyRelative("Filter"));
             if (continuous)
             {
+                // Continuous floating uses its own motion settings and skips pulse timing and push.
                 GravityFloatControls.Draw(motion);
                 return;
             }
@@ -75,9 +75,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             RandomScalar(settings, "RandomForceDuration", "ForceDuration", "ForceDurationRange");
         }
 
-        /// <summary>Shows dimensions and movement policies only for an enabled spatial restriction.</summary>
+        /// <summary>Shows the chosen area shape and when the generator checks it.</summary>
         /// <param name="area">Serialized sphere or oriented box configuration.</param>
-        /// <param name="continuous">Whether entry and exit tracking are required by continuous motion.</param>
+        /// <param name="continuous">Whether the field uses continuous entry and exit checks.</param>
         private static void Area(SerializedProperty area, bool continuous)
         {
             using StudioIndentScope indent = new StudioIndentScope();
@@ -101,8 +101,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 HoverControls.Field(area, "RestoreOutside");
         }
 
-        /// <summary>Shows only player controls that participate in the chosen suspension simulation.</summary>
-        /// <param name="settings">Serialized virtual-body configuration.</param>
+        /// <summary>Shows how the player floats and which input can steer them.</summary>
+        /// <param name="settings">Serialized floating settings.</param>
         private static void Player(SerializedProperty settings)
         {
             using StudioIndentScope indent = new StudioIndentScope();
@@ -123,9 +123,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             HoverControls.Field(settings, "RestoredMomentum");
         }
 
-        /// <summary>Edits optional groups with independent any/all policies.</summary>
-        /// <param name="filter">Serialized body selection configuration.</param>
-        /// <param name="includeSelf">Whether this effect supports including its own hierarchy.</param>
+        /// <summary>Shows settings for the enabled layer, flag, and interaction filters.</summary>
+        /// <param name="filter">Serialized selection filter.</param>
+        /// <param name="includeSelf">Whether to offer the option to affect the generator's own hierarchy.</param>
         internal static void Filter(SerializedProperty filter, bool includeSelf = true)
         {
             using StudioIndentScope indent = new StudioIndentScope();
@@ -150,8 +150,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             HoverControls.Field(filter, "RequireAllInteractions");
         }
 
-        /// <summary>Edits either a fixed scalar or an authored random range.</summary>
-        /// <param name="settings">Serialized configuration owning the fields.</param>
+        /// <summary>Shows a single value or a range based on the random toggle.</summary>
+        /// <param name="settings">Serialized gravity settings that hold these fields.</param>
         /// <param name="toggle">Randomization flag.</param>
         /// <param name="scalar">Fixed value field.</param>
         /// <param name="range">Minimum and maximum field.</param>

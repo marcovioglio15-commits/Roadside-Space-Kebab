@@ -2,7 +2,7 @@ using System;
 
 namespace CatOnASkateboard.StudioIdentity
 {
-    /// <summary>Retains one owner's reversible flag state independently of contact operations.</summary>
+    /// <summary>Stores a flag layer such as the one supplied by an inventory fill state.</summary>
     internal readonly struct ObjectFlagState
     {
         #region State
@@ -19,15 +19,14 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Construction
 
-        /// <summary>Captures validated flag arrays that remain read-only during this state.</summary>
-        /// <param name="owner">Component owning the state.</param>
-        /// <param name="replace">Whether to replace underlying membership.</param>
-        /// <param name="add">Flags present in this state.</param>
-        /// <param name="remove">Flags excluded from this state.</param>
-        /// <param name="priority">Stable order below temporary contact operations.</param>
+        /// <summary>Keeps the validated flag arrays and the position of this layer in the stack.</summary>
+        /// <param name="owner">Component that applies and removes this layer.</param>
+        /// <param name="replace">True to clear earlier flags before applying this layer.</param>
+        /// <param name="add">Flags included by this layer.</param>
+        /// <param name="remove">Flags removed by this layer.</param>
+        /// <param name="priority">Order among state layers. Higher values apply later.</param>
         internal ObjectFlagState(UnityEngine.Object owner, bool replace, ObjectFlag[] add, ObjectFlag[] remove, int priority)
         {
-            // State arrays belong to validated settings, never to mutable identity membership.
             Owner = owner;
             Replace = replace;
             Add = add ?? Array.Empty<ObjectFlag>();
@@ -40,7 +39,7 @@ namespace CatOnASkateboard.StudioIdentity
         #endregion
     }
 
-    /// <summary>Defers identity notifications until a synchronous group of changes is complete.</summary>
+    /// <summary>Delays the flag change event until a group of edits is done.</summary>
     public readonly struct ObjectIdentityChangeScope : IDisposable
     {
         #region State
@@ -53,7 +52,7 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Ownership
 
-        /// <summary>Starts one nested notification scope.</summary>
+        /// <summary>Starts an edit group that can also sit inside another group.</summary>
         /// <param name="identity">Identity receiving the grouped changes.</param>
         internal ObjectIdentityChangeScope(ObjectIdentity identity)
         {
@@ -61,7 +60,7 @@ namespace CatOnASkateboard.StudioIdentity
             identity.BeginChangeScope();
         }
 
-        /// <summary>Publishes the final membership after the last scope closes.</summary>
+        /// <summary>Ends this group and lets the outermost group report the final flags.</summary>
         public void Dispose()
         {
             identity.EndChangeScope();

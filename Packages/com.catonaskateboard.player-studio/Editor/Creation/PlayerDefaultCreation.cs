@@ -7,21 +7,21 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Creates a complete default player with its own prefab and editable configuration copies.</summary>
+    /// <summary>Creates a player prefab from the default presets and adds an instance to the scene.</summary>
     internal static class PlayerDefaultCreation
     {
         #region Methods
 
         #region Destination
 
-        /// <summary>Asks for the new prefab destination before creating any player or configuration assets.</summary>
-        /// <param name="scene">Loaded scene receiving the new instance.</param>
-        /// <param name="host">Receives the created player after all assets have been saved.</param>
-        /// <param name="warning">Receives a validation or creation problem; empty on cancellation.</param>
-        /// <returns>True when creation completed.</returns>
+        /// <summary>Lets you choose where to save the prefab before building the player.</summary>
+        /// <param name="scene">Loaded scene that receives the player.</param>
+        /// <param name="host">Receives the new scene player.</param>
+        /// <param name="warning">Receives a failure message, or is empty when you cancel.</param>
+        /// <returns>True when the prefab and scene player are ready.</returns>
         internal static bool Prompt(Scene scene, out PlayerHost host, out string warning)
         {
-            // The generated content folder is the default destination; the file picker can choose another project folder.
+            // Load the defaults before offering the generated Players folder in the save dialog.
             host = null;
             warning = string.Empty;
             PlayerMasterPreset defaults = PlayerDefaultAssets.Ensure();
@@ -39,17 +39,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return TryCreate(defaults, scene, FileUtil.GetProjectRelativePath(path), out host, out warning);
         }
 
-        /// <summary>Creates independent preset and action copies, saves their player prefab, and places one instance with Undo.</summary>
-        /// <param name="defaults">Saved default configuration to copy without altering its values.</param>
-        /// <param name="scene">Loaded destination scene, including an unsaved scene.</param>
+        /// <summary>Copies the presets, saves the prefab and records scene placement for Undo.</summary>
+        /// <param name="defaults">Default master preset to copy.</param>
+        /// <param name="scene">Loaded scene to place the player in. It may be unsaved.</param>
         /// <param name="path">New prefab path inside Assets or the editable content package.</param>
-        /// <param name="host">Receives the complete scene player.</param>
-        /// <param name="warning">Receives a rejected destination or construction failure.</param>
+        /// <param name="host">Receives the scene player connected to the new prefab.</param>
+        /// <param name="warning">Receives the reason creation stopped.</param>
         /// <returns>True when prefab, configuration and instance are ready.</returns>
         internal static bool TryCreate(PlayerMasterPreset defaults, Scene scene, string path,
             out PlayerHost host, out string warning)
         {
-            // Reject existing destinations so a failed creation can remove only files it owns.
+            // Require a new prefab path so cleanup can target files created here.
             host = null;
             warning = string.Empty;
             path = (path ?? string.Empty).Replace('\\', '/');
@@ -72,7 +72,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             int undoGroup = Undo.GetCurrentGroup();
             try
             {
-                // Each new player owns its presets and input bindings; shared visual source assets keep their authored content.
+                // Save preset copies beside the prefab and build the player from those copies.
                 string name = Path.GetFileNameWithoutExtension(path);
                 configuration = AssetDatabase.GenerateUniqueAssetPath(parent + "/" + name + " Configuration");
                 if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(parent, Path.GetFileName(configuration))))
@@ -94,7 +94,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             catch (Exception exception)
             {
-                // Roll back only this attempt; no existing asset or another player's configuration is replaced.
+                // Undo scene changes and remove the files created by this attempt.
                 Undo.RevertAllDownToGroup(undoGroup);
                 if (root != null)
                     UnityEngine.Object.DestroyImmediate(root);

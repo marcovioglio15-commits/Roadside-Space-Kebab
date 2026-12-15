@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Carries one authored rigidbody without parenting it to the player or creating runtime objects.</summary>
+    /// <summary>Moves a Rigidbody into the player's carry pose and restores its physics on release.</summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(100)]
     [RequireComponent(typeof(Rigidbody))]
@@ -15,11 +15,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Grab")]
-        [Tooltip("Targeting, carry pose, pickup transition and held collision behaviour.")]
+        [Tooltip("Choose how the player targets, picks up and carries this object.")]
         [SerializeField]
         private GrabSettings settings = new GrabSettings();
         [Header("Debug")]
-        [Tooltip("Show the target anchor and grab range when this object is selected.")]
+        [Tooltip("Show the aim point and grab range in the Scene view when selected.")]
         [SerializeField]
         private bool drawGizmos = true;
 
@@ -59,54 +59,54 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Pickup transition duration available to this interaction's automatic start effect.</summary>
+        /// <summary>Pickup duration used by the start effect.</summary>
         internal override float VfxDuration => IsHeld ? pickupDuration : settings.Instant ? 0f : settings.TransitionDuration;
-        /// <summary>Whether pickup is still progressing rather than already carried or cancelled.</summary>
+        /// <summary>Keeps the start effect playing until pickup ends or is cancelled.</summary>
         internal override bool VfxRunning => IsHeld && !pickupCompleted;
 
         /// <summary>Settings used for targeting and carrying.</summary>
         public GrabSettings Settings => settings;
-        /// <summary>Logical recipe and consumption units contributed by this physical object.</summary>
+        /// <summary>How many recipe units this object supplies.</summary>
         public int Units => settings.Units;
-        /// <summary>Identifies the Grab feature in the tool.</summary>
+        /// <summary>Identifies the Grab card in the interaction stack.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.Grab;
-        /// <summary>Whether this object currently belongs to the observer's carry slot.</summary>
+        /// <summary>True from the start of pickup until release or cancellation.</summary>
         public bool IsHeld { get; private set; }
-        /// <summary>Reports Grab ownership to optional weapon force filters.</summary>
+        /// <summary>Lets weapon filters skip an object held by Grab.</summary>
         bool IPlayerToolShotOwner.IsCarried => IsHeld;
-        /// <summary>Changes once for an explicit Drop or Throw; interrupted carry and passive movement do not count.</summary>
+        /// <summary>Changes on Drop or Throw so magnets can detect a deliberate release.</summary>
         internal uint ReleaseRevision { get; private set; }
-        /// <summary>Changes only after a successful player pickup, rearming rejected-contact dialogue.</summary>
+        /// <summary>Changes on pickup so a rejected contact can show its dialogue again.</summary>
         internal uint PickupRevision { get; private set; }
-        /// <summary>Suspended ingredients require a deliberate Drop, Throw or station placement before automatic assembly.</summary>
+        /// <summary>Requires Drop, Throw or station placement before a suspended ingredient can auto-assemble.</summary>
         internal bool RequiresAssemblyPlacement { get; set; }
-        /// <summary>Blocks dismantled ingredients until the player explicitly drops or throws them.</summary>
+        /// <summary>Prevents dismantled ingredients from reassembling until a Drop or Throw.</summary>
         internal bool RequiresAssemblyRelease { get; set; }
         /// <summary>Owned rigidbody used by release actions.</summary>
         public Rigidbody Body => body;
         /// <summary>Whether selected-object debug geometry is enabled.</summary>
         public bool DrawGizmos => drawGizmos;
-        /// <summary>Current unobstructed carry anchor for selected-object diagnostics.</summary>
+        /// <summary>Requested carry point before obstacle checks, used by the gizmo.</summary>
         public Vector3 CarryTarget => carryFrame != null ? CarryPose.position : transform.position;
         /// <summary>World point tested against grab distance and camera targeting.</summary>
         public Vector3 WorldTarget => transform.TransformPoint(settings.TargetOffset);
         /// <summary>Cached solid and trigger colliders owned by this body.</summary>
         internal Collider[] Colliders => colliders;
-        /// <summary>Player root whose carry motion currently owns this body.</summary>
+        /// <summary>Root of the player currently holding the object.</summary>
         internal Transform Carrier => carryPlayer;
-        /// <summary>Temporary magnet placement shared by undecided recipes on one assembly table.</summary>
+        /// <summary>Temporary magnet slot while more than one recipe still matches.</summary>
         internal AssemblyIngredientDock Dock { get; set; }
-        /// <summary>Container cached at activation for direct held scoops.</summary>
+        /// <summary>Containers on this object that can receive a held scoop.</summary>
         internal ObjectContainer[] CarryContainers { get; private set; }
-        /// <summary>Supply cycle to which a released floating portion can return.</summary>
+        /// <summary>Dispenser display that can take back this floating portion.</summary>
         internal ScoopDisplay ScoopSupply { get; set; }
-        /// <summary>Release revision captured when the portion entered its magnet.</summary>
+        /// <summary>Last release number recorded by the portion's supply magnet.</summary>
         internal uint ScoopReleaseRevision { get; set; }
-        /// <summary>Scaled time of the latest player Throw in this loose lifetime.</summary>
+        /// <summary>Time of the latest player throw, used to identify a recent launch.</summary>
         internal double LastThrowTime { get; private set; } = double.NegativeInfinity;
-        /// <summary>Whether ordinary pickup has finished and can accept a scoop pose.</summary>
+        /// <summary>True once the object is held and pickup no longer drives its pose.</summary>
         internal bool CanScoop => IsHeld && pickupCompleted && !physical.Active;
-        /// <summary>Configured grab offset and rotation in the current carry frame.</summary>
+        /// <summary>Requested carry pose from the weapon arm or the saved camera or player offsets.</summary>
         internal Pose CarryPose => carryTools != null && carryTools.TryGetAdditionalWeaponPose(transform, out Pose pose)
             ? weapon != null && !weapon.UsesRackClearance ? weapon.PointOutlet(pose) : pose
             : new Pose(carryFrame.position + carryFrame.rotation * settings.Offset,
@@ -118,10 +118,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Clears release eligibility and pickup audio when entering a new Play session with scene reload disabled.</summary>
+        /// <summary>Clears pickup and release history for a new Play session.</summary>
         internal void ResetSessionState()
         {
-            // Inventory suspension within a session preserves first-grab history.
+            // Reset the first-grab flag here so storing the object during play can keep it.
             RequiresAssemblyPlacement = false;
             RequiresAssemblyRelease = false;
             ReleaseRevision = 0;
@@ -131,20 +131,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             nextImpact = 0f;
         }
 
-        /// <summary>Arms collision audio for an output already carried through a successful Slice replacement.</summary>
+        /// <summary>Lets a slice output play impact audio after release from its carrier.</summary>
         internal void RecordCarryTransfer()
         {
-            // The carrier performs the pickup; each released piece retains that pickup history without another cue.
             grabbedOnce = true;
         }
 
-        /// <summary>Plays physical impacts only after pickup has armed the item and it is released.</summary>
-        /// <param name="collision">Contact manifold supplied by Unity physics.</param>
+        /// <summary>Handles pickup contact, supply return and impact sounds after release.</summary>
+        /// <param name="collision">New physical contact with another collider.</param>
         private void OnCollisionEnter(Collision collision)
         {
             physical.Contact(collision);
             ScoopSupply?.Return(this, collision.collider, true);
-            // Held, consumed and stored items never emit ingredient impact sounds.
+            // Impact audio starts after the first grab. Check availability, speed and cooldown.
             if (!grabbedOnce || IsHeld || Item != null && (Item.IsConsumed || Item.IsReserved)
                 || drop == null && throwing == null || !settings.CollisionAudio.Enabled || Time.time < nextImpact)
                 return;
@@ -160,8 +159,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             });
         }
 
-        /// <summary>Keeps loose objects yielding during the short solver-driven pickup.</summary>
-        /// <param name="collision">Continuing contact with the pickup body.</param>
+        /// <summary>Keeps pushing loose objects during physical pickup and checks for a supply return.</summary>
+        /// <param name="collision">Contact that continued into this physics step.</param>
         private void OnCollisionStay(Collision collision)
         {
             physical.Contact(collision);
@@ -169,14 +168,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
 
-        /// <summary>Reinstates a dropped or thrown portion as it enters its original supply volume.</summary>
+        /// <summary>Asks the original dispenser to take back a portion entering its supply trigger.</summary>
         /// <param name="other">Trigger on the dispenser the portion touched.</param>
         private void OnTriggerEnter(Collider other)
         {
             ScoopSupply?.Return(this, other, true);
         }
 
-        /// <summary>Handles releases that already overlap their original supply volume.</summary>
+        /// <summary>Checks returns when the portion was already inside its supply trigger on release.</summary>
         /// <param name="other">Trigger that still overlaps the released portion.</param>
         private void OnTriggerStay(Collider other)
         {
@@ -188,7 +187,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Compound colliders belonging to another rigidbody must never inherit these overrides.
+            // Cache components used by carry, release, scoops and collision feedback.
             body = GetComponent<Rigidbody>();
             CarryContainers = GetComponents<ObjectContainer>();
             drop = GetComponent<ObjectDrop>();
@@ -199,10 +198,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             base.OnEnable();
         }
 
-        /// <summary>Reads current collider ownership at activation and pickup boundaries.</summary>
+        /// <summary>Updates the owned collider and material lists when the body or its appearance changes.</summary>
         private void CacheGeometry()
         {
-            // Restore release-owned materials before caching the original references again.
+            // Remove the release material before recording the original material again.
             RestoreSurface(null);
             List<Collider> owned = new List<Collider>();
             foreach (Collider collider in GetComponentsInChildren<Collider>(true))
@@ -214,13 +213,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 surfaces[index] = colliders[index].sharedMaterial;
         }
 
-        /// <summary>Releases temporary physics and visibility ownership before pooling or teardown.</summary>
+        /// <summary>Ends carry and restores physics and materials before disable or reuse.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
             LastThrowTime = double.NegativeInfinity;
-            // Disabling a carried component must not leave a kinematic or collision-free object behind.
             Cancel();
             Dock?.Release();
             collisions.Restore(true);
@@ -230,12 +228,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             base.OnDisable();
         }
 
-        /// <summary>Checks outstanding player separation only after an object has been released.</summary>
+        /// <summary>Moves an active physical pickup or restores ignored collider pairs after release.</summary>
         private void FixedUpdate()
         {
             if (physical.Active)
                 FollowPhysical();
-            // Held presentation is aligned to the camera's render frame, not to physics interpolation.
+            // Keep the remaining ignores while held. LateUpdate handles normal carry.
             if (IsHeld)
                 return;
             if (collisions.Pending)
@@ -246,11 +244,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 scoopCollisions.Restore(false);
         }
 
-        /// <summary>Follows after the player camera has produced its final pose for this render frame.</summary>
+        /// <summary>Updates magnet placement and follows the camera after it has moved for the frame.</summary>
         private void LateUpdate()
         {
             Dock?.Tick();
-            // Idle objects never query world geometry or rebuild hierarchy caches.
+            // Leave resting objects alone after the magnet update.
             if (!IsHeld || Time.deltaTime <= 0f)
                 return;
             if (body == null || carryFrame == null || !carryFrame.gameObject.activeInHierarchy)
@@ -258,6 +256,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Cancel();
                 return;
             }
+            // Keep ignores while a source is in use, then restore them as the object moves clear.
             collisions.Maintain();
             if (scoop != null && scoop.Active)
                 scoopCollisions.Maintain();
@@ -276,24 +275,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Requires one physical body and supported solid colliders before pickup.</summary>
-        /// <param name="warning">Receives the first invalid setting or hierarchy issue.</param>
-        /// <returns>True when a single body can safely own this object.</returns>
+        /// <summary>Checks the saved carry settings and colliders before Apply or input registration.</summary>
+        /// <param name="warning">First invalid setting or missing component.</param>
+        /// <returns>True if Grab can use this body.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            // Validation is used at editor Apply and runtime binding, never in the carry loop.
             warning = "Grab settings are missing.";
             return settings != null && settings.TryValidate(out warning) && ValidateBody(gameObject, out warning);
         }
 
-        /// <summary>Checks authored rigidbody ownership without adding or modifying components.</summary>
-        /// <param name="target">Object receiving Grab.</param>
-        /// <param name="warning">Receives a missing or unsupported physics setup.</param>
-        /// <param name="allowMissing">Allows editor validation before Apply prepares a temporary-ejection body.</param>
-        /// <returns>True for a non-static object with one rigidbody and at least one solid collider.</returns>
+        /// <summary>Checks that one movable body owns supported solid colliders.</summary>
+        /// <param name="target">Object that needs to be picked up or launched.</param>
+        /// <param name="warning">First unsupported body or collider setup.</param>
+        /// <param name="allowMissing">True if Eject Apply will add the Rigidbody later.</param>
+        /// <returns>True if the root has suitable physics for the requested interaction.</returns>
         public static bool ValidateBody(GameObject target, out string warning, bool allowMissing = false)
         {
-            // Separate physical children require separate grab roots instead of being silently detached.
+            // Reject other physical owners above or below the root.
             warning = string.Empty;
             Rigidbody rigidbody = target.GetComponent<Rigidbody>();
             if (target.isStatic || rigidbody == null && !allowMissing || HasNestedBody(target, rigidbody)
@@ -301,6 +299,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Grab needs a non-static root with one Rigidbody and no nested grabbed bodies.";
             else
             {
+                // Require a solid shape that the carry checks support.
                 bool solid = false;
                 foreach (Collider collider in target.GetComponentsInChildren<Collider>(true))
                 {
@@ -319,13 +318,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Rejects competing bodies while allowing suspended ingredient bodies owned by this assembly.</summary>
-        /// <param name="target">Proposed grab root.</param>
-        /// <param name="owner">Root body that will own every active solid shape.</param>
-        /// <returns>True when another active physical owner is nested under the grab root.</returns>
+        /// <summary>Checks for child Rigidbody owners that conflict with Grab.</summary>
+        /// <param name="target">Root of the pickup.</param>
+        /// <param name="owner">Root Rigidbody allowed to move during carry.</param>
+        /// <returns>True if a nested body is active or has no recognised owner while suspended.</returns>
         internal static bool HasNestedBody(GameObject target, Rigidbody owner)
         {
-            // Assembly and inventory retain original bodies while suspending their physical participation.
+            // Assemblies, containers and held slices may keep their suspended child bodies.
             foreach (Rigidbody candidate in target.GetComponentsInChildren<Rigidbody>(true))
             {
                 if (candidate == owner)
@@ -348,25 +347,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Carrying
 
-        /// <summary>Checks this body's normal carry shapes without moving it or applying a contact rotation.</summary>
-        /// <param name="start">Slot pose at the rack's retracted origin.</param>
-        /// <param name="forward">Normalized direction of extension.</param>
-        /// <param name="distance">Maximum travel shared by the remaining slots.</param>
-        /// <returns>Allowed travel, or a negative value when the starting pose overlaps.</returns>
+        /// <summary>Checks how far this object can extend on the weapon wheel.</summary>
+        /// <param name="start">Slot pose with the wheel pulled back.</param>
+        /// <param name="forward">Unit direction of extension.</param>
+        /// <param name="distance">Travel already allowed by the other slots.</param>
+        /// <returns>Allowed metres of travel, or a negative value if the starting pose overlaps.</returns>
         internal float RackTravel(Pose start, Vector3 forward, float distance)
         {
             return settings.WorldCollisions ? motion.RackTravel(start, forward, distance, settings.CollisionPadding) : distance;
         }
 
-        /// <summary>Claims this body after the shared observer has chosen a single eligible target.</summary>
-        /// <param name="observer">Player and camera controlling the carry pose.</param>
-        /// <param name="source">Optional dispenser whose collisions are excluded during pickup.</param>
-        /// <param name="duration">Dispenser transition duration; ordinary pickup uses the Grab settings.</param>
-        /// <returns>True when this object acquired the previously empty carry slot.</returns>
+        /// <summary>Starts pickup after the observer selects this object or a dispenser hands it over.</summary>
+        /// <param name="observer">Observer that supplies the player and camera.</param>
+        /// <param name="source">Dispenser to ignore during pickup, when there is one.</param>
+        /// <param name="duration">Dispenser pickup time in seconds. Other pickups use the Grab settings.</param>
+        /// <returns>True if pickup started and the player still holds the object.</returns>
         internal bool Begin(HoverObserver observer, Transform source = null, float duration = 0f)
         {
-            // Capture current body policy so release never assumes the prefab's original defaults.
-            if (!Available(InteractionChannels.Grab) || IsHeld || observer == null || observer.HeldObject is ObjectGrab occupied && !occupied.CanRack(gameObject) || observer.Player == null || observer.View == null)
+            // A second object can enter only if the active weapon wheel accepts it.
+            if (!Available(InteractionChannels.Grab) || IsHeld || observer == null || observer.Player == null || observer.View == null
+                || observer.HeldObject is ObjectGrab occupied && !occupied.CanRack(gameObject))
                 return false;
             if (!ValidateBody(gameObject, out string warning))
             {
@@ -375,12 +375,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (source != null && !InteractionValues.Positive(duration))
                 return false;
+            // Release anything moving or holding the object before capturing its carry state.
             ContactMagnetRun.Release(Item);
             BlackHoleRun.ReleaseForGrab(body);
             Dock?.Release();
             ScoopDisplay pickupSupply = Item.IsFloatingSupply ? ScoopSupply : null;
             pickupSupply?.Withdraw(Item);
-            // Restore visual magnet overrides before capturing the body's carry policy and scaled geometry.
+            // Leaving the table restores the scale before we cache the collider shapes.
             if (TryGetComponent(out ObjectAssemblyProduct product))
                 product.ReleaseTable();
             sourceCollisions.Restore(true);
@@ -406,12 +407,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
             }
-            body.collisionDetectionMode = CollisionDetectionMode.Discrete;
-            body.isKinematic = true;
-            body.detectCollisions = settings.WorldCollisions;
-            body.useGravity = false;
-            body.constraints = RigidbodyConstraints.None;
-            body.interpolation = RigidbodyInterpolation.None;
+            ApplyCarryPhysics();
             if (settings.PhysicalPickup && pickupDuration > 0f)
                 physical.Begin(body, settings);
             IsHeld = true;
@@ -423,24 +419,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 StudioAudio.Play("sfx_pickup", transform);
             SetHoverSuppression(!settings.ShowHover);
             EquipWeapon(observer);
+            // Start listeners can release the object while the weapon equips or Grab signals.
+            if (!IsHeld)
+                return false;
             Signal(InteractionMoment.Started);
-            if (pickupDuration <= 0f && (weapon == null || !weapon.UsesRackClearance))
+            if (IsHeld && pickupDuration <= 0f && (weapon == null || !weapon.UsesRackClearance))
                 Follow();
-            return true;
+            return IsHeld;
         }
 
-        /// <summary>Checks the active rack before accepting another pickup.</summary>
-        /// <param name="candidate">Object that would claim a secondary slot.</param>
-        /// <returns>True for a compatible, available weapon while this grab owns the arm.</returns>
+        /// <summary>Asks the active weapon wheel whether it can carry a second object.</summary>
+        /// <param name="candidate">Object that wants another weapon slot.</param>
+        /// <returns>True if its weapon is available and the player can add it.</returns>
         internal bool CanRack(GameObject candidate) => carryTools != null && candidate != null
             && candidate.TryGetComponent(out ObjectTemporaryWeapon next) && next.isActiveAndEnabled
             && next.Available(InteractionChannels.Continuous, next.Settings.Tool) && carryTools.CanAddAdditionalWeapon(next.Settings.Tool);
 
-        /// <summary>Equips the carried weapon through the same player resolved by Grab.</summary>
-        /// <param name="observer">Observer that provided the player for this pickup.</param>
+        /// <summary>Connects a Temporary Weapon card to the current player's Tools component.</summary>
+        /// <param name="observer">Observer that supplied the player for this pickup.</param>
         private void EquipWeapon(HoverObserver observer)
         {
-            // Empty or unavailable bindings retain the ordinary Grab offset.
+            // Keep the normal carry pose if there is no usable weapon slot.
             if (!TryGetComponent(out weapon))
                 return;
             PlayerTools tools = observer.Player.GetComponentInChildren<PlayerTools>();
@@ -448,7 +447,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 carryTools = tools;
         }
 
-        /// <summary>Stops firing and frees the independent arm before the body is released.</summary>
+        /// <summary>Stops fire and closes the weapon slot before restoring the body.</summary>
         private void ReleaseWeapon()
         {
             weapon?.Release();
@@ -456,9 +455,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             carryTools = null;
         }
 
-        /// <summary>Hands one temporary movement to the existing carry pose writer.</summary>
-        /// <param name="operation">Prepared scoop owning the current source reservation.</param>
-        /// <param name="source">Dispenser and its supply temporarily excluded from carry collisions.</param>
+        /// <summary>Follows a scoop path while ignoring the dispenser and its supply colliders.</summary>
+        /// <param name="operation">Scoop that holds the dispenser reservation.</param>
+        /// <param name="source">Dispenser that supplies the portion.</param>
         internal void BeginScoop(ScoopRun operation, ObjectDispenser source)
         {
             scoop = operation;
@@ -467,14 +466,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             source.IgnoreScoopSupply(scoopCollisions, colliders);
         }
 
-        /// <summary>Hands movement back to normal grab following and releases temporary collision exclusions.</summary>
+        /// <summary>Returns to the carry pose and restores scoop collisions as shapes separate.</summary>
         internal void EndScoop()
         {
             scoop = null;
             scoopCollisions.Restore(false);
         }
 
-        /// <summary>Refreshes pickup geometry after assembly or mesh replacement, including while the object rests on a table.</summary>
+        /// <summary>Refreshes held or resting objects after assembly or a collider change.</summary>
         internal void RefreshCarryGeometry()
         {
             drop = GetComponent<ObjectDrop>();
@@ -482,7 +481,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             degradation = GetComponent<ObjectDegradation>();
             CarryContainers = GetComponents<ObjectContainer>();
             hovers = GetComponentsInChildren<ObjectHover>(true);
-            // Contact effects invoke this only after committing geometry, never during ordinary following.
+            // Rebuild after the new geometry is in place so carry checks the current colliders.
             CacheGeometry();
             if (!IsHeld || carryPlayer == null)
                 return;
@@ -494,10 +493,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             SetHoverSuppression(!settings.ShowHover);
         }
 
-        /// <summary>Applies pickup easing and constrained motion on the same frame as the camera.</summary>
+        /// <summary>Moves the held object to its pickup, scoop or carry pose for the current camera frame.</summary>
         private void Follow()
         {
-            // Queries constrain the kinematic pose before committing it; release restores dynamic simulation.
+            // Resolve the moving carry target first so pickup and scooping agree on where to end.
             float progress = pickupDuration <= 0f ? 1f : Mathf.SmoothStep(0f, 1f, (Time.time - started) / pickupDuration);
             carryTools?.PresentAdditionalWeapon(transform, Time.deltaTime);
             Pose carry = CarryPose;
@@ -506,12 +505,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (movement != null)
                 pose = movement.Target(carry, out Pose requested) ? requested : new Pose(body.position, body.rotation);
             bool usesRackPose = progress >= 1f && movement == null && weapon != null && weapon.UsesRackClearance;
+            // The weapon wheel already checked its own clearance.
             if (settings.WorldCollisions && !usesRackPose)
                 pose = motion.Resolve(pose, settings, Time.deltaTime, firstFollow && pickupDuration <= 0f,
                     followAnchor: progress >= 1f && carryTools != null && weapon != null && weapon.IsEquipped);
             body.position = pose.position;
             body.rotation = pose.rotation;
-            // Rigidbody setters update the physics pose first; commit the visible Transform in this same render frame.
+            // Match the visible transform to the physics pose before this frame is drawn.
             transform.SetPositionAndRotation(pose.position, pose.rotation);
             movement?.Reached(pose);
             firstFollow = false;
@@ -522,11 +522,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 pickupSource = null;
                 Signal(InteractionMoment.Completed);
             }
-            if (settings.WorldCollisions && !usesRackPose && degradation != null && motion.ImpactImpulse > 0f)
+            if (IsHeld && settings.WorldCollisions && !usesRackPose && degradation != null && motion.ImpactImpulse > 0f)
                 degradation.RegisterCollision(motion.ImpactImpulse, motion.ImpactCollider, motion.ImpactImpulse / body.mass);
         }
 
-        /// <summary>Finishes only after the solver reaches the carry anchor, cancelling an obstructed pickup on deadline.</summary>
+        /// <summary>Moves toward the carry pose with physics and cancels if the object cannot reach it in time.</summary>
         private void FollowPhysical()
         {
             if (!IsHeld || body == null || carryFrame == null || !carryFrame.gameObject.activeInHierarchy)
@@ -538,18 +538,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             sourceCollisions.Maintain();
             float elapsed = Time.time - started;
             Pose target = CarryPose;
-            // Do not complete based on the animation clock while a wall still blocks the actual body.
+            // Check the real body pose. A wall can keep it short of the target after time runs out.
             if (elapsed >= pickupDuration && (body.position - target.position).sqrMagnitude <= 0.0004f
                 && Quaternion.Angle(body.rotation, target.rotation) <= 2f)
             {
                 physical.Stop();
                 original.Restore(body, false);
-                body.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                body.isKinematic = true;
-                body.useGravity = false;
-                body.detectCollisions = settings.WorldCollisions;
-                body.constraints = RigidbodyConstraints.None;
-                body.interpolation = RigidbodyInterpolation.None;
+                ApplyCarryPhysics();
                 motion.Bind(body, colliders, carryPlayer);
                 Follow();
                 return;
@@ -564,17 +559,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Quaternion.Slerp(startRotation, target.rotation, progress)), Time.fixedDeltaTime);
         }
 
-        /// <summary>Restores authored carry overrides when context or component ownership disappears.</summary>
+        /// <summary>Sets the body up for direct carry after taking control or finishing physical pickup.</summary>
+        private void ApplyCarryPhysics()
+        {
+            // Select a collision mode valid for kinematic bodies before changing the motion type.
+            body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            body.isKinematic = true;
+            body.detectCollisions = settings.WorldCollisions;
+            body.useGravity = false;
+            body.constraints = RigidbodyConstraints.None;
+            body.interpolation = RigidbodyInterpolation.None;
+        }
+
+        /// <summary>Ends an interrupted carry and restores the original body settings.</summary>
         internal void Cancel()
         {
-            // Cancellation preserves the pre-grab kinematic policy rather than inventing a release profile.
             if (!IsHeld)
                 return;
             scoop?.Cancel();
             IsHeld = false;
             ReleaseWeapon();
             physical.Stop();
-            // Early release inside the dispenser restores contact only after safe separation.
+            // Keep any dispenser ignores until the object moves clear.
             sourceCollisions.Restore(false);
             pickupSource = null;
             carryFrame = null;
@@ -586,14 +592,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 group.ReleaseMembers(null);
         }
 
-        /// <summary>Releases in place, discarding carry velocity before optional launch velocity is added.</summary>
-        /// <param name="profile">Validated Drop or Throw body settings.</param>
-        /// <param name="surface">Cached contact material, or null to restore authored materials.</param>
+        /// <summary>Releases at the current pose and applies the Drop or Throw physics settings.</summary>
+        /// <param name="profile">Body settings for this release action.</param>
+        /// <param name="surface">Contact material to apply, or null to restore the saved materials.</param>
         internal void Release(ReleaseSettings profile, PhysicsMaterial surface)
         {
-            // Drop starts from rest; Throw adds its deliberate launch after this common transition.
             if (!IsHeld || body == null)
                 return;
+            // Record the deliberate release so magnets and assembly can accept the item again.
             scoop?.Cancel();
             RequiresAssemblyPlacement = false;
             RequiresAssemblyRelease = false;
@@ -603,13 +609,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             IsHeld = false;
             ReleaseWeapon();
             physical.Stop();
-            // Early release inside the dispenser restores contact only after safe separation.
+            // Keep any dispenser ignores until the object moves clear.
             sourceCollisions.Restore(false);
             pickupSource = null;
             carryFrame = null;
             carryPlayer = null;
             original.Restore(body, true);
             profile.Apply(body);
+            // Use the release material on solid colliders only.
             for (int index = 0; index < colliders.Length; index++)
                 if (colliders[index] != null && !colliders[index].isTrigger)
                     colliders[index].sharedMaterial = surface != null ? surface : surfaces[index];
@@ -617,18 +624,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.WakeUp();
         }
 
-        /// <summary>Records a player launch after the shared release has finished.</summary>
+        /// <summary>Marks this release as a player throw for Knockback checks.</summary>
         internal void RecordThrow()
         {
-            // A new pickup or ordinary release invalidates this throw immediately.
             LastThrowTime = Time.timeAsDouble;
         }
 
-        /// <summary>Restores material references before a runtime surface is destroyed.</summary>
-        /// <param name="surface">Owned material to remove, or null to restore all captured materials.</param>
+        /// <summary>Restores saved materials before a release material or the object goes away.</summary>
+        /// <param name="surface">Release material to match, or null to restore all saved materials.</param>
         internal void RestoreSurface(PhysicsMaterial surface)
         {
-            // Teardown may reach a component that never completed activation.
+            // The collider cache may not exist during teardown.
             if (colliders == null)
                 return;
             for (int index = 0; index < colliders.Length; index++)
@@ -636,11 +642,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     colliders[index].sharedMaterial = surfaces[index];
         }
 
-        /// <summary>Changes only carry-owned visibility, preserving each hover component's enabled state.</summary>
-        /// <param name="suppressed">Whether held labels must remain hidden.</param>
+        /// <summary>Hides hover labels for carry and lets them resume their own rules on release.</summary>
+        /// <param name="suppressed">True to hide labels while held.</param>
         private void SetHoverSuppression(bool suppressed)
         {
-            // Each label reevaluates immediately when carry suppression ends.
             if (hovers == null)
                 return;
             foreach (ObjectHover hover in hovers)

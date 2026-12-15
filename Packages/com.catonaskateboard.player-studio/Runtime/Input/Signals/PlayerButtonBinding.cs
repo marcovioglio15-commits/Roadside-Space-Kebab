@@ -2,7 +2,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Latches button edges from one action instance without owning its map or enabled state.</summary>
+    /// <summary>Records jump or crouch changes from the player's action until the motor reads them.</summary>
     internal sealed class PlayerButtonBinding
     {
         #region State
@@ -19,11 +19,11 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Connection
 
-        /// <summary>Replaces the subscriber and starts with no pending request.</summary>
+        /// <summary>Listens to the new button action and drops anything queued for the old one.</summary>
         /// <param name="source">The player's own optional Button action, or null to disconnect.</param>
         public void Bind(InputAction source)
         {
-            // Unsubscribe before replacing an instance; map ownership always stays with PlayerInput.
+            // Remove callbacks from the old action before swapping references.
             if (action != null)
             {
                 action.started -= Read;
@@ -36,7 +36,7 @@ namespace CatOnASkateboard.PlayerStudio
             if (action == null)
                 return;
 
-            // Capture current held state without fabricating a press at reconnection.
+            // A button already held on reconnect only sets Held.
             held = action.enabled && action.IsPressed();
             action.started += Read;
             action.performed += Read;
@@ -48,13 +48,13 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Consumption
 
-        /// <summary>Returns both edges once, including a complete tap between motor updates.</summary>
+        /// <summary>Returns press and release once, even if a tap begins and ends between motor updates.</summary>
         /// <param name="ownerActive">Whether the bridge and its PlayerInput still own an active connection.</param>
-        /// <param name="asset">Current player action instance, used to reject a stale reference.</param>
+        /// <param name="asset">Current PlayerInput action asset used to check the binding.</param>
         /// <returns>Pending edges and held state, or an empty signal when the connection is inactive.</returns>
         public PlayerButtonSignal Consume(bool ownerActive, InputActionAsset asset)
         {
-            // Lost ownership invalidates queued presses rather than replaying them on another player.
+            // Drop old input if PlayerInput has changed assets or disabled the action.
             if (!ownerActive || action == null || !action.enabled || action.actionMap.asset != asset)
             {
                 Clear();
@@ -66,10 +66,9 @@ namespace CatOnASkateboard.PlayerStudio
             return signal;
         }
 
-        /// <summary>Removes queued edges and the held value at an ownership boundary.</summary>
+        /// <summary>Clears the button and tells the motor to drop its buffered input on the next read.</summary>
         private void Clear()
         {
-            // A disconnected input must not retain an earlier press.
             pressed = released = held = false;
             interrupted = true;
         }
@@ -78,11 +77,11 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Events
 
-        /// <summary>Captures threshold transitions; holding never repeats a press by itself.</summary>
-        /// <param name="context">Immediate action callback; only its pressed state is retained.</param>
+        /// <summary>Records when the action becomes pressed or released.</summary>
+        /// <param name="context">Input callback used to read the current pressed state.</param>
         private void Read(InputAction.CallbackContext context)
         {
-            // Started and performed share the same edge guard, so one physical press is latched once.
+            // Started and Performed can arrive for the same press. Compare with Held to count it once.
             bool isPressed = !context.canceled && context.action.IsPressed();
             pressed |= isPressed && !held;
             released |= !isPressed && held;
@@ -91,10 +90,10 @@ namespace CatOnASkateboard.PlayerStudio
 
         /// <summary>Clears a queued press even if a map is disabled and re-enabled between motor ticks.</summary>
         /// <param name="changed">Action or map whose enabled state changed.</param>
-        /// <param name="change">Input System notification received after the ownership change.</param>
+        /// <param name="change">Input System event describing the action change.</param>
         private void HandleActionChange(object changed, InputActionChange change)
         {
-            // A release keeps a short tap; a disabled action must instead invalidate the entire request.
+            // Disabling an action clears the whole request. An ordinary release still leaves a tap to read.
             if ((change == InputActionChange.ActionDisabled && changed == action)
                 || (change == InputActionChange.ActionMapDisabled && changed == action.actionMap))
                 Clear();

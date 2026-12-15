@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares PlayerInput discovery and performed-button buffering across interaction drivers.</summary>
+    /// <summary>Finds the observer's PlayerInput and shares one buffered button per action.</summary>
     internal sealed class InteractionInputRouter
     {
         #region State
@@ -21,11 +21,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Private runtime action asset currently owned by the selected player.</summary>
+        /// <summary>Action asset used by the current PlayerInput.</summary>
         internal InputActionAsset Asset { get; private set; }
         /// <summary>Changes when the player or runtime action asset changes.</summary>
         internal int Revision { get; private set; }
-        /// <summary>Whether input dispatch is currently allowed without enabling any action maps.</summary>
+        /// <summary>Whether the current PlayerInput can send actions.</summary>
         internal bool Usable => input != null && input.isActiveAndEnabled && input.inputIsActive && Asset != null;
 
         #endregion
@@ -34,11 +34,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Context
 
-        /// <summary>Rebinds only when ownership changes or a missing PlayerInput is retried.</summary>
+        /// <summary>Checks the active player's actions and retries a missing PlayerInput once per second.</summary>
         /// <param name="root">Player root selected by the observer.</param>
         internal void Refresh(Transform root)
         {
-            // PlayerInput owns its action maps and device pairing throughout this router's lifetime.
             if (player != root)
             {
                 Reset();
@@ -57,10 +56,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Revision++;
         }
 
-        /// <summary>Releases context and subscriptions after an observer loses its player.</summary>
+        /// <summary>Clears the player and its action subscriptions before a new context is selected.</summary>
         internal void Reset()
         {
-            // Reset also prevents stale performed events from reaching a replacement player.
             ClearBindings();
             player = null;
             input = null;
@@ -73,21 +71,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Buttons
 
-        /// <summary>Resolves one imported reference against the current private runtime asset.</summary>
+        /// <summary>Uses the reference's action ID to bind the matching Button in the player's asset.</summary>
         /// <param name="reference">Configured Button action reference.</param>
         /// <returns>A shared buffered button, or null when the reference cannot be bound.</returns>
         internal InteractionButton Bind(InputActionReference reference)
         {
-            // Lookup and subscriptions occur only at registry or input-context boundaries.
             return reference != null && reference.action != null ? Bind(reference.action.id) : null;
         }
 
-        /// <summary>Reuses the same buffered button when the primary and tool routes share an action.</summary>
+        /// <summary>Finds or creates one buffered button for this action ID.</summary>
         /// <param name="identity">Stable ID from a configured action or captured tool contact.</param>
-        /// <returns>The private Button, or null when this player cannot supply it.</returns>
+        /// <returns>Buffered button, or null if the current asset has no matching Button.</returns>
         private InteractionButton Bind(Guid identity)
         {
-            // Reuse any existing subscription before resolving the private action.
             if (Asset == null || identity == Guid.Empty)
                 return null;
             if (Find(identity) is InteractionButton existing)
@@ -100,10 +96,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return button;
         }
 
-        /// <summary>Resolves the additional tool route once per input identity and binding lifetime.</summary>
+        /// <summary>Refreshes the Use Tool button when the current request uses a different action ID.</summary>
         internal void PrepareToolAction()
         {
-            // A projectile keeps the input it fired with even if the player changes tool before impact.
+            // A hit uses the action ID from launch, even if the player has changed tools.
             Guid identity = InteractionProjectileInput.Active ? InteractionProjectileInput.ActionId : HoverObserver.ActiveTools?.UseActionId ?? Guid.Empty;
             if (identity == toolActionId)
                 return;
@@ -111,15 +107,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             toolButton = Bind(identity);
         }
 
-        /// <summary>Selects the targeting press first, then the eligible Use Tool press for an explicitly restricted feature.</summary>
+        /// <summary>Tries the interaction's own button first, then Use Tool if it lists allowed tools.</summary>
         /// <param name="feature">Interaction that can accept the current player or the captured hit.</param>
         /// <param name="targeting">Button resolved from this feature's configured action.</param>
         /// <param name="requested">Optional press that must share its action or physical control.</param>
-        /// <param name="includePressed">Whether the caller can start on initial actuation before a Hold performs.</param>
-        /// <returns>The exact button that supplied the input, or null when neither route can act.</returns>
+        /// <param name="includePressed">True to allow the initial press before a configured Hold performs.</param>
+        /// <returns>Button that supplied the request, or null if no route passed.</returns>
         internal InteractionButton Read(ObjectInteraction feature, InteractionButton targeting, InteractionButton requested = null, bool includePressed = false)
         {
-            // Read live signals before evaluating tool restrictions or the captured hit hierarchy.
             if (feature == null || targeting == null)
                 return null;
             InteractionButton selected = targeting;
@@ -129,23 +124,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return selected != null && InteractionProjectileInput.Allows(feature) ? selected : null;
         }
 
-        /// <summary>Checks whether a targeting or tool action can receive future presses.</summary>
+        /// <summary>Checks whether the main button or an allowed Use Tool button is enabled.</summary>
         /// <param name="feature">Interaction whose tool requirement enables the additional route.</param>
         /// <param name="targeting">Configured Button in the private action asset.</param>
         /// <returns>True when at least one route is enabled.</returns>
         internal bool HasEnabledAction(ObjectInteraction feature, InteractionButton targeting)
         {
-            // A disabled targeting map can still leave the eligible tool route available.
+            // A disabled targeting action can still have an enabled Use Tool route.
             return targeting is { Enabled: true } || targeting != null && toolButton is { Enabled: true }
                 && feature.ToolRequirement is { HasExplicitTools: true } && feature.RequestToolAllowed;
         }
 
-        /// <summary>Identifies an exact Use Tool binding during condition arbitration.</summary>
+        /// <summary>Checks whether this button came from the current Use Tool route.</summary>
         /// <param name="button">Button that supplied the selected press.</param>
         /// <returns>True when it matches the current tool route.</returns>
         internal bool IsToolAction(InteractionButton button) => button == toolButton;
 
-        /// <summary>Checks a buffered signal against a competing press when arbitration has one.</summary>
+        /// <summary>Checks whether the button has an eligible press and matches any requested control.</summary>
         /// <param name="button">Candidate input route.</param>
         /// <param name="requested">Optional action or physical control to match.</param>
         /// <param name="includePressed">Whether initial actuation can start a hold.</param>
@@ -156,22 +151,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 && (requested == null || button.SharesPress(requested));
         }
 
-        /// <summary>Reserves the exact action already used by an earlier driver.</summary>
+        /// <summary>Clears the one action ID an earlier driver consumed.</summary>
         /// <param name="identity">Resolved action ID, or an empty ID when no input was consumed.</param>
         internal void Consume(Guid identity)
         {
-            // Only this action is consumed, even when it shares a key with another action.
             if (identity != Guid.Empty)
                 Find(identity)?.Clear();
         }
 
-        /// <summary>Discards competing performed actions originating from the same physical control.</summary>
+        /// <summary>Clears all requests that used the same action or physical button.</summary>
         /// <param name="consumed">Button already assigned to a dialogue or prioritized action.</param>
         internal void Consume(InteractionButton consumed)
         {
             if (consumed == null)
                 return;
-            // Device-control identity also covers independently authored actions sharing one key.
             foreach (InteractionButton button in buttons.Values)
                 if ((button.Pending || button.Pressed) && button.SharesPress(consumed))
                     button.Clear();
@@ -196,15 +189,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Discards all buffered presses after one arbitration pass.</summary>
         internal void ClearSignals()
         {
-            // Ineligible presses must never become delayed interactions on a later frame.
+            // A press that matched no target expires at the end of the pass.
             foreach (InteractionButton button in buttons.Values)
                 button.Clear();
         }
 
-        /// <summary>Detaches buffered buttons before rebuilding the active feature catalog.</summary>
+        /// <summary>Unhooks the old action callbacks before the observer rebuilds its bindings.</summary>
         internal void ClearBindings()
         {
-            // Disposal does not enable or disable the player's maps or individual actions.
             foreach (InteractionButton button in buttons.Values)
                 button.Dispose();
             buttons.Clear();

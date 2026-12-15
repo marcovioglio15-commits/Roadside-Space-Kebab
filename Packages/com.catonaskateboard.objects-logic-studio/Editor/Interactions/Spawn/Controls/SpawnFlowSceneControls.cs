@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors scene links as portable hierarchy and card descriptors in shared day plans.</summary>
+    /// <summary>Draws the cards a day waits for or resets in its gameplay scene.</summary>
     internal static class SpawnFlowSceneControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Shows only the gate and reset selections used by this day.</summary>
-        /// <param name="day">Day proposal being edited.</param>
+        /// <summary>Shows scene card pickers when the start condition or selected resets use them.</summary>
+        /// <param name="day">Day draft being edited.</param>
         internal static void Draw(SerializedProperty day)
         {
             string scene = day.FindPropertyRelative("Scene").stringValue;
@@ -23,7 +23,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if ((DayAnimationReset)day.FindPropertyRelative("ResetAnimations").enumValueIndex != DayAnimationReset.Selected)
                 return;
             SerializedProperty animations = day.FindPropertyRelative("AnimationsToReset");
-            // Each independent foldout edits one exact scene animation.
+            // Stop drawing old rows after moving or removing a reset target.
             for (int index = 0; index < animations.arraySize; index++)
             {
                 if (StudioArrayGUI.Header(animations, index, new GUIContent("Reset " + (index + 1), animations.tooltip)))
@@ -35,11 +35,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             StudioArrayGUI.Add(animations, "Add Animation", () => new SceneInteractionReference());
         }
 
-        /// <summary>Lists only saved gameplay objects in the day's loaded scene, excluding preview and prefab-stage copies.</summary>
-        /// <param name="property">Portable selection stored in the plan.</param>
-        /// <param name="scene">Day's authored scene path.</param>
-        /// <param name="animationsOnly">Whether only Trigger Animations are offered.</param>
-        /// <param name="label">Concise control label.</param>
+        /// <summary>Shows the saved link and lists cards from the day's gameplay scene.</summary>
+        /// <param name="property">Plan field that stores the selected scene card.</param>
+        /// <param name="scene">Day's configured scene path.</param>
+        /// <param name="animationsOnly">True if the picker is for animation resets.</param>
+        /// <param name="label">Name of the field in the tool.</param>
         private static void Selection(SerializedProperty property, string scene, bool animationsOnly, string label)
         {
             SceneInteractionReference current = (SceneInteractionReference)property.boxedValue;
@@ -53,7 +53,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             string path = property.propertyPath;
             System.Func<bool> guard = StudioFieldMenu.Guard(owner, path);
             GenericMenu menu = new GenericMenu { allowDuplicateNames = true };
-            // Scene discovery happens only when the selector opens.
+            // Scan cards only when the menu opens. Preview copies cannot be saved as links.
+            string currentSelection = JsonUtility.ToJson(current);
             foreach (ObjectInteraction candidate in Resources.FindObjectsOfTypeAll<ObjectInteraction>())
             {
                 if (EditorUtility.IsPersistent(candidate) || !candidate.gameObject.scene.IsValid() || candidate.gameObject.scene.path != scene
@@ -68,8 +69,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 if (!selection.IsValid || selection.Resolve(candidate.gameObject.scene) != candidate)
                     continue;
                 menu.AddItem(new GUIContent(selection.Path + "/" + selection.Interaction.Kind + "/" + candidate.InteractionName + " [" + (selection.Interaction.Occurrence + 1) + "]"),
-                    JsonUtility.ToJson(current) == JsonUtility.ToJson(selection), () =>
+                    currentSelection == JsonUtility.ToJson(selection), () =>
                     {
+                        // The draft can change while the menu is open.
                         if (!guard())
                             return;
                         using SerializedObject data = new SerializedObject(owner);
@@ -79,7 +81,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     });
             }
             if (menu.GetItemCount() == 0)
-                menu.AddDisabledItem(new GUIContent("Open the day's scene to select an interaction with a unique hierarchy path"));
+                menu.AddDisabledItem(new GUIContent("Open the day's scene and choose a card with a unique path"));
             menu.DropDown(rect);
         }
 

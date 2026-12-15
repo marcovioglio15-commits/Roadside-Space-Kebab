@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Reacts to a physical contact from a player-thrown object with damped motion around its resting pose.</summary>
+    /// <summary>Makes a kinematic body wobble after a qualifying hit from a player throw.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody))]
     [AddComponentMenu("Objects Logic Studio/Knockback")]
@@ -12,7 +12,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Knockback")]
-        [Tooltip("Incoming throw limits, optional filters and physical reaction.")]
+        [Tooltip("Throw checks and how the body wobbles after a hit.")]
         [SerializeField]
         private KnockbackSettings settings = new KnockbackSettings();
 
@@ -35,9 +35,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Reaction configuration used by Objects Logic Studio.</summary>
+        /// <summary>Applied throw and wobble settings.</summary>
         public KnockbackSettings Settings => settings;
-        /// <summary>Passive interaction identifier used by presets and Unlock rules.</summary>
+        /// <summary>Interaction type used by presets and Unlock rules.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.Knockback;
 
         #endregion
@@ -46,12 +46,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Binds the receiver once before Unity starts delivering collisions.</summary>
+        /// <summary>Checks the setup and caches the components needed on impact.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // An invalid component stays available for editing without handling physics.
             if (TryValidate(out string warning))
             {
                 body = GetComponent<Rigidbody>();
@@ -62,12 +61,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning(warning, this);
         }
 
-        /// <summary>Clears a recoil if the receiver is disabled, pooled or consumed.</summary>
+        /// <summary>Stops the wobble when the receiver is disabled.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Restore only a pose this reaction still controls.
+            // Put back the resting pose only when no other interaction now controls it.
             if (reacting && CanWobble())
             {
                 body.position = rest.position;
@@ -79,7 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             product = null;
         }
 
-        /// <summary>Validates the applied reaction against the receiver's Rigidbody.</summary>
+        /// <summary>Checks the saved wobble settings and the kinematic Rigidbody.</summary>
         /// <param name="warning">Receives the invalid setting or missing dependency.</param>
         /// <returns>True when the current configuration can run.</returns>
         public override bool TryValidate(out string warning)
@@ -87,7 +86,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return TryValidate(settings, out warning);
         }
 
-        /// <summary>Validates a pending configuration against this receiver before Apply.</summary>
+        /// <summary>Checks whether the receiver can use the draft settings on Apply.</summary>
         /// <param name="configuration">Reaction settings in the current draft.</param>
         /// <param name="warning">Receives the first configuration issue.</param>
         /// <returns>True when the receiver supports the proposed reaction.</returns>
@@ -101,11 +100,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Reaction
 
-        /// <summary>Starts one reaction from a solver-confirmed contact with a live player throw.</summary>
+        /// <summary>Starts a wobble when a recent player throw hits hard enough.</summary>
         /// <param name="collision">Contact data for the thrown body and this receiver.</param>
         private void OnCollisionEnter(Collision collision)
         {
-            // Unity sends collision messages to disabled behaviours too.
+            // Check availability and the throw window before measuring the hit.
             if (reacting || !CanWobble() || !Available(InteractionChannels.Passive)
                 || collision.contactCount == 0 || collision.rigidbody == null
                 || !collision.rigidbody.TryGetComponent(out ObjectGrab thrown) || !thrown.isActiveAndEnabled || thrown.IsHeld
@@ -113,7 +112,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || settings.FilterThrows && !settings.Filter.Matches(collision.rigidbody, transform, filterBuffer))
                 return;
 
-            // The strongest normal contact drives the recoil. Sliding along a surface contributes little.
+            // Use the contact with the highest speed along its normal.
             Vector3 velocity = collision.relativeVelocity;
             Vector3 normal = Vector3.zero;
             float closing = 0f;
@@ -129,7 +128,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (closing <= 0.01f)
                 return;
 
-            // Size can amplify a large, light object without replacing the measured physical impulse.
+            // Use the stronger of the measured impulse and the mass-speed estimate, then apply size if enabled.
             float impact = Mathf.Max(collision.impulse.magnitude, closing * collision.rigidbody.mass);
             if (settings.VolumeInfluence > 0f)
                 impact *= KnockbackImpact.VolumeMultiplier(thrown.Colliders, collision.collider, settings);
@@ -138,15 +137,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             BeginWobble(normal, Mathf.InverseLerp(settings.MinimumImpact, settings.MaximumImpact, impact));
         }
 
-        /// <summary>Captures the rest pose and samples motion once at the collision boundary.</summary>
+        /// <summary>Saves the resting pose and sets the wobble values for this impact strength.</summary>
         /// <param name="normal">World contact normal pointing toward the thrown object.</param>
         /// <param name="impact">Effective impact normalized between the configured thresholds.</param>
         private void BeginWobble(Vector3 normal, float impact)
         {
-            // A top-down hit still produces a readable sway using the receiver's forward direction.
             rest = new Pose(body.position, body.rotation);
             Vector3 up = rest.rotation * Vector3.up;
             direction = Vector3.ProjectOnPlane(-normal, up).normalized;
+            // A straight-down hit uses the receiver's forward direction for the sway.
             if (direction.sqrMagnitude < 0.001f)
                 direction = rest.rotation * Vector3.forward;
             axis = Vector3.Cross(up, direction);
@@ -160,7 +159,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Signal(InteractionMoment.Started);
         }
 
-        /// <summary>Runs the short damped motion through the Rigidbody so colliders follow the wobble.</summary>
+        /// <summary>Moves the Rigidbody through the wobble so its colliders move with it.</summary>
         private void FixedUpdate()
         {
             if (!reacting)
@@ -171,7 +170,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             }
 
-            // The envelope reaches zero at the endpoint regardless of the number of sway cycles.
+            // Fade to zero at the end so the body reaches its resting pose after any cycle count.
             elapsed += Time.fixedDeltaTime;
             float progress = Mathf.Min(1f, elapsed / duration);
             float envelope = Mathf.Exp(-damping * progress) * (1f - Mathf.SmoothStep(0f, 1f, progress));
@@ -184,11 +183,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Signal(InteractionMoment.Completed);
         }
 
-        /// <summary>Checks that another interaction has not taken ownership of this body.</summary>
-        /// <returns>True while the receiver can wobble without moving a retained assembly.</returns>
+        /// <summary>Checks that the body is still free to move during the wobble.</summary>
+        /// <returns>True when the kinematic receiver can move without affecting another interaction.</returns>
         private bool CanWobble()
         {
-            // Provisional ingredients and station-owned products retain their magnet poses through impacts.
+            // Leave docked ingredients and products on a station in their assigned poses.
             return body != null && body.isKinematic && Item != null && !Item.IsCarried && !Item.IsReserved
                 && !Item.IsConsumed && !BlackHoleRun.Contains(body) && (grab == null || grab.Dock == null)
                 && (product == null || product.Table == null);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Tracks a physical body's floating path from its entry pose in the generator's frame.</summary>
+    /// <summary>Moves a body along a floating path that starts at its position when it joins a field.</summary>
     internal readonly struct GravityFloatMotion
     {
         #region State
@@ -18,10 +18,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Motion
 
-        /// <summary>Captures a stable starting height and nearest orbit center when the body becomes free to float.</summary>
+        /// <summary>Records the starting position and chooses the nearest orbit center, if used.</summary>
         /// <param name="body">Suspended dynamic body.</param>
-        /// <param name="frame">Generator whose pose defines the local float path.</param>
-        /// <param name="settings">Validated continuous motion.</param>
+        /// <param name="frame">Generator transform the path follows.</param>
+        /// <param name="settings">Checked floating and orbit settings.</param>
         internal GravityFloatMotion(Rigidbody body, Transform frame, GravityFloatSettings settings)
         {
             anchor = frame.InverseTransformPoint(body.worldCenterOfMass);
@@ -31,7 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (settings.Rotation != GravityFloatRotation.Orbit)
                 return;
 
-            // Compare world distances so non-uniform generator scale does not change the nearest center.
+            // Choose the closest center using actual world distances.
             float nearest = float.PositiveInfinity;
             foreach (GravityOrbitCenter candidate in settings.Centers)
             {
@@ -44,9 +44,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Applies damped acceleration toward the float path while allowing normal solver contacts.</summary>
+        /// <summary>Applies force toward the floating path and torque when spin is enabled.</summary>
         /// <param name="body">Body currently assigned to this motion.</param>
-        /// <param name="frame">Generator frame, which may move independently of the body.</param>
+        /// <param name="frame">Current generator transform.</param>
         /// <param name="settings">Float path and acceleration limits.</param>
         internal void Tick(Rigidbody body, Transform frame, GravityFloatSettings settings)
         {
@@ -54,7 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Vector3 target = frame.TransformPoint(anchor);
             if (settings.Rotation == GravityFloatRotation.Orbit)
             {
-                // Rotate a world-space radius to keep its length even under non-uniform scale.
+                // Rotate in world space so the body keeps its orbit radius under uneven scale.
                 Vector3 worldCenter = frame.TransformPoint(center);
                 Quaternion orbit = Quaternion.AngleAxis((float)(time * settings.OrbitSpeed % 360d), frame.TransformDirection(axis));
                 target = worldCenter + orbit * (target - worldCenter);
@@ -62,7 +62,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (settings.Height > 0f)
                 target += frame.up * (settings.Height * Mathf.Sin((float)(time * settings.Frequency % 1d) * (2f * Mathf.PI)));
 
-            // Use a damped spring so other bodies can displace the floating object without transform snapping.
+            // Pull toward the path and damp velocity so hits can move the body without snapping it back.
             Vector3 acceleration = (target - body.worldCenterOfMass) * 32f - body.linearVelocity * 7f;
             body.AddForce(Vector3.ClampMagnitude(acceleration, settings.Acceleration), ForceMode.Acceleration);
             if (settings.Rotation == GravityFloatRotation.Spin)

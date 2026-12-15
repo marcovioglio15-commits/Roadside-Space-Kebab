@@ -5,73 +5,74 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Distinguishes a successful activation from its committed result.</summary>
+    /// <summary>Identifies the start, completion or a step reached by an interaction.</summary>
     public enum InteractionMoment { Started, Completed, Progressed }
-    /// <summary>Chooses an existing interaction event or a dedicated player Button.</summary>
+    /// <summary>Chooses an interaction signal or a player action for a condition.</summary>
     public enum UnlockTrigger { Interaction, InputAction }
-    /// <summary>Chooses whether conditions release an initial lock, add a lock, or replace one feature with another.</summary>
+    /// <summary>Lists the availability changes an unlock rule can make.</summary>
     public enum InteractionAvailabilityChange { Unlock, Lock, Replace }
 
-    /// <summary>Defines one condition for changing the availability of existing interactions.</summary>
+    /// <summary>Sets which event or button a rule counts toward its next change.</summary>
     [Serializable]
     public sealed class InteractionUnlockCondition
     {
         #region Fields
 
         [Header("Condition")]
-        [Tooltip("Apply the operation after an interaction event or a performed player Button action.")]
+        [Tooltip("Count an interaction event or a player button press.")]
         public UnlockTrigger Trigger;
-        [Tooltip("Existing interaction whose successful start or completion satisfies this condition.")]
+        [Tooltip("Interaction whose signal counts toward this condition.")]
         public ObjectInteraction Source;
-        [Tooltip("Completed waits for the final committed result, including timed contact effects and dialogue pages.")]
+        [Tooltip("Started counts when the interaction begins. Completed counts when the result is ready.")]
         public InteractionMoment Moment = InteractionMoment.Completed;
-        [Tooltip("Optional Dialogue entry checkpoint when waiting for completion.")]
+        [Tooltip("Optional dialogue entry that counts toward completion.")]
         public DialogueStepReference Step = new DialogueStepReference();
-        [Tooltip("Dedicated Button resolved in the observer player's private PlayerInput action asset.")]
+        [Tooltip("Button action to find in the player's active input setup.")]
         public InputActionReference Action;
-        [Tooltip("Maximum player distance in metres for this condition Button. Interaction-event conditions have no range requirement.")]
+        [Tooltip("Maximum distance in metres from the player to the target when this button is pressed.")]
         [Range(0.1f, 20f)]
         public float Distance = 3f;
-        [Tooltip("Number of matching events or performed inputs needed for this condition during one rule cycle.")]
+        [Tooltip("Number of matching events or presses needed per cycle.")]
+        [Range(1, 100)]
         public int Count = 1;
-        [Tooltip("Count only successful consumption of an item bearing one of the selected flags. Available for completed Modify By Contact events with Consume enabled.")]
+        [Tooltip("Count only matching items consumed by a completed Modify By Contact rule.")]
         public bool FilterConsumed;
-        [Tooltip("Alternative flags of the item actually consumed by this completion. One matching flag is enough; the item counts as one event.")]
+        [Tooltip("Count the receipt once if the consumed item has any of these flags.")]
         public ObjectFlag[] ConsumedFlags = Array.Empty<ObjectFlag>();
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether the selected source can produce a consumed-item completion receipt.</summary>
+        /// <summary>Whether the source can supply a consumption receipt for this condition.</summary>
         public bool SupportsConsumption => Trigger == UnlockTrigger.Interaction && Moment == InteractionMoment.Completed
             && Source is ObjectContactModifier contact && contact.Settings.ConsumesAny;
 
         #endregion
     }
 
-    /// <summary>Changes existing feature availability after independent event or input conditions.</summary>
+    /// <summary>Sets the target, operation and conditions for an availability rule.</summary>
     [Serializable]
     public sealed class InteractionUnlockSettings
     {
         #region Fields
 
         [Header("Availability")]
-        [Tooltip("Unlock releases this rule's initial restriction and applied Lock rules; Lock blocks the target after conditions; Replace exchanges two features of the same type.")]
+        [Tooltip("Unlock releases the target. Lock blocks it. Replace releases another interaction of the same type.")]
         public InteractionAvailabilityChange Operation;
-        [Tooltip("For Unlock, keep this rule's target blocked until its first successful condition. Disable for an Unlock paired with a later Lock event.")]
+        [Tooltip("In Unlock mode, block the target until the rule first completes.")]
         public bool InitiallyLocked = true;
-        [Tooltip("Clear condition progress after each successful operation so later events can apply this rule again.")]
+        [Tooltip("Reset the condition counts after each success so the rule can run again.")]
         public bool Repeat;
-        [Tooltip("For Lock, release and rearm this rule when the Scoop Only dispenser that started it runs out. Use OR with Scoop Only Started conditions.")]
+        [Tooltip("Release this Lock and reset its counts when the Scoop Only supply runs out. Use Started events with OR.")]
         public bool ReleaseOnEmptyScoop;
-        [Tooltip("Existing interaction to unlock, lock, or replace. Disabling this rule removes only the locks it owns.")]
+        [Tooltip("Existing interaction to unlock, lock or replace.")]
         public ObjectInteraction Target;
-        [Tooltip("Existing incoming interaction of the same type. This rule locks it initially and releases it when replacing the target.")]
+        [Tooltip("Incoming interaction of the same type. Replace keeps it locked until the swap.")]
         public ObjectInteraction Replacement;
-        [Tooltip("Require every condition; otherwise any one condition applies the operation. Progress accumulates during this activation.")]
+        [Tooltip("Choose AND to wait for every condition. Choose OR to apply after any one.")]
         public bool RequireAll = true;
-        [Tooltip("Interaction events or dedicated player inputs that apply this rule, once or repeatedly according to Repeat.")]
+        [Tooltip("Events and button presses that count toward the availability change.")]
         public InteractionUnlockCondition[] Conditions = Array.Empty<InteractionUnlockCondition>();
 
         #endregion
@@ -80,13 +81,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks references, command types and distances without creating missing interactions.</summary>
+        /// <summary>Checks the rule targets, condition sources, actions and distances.</summary>
         /// <param name="root">Prefab root containing this unlock rule.</param>
         /// <param name="warning">Receives the first invalid or missing condition.</param>
         /// <returns>True when the target and every condition are usable.</returns>
         public bool TryValidate(Transform root, out string warning)
         {
-            // A prefab asset cannot link directly to another spawned prefab instance.
+            // Keep the targets and interaction sources within the same prefab instance.
             warning = string.Empty;
             if (Operation is not (InteractionAvailabilityChange.Unlock or InteractionAvailabilityChange.Lock or InteractionAvailabilityChange.Replace))
                 warning = "Choose Unlock, Lock or Replace.";
@@ -118,8 +119,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                                 else if (condition.FilterConsumed && (!condition.SupportsConsumption
                                     || !ObjectFlagRules.TryValidate(condition.ConsumedFlags, false, out warning)))
                                     warning = "Consumed Flags requires a completed Modify By Contact with Consume and at least one valid flag.";
-                                else if (condition.Moment == InteractionMoment.Completed && !condition.Step.TryValidate(condition.Source, out warning))
-                                    return false;
+                                else if (condition.Moment == InteractionMoment.Completed)
+                                {
+                                    warning = "Choose full completion or a dialogue step for this condition.";
+                                    if (condition.Step == null || !condition.Step.TryValidate(condition.Source, out warning))
+                                        return false;
+                                }
                                 break;
                             case UnlockTrigger.InputAction:
                                 if (condition.FilterConsumed || condition.Action == null || condition.Action.action is not { type: InputActionType.Button }
@@ -133,17 +138,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Checks prefab ownership before a rule acquires any target lock.</summary>
+        /// <summary>Checks that an interaction belongs to this rule's prefab instance.</summary>
         /// <param name="feature">Existing target or condition source.</param>
         /// <param name="root">Root of the prefab containing the rule.</param>
         /// <returns>True for an ordinary interaction belonging to this prefab instance.</returns>
         internal static bool IsLocal(ObjectInteraction feature, Transform root)
         {
-            // Invalid references must never mutate another prefab or a rule's own availability.
             return feature != null && feature is not ObjectInteractionUnlock && feature.transform.root == root;
         }
 
-        /// <summary>Matches supported interaction kinds without runtime reflection or name comparisons.</summary>
+        /// <summary>Checks that Replace pairs two interactions of the same type.</summary>
         /// <param name="first">Outgoing interaction selected in the rule.</param>
         /// <param name="second">Proposed incoming interaction.</param>
         /// <returns>True when both components implement the same interaction type.</returns>

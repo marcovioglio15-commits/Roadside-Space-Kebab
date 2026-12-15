@@ -4,7 +4,7 @@ using UnityEditor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Retains original generated defaults so deleted assets can return with their original GUIDs and file IDs.</summary>
+    /// <summary>Backs up default assets and their metadata so deleted defaults keep their original Unity references.</summary>
     internal static class PlayerDefaultRecovery
     {
         #region Paths
@@ -15,15 +15,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Methods
 
-        /// <summary>Restores only absent default files, preserving existing personalized assets and references.</summary>
+        /// <summary>Restores missing defaults and copies their metadata when it is also missing.</summary>
         internal static void RestoreMissing()
         {
-            // Unity ignores package folders ending in a tilde; backup GUIDs are never imported twice.
+            // Unity skips Recovery~ during import, so the backup metadata can keep the original GUIDs.
             if (!Directory.Exists(backupRoot))
                 return;
             bool restored = false;
             foreach (string source in Directory.GetFiles(backupRoot, "*", SearchOption.AllDirectories))
             {
+                // Restore assets here. Their matching metadata is copied with the asset.
                 if (source.EndsWith(".inputactions", StringComparison.OrdinalIgnoreCase))
                     continue;
                 string relative = Path.GetRelativePath(backupRoot, source);
@@ -33,6 +34,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 if (destination.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
                     continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                // Stop if metadata at the destination belongs to a different file.
                 if (File.Exists(destination + ".meta") && File.Exists(source + ".meta")
                     && File.ReadAllText(destination + ".meta") != File.ReadAllText(source + ".meta"))
                     throw new IOException("A missing default has different metadata: " + destination);
@@ -45,10 +47,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         }
 
-        /// <summary>Records each generated asset once, including metadata and prefab-local reference identities.</summary>
+        /// <summary>Copies default assets and metadata to Recovery~ the first time each file is seen.</summary>
         internal static void CaptureMissing()
         {
-            // Existing backups remain original defaults even after the live assets are personalized.
+            // Keep the first saved copy and skip input action assets and their metadata.
             foreach (string source in Directory.GetFiles(PlayerDefaultAssets.DefaultsRoot, "*", SearchOption.AllDirectories))
             {
                 if (source.EndsWith(".inputactions", StringComparison.OrdinalIgnoreCase)

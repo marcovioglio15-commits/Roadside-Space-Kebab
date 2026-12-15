@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Follows a moving focus with an exponential response that accounts for motion between frame samples.</summary>
+    /// <summary>Keeps the smoothed camera target and the last position of the moving target.</summary>
     internal struct PlayerCameraFollowState
     {
         #region State
@@ -16,22 +16,20 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Integration
 
-        /// <summary>Starts from the confirmed focus when the rig is initialized or explicitly repositioned.</summary>
+        /// <summary>Snaps the follow state to the target when the camera is initialized or moved directly.</summary>
         /// <param name="target">Initial focus in world space.</param>
         public void Reset(Vector3 target)
         {
-            // Initialization has no inherited velocity or lag from a previous camera configuration.
             position = previousTarget = target;
         }
 
-        /// <summary>Integrates a linearly moving target over the frame instead of treating it as an instantaneous step.</summary>
+        /// <summary>Follows the target as it moves between the previous and current frame.</summary>
         /// <param name="target">Focus after this frame's player and model movement.</param>
-        /// <param name="response">Validated positive exponential response per second.</param>
-        /// <param name="duration">Positive elapsed simulation time for this frame.</param>
-        /// <returns>The filtered focus, without altering the target or the look direction.</returns>
+        /// <param name="response">Follow response per second.</param>
+        /// <param name="duration">Elapsed gameplay time for this frame.</param>
+        /// <returns>Smoothed target position used by the camera rig.</returns>
         public Vector3 Advance(Vector3 target, float response, float duration)
         {
-            // Translation and look use the same integration and precision policy.
             PlayerCameraDamping.GetWeights(response * (double)duration, out float targetWeight, out float motionWeight);
             position += (previousTarget - position) * targetWeight + (target - previousTarget) * motionWeight;
             previousTarget = target;

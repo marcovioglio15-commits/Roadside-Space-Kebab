@@ -4,31 +4,31 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Provides isolated 3D navigation and transform handles for the retained product magnet draft.</summary>
+    /// <summary>Shows a 3D preview for placing recipe, fill and contact magnets.</summary>
     internal sealed class AssemblyPreviewWindow : EditorWindow
     {
         #region Serialized Fields
 
         [Header("Preview")]
-        [Tooltip("Stable product component identity associated with this preview.")]
+        [Tooltip("Draft and saved layout used by this preview.")]
         [SerializeField]
         private AssemblyLayoutSession session = new AssemblyLayoutSession();
-        [Tooltip("Currently selected magnet index.")]
+        [Tooltip("Index of the magnet selected for editing.")]
         [SerializeField]
         private int selected;
-        [Tooltip("Move, rotate, scale or hand tool mode.")]
+        [Tooltip("Active preview tool. Move, rotate, scale or hand.")]
         [SerializeField]
         private int mode;
-        [Tooltip("Show the completed product appearance instead of ingredient placement guides.")]
+        [Tooltip("Show how the product and attached pieces look after finalization.")]
         [SerializeField]
         private bool completed;
-        [Tooltip("Orbit angles retained when the preview reloads.")]
+        [Tooltip("Saved camera orbit angles for this preview.")]
         [SerializeField]
         private Vector2 orbit = new Vector2(25f, 145f);
-        [Tooltip("Orbit focus in product-local coordinates.")]
+        [Tooltip("Point the preview camera turns around, in the model's local space.")]
         [SerializeField]
         private Vector3 pivot;
-        [Tooltip("Preview camera distance from its focus point.")]
+        [Tooltip("Distance from the preview camera to its focus point.")]
         [SerializeField]
         private float distance = 4f;
 
@@ -53,17 +53,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #endregion
 
+        #region Properties
+
+        /// <summary>Draft that receives this window's layout edits on Apply.</summary>
+        internal ObjectLayoutSource Source => session.Source;
+
+        #endregion
+
         #region Methods
 
         #region Lifecycle
 
-        /// <summary>Source receiving this window’s independent layout changes.</summary>
-        internal ObjectLayoutSource Source => session.Source;
-
-        /// <summary>Checks whether a prefab operation would affect an open preview with pending edits.</summary>
-        /// <param name="prefabGuid">Prefab involved in the operation.</param>
-        /// <param name="componentId">Exact component, or zero for the whole prefab.</param>
-        /// <returns>True when this window must resolve its layout first.</returns>
+        /// <summary>Checks whether an open layout has changes for the prefab being edited.</summary>
+        /// <param name="prefabGuid">GUID of the prefab involved.</param>
+        /// <param name="componentId">Card file ID, or zero for any card on the prefab.</param>
+        /// <returns>True if the prefab or card has unapplied layout edits.</returns>
         internal static bool HasPendingFor(string prefabGuid, long componentId)
         {
             if (!HasOpenInstances<AssemblyPreviewWindow>())
@@ -75,9 +79,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         }
 
 
-        /// <summary>Opens the preview for the currently retained product card without changing scenes.</summary>
-        /// <param name="workspace">Workspace owning the pending recipe.</param>
-        /// <param name="product">Existing product component represented by that draft.</param>
+        /// <summary>Opens Magnet Layout from the current product draft.</summary>
+        /// <param name="workspace">Workspace holding the recipe.</param>
+        /// <param name="product">Product card that opened the preview.</param>
         internal static void Open(ObjectWorkspace workspace, ObjectAssemblyProduct product)
         {
             AssemblyPreviewWindow window = GetWindow<AssemblyPreviewWindow>("Magnet Layout");
@@ -87,9 +91,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             window.ShowLayout("Magnet Layout");
         }
 
-        /// <summary>Opens the shared placement viewport for an Actual Item Fill step.</summary>
-        /// <param name="workspace">Container draft supplying the box and magnets.</param>
-        /// <param name="threshold">Unique count of the step being edited.</param>
+        /// <summary>Opens the placement preview for one Actual Item Fill step.</summary>
+        /// <param name="workspace">Workspace with the container draft.</param>
+        /// <param name="threshold">Count that identifies the step being edited.</param>
         internal static void OpenFill(ObjectWorkspace workspace, int threshold)
         {
             AssemblyPreviewWindow window = GetWindow<AssemblyPreviewWindow>("Fill Magnet Layout");
@@ -106,8 +110,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Opens the shared placement viewport for contact docking slots.</summary>
-        /// <param name="workspace">Contact interaction draft retaining the source.</param>
+        /// <summary>Opens the placement preview for the contact magnets.</summary>
+        /// <param name="workspace">Workspace with the Contact Modification draft.</param>
         internal static void OpenContact(ObjectWorkspace workspace)
         {
             AssemblyPreviewWindow window = GetWindow<AssemblyPreviewWindow>("Contact Magnet Layout");
@@ -117,8 +121,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             window.ShowLayout("Contact Magnet Layout");
         }
 
-        /// <summary>Keeps pending changes attached to their original source before switching previews.</summary>
-        /// <returns>True when the window can show another layout.</returns>
+        /// <summary>Checks that the current layout is saved or discarded before switching.</summary>
+        /// <returns>True if another layout can open.</returns>
         private bool CanOpen()
         {
             if (!session.HasChanges)
@@ -128,8 +132,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return false;
         }
 
-        /// <summary>Frames a newly selected layout and clears the previous view state.</summary>
-        /// <param name="title">Window title for the selected placement type.</param>
+        /// <summary>Clears the previous selection and requests a fresh view for the new layout.</summary>
+        /// <param name="title">Window title for the layout type.</param>
         private void ShowLayout(string title)
         {
             titleContent = new GUIContent(title);
@@ -141,10 +145,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Show();
         }
 
-        /// <summary>Creates only editor preview resources and reconnects source-change notifications.</summary>
+        /// <summary>Creates the preview viewport and listens for asset, Undo and draft edits.</summary>
         private void OnEnable()
         {
-            // PreviewRenderUtility owns a private preview scene; gameplay and native prefab stages stay untouched.
+            // Give the viewport its own preview scene and draw callbacks.
             data = new SerializedObject(this);
             viewport = new StudioLayoutViewport();
             drawMeshes = geometry.Draw;
@@ -161,10 +165,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             EditorApplication.update += UpdateNavigation;
         }
 
-        /// <summary>Disposes preview resources and saves the pending layout when closing or reloading.</summary>
+        /// <summary>Removes editor subscriptions and frees the preview when the window is disabled.</summary>
         private void OnDisable()
         {
-            // Every private preview scene and render texture has one deterministic owner.
             EditorApplication.hierarchyChanged -= Refresh;
             EditorApplication.projectChanged -= Refresh;
             StudioSourceChanges.Changed -= Refresh;
@@ -178,42 +181,41 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             viewport = null;
         }
 
-        /// <summary>Releases any preset sample transferred from a closed settings window.</summary>
+        /// <summary>Releases any preset sample the preview was keeping open.</summary>
         private void OnDestroy()
         {
             session.Source.ReleasePreset();
         }
 
-        /// <summary>Invalidates source geometry after asset edits, Undo or native hierarchy changes.</summary>
+        /// <summary>Marks the layout and preview mesh list for a refresh after edits or Undo.</summary>
         private void Refresh()
         {
             session.Refresh();
             resolvePending = true;
             hasUnsavedChanges = session.HasChanges;
-            // Mesh and material discovery is deferred until the next visible preview pass.
+            // Read meshes and materials on the next draw.
             dirty = true;
             Repaint();
         }
 
-        /// <summary>Protects pending layouts when a field menu writes outside the normal GUI pass.</summary>
-        /// <param name="edited">Editor object receiving the delayed menu edit.</param>
+        /// <summary>Refreshes after a field menu applies a delayed edit to this window.</summary>
+        /// <param name="edited">Object that received the menu edit.</param>
         private void FieldChanged(Object edited)
         {
             if (edited == this)
                 Refresh();
         }
 
-        /// <summary>Stops keyboard flight when the preview loses focus.</summary>
+        /// <summary>Releases the mouse and movement keys when the preview loses focus.</summary>
         private void OnLostFocus()
         {
-            // Pointer capture and pressed keys belong only to the focused preview.
             navigation.Release();
         }
 
-        /// <summary>Repaints only while captured keyboard flight moves the preview camera.</summary>
+        /// <summary>Repaints while held navigation keys move the preview camera.</summary>
         private void UpdateNavigation()
         {
-            // The editor update supplies continuous motion between IMGUI keyboard events.
+            // Keep moving between key events while navigation owns the keys.
             if (navigation.Tick(orbit, ref pivot))
                 Repaint();
         }
@@ -222,11 +224,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Layout
 
-        /// <summary>Draws a dedicated viewport beside the selected slot's precise numeric controls.</summary>
+        /// <summary>Draws the viewport, selected magnet fields and Apply or Discard buttons.</summary>
         private void OnGUI()
         {
-            // A window retained for a different or closed prefab must never expose another product's settings.
-            // Resolve stable prefab identity only after source changes, not while orbiting or dragging a handle.
+            // Look up the source only when it changes so dragging handles can reuse the same model.
             if (resolvePending)
             {
                 resolvedRoot = session.Target.Resolve();
@@ -239,6 +240,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             }
             AssemblyProductSettings settings = session.Draft.Settings;
+            if (settings?.Magnets == null)
+            {
+                EditorGUILayout.LabelField("Reopen the layout after adding magnets in the interaction settings.", EditorStyles.wordWrappedLabel);
+                return;
+            }
             if (dirty || cachedRoot != root)
             {
                 geometry.Refresh(session.PreviewPrefab != null ? session.PreviewPrefab : root, settings, completed);
@@ -254,12 +260,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 StudioLayoutViewport.DrawTools(ref mode, scale: !session.IsContact);
-                if (GUILayout.Button(new GUIContent("Frame All", "Fit the product and all guide prefabs in the viewport."), EditorStyles.toolbarButton, GUILayout.Width(80f)))
+                if (GUILayout.Button(new GUIContent("Frame All", "Fit the model and all magnet guides in view."), EditorStyles.toolbarButton, GUILayout.Width(80f)))
                     Frame(settings);
                 if (!session.IsItemFill && !session.IsContact)
                 {
                     EditorGUI.BeginChangeCheck();
-                    completed = GUILayout.Toggle(completed, new GUIContent("Completed", "Show the final mesh and ingredient visibility after the recipe completes."),
+                    completed = GUILayout.Toggle(completed, new GUIContent("Completed", "Preview the product and ingredients after finalization."),
                         EditorStyles.toolbarButton, GUILayout.Width(80f));
                     if (EditorGUI.EndChangeCheck())
                         Refresh();
@@ -282,17 +288,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 if (StudioButton.Draw(new GUIContent("Apply", "Save these placements now."), expandWidth: true, minimumHeight: 26f))
                     ApplyLayout();
-                if (StudioButton.Draw(new GUIContent("Discard", "Reload placements from the settings group."), expandWidth: true, minimumHeight: 26f))
+                if (StudioButton.Draw(new GUIContent("Discard", "Reload the magnet layout from the parent draft."), expandWidth: true, minimumHeight: 26f))
                     DiscardChanges();
             }
             GUILayout.EndArea();
         }
 
-        /// <summary>Edits the selected slot and commits through the main workspace transaction.</summary>
-        /// <param name="settings">Current recipe layout.</param>
+        /// <summary>Shows controls for the selected magnet, or the background alone for an empty contact layout.</summary>
+        /// <param name="settings">Current layout in the preview.</param>
         private void DrawSelection(AssemblyProductSettings settings)
         {
-            // The background remains editable before the first slot is added.
             data.Update();
             if (session.IsContact)
                 ContactMagnetControls.DrawBackground(data.FindProperty("session.contact.Settings.PreviewPrefab"), resolvedRoot);
@@ -315,10 +320,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             CommitSelection();
         }
 
-        /// <summary>Updates the independent preview after a serialized field edit.</summary>
+        /// <summary>Refreshes preview geometry after a field changes in the layout draft.</summary>
         private void CommitSelection()
         {
-            // Rebuild only the contact render projection; source settings remain pending until Apply.
+            // Contact magnets have their own settings and need the display poses copied over.
             if (data.ApplyModifiedProperties())
             {
                 if (session.IsContact)
@@ -329,18 +334,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Rebuilds slot labels only when source geometry or editable settings change.</summary>
-        /// <param name="settings">Current retained layout.</param>
+        /// <summary>Refreshes the selector labels after the layout changes.</summary>
+        /// <param name="settings">Current layout with magnet names.</param>
         private void RefreshMagnetLabels(AssemblyProductSettings settings)
         {
             magnetLabels = new GUIContent[settings.Magnets.Length];
             for (int index = 0; index < magnetLabels.Length; index++)
                 magnetLabels[index] = new GUIContent((index + 1) + ". " + (settings.Magnets[index]?.Name ?? "Missing magnet"),
-                    "Select this ingredient placement slot.");
+                    "Select this magnet.");
         }
 
-        /// <summary>Changes selection without retaining keyboard focus in the previous magnet's fields.</summary>
-        /// <param name="index">Slot chosen by the list or viewport marker.</param>
+        /// <summary>Selects a magnet and clears focus from the previous magnet's fields.</summary>
+        /// <param name="index">Magnet chosen in the list or viewport.</param>
         private void SelectMagnet(int index)
         {
             if (selected == index)
@@ -350,15 +355,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Repaint();
         }
 
-        /// <summary>Commits this window's layout and resolves the native unsaved-change prompt.</summary>
+        /// <summary>Saves the layout when the user confirms Unity's close prompt.</summary>
         public override void SaveChanges()
         {
             if (!ApplyLayout())
                 throw new System.InvalidOperationException(status);
         }
 
-        /// <summary>Applies the layout and keeps a failed proposal visible for correction.</summary>
-        /// <returns>True when the layout was saved.</returns>
+        /// <summary>Applies the edited magnets and shows any warning beside the buttons.</summary>
+        /// <returns>True if the layout saved.</returns>
         private bool ApplyLayout()
         {
             bool saved = session.Apply(out status);
@@ -368,7 +373,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return saved;
         }
 
-        /// <summary>Discards this window's proposal without changing pending main-window settings.</summary>
+        /// <summary>Reloads the layout from the parent draft and clears this window's changes.</summary>
         public override void DiscardChanges()
         {
             session.Discard();
@@ -381,9 +386,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Viewport
 
-        /// <summary>Renders shared source geometry and handles inside one preview coordinate space.</summary>
+        /// <summary>Runs preview navigation and draws the meshes and handles together.</summary>
         /// <param name="rect">Viewport rectangle in window coordinates.</param>
-        /// <param name="settings">Current recipe layout.</param>
+        /// <param name="settings">Current magnet layout.</param>
         private void DrawViewport(Rect rect, AssemblyProductSettings settings)
         {
             Rect area = viewport.ResolveRect(rect);
@@ -394,11 +399,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Repaint();
         }
 
-        /// <summary>Edits selected magnet transforms with standard native position, rotation and scale handles.</summary>
-        /// <param name="settings">Pending slot layout.</param>
+        /// <summary>Draws magnet markers and uses Unity handles to move, rotate or scale the selection.</summary>
+        /// <param name="settings">Magnet layout being edited.</param>
         private void DrawHandles(AssemblyProductSettings settings)
         {
-            // Empty slots remain visible even without a guide prefab.
+            // Mark valid magnets even when they have no preview prefab.
             for (int index = 0; index < settings.Magnets.Length; index++)
             {
                 AssemblyMagnet marker = settings.Magnets[index];
@@ -415,6 +420,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             AssemblyMagnet magnet = settings.Magnets[selected];
             if (!AssemblyValidation.ValidMagnet(magnet))
                 return;
+            // Allow scale only for recipe and fill magnets.
             Vector3 position = magnet.Position;
             Quaternion rotation = Quaternion.Euler(magnet.Rotation);
             Vector3 scale = magnet.Scale;
@@ -438,16 +444,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             magnet.Rotation = rotation.eulerAngles;
             magnet.Scale = scale;
             if (session.IsContact)
-                session.SetContactPose(selected, position, rotation.eulerAngles);
+                session.SetContactPose(selected, position, magnet.Rotation);
             hasUnsavedChanges = session.HasChanges;
             Repaint();
         }
 
-        /// <summary>Frames the selected guide while keeping the current viewing direction.</summary>
-        /// <param name="settings">Current recipe and guide layout.</param>
+        /// <summary>Moves the camera focus and zoom to the selected magnet.</summary>
+        /// <param name="settings">Current layout and guides.</param>
         private void FrameSelection(AssemblyProductSettings settings)
         {
-            // Empty slots still have a useful focus; no selection falls back to the whole product.
+            // Frame the whole model when no magnet is selected.
             if (selected < 0 || selected >= settings.Magnets.Length)
             {
                 Frame(settings);
@@ -459,11 +465,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Repaint();
         }
 
-        /// <summary>Fits all visible guides and slot positions in the preview.</summary>
-        /// <param name="settings">Current recipe layout.</param>
+        /// <summary>Fits the model, guides and magnet positions in the preview.</summary>
+        /// <param name="settings">Current layout and guides.</param>
         private void Frame(AssemblyProductSettings settings)
         {
-            // Frame is an explicit viewport operation, independent of serialized recipe validation.
             Bounds bounds = geometry.Bounds(settings);
             pivot = bounds.center;
             distance = Mathf.Max(0.2f, bounds.extents.magnitude * 3.5f);

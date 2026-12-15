@@ -4,21 +4,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses a complete reversible flag state for one inventory threshold.</summary>
+    /// <summary>Chooses whether a fill step keeps, replaces or edits the item's flags.</summary>
     public enum InventoryFlagMode { KeepBase, Replace, AddRemove }
 
-    /// <summary>Keeps fill flags separate from permanent identity and temporary contact changes.</summary>
+    /// <summary>Stores the flag changes in effect while the chosen fill step is active.</summary>
     [Serializable]
     public sealed class InventoryFlagSettings
     {
         #region Fields
 
         [Header("Fill Flags")]
-        [Tooltip("Keep underlying flags, replace them, or add and remove selected flags while this step is active.")]
+        [Tooltip("Choose what happens to the item's flags while this step is active.")]
         public InventoryFlagMode Mode;
-        [Tooltip("Flags assigned by Replace or added by Add Remove.")]
+        [Tooltip("Flags to use for Replace or to add for Add Remove.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Flags excluded while this Add Remove step is active.")]
+        [Tooltip("Flags to remove while the Add Remove step is active.")]
         public ObjectFlag[] Remove = Array.Empty<ObjectFlag>();
 
         #endregion
@@ -27,9 +27,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks the active flag branch without rewriting its selection.</summary>
-        /// <param name="warning">Receives invalid flags or mode.</param>
-        /// <returns>True when the state can be applied.</returns>
+        /// <summary>Checks the mode and any flag lists it uses.</summary>
+        /// <param name="warning">First unsupported mode or flag list.</param>
+        /// <returns>True if the step can apply these flags.</returns>
         internal bool TryValidate(out string warning)
         {
             warning = "Choose a supported fill flag mode.";

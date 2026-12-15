@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Caches render-only prefab geometry without instantiating scripts, physics or UI.</summary>
+    /// <summary>Draws prefab meshes in the layout preview without spawning the prefabs.</summary>
     internal sealed class AssemblyPreviewGeometry
     {
         #region State
 
-        /// <summary>One shared mesh and its material slots in product-local or guide-local space.</summary>
+        /// <summary>Mesh, materials and transform of one preview surface.</summary>
         private readonly struct Entry
         {
             internal readonly Mesh Mesh;
@@ -17,19 +17,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             internal readonly Matrix4x4 Matrix;
             internal readonly int Magnet;
 
-            /// <summary>Captures immutable rendering references during preview refresh.</summary>
-            /// <param name="mesh">Shared source mesh.</param>
-            /// <param name="materials">Saved renderer material slots.</param>
-            /// <param name="matrix">Local mesh placement within its source root.</param>
-            /// <param name="magnet">Guide slot index, or minus one for the product itself.</param>
+            #region Methods
+            #region Setup
+
+            /// <summary>Saves one surface during a preview refresh.</summary>
+            /// <param name="mesh">Mesh to draw.</param>
+            /// <param name="materials">Materials to use for its submeshes.</param>
+            /// <param name="matrix">Mesh transform relative to the product or guide root.</param>
+            /// <param name="magnet">Magnet index, or minus one for the product itself.</param>
             internal Entry(Mesh mesh, Material[] materials, Matrix4x4 matrix, int magnet)
             {
-                // No source renderer is enabled, disabled or modified by this cache.
                 Mesh = mesh;
                 Materials = materials;
                 Matrix = matrix;
                 Magnet = magnet;
             }
+
+            #endregion
+            #endregion
         }
 
         private readonly List<Entry> entries = new List<Entry>();
@@ -40,48 +45,53 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Geometry
 
-        /// <summary>Captures shared geometry when the prefab, guide assignments or source assets change.</summary>
-        /// <param name="product">Current product prefab contents.</param>
-        /// <param name="settings">Detached recipe layout with optional guide prefabs.</param>
-        /// <param name="completed">Whether to show the completed appearance instead of ingredient placement.</param>
+        /// <summary>Rebuilds the draw list for the product and its ingredient guides.</summary>
+        /// <param name="product">Product, container or table shown in the preview.</param>
+        /// <param name="settings">Magnets and guide prefabs in the current layout.</param>
+        /// <param name="completed">True to show the finished product and any final appearance changes.</param>
         internal void Refresh(GameObject product, AssemblyProductSettings settings, bool completed)
         {
-            // Draw shared meshes directly; execute-always components and source cameras never run.
+            // Read meshes and materials directly so previewing a prefab cannot run its scripts.
             entries.Clear();
             Add(product, -1, false, completed ? settings.CompletedAppearance : null);
             if (completed && settings.ReplacesIngredients)
                 return;
             for (int index = 0; index < settings.Magnets.Length; index++)
-                if (settings.Magnets[index].PreviewPrefab != null)
+                if (settings.Magnets[index]?.PreviewPrefab != null)
                     Add(settings.Magnets[index].PreviewPrefab, index, true, settings.Magnets[index].Appearance,
                         completed ? settings.Magnets[index].CompletedAppearance : null);
         }
 
-        /// <summary>Queues every cached submesh using the current magnet placement.</summary>
-        /// <param name="preview">Owned editor preview renderer.</param>
-        /// <param name="settings">Current detached magnet transforms.</param>
+        /// <summary>Draws the cached surfaces at the current magnet poses.</summary>
+        /// <param name="preview">Editor preview renderer.</param>
+        /// <param name="settings">Working layout after the latest handle edits.</param>
         internal void Draw(PreviewRenderUtility preview, AssemblyProductSettings settings)
         {
-            // Layout edits update matrices immediately without rebuilding source mesh/material caches.
+            // Moving a magnet changes its draw matrix. Its cached mesh and materials can stay.
             foreach (Entry entry in entries)
             {
-                if (entry.Mesh == null || entry.Magnet >= 0 && (entry.Magnet >= settings.Magnets.Length || !AssemblyValidation.ValidMagnet(settings.Magnets[entry.Magnet])))
+                if (entry.Mesh == null || entry.Materials.Length == 0
+                    || entry.Magnet >= 0 && (entry.Magnet >= settings.Magnets.Length || !AssemblyValidation.ValidMagnet(settings.Magnets[entry.Magnet])))
                     continue;
                 Matrix4x4 matrix = Placement(entry, settings);
                 for (int submesh = 0; submesh < entry.Mesh.subMeshCount; submesh++)
-                    if (entry.Materials.Length > 0 && entry.Materials[Mathf.Min(submesh, entry.Materials.Length - 1)] != null)
-                        preview.DrawMesh(entry.Mesh, matrix, entry.Materials[Mathf.Min(submesh, entry.Materials.Length - 1)], submesh);
+                {
+                    Material material = entry.Materials[Mathf.Min(submesh, entry.Materials.Length - 1)];
+                    if (material != null)
+                        preview.DrawMesh(entry.Mesh, matrix, material, submesh);
+                }
             }
         }
 
-        /// <summary>Computes bounds for framing all geometry and empty magnet positions.</summary>
+        /// <summary>Finds the bounds the preview camera should frame.</summary>
         /// <param name="settings">Current slot layout.</param>
-        /// <param name="selected">Optional magnet index to frame only its guide and position.</param>
-        /// <returns>Product-local bounds enclosing the requested geometry.</returns>
+        /// <param name="selected">Magnet index to frame, or minus one to frame the full layout.</param>
+        /// <returns>Bounds of the requested geometry and magnet positions in product space.</returns>
         internal Bounds Bounds(AssemblyProductSettings settings, int selected = -1)
         {
-            // Transform all eight local corners so rotated or scaled meshes are fully framed.
-            Bounds result = new Bounds(selected >= 0 ? settings.Magnets[selected].Position : Vector3.zero, Vector3.one * 0.1f);
+            // Include the empty magnet point, then fit all eight corners of each drawn mesh.
+            Bounds result = new Bounds(selected >= 0 && selected < settings.Magnets.Length && AssemblyValidation.ValidMagnet(settings.Magnets[selected])
+                ? settings.Magnets[selected].Position : Vector3.zero, Vector3.one * 0.1f);
             foreach (Entry entry in entries)
             {
                 if (selected >= 0 && entry.Magnet != selected || entry.Mesh == null || entry.Magnet >= 0 && (entry.Magnet >= settings.Magnets.Length || !AssemblyValidation.ValidMagnet(settings.Magnets[entry.Magnet])))
@@ -99,23 +109,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return result;
         }
 
-        /// <summary>Captures visible mesh renderers and skinned rest geometry from one source prefab.</summary>
-        /// <param name="source">Product or optional ingredient guide.</param>
-        /// <param name="magnet">Guide slot, or minus one for product geometry.</param>
-        /// <param name="includeRootScale">Include the guide's root scale used by actual ingredient insertion.</param>
-        /// <param name="appearance">Optional replacements shown as the assembled result.</param>
-        /// <param name="completion">Optional ingredient-specific changes layered over its placement look.</param>
+        /// <summary>Reads one prefab's surfaces and applies its preview appearance in order.</summary>
+        /// <param name="source">Product or ingredient guide to draw.</param>
+        /// <param name="magnet">Guide magnet index, or minus one for the product.</param>
+        /// <param name="includeRootScale">True to keep the ingredient's root scale in its guide.</param>
+        /// <param name="appearance">Appearance to use when the piece is placed.</param>
+        /// <param name="completion">Changes to apply over placement when the recipe finishes, if any.</param>
         private void Add(GameObject source, int magnet, bool includeRootScale, ItemAppearanceSettings appearance, ItemAppearanceSettings completion = null)
         {
-            // Inactive renderers are excluded from neutral placement guides.
             Matrix4x4 basis = (includeRootScale ? Matrix4x4.Scale(source.transform.localScale) : Matrix4x4.identity)
                 * source.transform.worldToLocalMatrix;
-            // A product used as an ingredient reaches this slot with its completed mesh already applied.
+            // An assembled ingredient starts with its own completed look before this recipe places it.
             ItemAppearanceSettings guideAppearance = magnet >= 0 && source.TryGetComponent(out ObjectAssemblyProduct guide)
                 ? guide.Settings.CompletedAppearance : null;
+            Transform primaryMesh = ItemAppearanceBindings.PrimaryMesh(source.GetComponent<ObjectItem>());
             foreach (Renderer renderer in source.GetComponentsInChildren<Renderer>(true))
             {
-                if (!renderer.enabled || !InteractionHierarchy.ActiveWithin(renderer.transform, source.transform))
+                if (renderer is not (SkinnedMeshRenderer or MeshRenderer)
+                    || !InteractionHierarchy.ActiveWithin(renderer.transform, source.transform))
                     continue;
                 Mesh mesh = renderer switch
                 {
@@ -125,41 +136,50 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 };
                 Material[] materials = renderer.sharedMaterials;
                 string path = AnimationUtility.CalculateTransformPath(renderer.transform, source.transform);
-                ApplyAppearance(guideAppearance, path, source, renderer.transform, ref mesh, ref materials);
-                ApplyAppearance(appearance, path, source, renderer.transform, ref mesh, ref materials);
-                ApplyAppearance(completion, path, source, renderer.transform, ref mesh, ref materials);
-                if (mesh != null)
+                bool visible = renderer.enabled;
+                bool isPrimary = renderer.transform == primaryMesh;
+                // Later layers can hide or show a surface the earlier layer used.
+                ApplyAppearance(guideAppearance, path, isPrimary, ref mesh, ref materials, ref visible);
+                ApplyAppearance(appearance, path, isPrimary, ref mesh, ref materials, ref visible);
+                ApplyAppearance(completion, path, isPrimary, ref mesh, ref materials, ref visible);
+                if (visible && mesh != null)
                     entries.Add(new Entry(mesh, materials, basis * renderer.transform.localToWorldMatrix, magnet));
             }
         }
 
-        /// <summary>Applies one visual layer to the preview without modifying any prefab renderer.</summary>
-        /// <param name="appearance">Placement or completion appearance settings.</param>
-        /// <param name="path">Renderer's path relative to its source.</param>
-        /// <param name="source">Source object providing renderer ownership.</param>
-        /// <param name="branch">Renderer branch currently being cached.</param>
-        /// <param name="mesh">Current shared preview mesh.</param>
-        /// <param name="materials">Current shared preview materials.</param>
-        private static void ApplyAppearance(ItemAppearanceSettings appearance, string path, GameObject source, Transform branch, ref Mesh mesh, ref Material[] materials)
+        /// <summary>Applies one appearance layer to the draw data while leaving the source prefab untouched.</summary>
+        /// <param name="appearance">Appearance at one stage of assembly.</param>
+        /// <param name="path">Path to the renderer relative to its prefab root.</param>
+        /// <param name="isPrimary">True if this renderer is on the source's main mesh branch.</param>
+        /// <param name="mesh">Current preview mesh to update if the layer replaces it.</param>
+        /// <param name="materials">Current materials to update if the layer replaces them.</param>
+        /// <param name="visible">Current visibility to update if the layer changes it.</param>
+        private static void ApplyAppearance(ItemAppearanceSettings appearance, string path, bool isPrimary, ref Mesh mesh, ref Material[] materials, ref bool visible)
         {
             if (appearance == null)
                 return;
-            foreach (ContactMeshReplacement replacement in appearance.Meshes)
-                if (replacement != null && replacement.Mesh != null
-                    && (replacement.PrimaryMesh ? ItemAppearanceBindings.PrimaryMesh(source.GetComponent<ObjectItem>()) == branch : replacement.Path == path))
-                    mesh = replacement.Mesh;
-            foreach (ItemMaterialReplacement replacement in appearance.Materials)
-                if (replacement != null && replacement.Path == path && replacement.Materials != null)
-                    materials = replacement.Materials;
+            // Apply matching entries only. Drafts can still contain incomplete rows.
+            if (appearance.Meshes != null)
+                foreach (ContactMeshReplacement replacement in appearance.Meshes)
+                    if (replacement != null && replacement.Mesh != null && (replacement.PrimaryMesh ? isPrimary : replacement.Path == path))
+                        mesh = replacement.Mesh;
+            if (appearance.Materials != null)
+                foreach (ItemMaterialReplacement replacement in appearance.Materials)
+                    if (replacement != null && replacement.Path == path && replacement.Materials != null)
+                        materials = replacement.Materials;
+            if (appearance.Visibility != null)
+                foreach (ItemVisibilitySettings entry in appearance.Visibility)
+                    if (entry != null && entry.Path == path)
+                        visible = entry.Visible;
         }
 
-        /// <summary>Combines a cached local mesh matrix with its current guide slot.</summary>
-        /// <param name="entry">Cached source geometry.</param>
-        /// <param name="settings">Current magnet transforms.</param>
-        /// <returns>The final product-local mesh matrix.</returns>
+        /// <summary>Places an ingredient guide at its magnet, including scale and rotation.</summary>
+        /// <param name="entry">Cached preview surface.</param>
+        /// <param name="settings">Current working layout.</param>
+        /// <returns>Mesh draw matrix in product space.</returns>
         private static Matrix4x4 Placement(Entry entry, AssemblyProductSettings settings)
         {
-            // Product geometry has no slot; every guide follows its own magnet only.
+            // The product stays at the preview origin. Only guides use the magnet transform.
             if (entry.Magnet < 0 || entry.Magnet >= settings.Magnets.Length)
                 return entry.Matrix;
             AssemblyMagnet magnet = settings.Magnets[entry.Magnet];

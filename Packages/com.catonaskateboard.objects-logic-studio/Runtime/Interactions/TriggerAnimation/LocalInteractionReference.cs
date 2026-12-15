@@ -3,29 +3,29 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Retains a portable binding to one interaction on the same object, without scene or prefab-stage references.</summary>
+    /// <summary>Identifies an interaction on the same object by type, name and occurrence.</summary>
     [Serializable]
     public sealed class LocalInteractionReference
     {
         #region Fields
 
-        [Tooltip("Whether a source interaction has been selected in the local interaction menu.")]
+        [Tooltip("Whether an interaction was chosen in the local menu.")]
         public bool Assigned;
         [Tooltip("Type of the selected interaction on this object.")]
         public InteractionTemplateKind Kind;
-        [Tooltip("Authored interaction name used to distinguish cards of the same type.")]
+        [Tooltip("Name shown on the selected interaction.")]
         public string Name = string.Empty;
-        [Tooltip("Position among cards with this type and name, captured by the selection menu.")]
+        [Tooltip("Index among interactions of the same type and name.")]
         [Range(0, 100)]
         public int Occurrence;
-        [Tooltip("Optional Dialogue entry checkpoint. Empty waits for the complete interaction.")]
+        [Tooltip("Optional dialogue step. Leave empty to wait for the full interaction.")]
         public DialogueStepReference Step = new DialogueStepReference();
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether the descriptor contains a supported kind and a usable local occurrence.</summary>
+        /// <summary>Whether the saved choice has a supported interaction type and index.</summary>
         public bool IsValid => Assigned && Kind is >= InteractionTemplateKind.Hover and <= InteractionTemplateKind.TemporaryWeapon
             && Name != null && Occurrence >= 0;
 
@@ -35,12 +35,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Binding
 
-        /// <summary>Resolves only this object's components when the animation initializes or its draft is validated.</summary>
-        /// <param name="owner">Exact object containing the source interaction.</param>
-        /// <returns>The selected local component, or null when the binding is missing.</returns>
+        /// <summary>Finds the interaction chosen on this object.</summary>
+        /// <param name="owner">Object that should contain the selected interaction.</param>
+        /// <returns>The matching component, or null when the saved choice cannot be found.</returns>
         public ObjectInteraction Resolve(GameObject owner)
         {
-            // Matching names remain stable when unrelated cards are added or reordered.
+            // Count only components with the chosen type and name.
             if (owner == null || !IsValid)
                 return null;
             int occurrence = 0;
@@ -50,15 +50,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return null;
         }
 
-        /// <summary>Captures a local menu choice as values that survive prefab duplication and preset import.</summary>
+        /// <summary>Saves the selected component as a local lookup that can travel with a prefab or preset.</summary>
         /// <param name="source">Component selected from the same object.</param>
-        /// <returns>A detached binding to the selected card.</returns>
+        /// <returns>The saved choice, or an unassigned reference for an unsupported component.</returns>
         public static LocalInteractionReference Capture(ObjectInteraction source)
         {
-            // Unsupported rule components cannot become animation sources.
             if (source == null || InteractionTemplateKinds.Of(source) is not InteractionTemplateKind kind)
                 return new LocalInteractionReference();
             LocalInteractionReference reference = new LocalInteractionReference { Assigned = true, Kind = kind, Name = source.InteractionName };
+            // Save the number of matching components before the selected one.
             foreach (ObjectInteraction candidate in source.GetComponents<ObjectInteraction>())
             {
                 if (candidate == source)

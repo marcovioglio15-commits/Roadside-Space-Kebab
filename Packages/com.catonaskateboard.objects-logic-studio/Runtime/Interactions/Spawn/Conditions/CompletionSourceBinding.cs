@@ -3,15 +3,15 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Maps one linked prefab component identity to the instance root Unity remaps when cloning.</summary>
+    /// <summary>Links a saved source card ID to the local prefab instance that can report it.</summary>
     [Serializable]
     internal sealed class CompletionSourceBinding
     {
         #region Fields
 
-        [Tooltip("Stable asset GUID and component file ID, prepared by the spawn rule's Apply transaction.")]
+        [Tooltip("Asset GUID and card file ID saved when the spawn rule is applied.")]
         public string Identity = string.Empty;
-        [Tooltip("Owning source prefab root, remapped independently for every spawned or scene-placed instance.")]
+        [Tooltip("Root of the source prefab. Each clone uses its own root for completion counts.")]
         public Transform Root;
 
         #endregion

@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shares conditional physical-surface controls between drafts and reusable presets.</summary>
+    /// <summary>Shows the settings shared by surface effects in object and preset editors.</summary>
     internal static class SurfaceInteractionControls
     {
         #region Methods
         #region Deformation
-        /// <summary>Edits visual response without changing physics geometry.</summary>
-        /// <param name="settings">Detached elastic configuration.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Shows mesh selection, preparation and impact settings for elastic deformation.</summary>
+        /// <param name="settings">Elastic deformation settings being edited.</param>
+        /// <param name="sections">Saved foldout states.</param>
         internal static void ElasticDeformation(SerializedProperty settings, ObjectStudioSections sections)
         {
             GameObject source = HierarchyPathMenu.Source(settings);
@@ -35,9 +35,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         }
         #endregion
         #region Trails
-        /// <summary>Edits collision eligibility and the shared deposit appearance.</summary>
-        /// <param name="settings">Detached trail configuration.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Shows receiver filters, sliding controls and the dirt mark settings.</summary>
+        /// <param name="settings">Dirt trail settings being edited.</param>
+        /// <param name="sections">Saved foldout states.</param>
         internal static void DirtTrail(SerializedProperty settings, ObjectStudioSections sections)
         {
             if (sections.Draw("Trail detection", "Choose where and when to leave marks.", settings, "Layers", "FilterFlags", "Flags", "MinimumSpeed", "Sliding", "Spacing", "Interval"))
@@ -53,37 +53,37 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             Trail(settings.FindPropertyRelative("Trail"), sections);
         }
-        /// <summary>Edits wetness, palette and finite fading without destructive array sizes.</summary>
-        /// <param name="settings">Shared surface-mark configuration.</param>
-        /// <param name="sections">Retained foldout state.</param>
-        /// <param name="deposits">Whether surface geometry and lifetime controls are used.</param>
-        /// <param name="spray">Whether the palette also colours a continuous jet.</param>
+        /// <summary>Shows the color controls and, when needed, mark shape, fade and projection.</summary>
+        /// <param name="settings">Dirt or spray appearance settings being edited.</param>
+        /// <param name="sections">Saved foldout states.</param>
+        /// <param name="deposits">Whether the effect leaves marks on surfaces.</param>
+        /// <param name="spray">Whether the colors also apply to the spray jet.</param>
         internal static void Trail(SerializedProperty settings, ObjectStudioSections sections, bool deposits = true, bool spray = false)
         {
-            if (sections.Draw("Color And Wetness", "Shared color and shading of liquid and deposits.", settings,
+            if (sections.Draw("Color And Wetness", "Choose the colors and how wet the effect looks.", settings,
                 "Liquidity", "Gloss", "DetectColors", "Colors", "ColorBlend", "Opacity"))
             {
                 using StudioIndentScope indent = new StudioIndentScope();
                 Fields(settings, "Liquidity", "Gloss", "DetectColors");
                 Colors(settings);
-                // A manual palette with one colour has no secondary tint to mix.
+                // Show blending when the palette can provide more than one color.
                 if ((spray || deposits) && (settings.FindPropertyRelative("DetectColors").boolValue
                     || settings.FindPropertyRelative("Colors").arraySize > 1))
                     HoverControls.Field(settings, "ColorBlend", tooltip: spray
-                        ? "Mix the jet and deposit colours. Zero uses the first palette colour. One uses the average of the remaining colours."
-                        : "Blend a second sampled colour into each patch.");
+                        ? "Zero uses the first color. One uses the average of the other colors."
+                        : "How much of a second palette color to mix into the mark.");
                 Fields(settings, "Opacity");
             }
             if (!deposits)
                 return;
-            Group(settings, sections, "Deposit Shape", "Size, distribution and silhouette on receiving surfaces.",
+            Group(settings, sections, "Deposit Shape", "Set the size, outline and spread of the marks.",
                 "Shape", "Radius", "Stretch", "Patches", "Scatter", "Irregularity");
-            Group(settings, sections, "Deposit Lifetime", "Ordinary fading; target rules can override these durations.", "Lifetime", "FadeDuration");
+            Group(settings, sections, "Deposit Lifetime", "Set the default lifetime and fade. A spray surface rule can override them.", "Lifetime", "FadeDuration");
             Group(settings, sections, "Surface Projection", "Fit the patch to the receiving surface.",
                 "ProjectionDepth", "SurfaceOffset", "MaximumAngle");
         }
 
-        /// <summary>Edits palette entries individually while preserving manual fallback colors.</summary>
+        /// <summary>Lets you add, edit or remove colors in the manual or fallback palette.</summary>
         /// <param name="settings">Shared surface appearance.</param>
         private static void Colors(SerializedProperty settings)
         {
@@ -93,8 +93,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 SerializedProperty color = colors.GetArrayElementAtIndex(index);
                 using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
-                StudioFieldGUI.PropertyField(color, new GUIContent("Color " + (index + 1), "One sample in the liquid or food palette."));
-                if (GUILayout.Button(new GUIContent("-", "Remove this colour."), GUILayout.Width(24f)))
+                StudioFieldGUI.PropertyField(color, new GUIContent("Color " + (index + 1), "Color available to this effect."));
+                if (GUILayout.Button(new GUIContent("-", "Remove this color."), GUILayout.Width(24f)))
                 {
                     colors.DeleteArrayElementAtIndex(index);
                     break;
@@ -103,18 +103,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         }
         #endregion
         #region Spray
-        /// <summary>Shows only the targeting, capacity, squeeze and exposure branches currently enabled.</summary>
-        /// <param name="settings">Detached flow configuration.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <summary>Shows Spray Sauce controls for the selected modes.</summary>
+        /// <param name="settings">Spray settings being edited.</param>
+        /// <param name="sections">Saved foldout states.</param>
         internal static void SpraySauce(SerializedProperty settings, ObjectStudioSections sections)
         {
             SpraySauceControls.Draw(settings, sections);
         }
         #endregion
         #region Fields
-        /// <summary>Draws a themed foldout whose context menu transfers only its own fields.</summary>
+        /// <summary>Shows a foldout with Copy and Paste for the fields in that group.</summary>
         /// <param name="owner">Serialized configuration.</param>
-        /// <param name="sections">Retained foldout state.</param>
+        /// <param name="sections">Which sections are open.</param>
         /// <param name="title">Section caption.</param>
         /// <param name="tooltip">Purpose of the section.</param>
         /// <param name="names">Fields belonging to this section.</param>
@@ -125,7 +125,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Fields(owner, names);
         }
 
-        /// <summary>Draws scalar fields through the existing context-menu and colour system.</summary>
+        /// <summary>Shows fields with their tooltips, ranges and context menus.</summary>
         /// <param name="owner">Serialized configuration.</param>
         /// <param name="names">Visible field names.</param>
         internal static void Fields(SerializedProperty owner, params string[] names)

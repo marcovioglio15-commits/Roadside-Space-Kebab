@@ -4,104 +4,104 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Defines a shared quantity for a group of alternative ingredient flags.</summary>
+    /// <summary>One recipe row. All its accepted flags contribute to the same quantity.</summary>
     [Serializable]
     public sealed class AssemblyIngredient : ItemFlagRequirement
     {
         #region Fields
 
-        [Tooltip("Allow this ingredient to be omitted when completing the recipe. Quantity still limits how many may be added.")]
+        [Tooltip("Allow the recipe to finish without this row. Its quantity still limits what can be added.")]
         public bool Optional;
 
         #endregion
     }
 
-    /// <summary>Defines a stable placement slot relative to the assembled product root.</summary>
+    /// <summary>Sets where an ingredient attaches to the product and which flags fit there.</summary>
     [Serializable]
     public sealed class AssemblyMagnet
     {
         #region Fields
 
         [Header("Magnet")]
-        [Tooltip("Unique slot name used in the preview and for the inserted ingredient child. Mesh-effect paths can use this stable name.")]
+        [Tooltip("Name used by the preview and the attached ingredient. Mesh effect paths can refer to this name.")]
         public string Name = "Magnet";
-        [Tooltip("Accept any ingredient allowed by the recipe. Specific flag slots take priority over generic slots.")]
+        [Tooltip("Accept any ingredient from this recipe. The product tries restricted magnets first when order allows.")]
         public bool AnyIngredient = true;
-        [Tooltip("Alternative recipe flags accepted by this slot. Any selected flag qualifies an ingredient.")]
+        [Tooltip("Recipe flags this magnet accepts. An ingredient needs only one of these flags.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Required physical insertion number, starting at 1. Zero leaves this magnet unordered. Numbered magnets are required for completion.")]
+        [Tooltip("Required insertion number, starting at one. Use zero for an unordered slot. Every numbered magnet must be filled.")]
         public int Order;
         [Tooltip("Ingredient root position relative to the product root.")]
         public Vector3 Position;
         [Tooltip("Ingredient root rotation in degrees relative to the product root.")]
         public Vector3 Rotation;
-        [Tooltip("Positive local scale multiplier applied to the ingredient's existing scale.")]
+        [Tooltip("Scale multiplier for the attached ingredient on each axis.")]
         public Vector3 Scale = Vector3.one;
-        [Tooltip("Mesh and material replacements applied to the actual ingredient on insertion and restored when it detaches.")]
+        [Tooltip("Mesh and material changes applied on insertion and restored on detachment.")]
         public ItemAppearanceSettings Appearance = new ItemAppearanceSettings();
         [Tooltip("Optional visual changes applied to this ingredient when the recipe is finalized.")]
         public ItemAppearanceSettings CompletedAppearance = new ItemAppearanceSettings();
 #if UNITY_EDITOR
-        [Tooltip("Optional ingredient prefab displayed only as a visual guide in the assembly preview. It is never spawned by gameplay assembly.")]
+        [Tooltip("Ingredient prefab used as a placement guide in the editor preview.")]
         public GameObject PreviewPrefab;
 #endif
 
         #endregion
     }
 
-    /// <summary>Releases a product feature after its ingredient and completion requirements are satisfied.</summary>
+    /// <summary>Sets when an existing interaction on the product can become available.</summary>
     [Serializable]
     public sealed class AssemblyInteractionRule
     {
         #region Fields
 
         [Header("Product Interaction")]
-        [Tooltip("Existing interaction on the product prefab. References are remapped to the spawned product automatically.")]
+        [Tooltip("Interaction to unlock on the product. A spawned copy uses its own matching component.")]
         public ObjectInteraction Target;
-        [Tooltip("Wait for mandatory ingredients and the configured finalization input or prolonged assembly to complete.")]
+        [Tooltip("Make this interaction available after the required ingredients and finalization.")]
         public bool RequireComplete = true;
-        [Tooltip("Minimum total ingredient units before this interaction becomes available. Uses the Grab value of each inserted object.")]
+        [Tooltip("Minimum total units for early use. Each attached object's Grab supplies its units.")]
         public int MinimumIngredients = 1;
-        [Tooltip("Additional required ingredient flags and positive quantities. Every listed requirement must be met.")]
+        [Tooltip("Extra ingredient conditions for this interaction. Every row must be met.")]
         public ItemFlagRequirement[] Ingredients = Array.Empty<ItemFlagRequirement>();
 
         #endregion
     }
 
-    /// <summary>Stores a product's recipe, placement slots and existing-feature unlock requirements.</summary>
+    /// <summary>Sets the recipe, magnet layout and interactions for an assembled product.</summary>
     [Serializable]
     public sealed class AssemblyProductSettings
     {
         #region Fields
 
         [Header("Recipe")]
-        [Tooltip("Give this assembled product a base sale price when a consuming Modify By Contact collects prices.")]
+        [Tooltip("Give this product a base price when a contact rule consumes it and collects prices.")]
         public bool PriceEnabled;
-        [Tooltip("Base price per consumed logical product unit. A fulfilled order's price override has priority.")]
+        [Tooltip("Base price per consumed unit. A matching order can override it.")]
         [Range(0f, 10000f)]
         public float Price = 5f;
         [Tooltip("Assembly input, hold timing and progress indicator.")]
         public AssemblyChargeSettings Charge = new AssemblyChargeSettings();
-        [Tooltip("Optional input, launch and camera feedback for dismantling a ready recipe.")]
+        [Tooltip("Optional input, launch and camera feedback for dismantling a recipe on its station.")]
         public AssemblyDismantleSettings Dismantle = new AssemblyDismantleSettings();
-        [Tooltip("Snap this completed product to the next recipe's magnet while keeping its interactions usable. Another compatible ingredient starts assembly; Grab releases the snap. Explicit input insertion remains immediate.")]
+        [Tooltip("Let the next station hold the finished product until Grab frees it or a matching ingredient starts the next recipe.")]
         public bool WaitForNextIngredient;
-        [Tooltip("Groups of alternative ingredient flags sharing one quantity per row. A flag belongs to only one row. Mandatory rows must be filled; optional rows can be omitted.")]
+        [Tooltip("Ingredient rows and their unit counts. Each flag can belong to one row. All required rows must be filled.")]
         public AssemblyIngredient[] Ingredients = Array.Empty<AssemblyIngredient>();
-        [Tooltip("Placement slots in product-local space. Each object occupies one slot regardless of its Grab units. On completion, only colliders authored on the product prefab remain active.")]
+        [Tooltip("Slots for attaching ingredients. Each object takes one slot, regardless of its units.")]
         public AssemblyMagnet[] Magnets = Array.Empty<AssemblyMagnet>();
-        [Tooltip("Existing product interactions with custom availability requirements. Unlisted interactions wait for finalization; rules without Require Complete can allow partial use.")]
+        [Tooltip("Give selected interactions their own ingredient checks. Other interactions wait until finalization.")]
         public AssemblyInteractionRule[] InteractionRules = Array.Empty<AssemblyInteractionRule>();
-        [Tooltip("Mesh and material changes on the product's existing hierarchy when the recipe completes. Losing completion restores its previous appearance.")]
+        [Tooltip("Mesh and material changes used when the recipe completes. Removing a required part restores the original look.")]
         public ItemAppearanceSettings CompletedAppearance = new ItemAppearanceSettings();
-        [Tooltip("Hide ingredient meshes while a completed mesh replacement is active. They return when the recipe becomes incomplete or an ingredient detaches. Product colliders and ingredient VFX remain active.")]
+        [Tooltip("Hide the ingredient renderers while a completed product uses its replacement mesh.")]
         public bool HideIngredients = true;
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether completed product meshes replace the assembled ingredients' visible geometry.</summary>
+        /// <summary>Whether the finished mesh takes the place of attached ingredient renderers.</summary>
         public bool ReplacesIngredients => HideIngredients && CompletedAppearance?.Meshes is { Length: > 0 };
 
         #endregion

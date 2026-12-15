@@ -4,17 +4,17 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors a reusable assembly progress overlay in a player prefab or scene before Play.</summary>
+    /// <summary>Builds the shared assembly progress HUD in the editor.</summary>
     internal static class AssemblyHudAuthoring
     {
         #region Methods
 
         #region Construction
 
-        /// <summary>Builds an assembly branch under the caller's existing scene Canvas.</summary>
-        /// <param name="parent">Existing shared UI root.</param>
-        /// <param name="canvas">Canvas used by every gameplay panel.</param>
-        /// <returns>The authored charge panel with complete rendering dependencies.</returns>
+        /// <summary>Creates the progress ring and icon under the existing HUD.</summary>
+        /// <param name="parent">Shared HUD root that receives the assembly panel.</param>
+        /// <param name="canvas">Canvas that draws the gameplay panels.</param>
+        /// <returns>Hidden progress panel ready for the observer to reuse.</returns>
         internal static AssemblyChargeHud Build(Transform parent, Canvas canvas)
         {
             RectTransform root = ObjectUiAuthoring.CreateRect("Assembly HUD", parent);
@@ -39,7 +39,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             icon.preserveAspect = true;
             icon.enabled = false;
 
-            // All references are serialized now; runtime only changes colors, fill and canvas visibility.
+            // Save the references here so Play Mode can reuse these graphics.
             AssemblyChargeHud hud = root.gameObject.AddComponent<AssemblyChargeHud>();
             using (SerializedObject data = new SerializedObject(hud))
             {

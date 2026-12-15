@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Keeps only substitutions shared by every possible appearance of one item.</summary>
+    /// <summary>Finds the ingredient appearance changes that all matching recipes share.</summary>
     internal sealed class ItemAppearanceConsensus
     {
         #region State
@@ -20,18 +20,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Intersection
 
-        /// <summary>Captures the original hierarchy used to compare explicit and primary mesh selections.</summary>
-        /// <param name="item">Ingredient before any provisional substitutions are applied.</param>
+        /// <summary>Keeps the ingredient used to compare recipe targets before its preview changes.</summary>
+        /// <param name="item">Ingredient being inserted.</param>
         internal ItemAppearanceConsensus(ObjectItem item)
         {
             this.item = item;
         }
 
-        /// <summary>Removes substitutions that another compatible recipe does not share.</summary>
-        /// <param name="settings">Insertion appearance for the ingredient's selected magnet.</param>
+        /// <summary>Limits the preview to changes also requested by this recipe.</summary>
+        /// <param name="settings">Recipe appearance for the chosen magnet.</param>
         internal void Include(ItemAppearanceSettings settings)
         {
-            // Copy mutable collider policies; source recipe settings are never changed by an intersection.
+            // Copy mesh entries because later recipes can turn off collider changes.
             if (!initialized)
             {
                 foreach (ContactMeshReplacement mesh in settings.Meshes)
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 initialized = true;
                 return;
             }
-            // Each visual channel is independent: conflicting materials must not suppress an agreed mesh.
+            // Compare each kind of change separately. Recipes may agree on the mesh alone.
             for (int index = meshes.Count - 1; index >= 0; index--)
                 if (!Matches(meshes[index], settings.Meshes))
                     meshes.RemoveAt(index);
@@ -54,8 +54,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     visibility.RemoveAt(index);
         }
 
-        /// <summary>Creates one reversible configuration after all compatible recipes have contributed.</summary>
-        /// <returns>The common mesh, material and visibility substitutions, possibly empty.</returns>
+        /// <summary>Builds the preview for an ingredient while several recipes still match.</summary>
+        /// <returns>Appearance settings containing only the shared changes.</returns>
         internal ItemAppearanceSettings Build()
         {
             return new ItemAppearanceSettings { Meshes = meshes.ToArray(), Materials = materials.ToArray(), Visibility = visibility.ToArray() };
@@ -65,10 +65,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Matching
 
-        /// <summary>Matches the actual mesh branch and keeps collider changes only when every recipe requests them.</summary>
-        /// <param name="mesh">Common replacement being narrowed.</param>
-        /// <param name="alternatives">Replacements from the next compatible recipe.</param>
-        /// <returns>True when the same mesh reaches the same existing branch.</returns>
+        /// <summary>Compares mesh targets and drops the collider change if this recipe skips it.</summary>
+        /// <param name="mesh">Mesh change kept by the preview so far.</param>
+        /// <param name="alternatives">Mesh changes from the next matching recipe.</param>
+        /// <returns>True when the recipe uses the same mesh on the same branch.</returns>
         private bool Matches(ContactMeshReplacement mesh, ContactMeshReplacement[] alternatives)
         {
             if (!ItemAppearanceBindings.TryMesh(item, mesh, out Transform target, out _))
@@ -82,10 +82,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Requires identical material slots on the same renderer while ignoring equivalent path spelling.</summary>
-        /// <param name="replacement">Common material substitution being narrowed.</param>
-        /// <param name="alternatives">Material substitutions from the next recipe.</param>
-        /// <returns>True when all material references match in slot order.</returns>
+        /// <summary>Compares the renderer and its material slots across recipes.</summary>
+        /// <param name="replacement">Material change kept by the preview so far.</param>
+        /// <param name="alternatives">Material changes from the next matching recipe.</param>
+        /// <returns>True when the recipe uses the same materials in the same order on the same renderer.</returns>
         private bool Matches(ItemMaterialReplacement replacement, ItemMaterialReplacement[] alternatives)
         {
             if (!ItemAppearanceBindings.TryRenderer(item, replacement, out Renderer target, out _))
@@ -97,10 +97,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Retains visibility only when every recipe agrees about the same renderer.</summary>
-        /// <param name="entry">Common visibility setting being narrowed.</param>
-        /// <param name="alternatives">Visibility settings from the next recipe.</param>
-        /// <returns>True when the same renderer has the same visible state.</returns>
+        /// <summary>Checks whether the next recipe shows or hides the same renderer.</summary>
+        /// <param name="entry">Visibility change kept by the preview so far.</param>
+        /// <param name="alternatives">Visibility changes from the next matching recipe.</param>
+        /// <returns>True when the recipe requests the same state on the same renderer.</returns>
         private bool Matches(ItemVisibilitySettings entry, ItemVisibilitySettings[] alternatives)
         {
             if (!ItemAppearanceBindings.TryRenderer(item, entry.Path, out Renderer target, out _))
@@ -112,10 +112,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Compares shared material references without cloning or instantiating materials.</summary>
-        /// <param name="first">Material slots from the common substitution.</param>
+        /// <summary>Compares material assets in slot order.</summary>
+        /// <param name="first">Material slots kept by the preview so far.</param>
         /// <param name="second">Material slots from another recipe.</param>
-        /// <returns>True when both arrays contain identical references in the same order.</returns>
+        /// <returns>True when both lists use the same material in every slot.</returns>
         private static bool SameMaterials(Material[] first, Material[] second)
         {
             if (first.Length != second.Length)

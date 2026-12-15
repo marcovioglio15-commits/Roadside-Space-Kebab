@@ -2,26 +2,26 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Checks appearance targets before editor Apply, recipe activation or a runtime replacement.</summary>
+    /// <summary>Finds the item's mesh and renderer targets for editor and gameplay checks.</summary>
     internal static class ItemAppearanceBindings
     {
         #region Methods
 
         #region Targets
 
-        /// <summary>Resolves an owned mesh target and reports the exact missing dependency.</summary>
-        /// <param name="item">Item receiving the replacement.</param>
-        /// <param name="replacement">Requested mesh and collider policy.</param>
-        /// <param name="target">Receives the validated hierarchy branch.</param>
-        /// <param name="warning">Receives the item, route and failed requirement.</param>
-        /// <returns>True when existing components can receive this mesh.</returns>
+        /// <summary>Finds the mesh branch and checks for the required mesh and collider components.</summary>
+        /// <param name="item">Item receiving the mesh.</param>
+        /// <param name="replacement">New mesh and whether to update the collider.</param>
+        /// <param name="target">Transform with the required components.</param>
+        /// <param name="warning">Explains why the mesh cannot be assigned.</param>
+        /// <returns>True when the selected branch can use the new mesh.</returns>
         internal static bool TryMesh(ObjectItem item, ContactMeshReplacement replacement, out Transform target, out string warning)
         {
-            // Missing data never becomes an implicit root selection.
             target = null;
             warning = "Assign a mesh replacement and its mesh asset.";
             if (replacement == null || replacement.Mesh == null)
                 return false;
+            // Choose between the item's main mesh and a path saved in the settings.
             if (replacement.PrimaryMesh)
             {
                 target = PrimaryMesh(item);
@@ -31,6 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             if (target == null)
                 return false;
+            // A collider is required only when the change includes collision geometry.
             if (target.GetComponent<MeshFilter>() == null && target.GetComponent<SkinnedMeshRenderer>() == null)
                 warning = Describe(item, replacement.Path) + " needs a MeshFilter or SkinnedMeshRenderer. Select an existing mesh target or add its components in the prefab.";
             else if (replacement.UpdateCollider && target.GetComponent<MeshCollider>() == null)
@@ -38,17 +39,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Finds one visible item mesh, excluding stored-content visuals, nested ingredients and VFX.</summary>
-        /// <param name="item">Expected mesh owner.</param>
-        /// <returns>Unique mesh transform, or null for a missing or ambiguous selection.</returns>
+        /// <summary>Finds the mesh used for automatic ingredient appearance changes.</summary>
+        /// <param name="item">Item that owns the mesh.</param>
+        /// <returns>Saved dock mesh or the sole eligible mesh. Null when there is no clear choice.</returns>
         internal static Transform PrimaryMesh(ObjectItem item)
         {
             if (item == null)
                 return null;
-            // A common preview may hide the renderer; insertion still targets the original standalone branch.
+            // While docked, keep using the mesh saved before the preview hid it.
             if (item.TryGetComponent(out ObjectGrab grab) && grab.Dock != null)
                 return grab.Dock.PrimaryMesh;
-            // Fill copies remain owned for tinting, but never identify the container mesh.
+            // Look for one active mesh on the item itself. Skip nested items and fill visuals.
             Transform selected = null;
             foreach (Renderer renderer in item.AppearanceRenderers)
             {
@@ -65,29 +66,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return selected;
         }
 
-        /// <summary>Resolves an existing renderer without capturing material arrays.</summary>
-        /// <param name="item">Item receiving the material slots.</param>
-        /// <param name="replacement">Requested renderer route.</param>
-        /// <param name="renderer">Receives the owned renderer.</param>
-        /// <param name="warning">Receives the exact invalid branch.</param>
-        /// <returns>True when the material target belongs to this item.</returns>
+        /// <summary>Finds the renderer for a material replacement before saving its slots.</summary>
+        /// <param name="item">Item receiving the materials.</param>
+        /// <param name="replacement">Material settings with the target path.</param>
+        /// <param name="renderer">Renderer found on the item.</param>
+        /// <param name="warning">Explains why the renderer could not be found.</param>
+        /// <returns>True when the selected renderer belongs to this item.</returns>
         internal static bool TryRenderer(ObjectItem item, ItemMaterialReplacement replacement, out Renderer renderer, out string warning)
         {
-            // Binding checks also serve eligibility queries without allocating snapshots.
             renderer = null;
             warning = "Assign a material replacement.";
             return replacement != null && TryRenderer(item, replacement.Path, out renderer, out warning);
         }
 
-        /// <summary>Shares renderer ownership checks for materials and visibility changes.</summary>
-        /// <param name="item">Item owning the renderer.</param>
-        /// <param name="path">Relative hierarchy route.</param>
-        /// <param name="renderer">Receives the existing renderer.</param>
-        /// <param name="warning">Receives an invalid route or missing component.</param>
-        /// <returns>True when the selected renderer belongs to the item.</returns>
+        /// <summary>Finds an existing renderer for a material or visibility change.</summary>
+        /// <param name="item">Item that owns the renderer.</param>
+        /// <param name="path">Path from the item root.</param>
+        /// <param name="renderer">Renderer found at the path.</param>
+        /// <param name="warning">Explains an invalid path or missing renderer.</param>
+        /// <returns>True when the path points to a renderer on this item.</returns>
         internal static bool TryRenderer(ObjectItem item, string path, out Renderer renderer, out string warning)
         {
-            // Never add renderer components when a configured branch is missing.
             renderer = null;
             if (!TryTarget(item, path, out Transform target, out warning))
                 return false;
@@ -96,15 +95,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Rejects missing, ambiguous and independently owned branches consistently.</summary>
-        /// <param name="item">Expected owner of the branch.</param>
-        /// <param name="path">Relative route; an empty string selects the root.</param>
-        /// <param name="target">Receives the unique owned branch.</param>
-        /// <param name="warning">Receives the failed ownership or hierarchy requirement.</param>
-        /// <returns>True when the route identifies one branch owned by the item.</returns>
+        /// <summary>Checks that a saved path leads to one branch on the same item.</summary>
+        /// <param name="item">Item that should own the branch.</param>
+        /// <param name="path">Path from the item root. Empty selects the root.</param>
+        /// <param name="target">Branch found at the path.</param>
+        /// <param name="warning">Explains a missing, ambiguous, or separately owned branch.</param>
+        /// <returns>True when the path identifies one branch on the item.</returns>
         private static bool TryTarget(ObjectItem item, string path, out Transform target, out string warning)
         {
-            // Resolve only at validation or transaction boundaries, never during interpolation.
             target = null;
             warning = "Appearance replacements require an Object Item and a selected hierarchy target.";
             if (item == null || path == null)
@@ -115,13 +113,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Labels failed bindings with their owning prefab and selected branch.</summary>
-        /// <param name="item">Validated non-null owner.</param>
-        /// <param name="path">Relative route used by the replacement.</param>
-        /// <returns>A compact item and branch description for warnings.</returns>
+        /// <summary>Names the item and branch in an appearance warning.</summary>
+        /// <param name="item">Item checked for the change.</param>
+        /// <param name="path">Path from the item root.</param>
+        /// <returns>Item name and path, or the item name and Root.</returns>
         private static string Describe(ObjectItem item, string path)
         {
-            // Format diagnostics only on failure; valid runtime queries allocate no messages.
             return $"'{item.name}' / {(path.Length == 0 || path == "." ? "Root" : path)}";
         }
 

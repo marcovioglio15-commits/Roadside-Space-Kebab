@@ -5,20 +5,20 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shares conditional degradation controls between component drafts and presets.</summary>
+    /// <summary>Shows degradation settings in the object and preset editors.</summary>
     internal static class DegradationControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Edits explicit stages without exposing destructive array-size fields.</summary>
+        /// <summary>Shows the trigger, steps, clash sound, and options used by a final break.</summary>
         /// <param name="settings">Detached or preset degradation settings.</param>
         /// <param name="sections">Persistent foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
             GameObject source = HierarchyPathMenu.Source(settings);
             bool impacts = settings.FindPropertyRelative("Mode").enumValueIndex == (int)DegradationMode.Impacts;
-            if (sections.Draw("Degradation trigger", "Advance with time or impacts.", settings, "Mode", "Carry", "AllowSimulatedImpactBeforeGrab", "MinimumImpulse", "ImpactInterval"))
+            if (sections.Draw("Degradation trigger", "Choose when the object starts degrading.", settings, "Mode", "Carry", "AllowSimulatedImpactBeforeGrab", "MinimumImpulse", "ImpactInterval"))
             {
                 using StudioIndentScope sectionContent1 = new StudioIndentScope();
                 HoverControls.Field(settings, "Mode", "Degradation Mode");
@@ -27,14 +27,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     HoverControls.Field(settings, "Carry");
                 if (impacts)
                 {
-                    // The exception is useful only while waiting for the first Grab.
+                    // This exception is used only in After First Grab mode.
                     if (carry.enumValueIndex == (int)DegradationCarryPolicy.AfterFirstGrab)
                         HoverControls.Field(settings, "AllowSimulatedImpactBeforeGrab", "Allow Shot Before Grab");
                     HoverControls.Field(settings, "MinimumImpulse");
                     HoverControls.Field(settings, "ImpactInterval");
                 }
             }
-            if (sections.Draw("Degradation Steps", "Enter each stage after its configured time or impact count.", settings, "Steps"))
+            if (sections.Draw("Degradation Steps", "Set the trigger and changes for each step.", settings, "Steps"))
             {
                 using StudioIndentScope sectionContent2 = new StudioIndentScope();
                 SerializedProperty steps = settings.FindPropertyRelative("Steps");
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 for (int index = 0; index < steps.arraySize; index++)
                 {
                     SerializedProperty step = steps.GetArrayElementAtIndex(index);
-                    if (StudioArrayGUI.Header(steps, index, new GUIContent(step.FindPropertyRelative("Name").stringValue, "Edit this degradation stage.")))
+                    if (StudioArrayGUI.Header(steps, index, new GUIContent(step.FindPropertyRelative("Name").stringValue, "Open this step's settings.")))
                         break;
                     if (!step.isExpanded)
                         continue;
@@ -78,7 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     }
                 }
             }
-            if (sections.Draw("Degradation ending", "Choose what happens after the last stage.", settings, "DestroyAtEnd", "Fragments", "BreakSound", "BreakMaterial"))
+            if (sections.Draw("Degradation ending", "Set destruction, fragments, and sound for the last step.", settings, "DestroyAtEnd", "Fragments", "BreakSound", "BreakMaterial"))
             {
                 using StudioIndentScope sectionContent3 = new StudioIndentScope();
                 HoverControls.Field(settings, "DestroyAtEnd");

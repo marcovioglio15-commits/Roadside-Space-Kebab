@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares one flag-filtered modification between contact interactions on different objects.</summary>
+    /// <summary>Stores a contact rule that can be shared by several objects.</summary>
     [CreateAssetMenu(menuName = "Objects Logic Studio/Contact Modification")]
     public sealed class ContactModificationDefinition : ScriptableObject
     {
         #region Fields
 
         [Header("Contact Modification")]
-        [Tooltip("Reusable contact flags, timing, participant effects and temporary restrictions.")]
+        [Tooltip("Flag filters, timing and changes to apply when contact matches.")]
         public ContactModificationRule Settings = new ContactModificationRule();
 
         #endregion
@@ -17,9 +17,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks this reusable modification without requiring destination geometry.</summary>
-        /// <param name="warning">Receives invalid settings without replacing authored values.</param>
-        /// <returns>True when this modification is complete.</returns>
+        /// <summary>Checks the rule settings before it is applied to an object.</summary>
+        /// <param name="warning">Receives the first setting to fix.</param>
+        /// <returns>True when the shared rule passes.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Configure this contact modification.";

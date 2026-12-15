@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Commits degradation only at stage boundaries while respecting carry and reservation policies.</summary>
+    /// <summary>Advances an object through time or impact steps and applies its changes at each step.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Object Degradation")]
     public sealed class ObjectDegradation : ObjectExtendedInteraction, IPlayerToolImpactReceiver
@@ -13,10 +13,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Degradation")]
-        [Tooltip("Time or impact stages, carry policy and optional final fragments.")]
+        [Tooltip("Trigger, carry settings, sequence, and optional fragments for degradation.")]
         [SerializeField]
         private DegradationSettings settings = new DegradationSettings();
-        [Tooltip("Prefab asset ID saved by the tool. Remains stable when Unity clones or renames this object.")]
+        [Tooltip("Prefab ID saved by Apply. Used to match dish clashes between copies of the same prefab.")]
         [SerializeField]
         [HideInInspector]
         private string prefabId = string.Empty;
@@ -32,22 +32,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Locally imported degradation sequence.</summary>
+        /// <summary>Applied sequence and settings for this object.</summary>
         public DegradationSettings Settings => settings;
         /// <summary>Number of stages already entered by this instance.</summary>
         public int CompletedSteps { get; private set; }
-        /// <summary>Persistent asset ID retained by every clone of this prefab.</summary>
+        /// <summary>Saved prefab ID used by this object's clash filters.</summary>
         internal string PrefabId => prefabId;
-        /// <summary>Per-instance collision cooldown shared with the other side of a dish contact.</summary>
+        /// <summary>Dish clash playback and cooldown for this object.</summary>
         internal DegradationCollisionAudio CollisionAudio { get; } = new DegradationCollisionAudio();
-        /// <summary>Passive category used by presets and availability conditions.</summary>
+        /// <summary>Interaction type used by presets and availability rules.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.ObjectDegradation;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Prepares appearance bindings once and resumes retained progress on reactivation.</summary>
+        /// <summary>Listens for Grab and prepares the step appearances the first time this lifetime starts.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -55,6 +55,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!Application.isPlaying)
                 return;
             ObjectInteraction.Signaled += Observe;
+            // Temporary storage keeps the prepared appearances and current progress.
             if (appearances != null)
                 return;
             grab = GetComponent<ObjectGrab>();
@@ -66,6 +67,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             }
             appearances = new ItemAppearanceChanges[settings.Steps.Length];
+            // Resolve every step's render targets before impacts or time can advance the sequence.
             for (int index = 0; index < appearances.Length; index++)
                 if (!ItemAppearanceChanges.TryPrepare(Item, settings.Steps[index].Appearance, out appearances[index], out warning))
                 {
@@ -75,7 +77,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Stops listening while disabled without losing stage progress through storage.</summary>
+        /// <summary>Stops listening to Grab while keeping progress for reactivation.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -83,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ObjectInteraction.Signaled -= Observe;
         }
 
-        /// <summary>Restores transient state when scene reload is disabled at Play entry.</summary>
+        /// <summary>Resets scene instances on Play entry, including ones Unity left loaded.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
@@ -91,10 +93,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 feature.ResetProgress();
         }
 
-        /// <summary>Explicitly resets a pooled object's degradation and original mesh/material appearance.</summary>
+        /// <summary>Restores the initial appearance and progress before an instance is reused.</summary>
         public void ResetProgress()
         {
-            // Restore in reverse order because later stages may replace earlier stage targets.
+            // Undo later steps first because several steps can change the same components.
             OnDisable();
             if (appearances != null)
                 for (int index = CompletedSteps - 1; index >= 0; index--)
@@ -112,33 +114,34 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Progress
 
-        /// <summary>Records a successful Grab rather than merely detecting a nearby player.</summary>
-        /// <param name="source">Interaction publishing its successful event.</param>
-        /// <param name="moment">Published boundary.</param>
+        /// <summary>Records the first Grab of this object for carry-dependent steps.</summary>
+        /// <param name="source">Interaction that sent the event.</param>
+        /// <param name="moment">Moment sent by that interaction.</param>
         private void Observe(ObjectInteraction source, InteractionMoment moment)
         {
             if (source == grab && moment == InteractionMoment.Started)
                 firstGrab = true;
         }
 
-        /// <summary>Checks progression policies, including the optional exception for a simulated weapon hit.</summary>
-        /// <param name="simulatedImpact">Whether this stage would advance from the weapon's simulated impulse.</param>
-        /// <returns>True when this instance may advance its next stage.</returns>
+        /// <summary>Checks availability, reservation, and carry settings before counting progress.</summary>
+        /// <param name="simulatedImpact">Whether a simulated weapon hit is asking to count.</param>
+        /// <returns>True when this hit or timer may advance the sequence.</returns>
         private bool CanProgress(bool simulatedImpact = false)
         {
-            // The weapon exception applies to this hit without unlocking physical impacts before Grab.
+            // The optional weapon exception lets this hit count before the first Grab.
             return isActiveAndEnabled && ready && CompletedSteps < settings.Steps.Length && Available(InteractionChannels.Passive) && Item != null && !Item.IsReserved
                 && (settings.Carry == DegradationCarryPolicy.FromSpawn
                     || settings.Carry == DegradationCarryPolicy.AfterFirstGrab && (firstGrab || simulatedImpact && settings.AllowSimulatedImpactBeforeGrab)
                     || settings.Carry == DegradationCarryPolicy.OnlyWhileCarried && grab != null && grab.IsHeld);
         }
 
-        /// <summary>Accumulates scaled time without rebuilding appearance data each frame.</summary>
+        /// <summary>Counts time while the object is eligible and enters every step whose duration has passed.</summary>
         private void Update()
         {
             if (settings.Mode != DegradationMode.Time || Time.deltaTime <= 0f || !CanProgress())
                 return;
             elapsed += Time.deltaTime;
+            // Carry leftover time into the next step when a frame crosses its boundary.
             while (CanProgress() && elapsed >= settings.Steps[CompletedSteps].Duration)
             {
                 elapsed -= settings.Steps[CompletedSteps].Duration;
@@ -146,7 +149,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Counts one sufficiently strong physical impact per configured cooldown.</summary>
+        /// <summary>Passes the collision impulse and optional clash speed to the damage handler.</summary>
         /// <param name="collision">Unity collision event carrying its resolved impulse.</param>
         private void OnCollisionEnter(Collision collision)
         {
@@ -154,36 +157,35 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 settings.CollisionAudio is { Enabled: true } ? InteractionValues.ClosingSpeed(collision) : 0f);
         }
 
-        /// <summary>Applies collision damage before deciding whether a non-final clash may play.</summary>
+        /// <summary>Counts damage first so a hit that reaches the final step can skip the clash.</summary>
         /// <param name="impulse">Resolved or estimated impact impulse.</param>
         /// <param name="collider">Physical or swept counterpart.</param>
         /// <param name="speed">Closing speed used by collision audio.</param>
         internal void RegisterCollision(float impulse, Collider collider, float speed)
         {
             bool progressed = RegisterImpact(impulse);
-            // Reaching the final step suppresses the clash even when the object is retained.
             if (ready && Time.timeScale > 0f && CompletedSteps < settings.Steps.Length && Available(InteractionChannels.Passive)
                 && Item != null && !Item.IsReserved && !Item.IsConsumed)
                 CollisionAudio.Play(this, collider, speed, progressed);
         }
 
-        /// <summary>Lets a simulated hit spend its impulse across successive impact stages.</summary>
+        /// <summary>Passes a simulated weapon impulse into impact degradation.</summary>
         /// <param name="impulse">Equivalent impulse supplied by the weapon.</param>
         void IPlayerToolImpactReceiver.ReceiveToolImpact(float impulse) => RegisterImpact(impulse, true);
 
-        /// <summary>Shares impact thresholds between physical collisions, carry sweeps and weapon impulses.</summary>
+        /// <summary>Counts an eligible collision, carry sweep, or simulated weapon hit.</summary>
         /// <param name="impulse">Solver impulse, or the equivalent impulse from a simulated hit.</param>
-        /// <param name="simulatedImpact">Whether the hit uses the weapon's impulse budget and carry exception.</param>
+        /// <param name="simulatedImpact">Whether the weapon can count multiple impacts and use the pre-Grab exception.</param>
         /// <returns>True when this hit counted toward degradation.</returns>
         internal bool RegisterImpact(float impulse, bool simulatedImpact = false)
         {
-            // Compound contacts at the same time count once; sustained pressure is not a fresh carry impact.
+            // Contacts at the same time share one count and the configured cooldown.
             if (settings.Mode != DegradationMode.Impacts || Time.timeScale <= 0f || !CanProgress(simulatedImpact)
                 || !float.IsFinite(impulse) || impulse < settings.MinimumImpulse
                 || Time.time <= lastImpact || Time.time - lastImpact < settings.ImpactInterval)
                 return false;
             lastImpact = Time.time;
-            // Consume the budget per stage, even when a single hit exceeds an integer impact count.
+            // Physical hits count once. Simulated hits can spend full threshold multiples across steps.
             double budget = simulatedImpact ? (double)impulse / settings.MinimumImpulse : 1d;
             do
             {
@@ -202,7 +204,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Commits one appearance and identity change before publishing sequence completion.</summary>
+        /// <summary>Applies one step and runs the final break if the sequence ends here.</summary>
         /// <returns>True after the current stage was committed.</returns>
         private bool Advance()
         {
@@ -210,6 +212,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             try
             {
+                // Change appearance and flags before notifying listeners of progress.
                 DegradationStep step = settings.Steps[CompletedSteps];
                 appearances[CompletedSteps].Commit();
                 if (step.ChangeFlag && !InteractionFlagChange.TryApplyFlag(gameObject, step.Flag, out string warning, step.Operation))
@@ -225,6 +228,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Signal(InteractionMoment.Completed);
                 if (!settings.DestroyAtEnd)
                     return true;
+                // Spawn fragments in the same scene before consuming the original object.
                 foreach (DegradationFragment fragment in settings.Fragments)
                 {
                     GameObject created = ObjectSpawnHistory.Create(fragment.Prefab, transform.TransformPoint(fragment.Position), transform.rotation * Quaternion.Euler(fragment.Rotation));
@@ -246,7 +250,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Validation
 
-        /// <summary>Checks this object's applied degradation settings.</summary>
+        /// <summary>Checks the saved sequence and this object's required components.</summary>
         /// <param name="warning">Receives invalid data or missing geometry.</param>
         /// <returns>True when runtime progression can begin.</returns>
         public override bool TryValidate(out string warning)
@@ -254,15 +258,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return TryValidate(settings, out warning);
         }
 
-        /// <summary>Checks carry dependencies and appearance targets for a detached proposal.</summary>
-        /// <param name="configuration">Proposed sequence.</param>
-        /// <param name="warning">Receives the first unavailable dependency.</param>
-        /// <returns>True when the sequence can run on this object.</returns>
+        /// <summary>Checks that the draft sequence can run on this object's grab, body, and renderers.</summary>
+        /// <param name="configuration">Degradation settings from the draft.</param>
+        /// <param name="warning">Explains invalid settings, missing components, or invalid targets.</param>
+        /// <returns>True when every stage can run on this object.</returns>
         public bool TryValidate(DegradationSettings configuration, out string warning)
         {
             warning = "Configure degradation settings.";
             if (configuration == null || !configuration.TryValidate(out warning))
                 return false;
+            // Carry modes need Grab. Impact modes need a body and usable carry collisions when held.
             if (configuration.Carry != DegradationCarryPolicy.FromSpawn && GetComponent<ObjectGrab>() == null)
                 warning = "Carry-dependent degradation requires Grab on this object.";
             else if (configuration.Mode == DegradationMode.Impacts && configuration.Carry == DegradationCarryPolicy.OnlyWhileCarried

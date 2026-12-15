@@ -8,16 +8,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Edits contextual spreadsheet mappings and reviews imports before updating a tool.</summary>
+    /// <summary>Edits spreadsheet layouts and runs import previews and exports for Studio presets.</summary>
     public sealed class ExcelExchangeWindow : EditorWindow
     {
         #region Fields
 
         [Header("Mapping Session")]
-        [Tooltip("Unsaved changes to the spreadsheet setup.")]
+        [Tooltip("Draft for unsaved layout and workbook settings.")]
         [SerializeField]
         private StudioAssetSession session = new StudioAssetSession();
-        [Tooltip("Currently visible Layout, Import, Export or Import Review page.")]
+        [Tooltip("Page to reopen when the window restores its state.")]
         [SerializeField]
         private int page;
         private StudioPresetContext context;
@@ -43,20 +43,23 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Properties
 
+        /// <summary>Layout copy being edited before Apply.</summary>
         private ExcelExchangePreset Configuration => session.Draft as ExcelExchangePreset;
+        /// <summary>Whether the source tool still has this preset section open.</summary>
         private bool Connected => context != null && context.IsCurrent();
 
         #endregion
         #region Methods
         #region Lifetime
 
-        /// <summary>Opens the exact preset context supplied by an existing tool button.</summary>
-        /// <param name="context">Current tool proposal, snapshot and import callbacks.</param>
+        /// <summary>Opens Excel Exchange for the preset section whose button was clicked.</summary>
+        /// <param name="context">Source tool session that provides and accepts preset values.</param>
         /// <param name="export">Whether the Export page should open first.</param>
         public static void Open(StudioPresetContext context, bool export)
         {
             ExcelExchangeWindow window = GetWindow<ExcelExchangeWindow>("Excel Exchange");
             bool firstOpen = window.context == null;
+            // Keep unsaved layout changes with their original preset section.
             if (window.session.HasChanges && window.Configuration != null
                 && (window.Configuration.Target != context.Source || window.Configuration.Scope != context.Scope))
             {
@@ -68,6 +71,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             window.page = export ? 2 : 1;
             window.minSize = new Vector2(980f, 570f);
             window.ClearPreview();
+            // Build the field picker from the tool's current preset copy.
             using (Snapshot snapshot = new Snapshot(context.Capture()))
                 window.fields = ExcelFieldCatalog.Build(snapshot.Value, context.Paths);
             window.RefreshLibrary();
@@ -92,7 +96,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             window.Focus();
         }
 
-        /// <summary>Recovers unfinished mapping edits and observes project changes.</summary>
+        /// <summary>Restores unsaved mapping edits and starts watching for project changes and Undo.</summary>
         private void OnEnable()
         {
             layout.Changed = MappingChanged;
@@ -102,7 +106,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             EditorApplication.projectChanged += RefreshLibrary;
         }
 
-        /// <summary>Retains mappings and releases preview copies before closing or recompiling.</summary>
+        /// <summary>Keeps the layout draft and releases the import preview when the window is disabled.</summary>
         private void OnDisable()
         {
             session.Retain();
@@ -111,13 +115,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             ClearPreview();
         }
 
-        /// <summary>Releases only the detached configuration copy.</summary>
+        /// <summary>Releases the temporary layout copy when the window closes.</summary>
         private void OnDestroy()
         {
             session.Release();
         }
 
-        /// <summary>Invalidates previous previews after native Undo or Redo.</summary>
+        /// <summary>Refreshes the layout and closes stale previews after Undo or Redo.</summary>
         private void OnUndo()
         {
             session.Retain();
@@ -125,7 +129,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             Repaint();
         }
 
-        /// <summary>Refreshes worksheet choices once when returning from an external workbook edit.</summary>
+        /// <summary>Refreshes sheet names on the next draw in case the workbook changed outside Unity.</summary>
         private void OnFocus()
         {
             worksheetPath = null;
@@ -134,18 +138,18 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Drawing
 
-        /// <summary>Shows source identity, compatible mappings and the selected workflow.</summary>
+        /// <summary>Shows the source preset, layout picker, and active tab.</summary>
         private void OnGUI()
         {
             if (!Connected)
             {
-                EditorGUILayout.LabelField("Open Import With Excell or Export With Excell below the preset in its tool.", EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Open Import from Excel or Export to Excel from the preset tool.", EditorStyles.wordWrappedLabel);
                 if (session.HasChanges)
-                    EditorGUILayout.LabelField("Your pending mapping changes are retained.", EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField("Your pending mapping changes are available.", EditorStyles.wordWrappedMiniLabel);
                 return;
             }
             using (new EditorGUI.DisabledScope(true))
-                StudioFieldGUI.ObjectField(new GUIContent("Preset", "Exact preset linked to this exchange session."), context.Source, typeof(ScriptableObject), false);
+                StudioFieldGUI.ObjectField(new GUIContent("Preset", "Preset whose values this window imports or exports."), context.Source, typeof(ScriptableObject), false);
             DrawSelection();
             if (Configuration == null)
             {
@@ -154,6 +158,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 return;
             }
             using EditorGUI.DisabledScope locked = new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode);
+            // Capture the layout before GUI events that can change it.
             if (Event.current.type is EventType.MouseDown or EventType.KeyDown or EventType.ExecuteCommand)
                 Undo.RecordObject(Configuration, "Edit Excel Mapping");
             page = GUILayout.Toolbar(page, pages);
@@ -183,25 +188,25 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             saveChangesMessage = "Save or discard the pending Excel mapping changes.";
         }
 
-        /// <summary>Restricts selection to mappings belonging to the current source and scope.</summary>
+        /// <summary>Offers layouts for the current preset section and lets the user create or copy one.</summary>
         private void DrawSelection()
         {
             using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
             using (new EditorGUI.DisabledScope(session.HasChanges))
             {
                 int current = Array.IndexOf(compatible, session.Source as ExcelExchangePreset);
-                int selected = StudioFieldGUI.Popup(new GUIContent("Mapping", "Only configurations linked to this preset and settings group."), current, compatibleNames);
+                int selected = StudioFieldGUI.Popup(new GUIContent("Mapping", "Layout saved for this preset and settings section."), current, compatibleNames);
                 if (selected != current && selected >= 0)
                     Select(compatible[selected]);
                 if (StudioButton.Draw(new GUIContent("New", "Create an empty mapping linked to this preset.")))
                     Create(false);
                 using (new EditorGUI.DisabledScope(session.Source == null))
-                    if (StudioButton.Draw(new GUIContent("Duplicate", "Copy this mapping into an independent configuration.")))
+                    if (StudioButton.Draw(new GUIContent("Duplicate", "Create a new layout from the selected one.")))
                         Create(true);
             }
         }
 
-        /// <summary>Resolves the mapping draft below the workbook and grid views.</summary>
+        /// <summary>Shows Apply and Discard for layout edits.</summary>
         private void DrawFooter()
         {
             using EditorGUI.DisabledScope clean = new EditorGUI.DisabledScope(!session.HasChanges);
@@ -212,23 +217,23 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 DiscardChanges();
         }
 
-        /// <summary>Shows workbook selection and the available import operation.</summary>
+        /// <summary>Shows the workbook, sheet, and list settings before Preview Import.</summary>
         private void DrawImport()
         {
-            bool changed = PathField("Workbook", "Spreadsheet supplying the imported values.", false);
+            bool changed = PathField("Workbook", "Spreadsheet to read on import.", false);
             DrawWorksheet(changed);
             Configuration.UseFormulaResults = StudioFieldGUI.Toggle(new GUIContent("Formula Results", "Read formula results saved by Excel. Recalculate and save the file first."), Configuration.UseFormulaResults);
             DrawSummary(true);
             GUILayout.FlexibleSpace();
-            if (StudioButton.Draw(new GUIContent("Preview Import", "Read the workbook and show changes before updating the preset."), expandWidth: true, minimumHeight: 30f))
+            if (StudioButton.Draw(new GUIContent("Preview Import", "Read the workbook and show proposed changes."), expandWidth: true, minimumHeight: 30f))
                 PreviewImport();
         }
 
-        /// <summary>Shows the optional template and explicit export destination flow.</summary>
+        /// <summary>Shows the template and column width settings before Export.</summary>
         private void DrawExport()
         {
-            PathField("Template", "Optional workbook whose other cells and formatting will be preserved.", true);
-            Configuration.ColumnWidthRatio = StudioFieldGUI.FloatField(new GUIContent("Column Width Limit", "Maximum column width compared with its shortest non-empty text. Longer values stay in the file without widening the column further."),
+            PathField("Template", "Optional starting workbook. Export keeps unmapped cells.", true);
+            Configuration.ColumnWidthRatio = StudioFieldGUI.FloatField(new GUIContent("Column Width Limit", "Cap column width at this multiple of the shortest non-empty text."),
                 Configuration.ColumnWidthRatio, 1f, 20f);
             DrawSummary(false);
             GUILayout.FlexibleSpace();
@@ -236,7 +241,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 Export();
         }
 
-        /// <summary>Compares incoming values and exposes import only for a valid current proposal.</summary>
+        /// <summary>Shows the import preview and enables Import when there are no blocking errors.</summary>
         private void DrawPreview()
         {
             if (preview == null)
@@ -247,14 +252,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
             review.Draw(preview, editMapping);
             using StudioButton.RowScope row = new StudioButton.RowScope();
-            if (StudioButton.Draw(new GUIContent("Refresh Preview", "Read the file again and update this review."), expandWidth: true))
+            if (StudioButton.Draw(new GUIContent("Refresh Preview", "Read the workbook again using the current layout."), expandWidth: true))
                 PreviewImport();
             using (new EditorGUI.DisabledScope(preview == null || !preview.CanImport))
                 if (StudioButton.Draw(new GUIContent("Import", "Copy these changes to the preset tool. Use Apply there to save them."), expandWidth: true))
                     Import();
         }
 
-        /// <summary>Summarizes configured columns and row policies without extra help boxes.</summary>
+        /// <summary>Lists mapped groups and lets the Import tab choose how each list updates.</summary>
         /// <param name="import">Whether collection import policies can be edited here.</param>
         private void DrawSummary(bool import)
         {
@@ -271,11 +276,11 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 EditorGUILayout.LabelField("In Layout, pick a field and left-click its first cell.", EditorStyles.wordWrappedMiniLabel);
         }
 
-        /// <summary>Draws one workbook path and an explicit file picker.</summary>
+        /// <summary>Draws a path field and file picker for the source workbook or export template.</summary>
         /// <param name="label">Visible path caption.</param>
         /// <param name="tooltip">Purpose of this path.</param>
         /// <param name="template">Whether to edit the optional export template.</param>
-        /// <returns>True after an explicit path change.</returns>
+        /// <returns>True when the path changes.</returns>
         private bool PathField(string label, string tooltip, bool template)
         {
             using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
@@ -300,12 +305,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return value != current;
         }
 
-        /// <summary>Offers only worksheet names read from the selected import workbook.</summary>
-        /// <param name="pathChanged">Whether a new file was explicitly chosen.</param>
+        /// <summary>Shows worksheet tabs from the import file and picks the first tab when a new file has no match.</summary>
+        /// <param name="pathChanged">Whether the workbook path just changed.</param>
         private void DrawWorksheet(bool pathChanged)
         {
             if (worksheetPath != Configuration.WorkbookPath || pathChanged)
             {
+                // Cache sheet names until the workbook changes or the window regains focus.
                 worksheetPath = Configuration.WorkbookPath;
                 worksheetNames = Array.Empty<string>();
                 try
@@ -322,13 +328,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
             using EditorGUI.DisabledScope disabled = new EditorGUI.DisabledScope(worksheetNames.Length == 0);
             int current = Array.IndexOf(worksheetNames, Configuration.Worksheet);
-            int next = StudioFieldGUI.Popup(new GUIContent("Worksheet", "Tab inside the selected Excel file. All mapped coordinates use this tab."), current,
+            int next = StudioFieldGUI.Popup(new GUIContent("Worksheet", "Workbook tab that contains the mapped cells."), current,
                 worksheetNames.Length > 0 ? worksheetNames : new[] { "Choose a valid workbook first" });
             if (next >= 0 && worksheetNames.Length > 0)
                 Configuration.Worksheet = worksheetNames[next];
         }
 
-        /// <summary>Shows the current result or mapping recovery issue.</summary>
+        /// <summary>Shows the draft recovery warning or the latest action result.</summary>
         private void DrawStatus()
         {
             string message = session.RecoveryWarning.Length > 0 ? session.RecoveryWarning : status;
@@ -339,12 +345,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Operations
 
-        /// <summary>Retains direct edits and context-menu structural changes through the same transaction.</summary>
+        /// <summary>Keeps the edited layout and closes the preview when mapped settings change.</summary>
         private void MappingChanged()
         {
             if (Configuration == null || context == null)
                 return;
             string stamp = EditorJsonUtility.ToJson(Configuration);
+            // Ignore GUI changes that did not alter the mapping.
             if (stamp == configurationStamp)
                 return;
             configurationStamp = stamp;
@@ -355,7 +362,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             Repaint();
         }
 
-        /// <summary>Reads source cells and builds the isolated import proposal.</summary>
+        /// <summary>Builds a new preview from the workbook and opens Import Review.</summary>
         private void PreviewImport()
         {
             ClearPreview();
@@ -371,7 +378,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Shows the exact starting cell responsible for a review error.</summary>
+        /// <summary>Opens Layout at the mapping selected in the import error.</summary>
         /// <param name="row">Correction selected in the import review.</param>
         private void EditMapping(ExcelPreviewRow row)
         {
@@ -380,7 +387,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             Repaint();
         }
 
-        /// <summary>Transfers the reviewed proposal without writing the persistent target.</summary>
+        /// <summary>Copies the reviewed values into the source tool's draft.</summary>
         private void Import()
         {
             try
@@ -394,10 +401,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Writes a workbook only after choosing its destination.</summary>
+        /// <summary>Asks where to save and then writes the export workbook.</summary>
         private void Export()
         {
-            string path = EditorUtility.SaveFilePanel("Export With Excell", Application.dataPath, context.Source.name + " Export", "xlsx");
+            string path = EditorUtility.SaveFilePanel("Export to Excel", Application.dataPath, context.Source.name + " Export", "xlsx");
             if (path.Length == 0)
                 return;
             try
@@ -411,7 +418,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Creates one configuration and selects it without replacing pending edits.</summary>
+        /// <summary>Creates a layout asset and opens it for editing.</summary>
         /// <param name="duplicate">Whether to copy the currently saved mapping.</param>
         private void Create(bool duplicate)
         {
@@ -423,7 +430,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             page = 0;
         }
 
-        /// <summary>Opens an independent mapping draft without reading a workbook.</summary>
+        /// <summary>Opens a working copy of the selected layout and resets grid selection.</summary>
         /// <param name="preset">Compatible saved mapping or null.</param>
         private void Select(ExcelExchangePreset preset)
         {
@@ -435,14 +442,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             RefreshConfiguration();
         }
 
-        /// <summary>Refreshes mapping revisions after selection, Undo, Save or Discard.</summary>
+        /// <summary>Updates the saved layout comparison and clears the old preview.</summary>
         private void RefreshConfiguration()
         {
             configurationStamp = Configuration != null ? EditorJsonUtility.ToJson(Configuration) : string.Empty;
             ClearPreview();
         }
 
-        /// <summary>Refreshes only the small configuration library after project changes.</summary>
+        /// <summary>Reloads the layout choices available to the source preset.</summary>
         private void RefreshLibrary()
         {
             if (!Connected)
@@ -452,14 +459,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             Repaint();
         }
 
-        /// <summary>Releases an import review after its file or settings change.</summary>
+        /// <summary>Releases the import preview and its preset copies.</summary>
         private void ClearPreview()
         {
             preview?.Dispose();
             preview = null;
         }
 
-        /// <summary>Saves only the exchange configuration and retains a failed proposal.</summary>
+        /// <summary>Saves the layout and keeps the draft open if writing fails.</summary>
         public override void SaveChanges()
         {
             if (session.Save("Save Excel Mapping", out status))
@@ -469,7 +476,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Discards only mapping edits without touching preset values.</summary>
+        /// <summary>Drops layout edits and reloads the saved mapping.</summary>
         public override void DiscardChanges()
         {
             session.Discard();
@@ -481,13 +488,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
     }
 
-    /// <summary>Connects the package to contextual Studio buttons without adding a Tools menu.</summary>
+    /// <summary>Connects the Studio preset buttons to Excel Exchange.</summary>
     [InitializeOnLoad]
     internal static class ExcelExchangeRegistration
     {
         #region Methods
 
-        /// <summary>Installs the single shared window entry point after an editor reload.</summary>
+        /// <summary>Routes preset import and export requests to the shared window.</summary>
         static ExcelExchangeRegistration()
         {
             StudioPresetActions.ExchangeRequested += ExcelExchangeWindow.Open;

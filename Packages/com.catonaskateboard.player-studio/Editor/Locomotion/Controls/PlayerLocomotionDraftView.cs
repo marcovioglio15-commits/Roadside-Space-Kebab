@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Edits movement and optional gravity on the window's draft, keeping the shared asset unchanged.</summary>
+    /// <summary>Edits movement, jump, crouch, and audio in the Player Studio draft.</summary>
     internal static class PlayerLocomotionDraftView
     {
         #region Labels
 
-        private static readonly GUIContent speedLabel = new GUIContent("Speed (m/s)", "Maximum speed at full directional input; zero prevents movement.");
-        private static readonly GUIContent accelerationLabel = new GUIContent("Acceleration (m/s²)", "Velocity response rate while a direction is requested, including turns.");
-        private static readonly GUIContent decelerationLabel = new GUIContent("Deceleration (m/s²)", "Braking rate when directional input is released.");
+        private static readonly GUIContent speedLabel = new GUIContent("Speed (m/s)", "Top movement speed at full input.");
+        private static readonly GUIContent accelerationLabel = new GUIContent("Acceleration (m/s²)", "How quickly speed and direction follow input.");
+        private static readonly GUIContent decelerationLabel = new GUIContent("Deceleration (m/s²)", "How quickly the player slows after releasing input.");
 
         #endregion
 
@@ -20,14 +20,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Drawing
 
-        /// <summary>Records one numeric edit on the owning window for the native Undo command.</summary>
+        /// <summary>Draws the locomotion draft and records changes for Unity Undo.</summary>
         /// <param name="session">Draft opened through the current master's Locomotion slot.</param>
-        /// <param name="owner">Window whose serialized fields are recorded before the edit.</param>
-        /// <param name="sections">Retained visibility of movement, gravity and jump groups.</param>
-        /// <returns>True when a movement value changed in this GUI event.</returns>
+        /// <param name="owner">Window that owns the draft and Undo records.</param>
+        /// <param name="sections">Saved foldouts for the locomotion groups.</param>
+        /// <returns>True when movement, crouch, or audio settings changed.</returns>
         public static bool Draw(PlayerLocomotionEditSession session, Object owner, PlayerStudioSections sections)
         {
-            // All fields are independent values; none is corrected by the controls.
             EditorGUI.BeginChangeCheck();
             float speed = session.Speed;
             float acceleration = session.Acceleration;
@@ -56,6 +55,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             bool changed = EditorGUI.EndChangeCheck();
             if (changed)
             {
+                // Save these fields together so one Undo restores the previous draft values.
                 Undo.RecordObject(owner, "Edit Locomotion Draft");
                 session.SetDraft(speed, acceleration, deceleration);
                 session.SetGravityDraft(useGravity, gravityAcceleration, terminalSpeed, groundSpeed);

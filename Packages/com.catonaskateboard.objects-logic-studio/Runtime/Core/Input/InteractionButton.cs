@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Buffers performed callbacks across dynamic or fixed input updates until the observer consumes them.</summary>
+    /// <summary>Keeps press and performed signals until the observer chooses which interaction uses them.</summary>
     internal sealed class InteractionButton : IDisposable
     {
         #region State
@@ -18,17 +18,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Stable identity used to recover this exact input after bindings are rebuilt.</summary>
+        /// <summary>Action ID used to find this binding again after a rebuild.</summary>
         internal Guid Id => action.id;
-        /// <summary>Whether an enabled button has performed since the last observer dispatch.</summary>
+        /// <summary>Whether this action has a performed signal or an unconsumed projectile hit.</summary>
         internal bool Pending => InteractionProjectileInput.Active
             ? action.enabled && InteractionProjectileInput.Matches(action) && consumedPulse != InteractionProjectileInput.Serial
             : pending && action.enabled && !InteractionProjectileInput.Blocks(action);
-        /// <summary>Fresh button actuation, including actions whose performed callback waits for Hold.</summary>
+        /// <summary>Whether the press started, even if a configured Hold has not performed yet.</summary>
         internal bool Pressed => InteractionProjectileInput.Active ? Pending : pressed && action.enabled && !InteractionProjectileInput.Blocks(action);
         /// <summary>Whether the owning PlayerInput currently enables this action.</summary>
         internal bool Enabled => action.enabled;
-        /// <summary>Current held state from the player's private action, independent of buffered presses.</summary>
+        /// <summary>Whether the player still holds the button or the current hit supplies its press.</summary>
         internal bool Held => InteractionProjectileInput.Active ? Pending : action.enabled && action.IsPressed() && !InteractionProjectileInput.Blocks(action);
 
         #endregion
@@ -37,13 +37,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Subscribes to an already owned action without enabling it or its map.</summary>
+        /// <summary>Listens to the Button action already owned by PlayerInput.</summary>
         /// <param name="action">Button from the current player's runtime action asset.</param>
         internal InteractionButton(InputAction action)
         {
-            // One signal is shared by every object that references the same action.
             this.action = action;
-            // Registry rebuilds during a held charge must retain the control needed to suppress its later release.
+            // Keep the held control after a rebuild so it remains reserved through release.
             control = action.activeControl;
             action.started += Started;
             action.performed += Performed;
@@ -53,7 +52,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Detaches callbacks when input ownership or registered features change.</summary>
         public void Dispose()
         {
-            // Action maps belong to PlayerInput and remain untouched.
             action.performed -= Performed;
             action.started -= Started;
             InputSystem.onActionChange -= ActionChanged;
@@ -64,20 +62,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Signals
 
-        /// <summary>Retains initial actuation separately from tap or hold completion.</summary>
+        /// <summary>Records the start of the press before the Input System action performs.</summary>
         /// <param name="context">Input System callback identifying the actual device control.</param>
         private void Started(InputAction.CallbackContext context)
         {
-            // Prolonged assembly owns its duration instead of waiting for a second configured Hold timer.
+            // Assembly can start its own hold timer as soon as the button is down.
             pressed = true;
             control = context.control;
         }
 
-        /// <summary>Retains a performed event even when button release occurs in the same input update.</summary>
+        /// <summary>Keeps a performed event for dispatch even if the player already released the button.</summary>
         /// <param name="context">Input System callback for this button.</param>
         private void Performed(InputAction.CallbackContext context)
         {
-            // The interaction executes once on performed, respecting configured tap/hold interactions.
             pending = true;
             pressed = true;
             control = context.control;
@@ -88,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True for the same action or the same device control in this dispatch pass.</returns>
         internal bool SharesPress(InteractionButton other)
         {
-            // An impact carries an action identity, so a previous physical control cannot claim it.
+            // While processing a projectile, match its action and ignore the last physical control.
             return other != null && (ReferenceEquals(action, other.action)
                 || !InteractionProjectileInput.Active && (action.activeControl ?? control) != null
                     && ReferenceEquals(action.activeControl ?? control, other.action.activeControl ?? other.control));
@@ -99,23 +96,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="change">Input System ownership notification.</param>
         private void ActionChanged(object changed, InputActionChange change)
         {
-            // Ordinary button cancellation does not erase a same-update performed event.
+            // Clear on disable. A normal release can still leave a performed event for this pass.
             if ((change == InputActionChange.ActionDisabled && ReferenceEquals(changed, action))
                 || (change == InputActionChange.ActionMapDisabled && ReferenceEquals(changed, action.actionMap)))
                 pending = pressed = false;
         }
 
-        /// <summary>Consumes the frame's buffered event after target arbitration.</summary>
+        /// <summary>Consumes the current virtual hit or clears the physical press for this pass.</summary>
         internal void Clear()
         {
-            // Consuming a virtual hit never erases unrelated physical presses buffered for the normal pass.
+            // Save the hit serial and keep any pending physical press for the normal input pass.
             if (InteractionProjectileInput.Active)
             {
                 if (InteractionProjectileInput.Matches(action))
                     consumedPulse = InteractionProjectileInput.Serial;
                 return;
             }
-            // All candidates see the same event before this shared reset.
             pending = pressed = false;
         }
 

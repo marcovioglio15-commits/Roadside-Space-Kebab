@@ -3,58 +3,64 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Restores only collision pairs changed by a pickup, after safe separation on release.</summary>
+    /// <summary>Ignores selected collider pairs during carry and restores them as the bodies separate.</summary>
     internal sealed class CarryCollisions
     {
         #region State
 
         private readonly List<Pair> pairs = new List<Pair>();
 
-        /// <summary>Records a previously enabled object/player collision pair.</summary>
+        /// <summary>Stores an item collider and the other collider Grab needs to ignore.</summary>
         private readonly struct Pair
         {
             internal readonly Collider Object;
             internal readonly Collider Player;
 
-            /// <summary>Keeps both colliders for exact restoration without hierarchy searches.</summary>
-            /// <param name="owned">Collider attached to the carried body.</param>
-            /// <param name="player">Player collider to temporarily ignore.</param>
+            #region Methods
+            #region Pair Setup
+
+            /// <summary>Saves one enabled pair before Grab disables it.</summary>
+            /// <param name="owned">Collider attached to the held body.</param>
+            /// <param name="player">Collider the held body should pass through.</param>
             internal Pair(Collider owned, Collider player)
             {
-                // Pairs already ignored by another system are never captured.
                 Object = owned;
                 Player = player;
             }
+
+            #endregion
+            #endregion
         }
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether collision pairs still wait for separation after release.</summary>
+        /// <summary>True while collisions still need to be restored.</summary>
         internal bool Pending => pairs.Count > 0;
 
         #endregion
 
         #region Methods
 
-        #region Collision Ownership
+        #region Ignoring and Restoring
 
-        /// <summary>Ignores the player's colliders without changing layer collision rules.</summary>
-        /// <param name="owned">Cached colliders attached to the grabbed body.</param>
-        /// <param name="player">Flagged player root resolved by the observer.</param>
+        /// <summary>Starts a new set of ignored pairs for this pickup and the player.</summary>
+        /// <param name="owned">Colliders attached to the grabbed body.</param>
+        /// <param name="player">Player root found by the observer.</param>
         internal void Ignore(Collider[] owned, Transform player)
         {
-            // Pickup is an allocation boundary; ordinary carry frames reuse the captured pairs.
+            // Some pairs from a previous carry may still be waiting for separation.
             Restore(true);
             Add(owned, player.GetComponentsInChildren<Collider>(true));
         }
 
-        /// <summary>Adds ignored pairs for an additional source without clearing the current set.</summary>
+        /// <summary>Adds another set of colliders to the list of ignored pairs.</summary>
         /// <param name="owned">Colliders on the carried body.</param>
-        /// <param name="others">Additional source colliders.</param>
+        /// <param name="others">Other colliders this item should pass through.</param>
         internal void Add(Collider[] owned, Collider[] others)
         {
+            // Leave pairs already ignored by another interaction alone.
             foreach (Collider collider in owned)
                 foreach (Collider other in others)
                     if (collider != null && other != null && collider != other && !Physics.GetIgnoreCollision(collider, other))
@@ -64,7 +70,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
         }
 
-        /// <summary>Reasserts owned pairs if pooling re-enabled a collider during carrying.</summary>
+        /// <summary>Applies saved ignores again if Unity cleared them during carry.</summary>
         internal void Maintain()
         {
             // Unity may clear ignored pairs when a collider is deactivated.
@@ -73,11 +79,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     Physics.IgnoreCollision(pair.Object, pair.Player);
         }
 
-        /// <summary>Restores captured pairs immediately or once their bounds no longer overlap.</summary>
-        /// <param name="immediate">Restore during teardown even if the objects still overlap.</param>
+        /// <summary>Restores collisions once the saved pairs have separated.</summary>
+        /// <param name="immediate">True to restore every pair during cleanup, even if they overlap.</param>
         internal void Restore(bool immediate)
         {
-            // Conservative bounds separation also works for CharacterController and arbitrary player shapes.
+            // Use bounds so the check also works with a CharacterController.
             for (int index = pairs.Count - 1; index >= 0; index--)
             {
                 Pair pair = pairs[index];

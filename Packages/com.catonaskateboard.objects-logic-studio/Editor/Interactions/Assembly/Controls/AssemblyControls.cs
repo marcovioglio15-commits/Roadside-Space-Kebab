@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Separates table bindings, product recipes and existing-feature ingredient requirements.</summary>
+    /// <summary>Draws the table, recipe, magnet and interaction requirements in Object Assemble.</summary>
     internal static class AssemblyControls
     {
         #region State
@@ -22,11 +22,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Catalog
 
-        /// <summary>Refreshes product feature names only when the edited hierarchy changes.</summary>
-        /// <param name="target">Currently selected prefab branch.</param>
+        /// <summary>Updates the list of cards the edited product can link to.</summary>
+        /// <param name="target">Prefab branch being edited.</param>
         internal static void Refresh(GameObject target)
         {
-            // Product gates can only reference already configured interactions on this product branch.
             choices.Refresh(target, true);
         }
 
@@ -34,18 +33,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Table
 
-        /// <summary>Shows reusable table configuration and conditionally exposes sight layers.</summary>
-        /// <param name="settings">Detached or preset table settings.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <summary>Shows the recipe link, output pose and settings used by the selected trigger.</summary>
+        /// <param name="settings">Table draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void DrawStation(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Product recipes are edited on their own prefab, avoiding nested interaction menus on the table.
-            if (!sections.Draw("Assembly Table", "Link one configured product prefab and place its output relative to the table.", settings))
+            if (!sections.Draw("Assembly Table", "Choose the product prefab and where it appears on the table.", settings))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             SerializedProperty prefab = settings.FindPropertyRelative("ProductPrefab");
             if (ObjectGroupScope.Allows(prefab))
-                prefab.objectReferenceValue = StudioGUI.ObjectField(StudioFieldMenu.Value(prefab, new GUIContent("Product Prefab", "Choose the product prefab.")),
+                prefab.objectReferenceValue = StudioGUI.ObjectField(StudioFieldMenu.Value(prefab, new GUIContent("Product Prefab", prefab.tooltip)),
                     prefab.objectReferenceValue, typeof(GameObject), false);
             HoverControls.Field(settings, "Trigger");
             if (settings.FindPropertyRelative("Trigger").enumValueIndex == (int)AssemblyStationTrigger.InputAction)
@@ -76,31 +74,30 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Product
 
-        /// <summary>Edits recipe quantities, placement slots and ingredient-gated existing features.</summary>
-        /// <param name="state">Workspace retaining exact menu and component identities.</param>
-        /// <param name="draft">Stable-identity product proposal.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <summary>Shows the recipe and lets selected cards run before the product is finished.</summary>
+        /// <param name="draft">Product draft with the recipe and saved card IDs.</param>
+        /// <param name="sections">Saved foldout state.</param>
+        /// <param name="state">Workspace that owns this product draft.</param>
         internal static void DrawProduct(SerializedProperty draft, ObjectStudioSections sections, ObjectWorkspace state)
         {
-            // Shared requirement rows use project flags and positive integer counts throughout the tool.
             SerializedProperty settings = draft.FindPropertyRelative("Settings");
             DrawRecipe(settings, sections);
-            if (sections.Draw("Product Interactions", "Unlisted interactions wait for completion. Override specific existing interactions to allow partial assembly.", draft, "Settings.WaitForNextIngredient", "Settings.InteractionRules", "TargetIds"))
+            if (sections.Draw("Product Interactions", "Cards wait for the recipe to finish unless you set a different ingredient requirement here.", draft, "Settings.WaitForNextIngredient", "Settings.InteractionRules", "TargetIds"))
                 using (new StudioIndentScope())
                 {
-                    if (state.Target.Resolve().GetComponent<ObjectGrab>() != null)
+                    GameObject target = state.Target.Resolve();
+                    if (target != null && target.GetComponent<ObjectGrab>() != null)
                         HoverControls.Field(settings, "WaitForNextIngredient", "Wait for Ingredient");
                     DrawRules(settings.FindPropertyRelative("InteractionRules"), draft.FindPropertyRelative("TargetIds"), state);
                 }
         }
 
-        /// <summary>Draws recipe, placement and completion controls shared by presets and live proposals.</summary>
-        /// <param name="settings">Product settings edited without committing the owning interaction.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <summary>Shows ingredients, magnets, price and the product's finished look.</summary>
+        /// <param name="settings">Product settings waiting for Apply.</param>
+        /// <param name="sections">Saved foldout state.</param>
         private static void DrawRecipe(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Common controls retain the same field routes for section transfers.
-            if (sections.Draw("Recipe", "Mandatory quantities determine completion; optional quantities limit additional ingredients.", settings, "Ingredients", "PriceEnabled", "Price"))
+            if (sections.Draw("Recipe", "Set how many of each ingredient the recipe needs or allows.", settings, "Ingredients", "PriceEnabled", "Price"))
                 using (new StudioIndentScope())
                 {
                     HoverControls.Field(settings, "PriceEnabled", "Price Enabled");
@@ -109,7 +106,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (ObjectGroupScope.Allows(settings.FindPropertyRelative("Ingredients")))
                         FlagRequirementControls.Draw(settings.FindPropertyRelative("Ingredients"), "+ Add Ingredient", true);
                 }
-            if (sections.Draw("Magnets", "One placement slot per allowed ingredient; edit their positions in the dedicated preview.", settings, "Magnets"))
+            if (sections.Draw("Magnets", "Each ingredient takes one magnet. Use Magnet Layout to place them in the preview.", settings, "Magnets"))
                 using (new StudioIndentScope())
                 {
                     if (settings.serializedObject.targetObject is ObjectWorkspace workspace
@@ -134,11 +131,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Edits named generic or flag-specific slots without exposing raw array sizes.</summary>
-        /// <param name="magnets">Product-local placement slots.</param>
+        /// <summary>Shows the list of magnets that can hold ingredients on the product.</summary>
+        /// <param name="magnets">Magnet list in the draft.</param>
         internal static void DrawMagnets(SerializedProperty magnets)
         {
-            // Prefab guides are visual references only and never become recipe identity.
+            // Stop drawing old rows after removing a magnet.
             for (int index = 0; index < magnets.arraySize; index++)
             {
                 SerializedProperty magnet = magnets.GetArrayElementAtIndex(index);
@@ -147,7 +144,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         magnet.isExpanded = StudioArrayGUI.Foldout(magnet,
-                            new GUIContent((index + 1) + ". " + magnet.FindPropertyRelative("Name").stringValue, "Expand this magnet's placement and ingredient guide."));
+                            new GUIContent((index + 1) + ". " + magnet.FindPropertyRelative("Name").stringValue, "Edit placement, accepted flags and preview."));
                         if (GUILayout.Button(new GUIContent("−", "Remove this magnet."), GUILayout.Width(28f)))
                         {
                             magnets.DeleteArrayElementAtIndex(index);
@@ -159,29 +156,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                             DrawMagnet(magnet);
                 }
             }
-            if (StudioButton.Draw(new GUIContent("+ Add Magnet", "Add one empty generic ingredient slot.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Magnet", "Add a magnet that accepts any recipe ingredient.")))
             {
                 magnets.arraySize++;
                 SerializedProperty magnet = magnets.GetArrayElementAtIndex(magnets.arraySize - 1);
-                magnet.FindPropertyRelative("Name").stringValue = "Magnet " + magnets.arraySize;
-                magnet.FindPropertyRelative("AnyIngredient").boolValue = true;
-                magnet.FindPropertyRelative("Flags").arraySize = 0;
-                magnet.FindPropertyRelative("Position").vector3Value = Vector3.zero;
-                magnet.FindPropertyRelative("Rotation").vector3Value = Vector3.zero;
-                magnet.FindPropertyRelative("Scale").vector3Value = Vector3.one;
-                magnet.FindPropertyRelative("PreviewPrefab").objectReferenceValue = null;
-                magnet.FindPropertyRelative("Order").intValue = 0;
-                magnet.FindPropertyRelative("Appearance.Meshes").arraySize = 0;
-                magnet.FindPropertyRelative("Appearance.Materials").arraySize = 0;
+                // Start with defaults. Growing the array can copy the previous magnet.
+                magnet.boxedValue = new AssemblyMagnet { Name = "Magnet " + magnets.arraySize };
                 magnet.isExpanded = true;
             }
         }
 
-        /// <summary>Edits one slot from both the feature card and navigable preview.</summary>
-        /// <param name="magnet">Selected placement slot.</param>
+        /// <summary>Shows one magnet's pose, accepted flags and visual changes in either editor view.</summary>
+        /// <param name="magnet">Magnet to edit.</param>
         internal static void DrawMagnet(SerializedProperty magnet)
         {
-            // Flag restrictions are relevant only for dedicated ingredient slots.
             HoverControls.Field(magnet, "Name");
             HoverControls.Field(magnet, "AnyIngredient");
             HoverControls.Field(magnet, "Order");
@@ -201,13 +189,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     ItemAppearanceControls.Draw(completed, true, prefab.objectReferenceValue as GameObject);
         }
 
-        /// <summary>Connects ingredient requirements to named existing product interactions.</summary>
-        /// <param name="rules">Per-interaction configuration rows.</param>
-        /// <param name="identities">Parallel stable IDs used by draft recovery.</param>
-        /// <param name="state">Workspace retaining this product's draft.</param>
+        /// <summary>Lets each selected card set its own ingredient requirements.</summary>
+        /// <param name="rules">List of ingredient rules for this product.</param>
+        /// <param name="identities">Prefab file ID for each rule's card.</param>
+        /// <param name="state">Workspace holding the draft.</param>
         private static void DrawRules(SerializedProperty rules, SerializedProperty identities, ObjectWorkspace state)
         {
-            // Each rule targets one existing feature; independent unlock owners still apply.
+            // Keep each rule and its card ID together when removing a row.
             for (int index = 0; index < rules.arraySize; index++)
             {
                 SerializedProperty rule = rules.GetArrayElementAtIndex(index);
@@ -216,7 +204,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         choices.Draw(identities.GetArrayElementAtIndex(index), "Interaction");
-                        if (GUILayout.Button(new GUIContent("−", "Remove this override; the interaction will wait for completion."), GUILayout.Width(28f)))
+                        if (GUILayout.Button(new GUIContent("−", "Remove this rule. The card will wait for recipe completion."), GUILayout.Width(28f)))
                         {
                             rules.DeleteArrayElementAtIndex(index);
                             identities.DeleteArrayElementAtIndex(index);
@@ -238,25 +226,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows the ingredient gate independently of its captured or live interaction selector.</summary>
-        /// <param name="rule">One interaction's product requirements.</param>
+        /// <summary>Shows when this card can run and which ingredients it needs.</summary>
+        /// <param name="rule">Requirements for the selected card.</param>
         private static void DrawRuleRequirements(SerializedProperty rule)
         {
             HoverControls.Field(rule, "RequireComplete");
             if (!rule.FindPropertyRelative("RequireComplete").boolValue)
                 HoverControls.Field(rule, "MinimumIngredients");
-            EditorGUILayout.LabelField(new GUIContent("Required Ingredients", "Additional ingredient quantities needed by the selected interaction."), EditorStyles.miniBoldLabel);
+            EditorGUILayout.LabelField(new GUIContent("Required Ingredients", "Ingredients that must be present for this card to run."), EditorStyles.miniBoldLabel);
             FlagRequirementControls.Draw(rule.FindPropertyRelative("Ingredients"), "+ Require Recipe Ingredient", false, DrawIngredient);
         }
 
-        /// <summary>Appends a fully identified interaction rule after rechecking the active product.</summary>
-        /// <param name="state">Workspace holding the recipe.</param>
+        /// <summary>Adds a rule if the menu still belongs to the current product.</summary>
+        /// <param name="state">Workspace holding the recipe draft.</param>
         /// <param name="root">Prefab object that opened the menu.</param>
-        /// <param name="productId">Exact product component that opened the menu.</param>
-        /// <param name="identity">Existing interaction chosen from that product.</param>
+        /// <param name="productId">File ID of the product that opened the menu.</param>
+        /// <param name="identity">File ID of the interaction chosen in the menu.</param>
         private static void AddRule(ObjectWorkspace state, GameObject root, long productId, long identity)
         {
-            // Preserve pending magnet edits and reject menu callbacks from another prefab or interaction card.
+            // A menu can stay open after the selected prefab or card changes.
             if (!state.Target.IsOpen || state.Target.Resolve() != root || state.Extended.Kind != ExtendedInteractionKind.AssemblyProduct
                 || state.Extended.ComponentId != productId)
                 return;
@@ -272,11 +260,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             state.Persist();
         }
 
-        /// <summary>Caches recipe flag references for selection validation.</summary>
-        /// <param name="recipe">Current recipe rows.</param>
+        /// <summary>Collects flags from every recipe row for the interaction requirements picker.</summary>
+        /// <param name="recipe">Recipe ingredient list.</param>
         private static void RefreshIngredients(SerializedProperty recipe)
         {
-            // Recipe rows can accept alternatives; flatten their membership for the condition selector.
+            // Include every alternative flag a row accepts.
             ingredientFlags.Clear();
             for (int row = 0; row < recipe.arraySize; row++)
             {
@@ -287,11 +275,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Edits an ingredient condition and reports choices missing from the recipe.</summary>
-        /// <param name="flag">Stored ingredient flag, retained when its recipe entry is removed.</param>
+        /// <summary>Shows the flag picker and warns when the recipe no longer includes a selection.</summary>
+        /// <param name="flag">Saved list of flags required by this card.</param>
         private static void DrawIngredient(SerializedProperty flag)
         {
-            // Keep the common searchable catalog; indicate selections absent from this recipe.
             ObjectFlagSelector.Draw(flag, new GUIContent("Recipe Ingredient", flag.tooltip));
             for (int index = 0; index < flag.arraySize; index++)
                 if (flag.GetArrayElementAtIndex(index).objectReferenceValue is ObjectFlag selected && !ingredientFlags.Contains(selected))

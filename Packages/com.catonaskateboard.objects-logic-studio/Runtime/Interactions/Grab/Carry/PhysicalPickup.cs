@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Drives the pickup body through the physics solver until it reaches its moving carry anchor.</summary>
+    /// <summary>Moves a pickup with the Rigidbody until it reaches the carry pose.</summary>
     internal sealed class PhysicalPickup
     {
         #region State
@@ -10,16 +10,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private Rigidbody body;
         private GrabSettings settings;
         private Vector3 velocity;
-        /// <summary>Whether the solver currently owns the pickup transition.</summary>
+        /// <summary>True while physics is moving the object into the carry pose.</summary>
         internal bool Active { get; private set; }
 
         #endregion
         #region Methods
         #region Motion
 
-        /// <summary>Enables dynamic collision response for the bounded pickup transition.</summary>
-        /// <param name="owner">Body whose original state was captured by Grab.</param>
-        /// <param name="configuration">Validated pickup tuning.</param>
+        /// <summary>Lets the body move and collide while Grab guides the pickup.</summary>
+        /// <param name="owner">Body Grab has already backed up.</param>
+        /// <param name="configuration">Settings for pickup speed and push strength.</param>
         internal void Begin(Rigidbody owner, GrabSettings configuration)
         {
             body = owner;
@@ -36,12 +36,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.WakeUp();
         }
 
-        /// <summary>Uses solver velocities rather than teleporting through contacts.</summary>
-        /// <param name="target">Next eased world pose along the pickup route.</param>
-        /// <param name="deltaTime">Physics step duration.</param>
+        /// <summary>Sets velocity toward the next pickup pose so contacts can affect motion.</summary>
+        /// <param name="target">Next point and rotation on the pickup path in world space.</param>
+        /// <param name="deltaTime">Seconds in this physics step.</param>
         internal void Move(Pose target, float deltaTime)
         {
-            // Recompute from the actual pose so impacts cannot accumulate hidden trajectory error.
+            // Start from where the body ended up after the previous step and its collisions.
             velocity = Vector3.ClampMagnitude((target.position - body.position) / deltaTime, settings.PickupSpeed);
             body.linearVelocity = velocity;
             Quaternion delta = target.rotation * Quaternion.Inverse(body.rotation);
@@ -51,22 +51,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.angularVelocity = angle == 0f ? Vector3.zero : axis * (angle * Mathf.Deg2Rad / deltaTime);
         }
 
-        /// <summary>Gives other loose Grab bodies a configurable share of the requested movement.</summary>
-        /// <param name="collision">Solver contact with another physical object.</param>
+        /// <summary>Pushes loose Grab objects that block the pickup.</summary>
+        /// <param name="collision">Contact with a body in the pickup's path.</param>
         internal void Contact(Collision collision)
         {
             Rigidbody other = collision.rigidbody;
             if (!Active || other == null || other.isKinematic || !other.TryGetComponent(out ObjectGrab grab)
                 || !grab.isActiveAndEnabled || grab.IsHeld || collision.contactCount == 0)
                 return;
-            // Only push into the contact, never pull a separating object back toward the pickup.
-            Vector3 direction = -collision.GetContact(0).normal;
+            // Push only when the pickup is closing the gap along the contact normal.
+            ContactPoint contact = collision.GetContact(0);
+            Vector3 direction = -contact.normal;
             float speed = Vector3.Dot(velocity - other.linearVelocity, direction);
             if (speed > 0f)
-                other.AddForceAtPosition(direction * (speed * settings.PickupPush), collision.GetContact(0).point, ForceMode.VelocityChange);
+                other.AddForceAtPosition(direction * (speed * settings.PickupPush), contact.point, ForceMode.VelocityChange);
         }
 
-        /// <summary>Stops the temporary driver before Grab restores or changes body ownership.</summary>
+        /// <summary>Stops pickup motion before Grab takes over or restores the body.</summary>
         internal void Stop()
         {
             Active = false;

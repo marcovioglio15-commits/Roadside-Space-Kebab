@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Draws the same conditional tool restriction on every interaction card and inspector.</summary>
+    /// <summary>Draws which tools can use an interaction in the workspace and Inspector.</summary>
     [CustomPropertyDrawer(typeof(InteractionToolRequirement))]
     [InitializeOnLoad]
     internal sealed class InteractionToolControls : PropertyDrawer
@@ -14,30 +14,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Controls
 
-        /// <summary>Retains mode-dependent controls inside generic Studio structures.</summary>
+        /// <summary>Registers the same tool picker for nested Studio fields.</summary>
         static InteractionToolControls()
         {
             StudioStructureGUI.Register<InteractionToolRequirement>(Draw);
         }
 
-        /// <summary>Shows only the identities used by the selected requirement mode.</summary>
+        /// <summary>Shows the mode and any tool references it needs.</summary>
         /// <param name="property">Serialized tool requirement.</param>
         internal static void Draw(SerializedProperty property)
         {
-            // Field labels inherit the runtime configuration tooltips.
-            StudioGUI.PropertyField(property.FindPropertyRelative("Mode"), new UnityEngine.GUIContent("Player Tool", property.FindPropertyRelative("Mode").tooltip));
+            SerializedProperty mode = property.FindPropertyRelative("Mode");
+            StudioGUI.PropertyField(mode, new GUIContent("Player Tool", mode.tooltip));
             SerializedProperty selected = Selected(property);
             if (selected != null)
                 StudioGUI.PropertyField(selected, true);
         }
 
-        /// <summary>Draws native inspector properties with the same mode-dependent visibility.</summary>
+        /// <summary>Draws the mode and matching tool selection in Unity's Inspector.</summary>
         /// <param name="position">Rectangle allocated by Unity.</param>
         /// <param name="property">Serialized requirement.</param>
         /// <param name="label">Label supplied by the parent inspector.</param>
         public override void OnGUI(UnityEngine.Rect position, SerializedProperty property, UnityEngine.GUIContent label)
         {
-            // Use rect-based fields so nested arrays remain compatible with native inspectors.
             EditorGUI.BeginProperty(position, label, property);
             float height = DrawField(position, property.FindPropertyRelative("Mode"), label);
             SerializedProperty selected = Selected(property);
@@ -52,13 +51,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             EditorGUI.EndProperty();
         }
 
-        /// <summary>Reserves height only for settings visible in the selected mode.</summary>
+        /// <summary>Measures the mode field and any visible tool rows.</summary>
         /// <param name="property">Serialized requirement.</param>
         /// <param name="label">Parent field label.</param>
         /// <returns>Required inspector height.</returns>
         public override float GetPropertyHeight(SerializedProperty property, UnityEngine.GUIContent label)
         {
-            // Every array row owns a remove command; no size field can truncate the selection.
             SerializedProperty selected = Selected(property);
             float height = FieldHeight(label);
             if (selected == null)
@@ -71,7 +69,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return height + spacing + EditorGUIUtility.singleLineHeight;
         }
 
-        /// <summary>Draws a native field with the same transfer menu and color as window controls.</summary>
+        /// <summary>Draws one Inspector field with the shared colors and field menu.</summary>
         /// <param name="position">One field row.</param>
         /// <param name="property">Mode or tool reference.</param>
         /// <param name="label">Field label and tooltip.</param>
@@ -86,7 +84,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return position.height;
         }
 
-        /// <summary>Measures the same caption used by the native row.</summary>
+        /// <summary>Measures a field and its label at the current Inspector width.</summary>
         /// <param name="label">Visible field caption.</param>
         /// <returns>The total height of the label and value control.</returns>
         private static float FieldHeight(GUIContent label)
@@ -95,7 +93,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return layout.Height(EditorGUIUtility.singleLineHeight);
         }
 
-        /// <summary>Builds the label for a tool reference in the selection.</summary>
+        /// <summary>Labels a tool row by its position in the selection.</summary>
         /// <param name="tools">Serialized array of tool definitions.</param>
         /// <param name="index">Zero-based index of this row.</param>
         /// <returns>The visible row caption and tooltip.</returns>
@@ -104,12 +102,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return new GUIContent("Tool " + (index + 1), tools.tooltip);
         }
 
-        /// <summary>Edits a native inspector selection one reference at a time.</summary>
+        /// <summary>Draws the selected tools and their add and remove buttons.</summary>
         /// <param name="position">First row of the selection.</param>
         /// <param name="tools">Serialized array of tool definitions.</param>
         private static void DrawTools(Rect position, SerializedProperty tools)
         {
-            // Keep stable row heights when an individual selection is removed.
             for (int index = 0; index < tools.arraySize; index++)
             {
                 float height = DrawField(new Rect(position.x, position.y, position.width - 28f, position.height),
@@ -117,6 +114,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Rect remove = new Rect(position.xMax - 24f, position.y + height - EditorGUIUtility.singleLineHeight, 24f, EditorGUIUtility.singleLineHeight);
                 if (GUI.Button(remove, new GUIContent("-", "Remove this tool from the selection.")))
                 {
+                    // Clear the Unity object reference before removing the array slot.
                     tools.GetArrayElementAtIndex(index).objectReferenceValue = null;
                     tools.DeleteArrayElementAtIndex(index);
                     return;
@@ -126,19 +124,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             position.height = EditorGUIUtility.singleLineHeight;
             StudioFieldMenu.Context(position, tools);
             using StudioFieldColors colors = new StudioFieldColors(position, StudioFieldColors.Key(tools));
-            if (GUI.Button(position, new GUIContent("+ Add Tool", "Append one empty tool reference without changing existing selections.")))
+            if (GUI.Button(position, new GUIContent("+ Add Tool", "Add an empty slot for another tool.")))
             {
                 tools.arraySize++;
                 tools.GetArrayElementAtIndex(tools.arraySize - 1).objectReferenceValue = null;
             }
         }
 
-        /// <summary>Resolves the optional mode-specific identity field.</summary>
+        /// <summary>Finds the tool field used by the selected mode.</summary>
         /// <param name="property">Owning requirement.</param>
         /// <returns>One tool field, a selection array, or null.</returns>
         private static SerializedProperty Selected(SerializedProperty property)
         {
-            // Unrestricted and unarmed modes require no asset picker.
             return (InteractionToolMode)property.FindPropertyRelative("Mode").enumValueIndex switch
             {
                 InteractionToolMode.Specific => property.FindPropertyRelative("Tool"),

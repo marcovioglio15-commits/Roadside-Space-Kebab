@@ -8,22 +8,22 @@ using UnityEngine.UIElements;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Edits presets around Unity's native scene viewport, keeping drafts independent of panel visibility.</summary>
+    /// <summary>Hosts Player Studio's preset drafts, Scene view and Quick Play.</summary>
     [EditorToolOwner(typeof(PlayerStudioSceneToolContext))]
     internal sealed class PlayerStudioWindow : SceneView
     {
         #region Serialized State
 
         [Header("Workspace")]
-        [Tooltip("Persistent proposals, source baselines and workspace preferences, independent of the native scene viewport.")]
+        [Tooltip("Player Studio drafts, saved comparison values and window settings.")]
         [SerializeField]
         private PlayerStudioState state = new PlayerStudioState();
 
         #endregion
 
-        #region Presentation
+        #region Window State
 
-        private static readonly GUIContent playerLabel = new GUIContent("Scene Player", "Choose an existing player to open its master and frame it.");
+        private static readonly GUIContent playerLabel = new GUIContent("Scene Player", "Choose a scene player to open its master and frame it in the preview.");
         private static readonly Color draftColor = new Color(1f, 0.72f, 0.2f);
         private static readonly Color appliedColor = new Color(0.2f, 0.85f, 1f, 1f);
         private PlayerStudioWorkspace workspace;
@@ -40,10 +40,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>The chosen scene instance whose proposed pose is edited in this workspace.</summary>
+        /// <summary>Scene player selected for preview and editing.</summary>
         internal PlayerHost PreviewHost => state.PreviewHost;
 
-        /// <summary>All editable domains share the footer, source-switch guard and close prompt.</summary>
+        /// <summary>Whether a preset or scene draft has edits.</summary>
         private bool HasPendingChanges => state.HasChanges;
 
         #endregion
@@ -52,11 +52,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Window Lifecycle
 
-        /// <summary>Opens the single workspace without replacing its current draft.</summary>
+        /// <summary>Opens Player Studio and loads defaults into an empty workspace.</summary>
         [MenuItem("Tools/Player Studio")]
         private static void Open()
         {
-            // Reuse the window, including its native scene camera.
+            // Reuse the current window so its draft and camera stay in place.
             PlayerMasterPreset defaults = PlayerDefaultAssets.Ensure();
             PlayerStudioWindow window = GetWindow<PlayerStudioWindow>("Player Studio");
             if (defaults != null && window.state.Selection.Master == null && window.state.Body.Source == null
@@ -67,13 +67,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             window.synchronization?.Schedule();
         }
-
-
-
-        /// <summary>Initializes Unity's native viewport before restoring our session and subscriptions.</summary>
+        /// <summary>Restores the workspace and registers the Editor events that keep it current.</summary>
         public override void OnEnable()
         {
-            // SceneView owns rendering, navigation, shortcuts and its Editor-only camera.
+            // Build Unity's Scene view before adding Player Studio controls.
             base.OnEnable();
             exchangeContexts = new Func<StudioPresetContext>[6];
             for (int index = 0; index < exchangeContexts.Length; index++)
@@ -100,7 +97,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             });
             synchronization.Schedule();
 
-            // Events update the draft and view without a custom Update loop.
+            // Refresh the drafts on Editor events. The view handles its own repaint timing.
             EditorApplication.quitting += SaveBeforeShutdown;
             Undo.undoRedoPerformed += HandleUndoRedo;
             EditorApplication.playModeStateChanged += HandlePlayModeChanged;
@@ -110,10 +107,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             quickPlayView = new PlayerQuickPlayView(this);
         }
 
-        /// <summary>Builds Editor controls around the viewport after Unity prepares the root.</summary>
+        /// <summary>Builds the panels around the Scene view and restores the saved layout.</summary>
         private void CreateGUI()
         {
-            // UI construction occurs only in the Editor, once per window UI lifetime.
+            // Reattach navigation when Unity rebuilds the window controls.
             workspace = new PlayerStudioWorkspace(rootVisualElement, DrawControls, DrawTransformControls, ApplyDraft, DiscardChanges,
                 TogglePreview, FramePlayer, EditTransform, ToggleModules, TogglePlacement, LoadDefaults, UseSelectedPlayer,
                 CreateDefaultPlayer, ToggleQuickPlay, () => synchronization?.StagePresets(),
@@ -124,10 +121,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             UpdateActions();
         }
 
-        /// <summary>Removes our callbacks before releasing native SceneView resources.</summary>
+        /// <summary>Saves the draft and releases callbacks, preview resources and preset copies.</summary>
         public override void OnDisable()
         {
-            // Script reload must not discard serialized workspace state.
+            // Save in Edit Mode before the window or its scene references are released.
             if (!EditorApplication.isPlayingOrWillChangePlaymode)
                 SaveWorkspace();
             synchronization?.Dispose();
@@ -151,10 +148,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Controls
 
-        /// <summary>Draws scrollable fields independently of the fixed action footer.</summary>
+        /// <summary>Shows the player and preset pickers, master slots and module fields.</summary>
         private void DrawControls()
         {
-            // A pending draft prevents switching its source or scene context.
+            // Recovery takes over these controls until the saved workspace can be loaded or discarded.
             if (recovery != null && recovery.Draw(this, ref state))
                 return;
             bool isPlaying = EditorApplication.isPlayingOrWillChangePlaymode;
@@ -175,7 +172,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
             DrawExcel(state.Selection.Master, -1);
 
-            // Resolve a slot assignment before editing the candidate Body's dimensions.
+            // Show the Body draft's source while there is no replacement slot pending.
             if (state.Selection.Mode == PlayerStudioSourceMode.Master && (state.Selection.Master != null || state.Selection.HasChanges(state.Body)))
             {
                 using (new EditorGUI.DisabledScope(isPlaying))
@@ -186,19 +183,19 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     PlayerStudioSourceView.DrawTarget(state.Body);
             }
 
-            // Each module has its own closable tab; draft lifetime is independent of tab visibility.
+            // The open tab edits its own draft and uses the same Apply footer.
             if (state.Modules.Draw(state, this,
                 isPlaying))
                 HandleDraftChanged();
         }
 
-        /// <summary>Keeps pose values visible above the scrolling preset controls while handles are used.</summary>
+        /// <summary>Shows player placement and draft Transform fields above the preview.</summary>
         private void DrawTransformControls()
         {
             bool isPlaying = EditorApplication.isPlayingOrWillChangePlaymode;
             if (state.PlacementOpen)
             {
-                // Placement consumes confirmed data, never an unfinished dimension or slot draft.
+                // Place players from saved presets while the current session is clean.
                 using (new EditorGUI.DisabledScope(isPlaying || HasPendingChanges))
                     if (state.Placement.Draw(state.Selection.Master, out PlayerHost createdHost, out string warning))
                     {
@@ -208,7 +205,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     }
             }
 
-            // Closing this panel only changes presentation; pending pose values remain in the session.
+            // Edits here update the same pose as the preview handles.
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 if (state.TransformView.Draw(state.Transform, this))
@@ -216,12 +213,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
         }
 
-        /// <summary>Draws contextual exchange actions below a selected preset slot.</summary>
+        /// <summary>Shows Excel actions for the preset opened by the module draft.</summary>
         /// <param name="selected">Preset currently displayed by the selector.</param>
-        /// <param name="module">Master is -1; module indices follow the tab order.</param>
+        /// <param name="module">Tab index, or -1 for the master.</param>
         internal void DrawExcel(ScriptableObject selected, int module)
         {
-            // An unapplied slot choice must not redirect an existing module proposal.
+            // Disable Excel actions when the picker shows a different preset from the open draft.
             using EditorGUI.DisabledScope unavailable = new EditorGUI.DisabledScope(selected != PlayerExcelContext.Source(state, module));
             StudioPresetActions.Draw(selected, exchangeContexts[module + 1]);
         }
@@ -229,7 +226,6 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <summary>Refreshes session actions after edits, Undo, selection or mode transitions.</summary>
         private void UpdateActions()
         {
-            // Validation is event-driven and stays outside the navigation repaint loop.
             PlayerStudioStatus.Update(state, workspace, recovery?.IsBlocked ?? false,
                 operationWarning);
         }
@@ -238,19 +234,19 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Scene Preview
 
-        /// <summary>Opens a loaded player's master only when the current draft permits switching source.</summary>
+        /// <summary>Opens a scene player's master and frames the player when no edits are pending.</summary>
         /// <param name="host">Existing scene player to edit.</param>
         private void TryUsePlayer(PlayerHost host)
         {
-            // A new scene context must not abandon a pending pose or preset.
+            // Keep the current player until pending edits have been handled.
             if (HasPendingChanges)
                 operationWarning = "Apply or discard the current session before choosing another player.";
-            // A persistent prefab must be opened or placed before it identifies a scene instance.
+            // Use a scene instance with a master, since the preview needs a scene pose.
             else if (host == null || EditorUtility.IsPersistent(host) || !host.gameObject.scene.IsValid() || host.MasterPreset == null)
                 operationWarning = "Choose a scene Player Host with an assigned master.";
             else if (state.Selection.TrySelect(PlayerStudioSourceMode.Master, host.MasterPreset, null, state.Body, out operationWarning))
             {
-                // Choosing a context changes only the editing route and preview location.
+                // Open the new player as the source for module and pose editing.
                 state.PreviewHost = host;
                 RefreshModules();
                 state.Transform.Open(host);
@@ -262,10 +258,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             UpdateActions();
         }
 
-        /// <summary>Stages the default slots for the current master without writing its prefab or scene.</summary>
+        /// <summary>Loads the default master or queues its module slots for the selected player.</summary>
         private void LoadDefaults()
         {
-            // Menu actions enforce the same guard even when the module pane is hidden.
             if (PlayerStudioCommands.TryLoadDefaults(state, this, out operationWarning))
             {
                 RefreshModules();
@@ -274,18 +269,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             UpdateActions();
         }
 
-        /// <summary>Opens the selected Hierarchy player through the normal draft guard.</summary>
+        /// <summary>Finds the player containing the current Hierarchy selection and tries to open it.</summary>
         private void UseSelectedPlayer()
         {
-            // No scene selection is changed by opening the context.
             if (!EditorApplication.isPlayingOrWillChangePlaymode)
                 TryUsePlayer(Selection.activeGameObject != null ? Selection.activeGameObject.GetComponentInParent<PlayerHost>() : null);
         }
 
-        /// <summary>Creates a complete default player through the Player menu after choosing its destination.</summary>
+        /// <summary>Asks where to save a default player prefab, then opens the placed player.</summary>
         private void CreateDefaultPlayer()
         {
-            // Creating another player must not replace the current unfinished editing context.
+            // Keep the existing editing session until its draft is resolved.
             if (EditorApplication.isPlayingOrWillChangePlaymode || HasPendingChanges)
                 operationWarning = "Apply or discard the current session in Edit mode before creating another player.";
             else if (PlayerDefaultCreation.Prompt(state.PreviewHost != null ? state.PreviewHost.gameObject.scene
@@ -294,35 +288,32 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             UpdateActions();
         }
 
-        /// <summary>Toggles the module pane without changing its open tabs or drafts.</summary>
+        /// <summary>Shows or hides the module pane.</summary>
         private void ToggleModules()
         {
-            // Views remains available when both panes are hidden.
             state.ModulesOpen = !state.ModulesOpen;
             workspace.SetModulesVisible(state.ModulesOpen);
         }
 
-        /// <summary>Toggles creation controls above the preview independently of Transform editing.</summary>
+        /// <summary>Shows or hides the player placement controls.</summary>
         private void TogglePlacement()
         {
-            // This toggle is workspace state, not a preset modification.
             state.PlacementOpen = !state.PlacementOpen;
             Repaint();
         }
 
-        /// <summary>Changes only preview visibility, preserving camera navigation and pending edits.</summary>
+        /// <summary>Shows or hides the scene preview pane.</summary>
         private void TogglePreview()
         {
-            // Views reopens the same viewport after closing its pane.
             state.PreviewOpen = !state.PreviewOpen;
             workspace.SetPreviewVisible(state.PreviewOpen);
             Repaint();
         }
 
-        /// <summary>Opens numeric Transform fields and draft handles without writing the scene.</summary>
+        /// <summary>Shows the preview and toggles the selected player's Transform draft controls.</summary>
         private void EditTransform()
         {
-            // The retained draft is reused even after its panel or preview has been closed.
+            // Transform editing needs a scene player and Edit Mode.
             if (EditorApplication.isPlayingOrWillChangePlaymode || state.PreviewHost == null)
             {
                 operationWarning = "Choose a loaded Scene Player in Edit mode before editing its Transform.";
@@ -339,10 +330,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             Repaint();
         }
 
-        /// <summary>Receives native scene tool events and records only the serialized pose draft.</summary>
+        /// <summary>Handles player picking and edits to the Transform draft in the preview.</summary>
         internal void DrawTransformHandles()
         {
-            // The context never passes the real root to an editing handle.
             if (!state.PreviewOpen)
                 return;
 
@@ -352,10 +342,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 HandleDraftChanged();
         }
 
-        /// <summary>Frames the player using matching draft dimensions or its applied Body.</summary>
+        /// <summary>Fits the player renderers and the draft or saved capsule in the Scene view.</summary>
         private void FramePlayer()
         {
-            // An asset alone cannot identify which scene instance should be framed.
+            // A scene player supplies the pose and renderer bounds.
             if (state.PreviewHost == null || state.PreviewHost.MasterPreset == null)
             {
                 operationWarning = "Choose a Scene Player with an assigned master to frame.";
@@ -370,11 +360,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (!hasSettings)
                 return;
 
-            // Native framing moves only the Editor camera and also works without a Renderer.
+            // A valid capsule can frame a player even when it has no renderer.
             if (!state.Transform.TryValidateNumbers(out operationWarning))
                 return;
 
-            // A bounding sphere also contains a rotated or scaled draft capsule.
+            // Start with bounds large enough for a rotated or scaled capsule, then include visible renderers.
             Vector3 worldScale = state.Transform.WorldMatrix.lossyScale;
             float extent = Mathf.Max(Mathf.Abs(worldScale.x), Mathf.Abs(worldScale.y), Mathf.Abs(worldScale.z));
             Bounds bounds = new Bounds(state.Transform.WorldMatrix.MultiplyPoint3x4(settings.Center), Vector3.one * settings.Height * extent);
@@ -385,11 +375,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             Repaint();
         }
 
-        /// <summary>Shows the chosen player's applied or proposed geometry without depending on the current Hierarchy selection.</summary>
-        /// <param name="view">Native view currently drawing; only this workspace receives the draft outline.</param>
+        /// <summary>Draws the selected player's capsule in the Player Studio Scene view.</summary>
+        /// <param name="view">Scene view being drawn.</param>
         private void DrawSceneDraft(SceneView view)
         {
-            // Draw only the chosen player in this viewport; unrelated asset routes keep its applied Body.
+            // Draw the outline only in this preview and only during repaint.
             if (view != this || !state.PreviewOpen || Event.current.type != EventType.Repaint
                 || state.PreviewHost == null || state.PreviewHost.MasterPreset == null)
                 return;
@@ -398,21 +388,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (!hasDraft && !state.PreviewHost.DrawBodyGizmo)
                 return;
 
-            // A proposal is drawn at its own matrix; no temporary Transform assignment is needed.
+            // Use the draft pose and use draft dimensions only when the edited preset matches this player.
             PlayerBodySettings settings;
             bool isValid = MatchesPreviewHost() ? PlayerStudioStatus.TryGetPreviewSettings(state, out settings, out _)
                 : state.PreviewHost.MasterPreset.TryGetBodySettings(out settings, out _);
             if (isValid && state.Transform.TryValidateNumbers(out _))
                 PlayerBodyWireGizmo.Draw(state.Transform.WorldMatrix, settings, hasDraft ? draftColor : appliedColor);
         }
-
-
-
-        /// <summary>Checks that the chosen instance belongs to the current asset route.</summary>
-        /// <returns>True when candidate geometry can be drawn at this player's position.</returns>
+        /// <summary>Checks whether the preview player uses the master or Body currently open for editing.</summary>
+        /// <returns>True when the preset draft belongs to the preview player.</returns>
         private bool MatchesPreviewHost()
         {
-            // Several instances can share a Body; this reference chooses just the preview location.
             return state.PreviewHost != null && state.PreviewHost.MasterPreset != null && (state.Selection.Mode == PlayerStudioSourceMode.Master
                 ? state.PreviewHost.MasterPreset == state.Selection.Master : state.PreviewHost.MasterPreset.BodyPreset == state.Body.Source);
         }
@@ -421,7 +407,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Session Actions
 
-        /// <summary>Tests the current proposal without confirming it, or returns from the running test.</summary>
+        /// <summary>Starts a test from the current drafts or stops the running Quick Play session.</summary>
         private void ToggleQuickPlay()
         {
             if (PlayerQuickPlay.IsActive)
@@ -434,20 +420,19 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             UpdateActions();
         }
 
-        /// <summary>Updates pending presentation without changing assets or scene components.</summary>
+        /// <summary>Clears the last command warning and refreshes the footer and preview after a draft edit.</summary>
         internal void HandleDraftChanged()
         {
-            // Draft edits repaint the outline, not the CharacterController.
             operationWarning = string.Empty;
             hasUnsavedChanges = false;
             UpdateActions();
             Repaint();
         }
 
-        /// <summary>Confirms the preset, affected controllers and proposed pose through their shared save path.</summary>
+        /// <summary>Checks and applies all pending preset and scene edits together.</summary>
         private void ApplyDraft()
         {
-            // The footer button and native close-save prompt use the same guarded operation.
+            // Stage and check the resulting preset setup before saving scene changes.
             using PlayerPresetBatch changes = new PlayerPresetBatch();
             if ((recovery?.IsBlocked ?? false) || !changes.TryPrepare(state, out operationWarning)
                 || state.Selection.Master != null && !changes.TryValidate(state.Selection.Master, out operationWarning))
@@ -456,7 +441,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return;
             }
 
-            // All prepared properties join the same validated save boundary.
+            // Save the checked drafts together and reload their values on success.
             if (!PlayerPresetSaveUtility.TrySaveBatch(changes, state.Transform, state.CameraScene, out operationWarning))
             {
                 UpdateActions();
@@ -469,7 +454,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             Repaint();
         }
 
-        /// <summary>Keeps the window open when native close-save cannot apply the retained draft.</summary>
+        /// <summary>Runs Apply for Unity's save callback and keeps the window open if it fails.</summary>
         public override void SaveChanges()
         {
             // Unity uses an exception to cancel an unsuccessful close-save.
@@ -478,20 +463,18 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 throw new InvalidOperationException(operationWarning);
         }
 
-        /// <summary>Reloads applied presets without changing a scene object.</summary>
+        /// <summary>Discards the pending edits and reloads the scene and preset values.</summary>
         public override void DiscardChanges()
         {
-            // Discard reads the live state; it never restores old values over external edits.
             ReloadAppliedState();
             base.DiscardChanges();
             UpdateActions();
             Repaint();
         }
 
-        /// <summary>Reopens confirmed values after a successful Apply or an explicit Discard.</summary>
+        /// <summary>Reloads all drafts after Apply or Discard and clears the window's draft Undo records.</summary>
         private void ReloadAppliedState()
         {
-            // All module and scene sessions leave the shared confirmation boundary together.
             state.Selection.Discard(state.Body, out operationWarning);
             state.Locomotion.Discard();
             state.Input.Discard();
@@ -507,19 +490,18 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Editor Events
 
-        /// <summary>Retains unconfirmed proposals on disk without applying them to assets or scene objects.</summary>
+        /// <summary>Saves the workspace so pending edits can reopen with the window.</summary>
         private void SaveWorkspace()
         {
-            // Closing the window keeps drafts; Apply and Discard remain explicit footer actions.
             if (!shutdownSaved)
                 recovery?.Save(state, this, workspace);
         }
 
 
-        /// <summary>Saves while scene identities are still available, before Editor shutdown destroys them.</summary>
+        /// <summary>Writes the workspace while scene references are still available at Editor shutdown.</summary>
         private void SaveBeforeShutdown()
         {
-            // OnDisable must not replace this snapshot after Unity releases scene objects.
+            // Mark this write so OnDisable keeps the snapshot taken before teardown.
             SaveWorkspace();
             shutdownSaved = true;
         }
@@ -527,7 +509,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <summary>Refreshes clean sessions while retaining pending drafts and their target.</summary>
         private void RefreshSession()
         {
-            // Play keeps the entire editing context.
+            // Reload clean draft values in Edit Mode when recovery has finished.
             if (!EditorApplication.isPlayingOrWillChangePlaymode && !(recovery?.IsBlocked ?? false))
             {
                 PlayerBodyPreset previousSource = state.Body.Source;
@@ -545,10 +527,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             Repaint();
         }
 
-        /// <summary>Refreshes clean module sources while preserving any pending scene baseline.</summary>
+        /// <summary>Reloads clean module drafts and follows the selected player's camera when its slot is unchanged.</summary>
         private void RefreshModules()
         {
-            // Asset and scene proposals share a context but keep separate ownership and conflicts.
+            // Each module keeps pending edits with the source that opened its draft.
             state.Locomotion.Refresh(state.Selection.Master);
             state.Input.Refresh(state.Selection.Master != null ? state.Selection.Master.InputPreset : null);
             state.Camera.Refresh(state.Selection.Master != null ? state.Selection.Master.CameraPreset : null);
@@ -558,26 +540,24 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     && state.PreviewHost.MasterPreset == state.Selection.Master ? state.PreviewHost : null);
         }
 
-        /// <summary>Invalidates cached geometry after outside hierarchy edits without accepting a dirty baseline.</summary>
+        /// <summary>Refreshes clean drafts and redraws after a Hierarchy change.</summary>
         private void HandleHierarchyChanged()
         {
-            // The ordinary refresh leaves pending asset and scene proposals untouched.
             RefreshSession();
         }
 
-        /// <summary>Refreshes after Unity restores preset and controller snapshots together.</summary>
+        /// <summary>Refreshes Player Studio and the Scene views after Undo or Redo.</summary>
         private void HandleUndoRedo()
         {
-            // This also covers draft-only Undo, which leaves scene components untouched.
             RefreshSession();
             SceneView.RepaintAll();
         }
 
-        /// <summary>Updates suspended controls after a Play-mode transition.</summary>
-        /// <param name="transition">Unity transition; the refresh guard decides when to reload a source.</param>
+        /// <summary>Saves the draft before Play Mode, restores it after Play and manages the test view.</summary>
+        /// <param name="transition">Play Mode transition reported by Unity.</param>
         private void HandlePlayModeChanged(PlayModeStateChange transition)
         {
-            // A transition never confirms pending drafts or keeps a preview material alive in Play.
+            // Save the workspace before Unity recreates scene objects.
             if (transition == PlayModeStateChange.ExitingEditMode)
             {
                 SaveWorkspace();
@@ -593,6 +573,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 state.Transform.RestoreSceneReferences();
                 state.PreviewHost = state.Transform.Source;
             }
+            // Release the test view when gameplay stops, then reconnect callbacks for the next run.
             if (transition == PlayModeStateChange.ExitingPlayMode)
             {
                 quickPlayView?.Dispose();

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares one original appearance across both inventory features and changes it only at count boundaries.</summary>
+    /// <summary>Applies the visuals and flags for the current container and dispenser fill steps.</summary>
     internal sealed class InventoryFillRun
     {
         #region State
@@ -20,38 +20,37 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Binding
 
-        /// <summary>Retains two prepared step lists whose snapshots all precede the first visual change.</summary>
-        /// <param name="configuration">Container and dispenser thresholds.</param>
-        /// <param name="prepared">Bound appearance operations for each threshold.</param>
-        /// <param name="item">Root supplying the shared identity.</param>
-        /// <param name="container">Owner of the container layer.</param>
-        /// <param name="dispenser">Owner of the dispenser layer.</param>
+        /// <summary>Stores the prepared steps and the cards that own each set of changes.</summary>
+        /// <param name="configuration">Container and dispenser fill steps.</param>
+        /// <param name="prepared">Appearance changes ready to apply for each step.</param>
+        /// <param name="item">Item whose identity receives the step flags.</param>
+        /// <param name="container">Card that tracks stored items.</param>
+        /// <param name="dispenser">Card that tracks remaining stock.</param>
         private InventoryFillRun(InventoryFillStep[][] configuration, ItemAppearanceChanges[][] prepared, ObjectItem item,
             ObjectContainer container, ObjectDispenser dispenser)
         {
-            // A shared baseline avoids one feature capturing the other's already modified mesh.
             steps = configuration;
             changes = prepared;
             identity = item.Identity;
             owners = new ObjectInteraction[] { container, dispenser };
         }
 
-        /// <summary>Prepares both features atomically before either can alter the object's geometry.</summary>
-        /// <param name="item">Owner of the target hierarchy.</param>
-        /// <param name="container">Optional storage configuration.</param>
-        /// <param name="dispenser">Optional supply configuration.</param>
-        /// <param name="run">Receives the shared visual state.</param>
-        /// <param name="warning">Receives an invalid appearance target.</param>
-        /// <returns>True when all configured steps were bound successfully.</returns>
+        /// <summary>Prepares both cards' fill steps against the same original appearance.</summary>
+        /// <param name="item">Item whose appearance and flags will change.</param>
+        /// <param name="container">Storage card, if present.</param>
+        /// <param name="dispenser">Supply card, if present.</param>
+        /// <param name="run">Fill state shared by both cards after setup.</param>
+        /// <param name="warning">First invalid step or missing target.</param>
+        /// <returns>True if all steps were prepared.</returns>
         internal static bool TryCreate(ObjectItem item, ObjectContainer container, ObjectDispenser dispenser,
             out InventoryFillRun run, out string warning)
         {
-            // The two features may be linked for counts or use their own independent quantities.
             run = null;
             InventoryFillStep[][] configuration = { container?.Settings.FillSteps ?? System.Array.Empty<InventoryFillStep>(),
                 dispenser != null && dispenser.Settings.SupportsSteps
                     ? dispenser.Settings.FillSteps : System.Array.Empty<InventoryFillStep>() };
             ItemAppearanceChanges[][] prepared = new ItemAppearanceChanges[2][];
+            // Read the original meshes before either card applies a step.
             for (int group = 0; group < configuration.Length; group++)
             {
                 if (!InventoryFillStep.TryValidate(configuration[group], out warning, group == 0 && container != null && container.Settings.SupportsItemFill))
@@ -71,18 +70,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Counts
 
-        /// <summary>Applies threshold changes after a committed deposit or withdrawal.</summary>
-        /// <param name="stored">Actual retained instances in the Container.</param>
-        /// <param name="remaining">Remaining Dispenser supply, or minus one for unbounded supply.</param>
+        /// <summary>Refreshes display pieces and changes appearance and flags when a fill step changes.</summary>
+        /// <param name="stored">Items currently stored in the container.</param>
+        /// <param name="remaining">Items left in the dispenser. Use minus one to skip its steps.</param>
         internal void Update(int stored, int remaining)
         {
-            // Returning across a threshold restores the baseline before applying the newly selected complete step.
             int container = Select(steps[0], stored);
             int dispenser = Select(steps[1], remaining);
             if (owners[0] is ObjectContainer receiver)
                 receiver.RefreshItemFill(container);
             if (container == selected[0] && dispenser == selected[1])
                 return;
+            // Undo the old steps and announce flag changes once both new steps are in place.
             using ObjectIdentityChangeScope scope = identity.GroupChanges();
             Restore();
             selected[0] = container;
@@ -98,11 +97,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Restores original geometry when changing steps or starting a fresh retained-scene session.</summary>
+        /// <summary>Restores the original look and removes flags set by fill steps.</summary>
         internal void Restore()
         {
             using ObjectIdentityChangeScope scope = identity.GroupChanges();
-            // Reverse feature order mirrors commit order if both intentionally target the same component.
+            // Undo the dispenser first. It applied last and can share a target with the container.
             for (int group = selected.Length - 1; group >= 0; group--)
             {
                 if (selected[group] >= 0)
@@ -113,13 +112,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Finds the greatest reached threshold without requiring sorted authoring.</summary>
-        /// <param name="configuration">One feature's unique thresholds.</param>
-        /// <param name="count">Current item count; negative disables that feature's appearance.</param>
-        /// <returns>The selected array index, or minus one below the first threshold.</returns>
+        /// <summary>Picks the highest fill count reached, even if the steps are out of order.</summary>
+        /// <param name="configuration">One card's fill steps.</param>
+        /// <param name="count">Current item count, or a negative number to skip the steps.</param>
+        /// <returns>Step index, or minus one if the count is below every step.</returns>
         private static int Select(InventoryFillStep[] configuration, int count)
         {
-            // Selection costs depend only on authored steps and run when inventory changes.
             int selected = -1;
             for (int index = 0; index < configuration.Length; index++)
                 if (configuration[index].Count <= count && (selected < 0 || configuration[index].Count > configuration[selected].Count))

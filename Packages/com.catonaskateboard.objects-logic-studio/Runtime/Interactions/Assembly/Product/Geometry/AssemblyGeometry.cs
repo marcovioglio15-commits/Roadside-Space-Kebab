@@ -3,21 +3,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Builds product-owned collision shapes once per ingredient while preserving its original components.</summary>
+    /// <summary>Copies an attached ingredient's collider shapes onto the product while its originals are suspended.</summary>
     internal static class AssemblyGeometry
     {
         #region Methods
 
         #region Compound Geometry
 
-        /// <summary>Copies supported shapes into an independent hierarchy with no nested rigidbodies or scripts.</summary>
+        /// <summary>Builds the product's collision copy from the ingredient's supported shapes.</summary>
         /// <param name="ingredient">Ingredient already placed in its product-local pose.</param>
         /// <param name="colliders">Original owned shapes captured before suspension.</param>
-        /// <param name="shapes">Receives source-to-product collider associations for later mesh effects.</param>
-        /// <returns>An inactive product-local collision branch ready to activate after original shapes are suspended.</returns>
+        /// <param name="shapes">Links original colliders to their copies for mesh changes.</param>
+        /// <returns>Inactive collision objects that can be enabled after the original shapes are suspended.</returns>
         internal static GameObject Create(Transform ingredient, Collider[] colliders, Dictionary<Collider, Collider> shapes)
         {
-            // Mirroring transform paths preserves compound scale and rotation without flattening shear.
+            // Copy parent paths so local scale and rotation still match the visible ingredient.
             GameObject root = new GameObject("Assembly Physics · " + ingredient.name);
             root.SetActive(false);
             root.transform.SetParent(ingredient.parent, false);
@@ -50,13 +50,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return root;
         }
 
-        /// <summary>Creates only the transform paths needed by an ingredient's colliders.</summary>
+        /// <summary>Finds or copies the parent chain for a collider under the product.</summary>
         /// <param name="source">Source collider transform or one of its ancestors.</param>
         /// <param name="paths">Already mirrored source-to-product paths.</param>
         /// <returns>The corresponding transform under the product's collision branch.</returns>
         private static Transform Resolve(Transform source, Dictionary<Transform, Transform> paths)
         {
-            // Shared ancestors are allocated once even when several colliders use them.
             if (paths.TryGetValue(source, out Transform target))
                 return target;
             Transform parent = Resolve(source.parent, paths);
@@ -68,36 +67,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return target;
         }
 
-        /// <summary>Copies local placement and collision layer without instantiating source behaviours.</summary>
-        /// <param name="source">Authored ingredient transform.</param>
+        /// <summary>Matches the original object's local pose, scale and layer.</summary>
+        /// <param name="source">Configured ingredient transform.</param>
         /// <param name="target">New collision-only transform.</param>
         private static void CopyPose(Transform source, Transform target)
         {
-            // Physics follows the exact same transform chain as the visible ingredient.
             target.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
             target.localScale = source.localScale;
             target.gameObject.layer = source.gameObject.layer;
         }
 
-        /// <summary>Copies box dimensions without touching its source collider.</summary>
+        /// <summary>Sets the copied box's local center and size.</summary>
         /// <param name="target">New shape.</param>
         /// <param name="source">Original shape.</param>
         /// <returns>The configured shape.</returns>
         private static Collider CopyBox(BoxCollider target, BoxCollider source)
         {
-            // Centre and dimensions remain local to the mirrored transform.
             target.center = source.center;
             target.size = source.size;
             return target;
         }
 
-        /// <summary>Copies sphere dimensions without baking transform scale.</summary>
+        /// <summary>Sets the copied sphere's local center and radius.</summary>
         /// <param name="target">New shape.</param>
         /// <param name="source">Original shape.</param>
         /// <returns>The configured shape.</returns>
         private static Collider CopySphere(SphereCollider target, SphereCollider source)
         {
-            // Unity applies scale through the copied hierarchy.
             target.center = source.center;
             target.radius = source.radius;
             return target;
@@ -109,7 +105,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>The configured shape.</returns>
         private static Collider CopyCapsule(CapsuleCollider target, CapsuleCollider source)
         {
-            // The axis is retained independently of the magnet rotation.
             target.center = source.center;
             target.radius = source.radius;
             target.height = source.height;
@@ -117,13 +112,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return target;
         }
 
-        /// <summary>Shares validated convex mesh geometry instead of duplicating mesh assets.</summary>
+        /// <summary>Uses the same convex mesh and cooking settings on the collider copy.</summary>
         /// <param name="target">New shape.</param>
         /// <param name="source">Original shape.</param>
         /// <returns>The configured shape.</returns>
         private static Collider CopyMesh(MeshCollider target, MeshCollider source)
         {
-            // Cooking settings precede mesh assignment so Unity cooks the intended configuration once.
+            // Set the options and convex flag before assigning the mesh Unity will cook.
             target.cookingOptions = source.cookingOptions;
             target.convex = source.convex;
             target.sharedMesh = source.sharedMesh;

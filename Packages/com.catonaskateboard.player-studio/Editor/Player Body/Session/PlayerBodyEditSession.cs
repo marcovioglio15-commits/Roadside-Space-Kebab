@@ -4,35 +4,32 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>
-    /// Holds a Body draft separately from its asset and checks for conflicting edits before Apply.
-    /// Serialized values let the owning window keep its draft across script reloads.
-    /// </summary>
+    /// <summary>Keeps capsule edits across script reloads and checks the source preset before Apply.</summary>
     [Serializable]
     internal sealed class PlayerBodyEditSession
     {
         #region Serialized State
 
         [Header("Source")]
-        [Tooltip("Persistent Body asset selected for this session.")]
+        [Tooltip("Saved Body preset being edited.")]
         [SerializeField]
         private PlayerBodyPreset source;
 
         [Header("Baseline")]
-        [Tooltip("Radius read when the session last opened, applied or discarded.")]
+        [Tooltip("Saved radius last loaded from the Body preset.")]
         [SerializeField]
         private float originalRadius;
 
-        [Tooltip("Height read when the session last opened, applied or discarded.")]
+        [Tooltip("Saved height last loaded from the Body preset.")]
         [SerializeField]
         private float originalHeight;
 
         [Header("Draft")]
-        [Tooltip("Unsaved radius in metres; editing it does not change the Body asset.")]
+        [Tooltip("Pending capsule radius in metres.")]
         [SerializeField]
         private float radius;
 
-        [Tooltip("Unsaved total height in metres, including both rounded ends.")]
+        [Tooltip("Pending full capsule height in metres, including both caps.")]
         [SerializeField]
         private float height;
 
@@ -40,16 +37,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>The asset that Apply may update.</summary>
+        /// <summary>Body preset that receives changes on Apply.</summary>
         public PlayerBodyPreset Source => source;
 
-        /// <summary>The unsaved radius shown in the window.</summary>
+        /// <summary>Radius shown in the draft controls.</summary>
         public float Radius => radius;
 
-        /// <summary>The unsaved total height shown in the window.</summary>
+        /// <summary>Full capsule height shown in the draft controls.</summary>
         public float Height => height;
 
-        /// <summary>Compares values exactly, treating unchanged NaN values as unchanged.</summary>
+        /// <summary>Whether either dimension differs from the saved value. An unchanged NaN also matches.</summary>
         public bool HasChanges => !radius.Equals(originalRadius) || !height.Equals(originalHeight);
 
         #endregion
@@ -58,13 +55,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Draft
 
-        /// <summary>Opens an asset only when no unsaved draft would be replaced.</summary>
-        /// <param name="asset">Body asset to edit, or null to clear a clean session.</param>
-        /// <param name="warning">Receives the reason opening was refused.</param>
-        /// <returns>True when the requested source has been loaded.</returns>
+        /// <summary>Loads a Body preset when the current draft has no pending changes.</summary>
+        /// <param name="asset">Saved Body preset to edit, or null to clear the draft.</param>
+        /// <param name="warning">Receives the reason the preset could not be loaded.</param>
+        /// <returns>True when the source was loaded or cleared.</returns>
         public bool TryOpen(PlayerBodyPreset asset, out string warning)
         {
-            // A source switch must never silently discard pending edits.
+            // Ask for Apply or Discard before switching away from pending edits.
             warning = string.Empty;
             if (HasChanges)
             {
@@ -72,43 +69,40 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             }
 
-            // Scene-only or temporary objects cannot be the destination of Apply.
+            // Apply needs a saved destination.
             if (asset != null && !EditorUtility.IsPersistent(asset))
             {
                 warning = "Select a Body preset saved in the Project window.";
                 return false;
             }
 
-            // Read even invalid dimensions so the session can repair an invalid asset.
             source = asset;
             Discard();
             return true;
         }
 
-        /// <summary>Stores exactly what was entered without writing or correcting the asset.</summary>
-        /// <param name="newRadius">Requested draft radius in metres.</param>
-        /// <param name="newHeight">Requested draft total height in metres.</param>
+        /// <summary>Stores entered dimensions so invalid values can be corrected in the draft.</summary>
+        /// <param name="newRadius">New radius in metres.</param>
+        /// <param name="newHeight">New full height in metres.</param>
         public void SetDraft(float newRadius, float newHeight)
         {
-            // Keep invalid input available for an explicit correction.
             radius = newRadius;
             height = newHeight;
         }
 
-        /// <summary>Uses the same dimension rules as a saved Body preset.</summary>
-        /// <param name="settings">Receives valid preview dimensions, or default on failure.</param>
-        /// <param name="warning">Receives the validation warning when the draft is invalid.</param>
-        /// <returns>True when the draft can be previewed and applied.</returns>
+        /// <summary>Checks the draft dimensions for Preview or Apply.</summary>
+        /// <param name="settings">Receives the checked capsule dimensions, or the default value on failure.</param>
+        /// <param name="warning">Receives the first dimension to fix.</param>
+        /// <returns>True when the draft describes a usable capsule.</returns>
         public bool TryGetSettings(out PlayerBodySettings settings, out string warning)
         {
-            // Delegate geometry instead of maintaining a second set of rules.
             return PlayerBodySettings.TryCreate(radius, height, out settings, out warning);
         }
 
-        /// <summary>Reloads current asset values, including edits made outside the session.</summary>
+        /// <summary>Replaces the draft with the current Body preset values.</summary>
         public void Discard()
         {
-            // A deleted or cleared source leaves an empty, clean session.
+            // Reset the draft when the source was deleted or cleared.
             if (source == null)
             {
                 originalRadius = 0f;
@@ -116,12 +110,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             else
             {
-                // The field paths are confined to the session's serialization boundary.
+                // Read invalid dimensions too so they can be fixed in the draft.
                 using SerializedObject serialized = new SerializedObject(source);
                 ReadDimensions(serialized, out originalRadius, out originalHeight);
             }
 
-            // Reset only the draft; Discard never writes to the source.
             SetDraft(originalRadius, originalHeight);
         }
 
@@ -129,13 +122,13 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Apply
 
-        /// <summary>Prepares candidate properties after checking the draft and its original asset values.</summary>
-        /// <param name="changes">Receives pending properties owned and disposed by the confirmation coordinator.</param>
-        /// <param name="warning">Receives the reason Apply was refused or could not finish.</param>
-        /// <returns>True when the candidate is ready without writing the asset.</returns>
+        /// <summary>Checks the draft and stages its properties for the shared Apply operation.</summary>
+        /// <param name="changes">Receives pending properties for the caller to apply and dispose, if any.</param>
+        /// <param name="warning">Receives the reason Apply must stop.</param>
+        /// <returns>True when the draft passes the checks, including when there are no edits.</returns>
         public bool TryPrepareApply(out SerializedObject changes, out string warning)
         {
-            // Applying in Play would make asset edits look like runtime tuning.
+            // Save Body edits only in Edit Mode.
             warning = string.Empty;
             changes = null;
             if (EditorApplication.isPlayingOrWillChangePlaymode || source == null)
@@ -144,14 +137,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             }
 
-            // Invalid drafts remain intact; an unchanged draft has nothing to write.
+            // Check the entered dimensions before preparing any writes.
             if (!TryGetSettings(out _, out warning))
                 return false;
 
             if (!HasChanges)
                 return true;
 
-            // Compare live values at the moment of Apply, not only when opening the window.
+            // Check whether another editor has changed either saved dimension since the draft loaded.
             SerializedObject serialized = new SerializedObject(source);
             ReadDimensions(serialized, out float currentRadius, out float currentHeight);
             if (!currentRadius.Equals(originalRadius) || !currentHeight.Equals(originalHeight))
@@ -161,7 +154,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             }
 
-            // The coordinator owns this separate view until the complete session is confirmed.
+            // Hand the pending properties to the caller for the shared Apply.
             changes = serialized;
             WriteDraft(changes);
             return true;
@@ -171,21 +164,20 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Serialization
 
-        /// <summary>Copies raw pending dimensions into an isolated serialized candidate.</summary>
-        /// <param name="destination">Candidate owned by Apply or a contextual preset action.</param>
+        /// <summary>Copies the pending dimensions for Apply or a preset command.</summary>
+        /// <param name="destination">Body properties to fill.</param>
         internal void WriteDraft(SerializedObject destination)
         {
             destination.FindProperty("radius").floatValue = radius;
             destination.FindProperty("height").floatValue = height;
         }
 
-        /// <summary>Reads raw dimensions so invalid assets can still be opened for correction.</summary>
-        /// <param name="serialized">Fresh serialized view of the source Body.</param>
-        /// <param name="readRadius">Receives the stored radius without correction.</param>
-        /// <param name="readHeight">Receives the stored total height without correction.</param>
+        /// <summary>Reads saved dimensions as entered so invalid values can be corrected.</summary>
+        /// <param name="serialized">Source Body properties.</param>
+        /// <param name="readRadius">Receives the saved radius.</param>
+        /// <param name="readHeight">Receives the saved full height.</param>
         private static void ReadDimensions(SerializedObject serialized, out float readRadius, out float readHeight)
         {
-            // Read the same private fields edited by the Body's standard Inspector.
             readRadius = serialized.FindProperty("radius").floatValue;
             readHeight = serialized.FindProperty("height").floatValue;
         }

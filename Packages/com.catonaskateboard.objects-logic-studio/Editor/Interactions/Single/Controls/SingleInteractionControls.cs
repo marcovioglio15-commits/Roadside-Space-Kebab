@@ -7,26 +7,25 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Draws only settings relevant to the selected single-interaction feature and its active modes.</summary>
+    /// <summary>Draws the selected single-interaction card and the settings its mode uses.</summary>
     internal static class SingleInteractionControls
     {
         #region Methods
 
         #region Form
 
-        /// <summary>Edits the retained feature proposal without changing the source component.</summary>
-        /// <param name="data">Serialized persistent workspace.</param>
-        /// <param name="state">Workspace owning the proposal and foldout sections.</param>
-        /// <returns>True when any serialized setting changed during this draw.</returns>
+        /// <summary>Edits the selected card in the workspace draft.</summary>
+        /// <param name="data">Serialized workspace containing the card fields.</param>
+        /// <param name="state">Workspace that owns the draft and foldouts.</param>
+        /// <returns>True if the draw changed a saved draft field.</returns>
         internal static bool Draw(SerializedObject data, ObjectWorkspace state)
         {
-            // The action menu is shared with Player Studio, including map navigation and duplicate-name handling.
             data.Update();
             SerializedProperty draft = data.FindProperty("Single.Draft");
             SerializedProperty requirement = draft.FindPropertyRelative("ToolRequirement");
-            if (state.Sections.Draw("Interaction", "Name, switch and input.", draft, "Name", "Enabled", "Action"))
+            if (state.Sections.Draw("Interaction", "Name, enabled state and button for this card.", draft, "Name", "Enabled", "Action"))
             {
-                using StudioIndentScope sectionContent1 = new StudioIndentScope();
+                using StudioIndentScope indent = new StudioIndentScope();
                 Field(draft, "Name");
                 Field(draft, "Enabled");
                 if (state.Single.Draft.UsesInput(state.Single.Kind))
@@ -52,7 +51,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     break;
                 case SingleInteractionKind.Grab:
                     DrawGrab(draft.FindPropertyRelative("Grab"), state.Sections);
-                    if (state.Sections.Draw("Grab Debug", "Draw selected-object targeting and carry guides.", draft, "DrawGizmos"))
+                    if (state.Sections.Draw("Grab Debug", "Show grab and carry guides in the Scene view.", draft, "DrawGizmos"))
                         using (new StudioIndentScope())
                             Field(draft, "DrawGizmos");
                     break;
@@ -71,22 +70,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return changed;
         }
 
-        /// <summary>Accepts Button actions regardless of the currently connected devices.</summary>
-        /// <param name="action">Imported action inspected during a menu-cache rebuild.</param>
-        /// <returns>True for a one-shot button action.</returns>
+        /// <summary>Filters the action menu for Button actions.</summary>
+        /// <param name="action">Action from the player's input asset.</param>
+        /// <returns>True if the action is a Button.</returns>
         private static bool Button(InputAction action)
         {
-            // configured tap, hold and press interactions determine when the button performs.
             return action.type == InputActionType.Button;
         }
 
-        /// <summary>Draws targeting and carry settings with dependent controls hidden.</summary>
-        /// <param name="grab">Detached Grab settings.</param>
-        /// <param name="sections">Persistent foldout navigation.</param>
+        /// <summary>Draws grab reach, pickup, item sound and carry settings.</summary>
+        /// <param name="grab">Grab settings in the draft.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void DrawGrab(SerializedProperty grab, ObjectStudioSections sections)
         {
-            // Grab targeting is independent of Hover and remains available on objects without labels.
-            if (sections.Draw("Grab Detection", "Choose the object's grab range and view targeting.", grab, "Distance", "TargetMode", "SolidHitOnly", "CenterRadius", "TargetOffset", "ObstacleMask"))
+            if (sections.Draw("Grab Detection", "How far away and where the player can aim to grab this item.", grab, "Distance", "TargetMode", "SolidHitOnly", "CenterRadius", "TargetOffset", "ObstacleMask"))
                 using (new StudioIndentScope())
                 {
                     Field(grab, "Distance");
@@ -94,7 +91,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     TransferInteractionControls.Aim(grab, "TargetMode", "TargetOffset");
                     Field(grab, "ObstacleMask");
                 }
-            if (sections.Draw("Item Value", "Configure recipe and consumption units represented by one object.", grab, "Units"))
+            if (sections.Draw("Item Value", "How many units this item adds to a recipe or delivery.", grab, "Units"))
                 using (new StudioIndentScope())
                     Field(grab, "Units");
             if (sections.Draw("Item Audio", "Pickup and collision sounds after the first grab.", grab, "PickupSound", "CollisionAudio", "CollisionIngredient"))
@@ -110,13 +107,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         Field(audio, "Cooldown");
                     }
                 }
-            if (!sections.Draw("Carry", "Configure the held pose, pickup transition, world collisions and hover visibility.", grab, "Space", "Offset", "Rotation", "Instant", "TransitionDuration", "PhysicalPickup", "PickupTimeMargin", "PickupSpeed", "PickupPush", "WorldCollisions", "FollowSpeed", "RecoveryResponse", "RotationSpeed", "CollisionPadding", "ContactRotation", "ContactAngle", "ContactResponse", "ShowHover"))
+            if (!sections.Draw("Carry", "Held pose, pickup movement, collisions and hover while carried.", grab, "Space", "Offset", "Rotation", "Instant", "TransitionDuration", "PhysicalPickup", "PickupTimeMargin", "PickupSpeed", "PickupPush", "WorldCollisions", "FollowSpeed", "RecoveryResponse", "RotationSpeed", "CollisionPadding", "ContactRotation", "ContactAngle", "ContactResponse", "ShowHover"))
                 return;
             using StudioIndentScope sectionIndent = new StudioIndentScope();
             Field(grab, "Space");
             Field(grab, "Offset");
             Field(grab, "Rotation");
             Field(grab, "Instant");
+            // Only a pickup that moves into the carry pose uses transition settings.
             if (!grab.FindPropertyRelative("Instant").boolValue)
             {
                 Field(grab, "TransitionDuration");
@@ -145,13 +143,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Field(grab, "ShowHover");
         }
 
-        /// <summary>Draws release body and surface settings shared by Drop and Throw.</summary>
-        /// <param name="release">Detached release physics configuration.</param>
-        /// <param name="sections">Persistent foldout navigation.</param>
+        /// <summary>Draws Rigidbody and surface overrides used by Drop and Throw.</summary>
+        /// <param name="release">Release physics settings in the draft.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void DrawRelease(SerializedProperty release, ObjectStudioSections sections)
         {
-            // Overrides expose their coefficients only when they will actually affect a release.
-            if (sections.Draw("Release Body", "Configure mass, air resistance, gravity, constraints and continuous collision detection.", release, "OverrideBody", "Mass", "LinearDamping", "AngularDamping", "Gravity", "Constraints", "CollisionDetection", "MaxAngularSpeed"))
+            if (sections.Draw("Release Body", "Rigidbody settings to use when the item leaves the hand.", release, "OverrideBody", "Mass", "LinearDamping", "AngularDamping", "Gravity", "Constraints", "CollisionDetection", "MaxAngularSpeed"))
                 using (new StudioIndentScope())
                 {
                     Field(release, "OverrideBody");
@@ -166,7 +163,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         Field(release, "MaxAngularSpeed");
                     }
                 }
-            if (!sections.Draw("Release Surface", "Configure friction and bounce against floors and other physical objects.", release, "OverrideSurface", "StaticFriction", "DynamicFriction", "Bounciness", "FrictionCombine", "BounceCombine"))
+            if (!sections.Draw("Release Surface", "Friction and bounce to use after release.", release, "OverrideSurface", "StaticFriction", "DynamicFriction", "Bounciness", "FrictionCombine", "BounceCombine"))
                 return;
             using StudioIndentScope sectionIndent = new StudioIndentScope();
             Field(release, "OverrideSurface");
@@ -179,13 +176,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Field(release, "BounceCombine");
         }
 
-        /// <summary>Shares launch controls between the Throw card and its reusable preset.</summary>
+        /// <summary>Draws direction, strength, spin and sound for the Throw card and preset.</summary>
         /// <param name="trajectory">Serialized launch settings.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void DrawTrajectory(SerializedProperty trajectory, ObjectStudioSections sections)
         {
-            // Drop never exposes a trajectory because it releases the body from rest.
-            if (!sections.Draw("Trajectory", "Configure launch strength, direction and spin relative to the gameplay camera.", trajectory))
+            if (!sections.Draw("Trajectory", "Throw strength, direction and spin from the player's view.", trajectory))
                 return;
             using StudioIndentScope sectionIndent = new StudioIndentScope();
             HoverControls.Field(trajectory, "Mode", "Trajectory Mode");
@@ -196,12 +192,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Field(trajectory, "Sound");
         }
 
-        /// <summary>Uses native tooltips and full vector controls for one serialized setting.</summary>
-        /// <param name="owner">Serialized configuration containing the field.</param>
-        /// <param name="name">Exact relative property name.</param>
+        /// <summary>Draws a setting with the shared field controls and its saved tooltip.</summary>
+        /// <param name="owner">Draft settings containing this field.</param>
+        /// <param name="name">Field name within those settings.</param>
         private static void Field(SerializedProperty owner, string name)
         {
-            // One field renderer keeps labels, tooltips and indentation consistent across cards.
             HoverControls.Field(owner, name);
         }
 

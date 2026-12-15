@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Exposes the observer's camera and a project flag selector without unrelated input options.</summary>
+    /// <summary>Shows camera, player flag, and HUD setup for the Hover Observer.</summary>
     [CustomEditor(typeof(HoverObserver))]
     internal sealed class HoverObserverEditor : UnityEditor.Editor
     {
@@ -14,22 +14,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Inspector
 
-        /// <summary>Draws context bindings and an explicit refresh action during Play.</summary>
+        /// <summary>Edits observer setup and lets the user refresh it during Play.</summary>
         public override void OnInspectorGUI()
         {
             using ObjectStudioFieldLayout layout = new ObjectStudioFieldLayout(205f);
-            // The shared selector provides search, groups and new flag creation.
             serializedObject.Update();
             StudioGUI.PropertyField(serializedObject.FindProperty("view"));
             SerializedProperty flag = serializedObject.FindProperty("playerFlag");
             ObjectFlagSelector.Draw(flag);
+            // Scene HUD setup is only available before Play.
             using (new EditorGUI.DisabledScope(Application.isPlaying))
                 StudioGUI.PropertyField(serializedObject.FindProperty("sceneHud"));
             serializedObject.ApplyModifiedProperties();
             HoverObserver observer = (HoverObserver)target;
             if (!Application.isPlaying)
                 ObjectSceneHudAuthoring.Draw(observer);
-            if (Application.isPlaying && StudioButton.Draw(new GUIContent("Refresh Context", "Reacquire the camera and flagged player after an explicit binding change.")))
+            if (Application.isPlaying && StudioButton.Draw(new GUIContent("Refresh Context", "Look up the camera, player, and HUD again.")))
                 observer.RefreshContext();
             if (observer.Warning.Length > 0)
                 EditorGUILayout.HelpBox(observer.Warning, MessageType.Warning);

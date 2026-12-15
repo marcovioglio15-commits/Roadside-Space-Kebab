@@ -3,21 +3,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses between availability and an operation that has started.</summary>
+    /// <summary>Chooses whether a label rule checks availability or current use.</summary>
     public enum HoverTextCondition { Available, InUse }
 
-    /// <summary>Maps one local interaction state to replacement hover text.</summary>
+    /// <summary>Changes the Hover text when another card on the same object matches a condition.</summary>
     [Serializable]
     public sealed class HoverInteractionText
     {
         #region Fields
 
         [Header("Interaction Text")]
-        [Tooltip("Local interaction whose state selects this label.")]
+        [Tooltip("Card on this object that controls this text.")]
         public LocalInteractionReference Source = new LocalInteractionReference();
-        [Tooltip("Available matches enabled, unlocked cards. In Use matches a running operation or a container with contents.")]
+        [Tooltip("Available checks whether the card can be used. In Use checks for an active operation or a container with contents.")]
         public HoverTextCondition Condition;
-        [Tooltip("Text shown when this rule matches. The first matching rule wins.")]
+        [Tooltip("Text to show if this is the first rule that matches.")]
         public string Text = string.Empty;
 
         #endregion
@@ -26,12 +26,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Resolution
 
-        /// <summary>Checks a cached component without searching its hierarchy during hover.</summary>
-        /// <param name="source">Interaction resolved when the hover was bound.</param>
-        /// <returns>True when this rule replaces the fallback label.</returns>
+        /// <summary>Checks a card already found when Hover was set up.</summary>
+        /// <param name="source">Card named by this rule.</param>
+        /// <returns>True if the card's current state matches the rule.</returns>
         internal bool Matches(ObjectInteraction source)
         {
-            // Ignore channel reservations so an active scoop can still select its label.
+            // A card can hold a channel and still supply a label, like a scoop in progress.
             if (source == null || !source.Available(InteractionChannels.None))
                 return false;
             if (Condition == HoverTextCondition.Available)
@@ -46,15 +46,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
         /// <summary>Checks local references and label text before applying a hover draft.</summary>
-        /// <param name="rules">Rules evaluated in priority order.</param>
-        /// <param name="owner">Object whose local cards may be selected.</param>
-        /// <param name="warning">Receives missing sources or text.</param>
-        /// <returns>True when every rule is usable.</returns>
+        /// <param name="rules">Rules in match order.</param>
+        /// <param name="owner">Object that owns the referenced cards.</param>
+        /// <param name="warning">Message shown when a source or text needs correction.</param>
+        /// <returns>True if each rule points to a card and supplies text.</returns>
         internal static bool TryValidate(HoverInteractionText[] rules, GameObject owner, out string warning)
         {
             warning = "Choose another local interaction and enter text for each label rule.";
             if (rules == null)
                 return false;
+            // A rule can check other cards on the item, including multiple cards of one type.
             foreach (HoverInteractionText rule in rules)
                 if (rule == null || string.IsNullOrWhiteSpace(rule.Text)
                     || rule.Condition is not (HoverTextCondition.Available or HoverTextCondition.InUse)

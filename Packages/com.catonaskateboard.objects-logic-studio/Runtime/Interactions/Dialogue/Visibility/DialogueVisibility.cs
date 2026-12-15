@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares bounded sight queries across dialogues and avoids repeating them within one observer frame.</summary>
+    /// <summary>Reuses dialogue sight checks from the same camera and frame.</summary>
     internal sealed class DialogueVisibility
     {
         #region State
@@ -19,19 +19,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Queries
 
-        /// <summary>Checks whether the centered player cursor hits unobstructed dialogue geometry.</summary>
-        /// <param name="context">Observer supplying the camera, player and physics scene.</param>
-        /// <param name="dialogue">Dialogue whose visibility is required.</param>
-        /// <returns>True while the fake cursor points at an enabled collider in the dialogue hierarchy.</returns>
-        internal bool HasSight(HoverObserver context, ObjectDialogue dialogue)
+        /// <summary>Checks whether the cursor can reach the dialogue's colliders.</summary>
+        /// <param name="context">Observer with the player and camera for this check.</param>
+        /// <param name="dialogue">Dialogue that requires sight.</param>
+        /// <param name="mask">Layers that can block sight for the candidate block.</param>
+        /// <returns>True if the cursor hits the dialogue and the obstacle mask permits the hit.</returns>
+        internal bool HasSight(HoverObserver context, ObjectDialogue dialogue, LayerMask mask)
         {
-            // Callers skip this method when their particular visibility requirement is disabled.
             if (context == null || context.View == null || context.Player == null || dialogue == null)
                 return false;
-            // Pointer pulses already identify exact geometry and must not be replaced by a centered sight query.
+            // Projectile input already provides a specific hit point.
             if (InteractionProjectileInput.CursorUse)
                 return InteractionProjectileInput.Allows(dialogue) && physics.HasSight(context, dialogue.transform,
-                    InteractionProjectileInput.TargetPoint, dialogue.Presentation.ObstacleMask);
+                    InteractionProjectileInput.TargetPoint, mask);
+            // Update physics once for this observer before checking its first dialogue.
             if (frame != Time.frameCount || observer != context)
             {
                 results.Clear();
@@ -39,18 +40,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 observer = context;
                 Physics.SyncTransforms();
             }
-            if (!results.TryGetValue((dialogue, dialogue.Presentation.ObstacleMask.value), out bool visible))
+            if (!results.TryGetValue((dialogue, mask.value), out bool visible))
             {
-                visible = dialogue.SightGeometry.Visible(context, dialogue, physics);
-                results.Add((dialogue, dialogue.Presentation.ObstacleMask.value), visible);
+                visible = dialogue.SightGeometry.Visible(context, dialogue, physics, mask);
+                results.Add((dialogue, mask.value), visible);
             }
             return visible;
         }
 
-        /// <summary>Discards cached references when observer ownership or Play context changes.</summary>
+        /// <summary>Clears sight results when the observer or Play session changes.</summary>
         internal void Reset()
         {
-            // A new observer never inherits the previous camera's same-frame visibility result.
             results.Clear();
             observer = null;
             frame = -1;

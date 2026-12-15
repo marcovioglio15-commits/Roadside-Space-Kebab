@@ -3,30 +3,30 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses whether one or every selected local completion releases collected prices to the HUD.</summary>
+    /// <summary>Chooses whether the first or all selected completions release pending earnings.</summary>
     public enum PriceCompletionMode { All, Any }
 
-    /// <summary>Chooses whether an unfinished deferred balance is lost or paid when its owning lifetime ends.</summary>
+    /// <summary>Chooses what happens to pending earnings when the object or visit ends.</summary>
     public enum PendingPriceOnDespawn { Discard, Collect }
 
-    /// <summary>Configures recipe and order price collection independently of consumption rules.</summary>
+    /// <summary>Sets which contact earnings are displayed and whether they wait for another interaction.</summary>
     [Serializable]
     public sealed class ContactPriceSettings
     {
         #region Fields
 
         [Header("Price Collection")]
-        [Tooltip("Collect recipe prices and fulfilled Available Orders price overrides. Order overrides also price consumed items without an Assembly Product.")]
+        [Tooltip("Collect recipe prices and order prices. An order can also price a consumed item without an Assembly Product.")]
         public bool CollectPrice;
-        [Tooltip("Play the cash-collection cue when a positive amount is actually released to the HUD, including deferred settlement.")]
+        [Tooltip("Play the cash sound when a positive amount reaches the HUD.")]
         public bool Sound = true;
-        [Tooltip("Accumulate this interaction's earnings without updating the HUD until the selected local interactions complete.")]
+        [Tooltip("Hold these earnings until the selected interactions let the HUD show them.")]
         public bool DeferDisplay;
-        [Tooltip("All waits for every selected interaction; Any releases earnings after the first selected completion.")]
+        [Tooltip("All waits for every selected completion. Any releases earnings on the first.")]
         public PriceCompletionMode CompletionMode;
-        [Tooltip("Discard loses only this interaction's still-pending earnings at despawn or the end of its Day Flow visit. Collect pays them anyway. Completed payouts remain untouched.")]
+        [Tooltip("Keep or discard pending earnings when the object disappears or the visit ends.")]
         public PendingPriceOnDespawn OnDespawn;
-        [Tooltip("Interactions on this same object whose successful completion releases accumulated earnings before its lifetime ends.")]
+        [Tooltip("Interactions or dialogue steps on this object that release pending earnings.")]
         public LocalInteractionReference[] CompletionSources = Array.Empty<LocalInteractionReference>();
 
         #endregion
@@ -35,27 +35,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks only enabled collection settings, resolving portable bindings when an owner is supplied.</summary>
+        /// <summary>Checks deferred collection settings and, if an object is supplied, its completion sources.</summary>
         /// <param name="owner">Destination object, or null while editing a reusable preset.</param>
-        /// <param name="warning">Receives an incomplete, repeated or missing local selection.</param>
-        /// <returns>True when collection can use its selected display policy.</returns>
+        /// <param name="warning">Receives a missing, repeated or invalid completion choice.</param>
+        /// <returns>True when waiting is off or all deferred settings pass.</returns>
         public bool TryValidate(GameObject owner, out string warning)
         {
             warning = string.Empty;
             if (!CollectPrice || !DeferDisplay)
                 return true;
-            warning = "Select local completions and supported completion and despawn policies for deferred prices.";
+            warning = "Choose local completion sources and decide what happens to pending earnings on despawn.";
             if (CompletionSources == null || CompletionSources.Length == 0 || CompletionMode is not (PriceCompletionMode.All or PriceCompletionMode.Any)
                 || OnDespawn is not (PendingPriceOnDespawn.Discard or PendingPriceOnDespawn.Collect))
                 return false;
-            // Value descriptors preserve local selections through prefab duplication and preset transfer.
+            // Check saved names and indexes, then resolve them on the destination when it is available.
             for (int index = 0; index < CompletionSources.Length; index++)
             {
                 LocalInteractionReference source = CompletionSources[index];
-                if (source == null || !source.IsValid || owner != null && source.Resolve(owner) == null)
+                ObjectInteraction interaction = owner != null ? source?.Resolve(owner) : null;
+                if (source == null || !source.IsValid || source.Step == null || owner != null && interaction == null)
+                {
+                    warning = "Choose an available interaction or dialogue step for each price completion.";
                     return false;
-                if (owner != null && !source.Step.TryValidate(source.Resolve(owner), out warning))
+                }
+                if (interaction != null && !source.Step.TryValidate(interaction, out warning))
                     return false;
+                // A source and step should appear only once.
                 for (int previous = 0; previous < index; previous++)
                     if (CompletionSources[previous].Kind == source.Kind && CompletionSources[previous].Name == source.Name
                         && CompletionSources[previous].Occurrence == source.Occurrence

@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Follows one player with an existing camera, using a cached preset and explicitly assigned input.</summary>
+    /// <summary>Moves the assigned camera, reads its look input and applies the player's view settings.</summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-100)]
     [AddComponentMenu("Player Studio/Player Camera Rig")]
@@ -13,28 +13,28 @@ namespace CatOnASkateboard.PlayerStudio
         #region Serialized Fields
 
         [Header("Connection")]
-        [Tooltip("Player on this GameObject whose Camera slot supplies the view configuration.")]
+        [Tooltip("Player Host on this object. Its master preset supplies the camera settings.")]
         [SerializeField]
         private PlayerHost host;
 
-        [Tooltip("Existing camera moved by this rig. It must not be the player root or an ancestor of it.")]
+        [Tooltip("Camera moved by the rig. Keep it outside the parent chain of the player root and focus target.")]
         [SerializeField]
         private Camera view;
 
-        [Tooltip("Existing input owner used to resolve optional look and cursor action IDs.")]
+        [Tooltip("PlayerInput that supplies the look and cursor actions.")]
         [SerializeField]
         private PlayerInput input;
 
         [Header("Targets")]
-        [Tooltip("Optional camera focus anchor. Empty uses the player root plus the preset target offset.")]
+        [Tooltip("Camera focus anchor. Leave empty to apply the target offset from the player root.")]
         [SerializeField]
         private Transform target;
 
-        [Tooltip("Optional child selected for model facing and first-person visibility.")]
+        [Tooltip("Player model to turn with movement or hide from its first-person view.")]
         [SerializeField]
         private Transform model;
 
-        [Tooltip("Optional motor supplying achieved movement for model facing.")]
+        [Tooltip("Motor that supplies actual movement for model facing, crouch offset and first-person steps.")]
         [SerializeField]
         private PlayerCharacterControllerMotor motor;
 
@@ -67,32 +67,32 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Properties
 
-        /// <summary>The selected hierarchy child used for model presentation.</summary>
+        /// <summary>Player model used for visual facing and first-person hiding.</summary>
         public Transform Model => model;
 
 
         /// <summary>Player that owns this camera configuration.</summary>
         public PlayerHost Host => host;
-        /// <summary>Existing camera configured by Editor Apply and followed during Play.</summary>
+        /// <summary>Camera moved during Play and updated when the editor applies a preset.</summary>
         public Camera View => view;
         /// <summary>Whether this camera currently supplies grounded footstep cadence.</summary>
         public bool HeadTiltActive => initialized && isActiveAndEnabled && view != null && view.isActiveAndEnabled
             && settings.Mode == PlayerCameraMode.FirstPerson && settings.HeadTilt.Enabled;
-        /// <summary>Optional focus anchor; null means the host transform.</summary>
+        /// <summary>Focus anchor, or null to use the player root.</summary>
         public Transform Target => target;
         /// <summary>The movement frame captured at activation.</summary>
         public PlayerMovementFrame MovementFrame => initialized ? settings.MovementFrame : PlayerMovementFrame.World;
-        /// <summary>Horizontal view heading used by the motor without querying camera transforms repeatedly.</summary>
+        /// <summary>Camera yaw used for view-relative movement and model facing.</summary>
         public Quaternion Heading => Quaternion.Euler(0f, settings.Mode == PlayerCameraMode.Fixed && view != null
             ? view.transform.eulerAngles.y : settings.Mode == PlayerCameraMode.ThirdPerson
                 && settings.Follow == PlayerCameraFollow.Damped && settings.DampOrbit ? orbit.eulerAngles.y : initialHeading + angles.x, 0f);
-        /// <summary>Whether the authored scene cursor should be visible for this rig.</summary>
+        /// <summary>Whether the configured scene cursor should be visible for this rig.</summary>
         public bool CenteredCursorVisible => initialized && isActiveAndEnabled && capturesCursor && settings.ShowCenteredCursor
             && Application.isFocused && Cursor.lockState == CursorLockMode.Locked && view != null && view.isActiveAndEnabled
             && view.targetTexture == null && view.targetDisplay == 0;
-        /// <summary>Optional texture displayed by the preauthored centered cursor graphic.</summary>
+        /// <summary>Optional texture displayed by the existing centered cursor graphic.</summary>
         public Texture2D CenteredCursorTexture => settings.CursorTexture;
-        /// <summary>Original-pixel size multiplier used by the preauthored cursor.</summary>
+        /// <summary>Size multiplier applied to the cursor in screen pixels.</summary>
         public float CenteredCursorScale => settings.CursorScale;
         /// <summary>Last initialization warning, suitable for Inspector diagnostics.</summary>
         public string InitializationWarning => initializationWarning;
@@ -103,10 +103,9 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Lifecycle
 
-        /// <summary>Initializes after PlayerInput and the host have completed their Awake and OnEnable calls.</summary>
+        /// <summary>Initializes once PlayerInput and the host have enabled.</summary>
         private void Start()
         {
-            // First activation waits for the existing input owner; no runtime objects are created.
             hasStarted = true;
             InitializeAndReport();
         }
@@ -114,7 +113,7 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Reinitializes a rig explicitly re-enabled during Play.</summary>
         private void OnEnable()
         {
-            // Initial activation is handled by Start to avoid ordering dependencies.
+            // Start handles the first setup after PlayerInput is ready.
             if (hasStarted)
                 InitializeAndReport();
         }
@@ -123,7 +122,6 @@ namespace CatOnASkateboard.PlayerStudio
         private void OnDisable()
         {
             PlayerCameraImpact.Stop(view);
-            // The input asset, camera object and model remain owned by the player hierarchy.
             initialized = false;
             commands.Dispose();
             visibility.Dispose();
@@ -134,7 +132,6 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Consumes look before movement so the motor uses this frame's camera heading.</summary>
         private void Update()
         {
-            // Disabled cameras do not capture cursor input or move presentation transforms.
             if (!initialized || host == null)
                 return;
             if (!inputFocused)
@@ -153,6 +150,7 @@ namespace CatOnASkateboard.PlayerStudio
                 RestoreCursor();
                 return;
             }
+            // Fixed views follow their configured pose or target without reading look input.
             if (settings.LookEnabled && settings.Mode != PlayerCameraMode.Fixed)
             {
                 Vector2 change = commands.Read(settings, Time.deltaTime, out bool toggle, out bool interrupted);
@@ -176,19 +174,18 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="hasFocus">Current application focus, supplied by Unity.</param>
         private void OnApplicationFocus(bool hasFocus)
         {
-            // Neither accumulated input nor a filtered tail should survive an Alt-Tab transition.
+            // Discard both the raw turn and any unfinished smooth turn after a focus change.
             DiscardLook();
         }
 
-        /// <summary>Stops queued input and filtered rotation at a camera interruption boundary.</summary>
+        /// <summary>Clears unread look input and cancels the rest of the smooth turn.</summary>
         private void DiscardLook()
         {
-            // Input displacement and displayed motion must restart together after a pause or focus change.
             commands.DiscardPending();
             look.DiscardPending();
         }
 
-        /// <summary>Checks whether this rig can apply a directed impact to the observer's camera.</summary>
+        /// <summary>Lets an interaction check whether this camera can play a directed strike.</summary>
         /// <param name="camera">View used by the requesting interaction.</param>
         /// <returns>True when this rig is actively following that view.</returns>
         public bool Drives(Camera camera)
@@ -196,10 +193,9 @@ namespace CatOnASkateboard.PlayerStudio
             return initialized && isActiveAndEnabled && camera != null && camera == view && camera.isActiveAndEnabled;
         }
 
-        /// <summary>Follows the final player and model pose after movement, without delaying pointer rotation.</summary>
+        /// <summary>Builds and applies the camera pose after the motor has moved the player.</summary>
         private void LateUpdate()
         {
-            // Input is already consumed; following never reads it again or waits for a physics tick.
             if (!initialized || host == null || view == null || !view.isActiveAndEnabled || Time.deltaTime <= 0f)
                 return;
             UpdateVisualFacing();
@@ -209,7 +205,7 @@ namespace CatOnASkateboard.PlayerStudio
             Vector3 followedFocus = settings.Mode != PlayerCameraMode.Fixed && settings.Follow == PlayerCameraFollow.Damped
                 ? follow.Advance(focus, settings.FollowResponse, Time.deltaTime) : focus;
             CalculatePose(settings, followedFocus, initialHeading, angles, out Vector3 position, out Quaternion rotation);
-            // Orbit damping is optional and independent from following the player's translation.
+            // Smooth orbit rotation only when the preset asks for it.
             if (settings.Mode == PlayerCameraMode.ThirdPerson && settings.Follow == PlayerCameraFollow.Damped && settings.DampOrbit)
             {
                 orbit = Quaternion.Slerp(orbit, rotation, 1f - Mathf.Exp(-settings.FollowResponse * Time.deltaTime));
@@ -218,12 +214,13 @@ namespace CatOnASkateboard.PlayerStudio
             }
             else
                 orbit = rotation;
-            // Collision uses the real player focus; smoothing never lengthens an obstructed camera arm.
+            // Start clearance at the real focus so the smoothed target cannot pull the camera through a wall.
             if (settings.Mode == PlayerCameraMode.ThirdPerson && settings.AvoidObstacles)
                 position = obstacles.Resolve(host, settings, focus, position, Time.deltaTime);
             if (HeadTiltActive && headTilt.Apply(settings.HeadTilt, motor != null && motor.isActiveAndEnabled ? motor.ActualVelocity : Vector3.zero,
                     motor != null && motor.isActiveAndEnabled && motor.IsGrounded, Time.deltaTime, ref position, ref rotation))
                 motor?.PlayFootstep();
+            // Layer camera effects over follow. Deliver the strike after reaching its pose.
             PlayerCameraRumble.Apply(ref position, ref rotation);
             Action<bool> strike = PlayerCameraImpact.Apply(view, ref position, ref rotation);
             view.transform.SetPositionAndRotation(position, rotation);
@@ -237,17 +234,16 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Reports one configuration warning when activation cannot complete.</summary>
         private void InitializeAndReport()
         {
-            // Runtime never polls invalid presets looking for changes.
             if (!TryInitialize(out string warning))
                 Debug.LogWarning(warning, this);
         }
 
-        /// <summary>Captures the current preset after an explicit runtime configuration change.</summary>
+        /// <summary>Loads the current preset and reconnects input and camera effects in Play.</summary>
         /// <param name="warning">Receives invalid references or camera settings.</param>
         /// <returns>True when this rig is ready to follow its player.</returns>
         public bool TryInitialize(out string warning)
         {
-            // Reinitialization is explicit and releases prior callbacks before reading new roles.
+            // Release old input, render hooks and cursor state before configuring a new view.
             initialized = false;
             commands.Dispose();
             visibility.Dispose();
@@ -271,6 +267,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return false;
             }
 
+            // First-person steps need the actual movement from the motor on this player.
             if (settings.Mode == PlayerCameraMode.FirstPerson && settings.HeadTilt.Enabled
                 && (motor == null || motor.gameObject != gameObject))
             {
@@ -299,12 +296,11 @@ namespace CatOnASkateboard.PlayerStudio
             return true;
         }
 
-        /// <summary>Checks references shared by runtime initialization and Editor confirmation.</summary>
+        /// <summary>Checks that the rig has a host, camera and safe target and model references.</summary>
         /// <param name="warning">Receives an unsafe hierarchy or missing dependency.</param>
         /// <returns>True when moving this camera cannot move the player's root or target.</returns>
         public bool TryValidateSetup(out string warning)
         {
-            // Explicit references avoid camera searches or Camera.main lookups during gameplay.
             warning = string.Empty;
             if (host == null || host.gameObject != gameObject || host.MasterPreset == null || view == null)
                 warning = "Connect this root's Player Host, its master and an existing camera.";
@@ -320,11 +316,10 @@ namespace CatOnASkateboard.PlayerStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Applies validated lens and initial pose values; Editor callers must register Undo first.</summary>
-        /// <param name="configuration">Validated preset snapshot.</param>
+        /// <summary>Applies the lens and starting pose in Play or the editor. Editor callers register Undo first.</summary>
+        /// <param name="configuration">Validated camera settings.</param>
         public void ApplyConfiguration(PlayerCameraSettings configuration)
         {
-            // This also supplies immediate Edit-mode feedback after a confirmed camera preset edit.
             view.fieldOfView = configuration.FieldOfView;
             view.nearClipPlane = configuration.NearClip;
             view.farClipPlane = configuration.FarClip;
@@ -339,7 +334,7 @@ namespace CatOnASkateboard.PlayerStudio
             view.transform.SetPositionAndRotation(position, rotation);
         }
 
-        /// <summary>Computes the camera pose without moving objects or reading input.</summary>
+        /// <summary>Calculates the camera pose used by the rig and the editor preview.</summary>
         /// <param name="configuration">Validated mode, offset and distance values.</param>
         /// <param name="focus">World target after applying the configured target offset.</param>
         /// <param name="heading">Starting player yaw in degrees.</param>
@@ -349,7 +344,6 @@ namespace CatOnASkateboard.PlayerStudio
         public static void CalculatePose(PlayerCameraSettings configuration, Vector3 focus, float heading, Vector2 look,
             out Vector3 position, out Quaternion rotation)
         {
-            // The same calculation is used for Editor Apply and runtime initialization.
             rotation = Quaternion.Euler(look.y, heading + look.x, 0f);
             position = configuration.Mode switch
             {
@@ -364,13 +358,12 @@ namespace CatOnASkateboard.PlayerStudio
 
         #endregion
 
-        #region Presentation
+        #region Focus, Model and Cursor
 
-        /// <summary>Suspends view input and cursor capture when an owning viewport loses focus.</summary>
+        /// <summary>Stops look input and releases the cursor when this viewport loses focus.</summary>
         /// <param name="focused">Whether this player's viewport currently accepts input.</param>
         public void SetInputFocus(bool focused)
         {
-            // Focus ownership also clears buffered pointer motion and the unfinished smoothing tail.
             inputFocused = focused;
             DiscardLook();
             if (!focused)
@@ -379,19 +372,17 @@ namespace CatOnASkateboard.PlayerStudio
                 SetCursor(true);
         }
 
-        /// <summary>Restores the authored facing before the next activation captures its correction.</summary>
+        /// <summary>Restores the model's original rotation relative to the player.</summary>
         private void RestoreModel()
         {
-            // The optional model remains an authored child; runtime facing must not accumulate between sessions.
             if (capturedModel != null && host != null)
                 capturedModel.rotation = host.transform.rotation * authoredModelRotation;
             capturedModel = null;
         }
 
-        /// <summary>Turns the model independently of collider orientation, using a cached authored correction.</summary>
+        /// <summary>Turns the model toward movement or the view and keeps its starting rotation offset.</summary>
         private void UpdateVisualFacing()
         {
-            // No model search is performed during camera updates.
             if (model == null || settings.ModelFacing == PlayerModelFacing.Authored)
                 return;
             Vector3 forward = settings.ModelFacing == PlayerModelFacing.Camera ? Heading * Vector3.forward
@@ -403,11 +394,10 @@ namespace CatOnASkateboard.PlayerStudio
                 Quaternion.LookRotation(forward, Vector3.up) * authoredModelRotation, settings.TurnSpeed * Time.deltaTime);
         }
 
-        /// <summary>Changes cursor capture only after activation or its assigned toggle action.</summary>
+        /// <summary>Locks or releases the cursor and saves the previous state the first time it locks.</summary>
         /// <param name="capture">Whether this camera should capture pointer movement.</param>
         private void SetCursor(bool capture)
         {
-            // Cursor state is process-wide; the original state is restored when this rig releases ownership.
             if (capture && !ownsCursor)
             {
                 previousLock = Cursor.lockState;
@@ -424,7 +414,7 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Restores the cursor state that existed before this rig activated.</summary>
         private void RestoreCursor()
         {
-            // A rig that never captured the cursor must not overwrite another system's state.
+            // Only restore the cursor if this rig saved its previous state.
             if (!ownsCursor)
                 return;
             Cursor.lockState = previousLock;

@@ -2,33 +2,30 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>
-    /// Selects the presets used by a player through its active slots.
-    /// Multiple masters can refer to the same Body preset.
-    /// </summary>
+    /// <summary>Links the module presets that make up a Player Studio setup.</summary>
     [CreateAssetMenu(fileName = "PlayerMaster", menuName = "Player Studio/Master Preset")]
     public sealed class PlayerMasterPreset : ScriptableObject
     {
         #region Serialized Fields
 
         [Header("Active Presets")]
-        [Tooltip("Body preset used by this master. Assign an asset to define the player's capsule dimensions.")]
+        [Tooltip("Required preset that sets the player's capsule size.")]
         [SerializeField]
         private PlayerBodyPreset bodyPreset;
 
-        [Tooltip("Optional Input mapping used by an explicitly connected Player Input Bridge. Leave empty for a player without local input.")]
+        [Tooltip("Action mapping used by the Player Input Bridge. Leave empty for a player without local input.")]
         [SerializeField]
         private PlayerInputPreset inputPreset;
 
-        [Tooltip("Optional movement configuration captured by a connected motor at initialization. Body-only players can leave this empty.")]
+        [Tooltip("Movement preset read when the motor starts. Leave empty for a player without a movement motor.")]
         [SerializeField]
         private PlayerLocomotionPreset locomotionPreset;
 
-        [Tooltip("Optional camera, follow and view-relative movement configuration.")]
+        [Tooltip("Camera follow, aim, and view-relative movement settings, if used.")]
         [SerializeField]
         private PlayerCameraPreset cameraPreset;
 
-        [Tooltip("Optional manual tools, switching animations and visual slot layout.")]
+        [Tooltip("Tool slots, switching animations, and layout, if used.")]
         [SerializeField]
         private PlayerToolsPreset toolsPreset;
 
@@ -36,19 +33,19 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Properties
 
-        /// <summary>The active Body asset; tools can inspect its identity without changing the slot.</summary>
+        /// <summary>Body preset read when the player loads its capsule size.</summary>
         public PlayerBodyPreset BodyPreset => bodyPreset;
 
-        /// <summary>The optional action mapping; Body-only players do not require input.</summary>
+        /// <summary>Action mapping read by the input bridge, if assigned.</summary>
         public PlayerInputPreset InputPreset => inputPreset;
 
-        /// <summary>The optional movement configuration; an existing motor explicitly chooses to consume it.</summary>
+        /// <summary>Movement preset read by the motor, if assigned.</summary>
         public PlayerLocomotionPreset LocomotionPreset => locomotionPreset;
 
-        /// <summary>The optional view configuration consumed by an explicitly connected camera rig.</summary>
+        /// <summary>View preset read by the camera rig, if assigned.</summary>
         public PlayerCameraPreset CameraPreset => cameraPreset;
 
-        /// <summary>Optional manual tool module consumed by Player Tools.</summary>
+        /// <summary>Tool preset read by Player Tools, if assigned.</summary>
         public PlayerToolsPreset ToolsPreset => toolsPreset;
 
         #endregion
@@ -57,15 +54,12 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Configuration
 
-        /// <summary>
-        /// Resolves the active Body slot and forwards its validation result to the caller.
-        /// </summary>
-        /// <param name="settings">Receives the active body's dimensions, or the default value on failure.</param>
-        /// <param name="warning">Receives a missing-reference or dimension warning when resolution fails.</param>
+        /// <summary>Reads and checks the Body slot before the player uses it.</summary>
+        /// <param name="settings">Capsule dimensions, or the default on failure.</param>
+        /// <param name="warning">Explains a missing preset or invalid capsule size.</param>
         /// <returns>True when an assigned Body preset provides valid dimensions.</returns>
         public bool TryGetBodySettings(out PlayerBodySettings settings, out string warning)
         {
-            // Stop at a missing slot instead of creating an implicit default asset.
             if (bodyPreset == null)
             {
                 settings = default;
@@ -73,7 +67,6 @@ namespace CatOnASkateboard.PlayerStudio
                 return false;
             }
 
-            // Keep the dimension rules in the Body preset, where the values belong.
             return bodyPreset.TryGetSettings(out settings, out warning);
         }
 
@@ -81,12 +74,9 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Unity Callbacks
 
-        /// <summary>
-        /// Reports an incomplete or invalid Body slot after an Inspector change.
-        /// </summary>
+        /// <summary>Reports a missing or invalid Body preset when the master changes in the Inspector.</summary>
         private void OnValidate()
         {
-            // Reuse resolution so Inspector checks and player initialization agree.
             if (!TryGetBodySettings(out _, out string warning))
                 Debug.LogWarning(warning, this);
         }

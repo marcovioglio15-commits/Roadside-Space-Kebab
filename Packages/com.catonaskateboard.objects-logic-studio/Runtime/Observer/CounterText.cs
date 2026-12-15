@@ -4,21 +4,20 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Writes to existing HUD or spatial text without constructing graphics.</summary>
+    /// <summary>Updates counter text on the HUD or in the world.</summary>
     internal static class CounterText
     {
         #region Methods
 
-        #region Presentation
+        #region Text
 
-        /// <summary>Updates whichever saved text bindings are present.</summary>
-        /// <param name="hud">Optional uGUI text.</param>
-        /// <param name="spatial">Optional TMP text.</param>
-        /// <param name="value">Already formatted counter value.</param>
-        /// <param name="color">Configured text color.</param>
+        /// <summary>Writes the same counter value and color to each assigned label.</summary>
+        /// <param name="hud">HUD label, if assigned.</param>
+        /// <param name="spatial">TextMesh Pro world label, if assigned.</param>
+        /// <param name="value">Counter value ready to display.</param>
+        /// <param name="color">Text color.</param>
         internal static void Write(Text hud, TMP_Text spatial, string value, Color color)
         {
-            // Both representations share the same formatted value.
             if (hud != null)
             {
                 hud.text = value;
@@ -31,12 +30,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Checks spatial text without relaxing other gameplay panels' Canvas rules.</summary>
-        /// <param name="text">Existing spatial text binding.</param>
-        /// <returns>True for mesh text or text on a world-space Canvas.</returns>
+        /// <summary>Checks whether the assigned label can serve as a world counter.</summary>
+        /// <param name="text">TextMesh Pro label from the counter setup.</param>
+        /// <returns>True for 3D text or text on a world-space Canvas.</returns>
         internal static bool IsSpatial(TMP_Text text)
         {
-            // A screen-space TMP label is not a world counter.
             return text is TextMeshPro || text is TextMeshProUGUI && text.canvas != null
                 && text.canvas.renderMode == RenderMode.WorldSpace;
         }

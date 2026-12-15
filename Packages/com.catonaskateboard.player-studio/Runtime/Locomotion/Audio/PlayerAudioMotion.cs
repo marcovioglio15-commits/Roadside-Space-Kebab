@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Uses existing controller contacts and camera cadence without extra per-frame physics queries.</summary>
+    /// <summary>Plays footsteps and impacts using movement, controller hits, and camera timing.</summary>
     internal sealed class PlayerAudioMotion
     {
         #region State
@@ -21,36 +21,36 @@ namespace CatOnASkateboard.PlayerStudio
         #region Methods
         #region Playback
 
-        /// <summary>Captures validated settings when the motor initializes.</summary>
+        /// <summary>Loads the audio settings and resets timers when the motor starts.</summary>
         /// <param name="configuration">Audio settings from the locomotion preset.</param>
-        /// <param name="player">Emitter and diagnostic owner.</param>
+        /// <param name="player">Player transform where sounds play.</param>
         internal void Bind(PlayerAudioSettings configuration, Transform player)
         {
-            // Invalid audio leaves locomotion operational and reports its own warning.
             settings = null;
             source = player;
             ResetSteps();
             nextImpact = 0f;
             groundLayer = -1;
+            // Report invalid audio separately so the motor can still move.
             if (configuration != null && configuration.TryValidate(out string warning))
                 settings = configuration;
             else
                 Debug.LogWarning("Review the Player Studio locomotion audio settings.", player);
         }
 
-        /// <summary>Schedules footsteps and closes a short grounded walk that ended without one.</summary>
-        /// <param name="velocity">Achieved controller velocity.</param>
+        /// <summary>Tracks a grounded walk and plays steps when the camera does not set their timing.</summary>
+        /// <param name="velocity">Measured controller velocity.</param>
         /// <param name="grounded">Whether the current move has support below.</param>
         /// <param name="headTilt">Whether camera step timing is currently active.</param>
         internal void Tick(Vector3 velocity, bool grounded, bool headTilt)
         {
-            // Loss of support cancels the walk. It cannot produce a closing footstep.
+            // Falling ends the walk without a stop step.
             if (settings == null || !settings.Footsteps || !grounded)
             {
                 ResetSteps();
                 return;
             }
-            // Finish the walk while it still owns the step, then clear it before the next idle frame.
+            // A short grounded walk gets a stop step if it played no other step.
             if (velocity.x * velocity.x + velocity.z * velocity.z <= settings.MinimumSpeed * settings.MinimumSpeed)
             {
                 if (moving && !stepPlayed)
@@ -66,39 +66,38 @@ namespace CatOnASkateboard.PlayerStudio
             }
         }
 
-        /// <summary>Plays one step for the current walk using the latest ground surface.</summary>
+        /// <summary>Plays a footstep using the layer of the last ground hit.</summary>
         /// <param name="closing">Use the short-walk stop sound instead of the regular step.</param>
         internal void Step(bool closing = false)
         {
-            // Resolve layers only at actual step boundaries, not on every frame.
             if (!moving || settings == null || !settings.Footsteps || Time.timeScale <= 0f)
                 return;
             FootstepSurface surface = settings.DefaultSurface;
+            // Use the first layer override that matches.
             foreach (FootstepLayers row in settings.Surfaces)
                 if (groundLayer >= 0 && (row.Layers.value & 1 << groundLayer) != 0)
                 {
                     surface = row.Surface;
                     break;
                 }
-            // A suppressed request still leaves this walk eligible for a closing footstep.
+            // Count the step only when the audio backend starts it.
             stepPlayed |= StudioAudio.Play(closing ? "sfx_footstepstop" : "sfx_footstep", source, "Surface", surface.ToString()) is { IsPlaying: true };
         }
 
-        /// <summary>Clears the current grounded walk without emitting audio.</summary>
+        /// <summary>Clears walk state and restarts timing for the next walk.</summary>
         internal void ResetSteps()
         {
-            // The interval clock starts fresh when the next walk begins.
             moving = stepPlayed = false;
             nextStep = 0f;
         }
 
-        /// <summary>Records support and filters impact intensity along the actual contact normal.</summary>
+        /// <summary>Records the footstep surface and plays impacts based on speed into the hit.</summary>
         /// <param name="hit">Controller contact from the current Move.</param>
-        /// <param name="velocity">Requested displacement divided by its duration, including gravity.</param>
+        /// <param name="velocity">Requested speed for this move, including gravity.</param>
         /// <param name="supported">Whether the preceding move was already grounded.</param>
         internal void Contact(ControllerColliderHit hit, Vector3 velocity, bool supported)
         {
-            // Persistent ground adhesion is not a landing impact.
+            // Remember ground layers, but skip a landing sound when already grounded.
             if (hit.normal.y > 0.5f)
             {
                 groundLayer = hit.collider.gameObject.layer;
@@ -107,6 +106,7 @@ namespace CatOnASkateboard.PlayerStudio
             }
             if (settings == null || !settings.Collision.Enabled || Time.time < nextImpact)
                 return;
+            // A moving body changes the relative speed at the hit point.
             if (hit.rigidbody != null)
                 velocity -= hit.rigidbody.GetPointVelocity(hit.point);
             float speed = -Vector3.Dot(velocity, hit.normal);

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Resolves typed editor paths and creates independent collection defaults.</summary>
+    /// <summary>Finds and edits fields and lists in preset copies used by Excel Exchange.</summary>
     public static class ExcelPropertyPath
     {
         #region Fields
@@ -18,7 +18,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #region Methods
         #region Metadata
 
-        /// <summary>Caches serializable field declarations, excluding Unity object ownership.</summary>
+        /// <summary>Lists fields that the mapping picker can show for this type.</summary>
         /// <param name="type">Settings or preset type.</param>
         /// <returns>Fields in base-to-derived declaration order.</returns>
         internal static FieldInfo[] Fields(Type type)
@@ -26,6 +26,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             if (declarations.TryGetValue(type, out FieldInfo[] cached))
                 return cached;
             List<FieldInfo> result = new List<FieldInfo>();
+            // Include inherited preset fields and stop before Unity's base object types.
             if (type.BaseType != null && type.BaseType != typeof(UnityEngine.Object)
                 && type.BaseType != typeof(ScriptableObject) && type.BaseType != typeof(MonoBehaviour)
                 && type.BaseType != typeof(Behaviour) && type.BaseType != typeof(Component))
@@ -38,10 +39,11 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return declarations[type] = result.ToArray();
         }
 
-        /// <summary>Finds a serialized member including private fields in a base class.</summary>
+        /// <summary>Finds the field for a path segment, including private fields on base types.</summary>
         /// <param name="type">Managed owner type.</param>
         /// <param name="name">Declared field name.</param>
-        /// <returns>The cached field or an actionable missing-field exception.</returns>
+        /// <returns>The field to read or write.</returns>
+        /// <exception cref="InvalidOperationException">The named field no longer exists on this type.</exception>
         public static FieldInfo Field(Type type, string name)
         {
             if (fields.TryGetValue((type, name), out FieldInfo cached))
@@ -64,9 +66,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 ? type.GetGenericArguments()[0] : null;
         }
 
-        /// <summary>Lists repeated parent paths from outermost to innermost.</summary>
-        /// <param name="path">Logical property or collection path.</param>
-        /// <returns>Prefixes ending with an empty element token.</returns>
+        /// <summary>Lists the collection path at each [] marker from outside to inside.</summary>
+        /// <param name="path">Mapped field or list path.</param>
+        /// <returns>Path prefixes ending at each repeated list.</returns>
         public static string[] Collections(string path)
         {
             List<string> result = new List<string>();
@@ -79,11 +81,11 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Values
 
-        /// <summary>Reads a field or final collection using explicit parent indices.</summary>
-        /// <param name="root">Detached typed document.</param>
-        /// <param name="path">Logical path with empty element tokens.</param>
-        /// <param name="indices">Indices for repeated parents; a final collection needs only its ancestors.</param>
-        /// <returns>The current typed value.</returns>
+        /// <summary>Reads the field, list, or item identified by the path and indices.</summary>
+        /// <param name="root">Preset copy where the path starts.</param>
+        /// <param name="path">Field path with [] at each repeated list.</param>
+        /// <param name="indices">Item indices from the outer list inward. Leave out the last one to get the whole list.</param>
+        /// <returns>Value at the requested location.</returns>
         public static object Get(object root, string path, params int[] indices)
         {
             int cursor = 0;
@@ -99,9 +101,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return root;
         }
 
-        /// <summary>Writes a field and propagates boxed struct changes back to their parents.</summary>
-        /// <param name="root">Detached typed document.</param>
-        /// <param name="path">Logical destination path.</param>
+        /// <summary>Writes a converted cell value into a preset copy.</summary>
+        /// <param name="root">Preset copy where the path starts.</param>
+        /// <param name="path">Field to receive the value.</param>
         /// <param name="value">Converted value matching the declared type.</param>
         /// <param name="indices">Repeated parent indices.</param>
         public static void Set(object root, string path, object value, params int[] indices)
@@ -109,13 +111,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             SetValue(root, path.Split('.'), 0, indices, 0, value);
         }
 
-        /// <summary>Updates one nested value without losing changes to value-type settings.</summary>
-        /// <param name="owner">Current boxed owner.</param>
-        /// <param name="segments">Logical path parts.</param>
+        /// <summary>Writes a nested field and assigns edited structs back to their parents.</summary>
+        /// <param name="owner">Object or boxed struct that owns this path segment.</param>
+        /// <param name="segments">Mapped field path, split at each dot.</param>
         /// <param name="depth">Current path position.</param>
         /// <param name="indices">Collection indices.</param>
         /// <param name="cursor">Next collection index.</param>
-        /// <param name="value">Converted destination value.</param>
+        /// <param name="value">Value to assign at the end of the path.</param>
         private static void SetValue(object owner, string[] segments, int depth, int[] indices, int cursor, object value)
         {
             string segment = segments[depth];
@@ -123,6 +125,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             FieldInfo field = Field(owner.GetType(), repeated ? segment.Substring(0, segment.Length - 2) : segment);
             if (depth + 1 == segments.Length)
             {
+                // A final index writes one list item. Without it, write the field itself.
                 if (repeated && cursor < indices.Length)
                     ((IList)field.GetValue(owner))[indices[cursor]] = value;
                 else
@@ -137,6 +140,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 IList list = (IList)child;
                 object element = list[indices[cursor]];
                 SetValue(element, segments, depth + 1, indices, cursor + 1, value);
+                // Put the element back because reflection edits the boxed copy of a struct.
                 list[indices[cursor]] = element;
             }
             else
@@ -144,9 +148,9 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             field.SetValue(owner, child);
         }
 
-        /// <summary>Rebuilds a collection without copying the last serialized element.</summary>
+        /// <summary>Builds the declared array or list from imported items in order.</summary>
         /// <param name="type">Declared array or list type.</param>
-        /// <param name="elements">Independent typed elements.</param>
+        /// <param name="elements">Typed items to put in the new collection.</param>
         /// <returns>A new container preserving the supplied order.</returns>
         public static object Collection(Type type, IList elements)
         {

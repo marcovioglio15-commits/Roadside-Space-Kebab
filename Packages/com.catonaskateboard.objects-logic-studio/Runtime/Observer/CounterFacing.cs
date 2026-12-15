@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Optionally aligns a saved spatial counter with the gameplay camera.</summary>
+    /// <summary>Turns a world counter to face the gameplay camera.</summary>
     [DisallowMultipleComponent]
     public sealed class CounterFacing : MonoBehaviour
     {
         #region Serialized Fields
 
         [Header("Facing")]
-        [Tooltip("Optional camera. Empty uses the current Observer camera.")]
+        [Tooltip("Camera the counter faces. Leave empty to use the Hover Observer camera.")]
         [SerializeField]
         private Camera view;
 
@@ -17,12 +17,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Methods
 
-        #region Presentation
+        #region Rotation
 
-        /// <summary>Runs only when this optional component is enabled.</summary>
+        /// <summary>Copies the camera rotation after the camera moves.</summary>
         private void LateUpdate()
         {
-            // The observer already caches its active camera.
+            // Use the observer's cached view if no camera was assigned.
             Camera current = view != null ? view : HoverObserver.ActiveView;
             if (current != null)
                 transform.rotation = current.transform.rotation;

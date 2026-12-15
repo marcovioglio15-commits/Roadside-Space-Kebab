@@ -4,19 +4,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows impact thresholds and per-parameter recoil ranges.</summary>
+    /// <summary>Shows Knockback's throw checks and wobble settings.</summary>
     internal static class KnockbackControls
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Draws the response and only the enabled impact modifiers.</summary>
-        /// <param name="settings">Detached Knockback properties.</param>
+        /// <summary>Draws wobble values, impact thresholds, and any enabled filters.</summary>
+        /// <param name="settings">Knockback settings in the draft.</param>
         /// <param name="sections">Foldouts for this interaction.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (sections.Draw("Wobble", "Set fixed values or scale each value with impact.", settings,
+            if (sections.Draw("Wobble", "Set how far and how long the body sways.", settings,
                 "Distance", "Tilt", "Duration", "Cycles", "Damping"))
                 using (new StudioIndentScope())
                 {
@@ -26,7 +26,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Range(settings, "Cycles", 0.5f, 4f);
                     Range(settings, "Damping", 0f, 8f);
                 }
-            if (sections.Draw("Incoming Throw", "Set impact thresholds and optional throw filters.", settings,
+            if (sections.Draw("Incoming Throw", "Choose which throws trigger a wobble.", settings,
                 "ThrowWindow", "MinimumImpact", "MaximumImpact", "VolumeInfluence", "ReferenceVolume", "FilterThrows", "Filter"))
                 using (new StudioIndentScope())
                 {
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
         }
 
-        /// <summary>Shows one fixed value or two sliders in the selected parameter's units.</summary>
+        /// <summary>Draws a fixed value or the impact range for one wobble setting.</summary>
         /// <param name="settings">Properties that own the parameter.</param>
         /// <param name="name">Parameter field name.</param>
         /// <param name="minimum">Slider minimum.</param>
@@ -64,7 +64,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Slider(range.FindPropertyRelative("Value"), minimum, maximum);
         }
 
-        /// <summary>Edits a value using the bounds appropriate to its units.</summary>
+        /// <summary>Writes the wobble slider value only after an edit.</summary>
         /// <param name="value">Serialized motion value.</param>
         /// <param name="minimum">Slider minimum.</param>
         /// <param name="maximum">Slider maximum.</param>

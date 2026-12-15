@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Validates player ownership before Apply and saves managed components to each player's prefab.</summary>
+    /// <summary>Checks which players Apply affects and saves their Player Studio setup to their prefabs.</summary>
     internal sealed class PlayerPrefabConfiguration
     {
         #region State
@@ -20,15 +20,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Preparation
 
-        /// <summary>Collects the loaded players affected by the confirmed asset or explicit setup.</summary>
-        /// <param name="preset">Pending asset values; an empty batch represents scene setup only.</param>
-        /// <param name="camera">Optional explicit camera setup.</param>
-        /// <param name="plan">Receives the validated set of players.</param>
-        /// <param name="warning">Receives an ownership or configuration problem before any writes.</param>
-        /// <returns>True when each affected player can save a complete configuration.</returns>
+        /// <summary>Checks players affected by preset edits or a scene camera draft before Apply writes anything.</summary>
+        /// <param name="preset">Pending preset edits. The batch can be empty for scene-only changes.</param>
+        /// <param name="camera">Scene camera draft, if it is open.</param>
+        /// <param name="plan">Receives the players that Apply will update.</param>
+        /// <param name="warning">Receives the first prefab or settings problem.</param>
+        /// <returns>True when the affected players and their prefabs pass the checks.</returns>
         internal static bool TryPrepare(PlayerPresetBatch preset, PlayerCameraSceneSession camera, out PlayerPrefabConfiguration plan, out string warning)
         {
-            // Discovery is limited to confirmation, not repaint or runtime updates.
+            // Look through loaded scene players, including inactive ones.
             plan = new PlayerPrefabConfiguration();
             warning = string.Empty;
             foreach (PlayerHost host in UnityEngine.Object.FindObjectsByType<PlayerHost>(FindObjectsInactive.Include))
@@ -36,6 +36,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 if (EditorUtility.IsPersistent(host) || !host.gameObject.scene.IsValid()
                     || EditorSceneManager.IsPreviewScene(host.gameObject.scene) || host.MasterPreset == null)
                     continue;
+                // Include the player with an explicit camera draft and players using the affected presets.
                 PlayerMasterPreset master = host.MasterPreset;
                 bool selected = camera != null && camera.HasChanges && camera.Host == host;
                 if (!selected && preset.Find(master) == null && !preset.Affects(master, "bodyPreset", master.BodyPreset)
@@ -46,13 +47,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 if (!PlayerPrefabUtility.TryGetPath(host, out _, out warning)
                     || !preset.TryValidate(master, out warning))
                     return false;
+                // Camera and anchor references must be storable inside the player prefab.
                 PlayerCameraRig rig = host.GetComponent<PlayerCameraRig>();
                 Camera view = camera != null && camera.HasChanges && camera.Host == host ? camera.View : rig != null ? rig.View : null;
                 Transform target = camera != null && camera.HasChanges && camera.Host == host ? camera.Target : rig != null ? rig.Target : null;
                 if (view != null && !view.transform.IsChildOf(host.transform)
                     || target != null && !target.IsChildOf(host.transform))
                 {
-                    warning = "Camera and focus anchor must belong to the player hierarchy so they can be saved in its prefab.";
+                    warning = "Choose a camera and focus anchor inside the player hierarchy so the prefab can save them.";
                     return false;
                 }
                 plan.hosts.Add(host);
@@ -61,11 +63,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Chooses one instance per prefab so propagation cannot invalidate additions on another instance.</summary>
-        /// <param name="preferred">Explicitly edited instance, whose proposed references take precedence.</param>
+        /// <summary>Keeps one scene instance per prefab source so setup is written once.</summary>
+        /// <param name="preferred">Player whose scene camera draft takes priority.</param>
         private void RetainPrefabOwners(PlayerHost preferred)
         {
-            // Validate every instance first, then let Unity propagate the confirmed prefab to its other instances.
+            // Put the edited player first. Unity passes prefab changes to the other instances.
             if (preferred != null && hosts.Remove(preferred))
                 hosts.Insert(0, preferred);
             HashSet<PlayerHost> sources = new HashSet<PlayerHost>();
@@ -81,39 +83,36 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Application
 
-        /// <summary>Captures affected prefab files before hierarchy or camera operations can persist changes.</summary>
-        /// <param name="snapshot">File recovery record for the current confirmation.</param>
+        /// <summary>Backs up each affected prefab before Apply starts writing.</summary>
+        /// <param name="snapshot">File backups for the current Apply.</param>
         internal void CaptureFiles(PlayerPresetSaveSnapshot snapshot)
         {
-            // Prefab ownership and write access have already passed preparation.
             foreach (PlayerHost host in hosts)
                 if (PlayerPrefabUtility.TryGetPath(host, out string path, out _))
                     snapshot.Capture(path);
         }
 
-        /// <summary>Configures root modules before Camera and Tools bind to their dependencies.</summary>
+        /// <summary>Sets up root components before camera and tool links are applied.</summary>
         internal void Configure()
         {
-            // Called inside the common Undo group, after preset values have been confirmed.
             foreach (PlayerHost host in hosts)
                 PlayerRootConfiguration.Apply(host);
         }
 
-        /// <summary>Saves managed additions and properties without applying unrelated instance overrides.</summary>
-        /// <param name="snapshot">Recovery record that also tracks newly created prefab paths.</param>
+        /// <summary>Saves the affected players and tracks new prefab paths for recovery.</summary>
+        /// <param name="snapshot">File backups and paths to remove if Apply fails.</param>
         internal void Save(PlayerPresetSaveSnapshot snapshot)
         {
-            // A previously scene-only player receives a unique prefab only during explicit Apply.
             foreach (PlayerHost host in hosts)
                 Save(host, snapshot);
         }
 
-        /// <summary>Persists one configured player, including camera children and root modules.</summary>
-        /// <param name="host">Scene player whose managed objects have already been configured.</param>
-        /// <param name="snapshot">Recovery record for this synchronous batch.</param>
+        /// <summary>Saves the configured player as a new prefab or updates its source prefab.</summary>
+        /// <param name="host">Scene player to save.</param>
+        /// <param name="snapshot">File recovery record for this Apply.</param>
         private static void Save(PlayerHost host, PlayerPresetSaveSnapshot snapshot)
         {
-            // A new player prefab retains the complete authored hierarchy, including unrelated children.
+            // Scene-only players get a new prefab that includes their full hierarchy.
             if (!PlayerPrefabUtility.TryGetPath(host, out string path, out string warning))
                 throw new InvalidOperationException(warning);
             if (path.Length == 0)
@@ -128,7 +127,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return;
             }
 
-            // Capture every configured component before the first write propagates the prefab to this instance.
+            // Record the configured values before Unity updates the instance from the prefab.
             PlayerCameraRig rig = host.GetComponent<PlayerCameraRig>();
             foreach (Component component in host.GetComponents<Component>())
                 PlayerPrefabProperties.Record(component, host);
@@ -136,7 +135,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 foreach (Component component in rig.View.GetComponents<Component>())
                     PlayerPrefabProperties.Record(component, host);
 
-            // Apply dependencies first so serialized references resolve to their prefab counterparts.
+            // Add camera, model and anchor children before saving references to them.
             if (rig != null && rig.Model != null)
                 PlayerPrefabUtility.ApplyChild(rig.Model.gameObject, path);
             if (rig != null && rig.Target != null)
@@ -144,10 +143,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (rig != null && rig.View != null)
             {
                 PlayerPrefabUtility.ApplyChild(rig.View.gameObject, path);
-                // Save camera pose and lens without applying observers, audio scripts or rendering overrides.
+                // Save the camera pose, lens and enabled states owned by Player Studio.
                 foreach (Component component in rig.View.GetComponents<Component>())
                     PlayerPrefabProperties.Apply(component, host, path);
             }
+            // Add root modules before writing their individual fields.
             foreach (Component component in host.GetComponents<Component>())
                 if (component is PlayerInput || component is PlayerInputBridge || component is PlayerCharacterControllerMotor
                     || component is PlayerCameraRig || component is PlayerTools || component is CharacterController)

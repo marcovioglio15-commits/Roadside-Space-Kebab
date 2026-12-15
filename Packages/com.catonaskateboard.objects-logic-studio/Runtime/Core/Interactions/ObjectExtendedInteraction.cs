@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Identifies contact, dialogue, outline, unlock and assembly feature cards.</summary>
+    /// <summary>Names extended interactions for the workspace and runtime filters.</summary>
     public enum ExtendedInteractionKind { 
         ModifyByContact, 
         Dialogue, 
@@ -25,7 +25,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         TemporaryWeapon
     }
 
-    /// <summary>Shares validation and item ownership for interactions with persistent progress.</summary>
+    /// <summary>Requires an Object Item and exposes validation and scene guides for extended interactions.</summary>
     [RequireComponent(typeof(ObjectItem))]
     public abstract class ObjectExtendedInteraction : ObjectInteraction
     {
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Feature represented by this component.</summary>
         public abstract ExtendedInteractionKind Kind { get; }
-        /// <summary>Whether editor contact and distance guides are requested.</summary>
+        /// <summary>Whether to show the selected interaction's scene guides.</summary>
         public bool DrawGizmos => drawGizmos;
 
         #endregion
@@ -51,9 +51,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks authored dependencies before activation or an editor Apply.</summary>
-        /// <param name="warning">Receives the first actionable configuration issue.</param>
-        /// <returns>True when this feature can run without creating missing dependencies.</returns>
+        /// <summary>Checks configured dependencies before activation or an editor Apply.</summary>
+        /// <param name="warning">First missing or invalid setting.</param>
+        /// <returns>True if the settings and required components pass validation.</returns>
         public abstract bool TryValidate(out string warning);
 
         #endregion

@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Places preset controls beside Unity's native scene viewport and keeps session actions outside scrolling content.</summary>
+    /// <summary>Builds the Player Studio panels around Unity's Scene view and shared Apply footer.</summary>
     internal sealed class PlayerStudioWorkspace
     {
         #region Elements
@@ -30,30 +30,30 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Construction
 
-        /// <summary>Builds Editor-only panels once while retaining the SceneView's own rendering and navigation container.</summary>
-        /// <param name="root">Window root initialized by SceneView.OnEnable.</param>
-        /// <param name="drawControls">Draws the existing IMGUI preset fields inside a scrollable panel.</param>
-        /// <param name="drawTransform">Draws pinned numeric pose fields while the scene handles are being used.</param>
-        /// <param name="apply">Confirms the active preset draft.</param>
-        /// <param name="discard">Abandons only pending preset edits.</param>
-        /// <param name="togglePreview">Changes visibility without replacing the draft or camera.</param>
-        /// <param name="framePlayer">Frames the explicitly chosen scene player.</param>
-        /// <param name="editTransform">Opens the scene player's pose draft and manipulation controls.</param>
+        /// <summary>Builds the layout and reuses the Scene view for the preview.</summary>
+        /// <param name="root">Window root created by SceneView.</param>
+        /// <param name="drawControls">Draws the scrollable preset fields.</param>
+        /// <param name="drawTransform">Draws the Transform fields above the preview.</param>
+        /// <param name="apply">Saves the pending preset and scene edits.</param>
+        /// <param name="discard">Drops the pending preset and scene edits.</param>
+        /// <param name="togglePreview">Opens or closes the preview pane.</param>
+        /// <param name="framePlayer">Frames the selected player.</param>
+        /// <param name="editTransform">Opens or closes the Transform controls.</param>
         /// <param name="toggleModules">Opens or closes the module pane.</param>
         /// <param name="placement">Toggles scene placement above the preview.</param>
         /// <param name="defaults">Stages default slots for the selected player.</param>
-        /// <param name="useSelected">Selects the Hierarchy player without adding a full-width button.</param>
-        /// <param name="createDefault">Creates a complete default player at a chosen prefab destination.</param>
+        /// <param name="useSelected">Opens the player selected in the Hierarchy.</param>
+        /// <param name="createDefault">Creates a default player and saves its prefab.</param>
         /// <param name="quickPlay">Tests current drafts in the dedicated test scene, or stops the active test.</param>
-        /// <param name="synchronize">Stages the saved presets for scene synchronization.</param>
+        /// <param name="synchronize">Prepares the saved presets to apply to the scene.</param>
         /// <param name="showModules">Saved visibility of the module pane.</param>
         /// <param name="showPreview">Saved visibility of the scene pane.</param>
-        /// <param name="drawGame">Draws the actual Quick Play camera in a separate input surface.</param>
+        /// <param name="drawGame">Draws the Quick Play camera when a test runs.</param>
         public PlayerStudioWorkspace(VisualElement root, Action drawControls, Action drawTransform, Action apply, Action discard,
             Action togglePreview, Action framePlayer, Action editTransform, Action toggleModules, Action placement,
             Action defaults, Action useSelected, Action createDefault, Action quickPlay, Action synchronize, bool showModules, bool showPreview, Action drawGame)
         {
-            // SceneView creates this native IMGUI viewport before our workspace is built.
+            // Move the existing Scene view into the preview pane.
             viewport = root.Q<IMGUIContainer>();
             if (viewport == null)
                 throw new InvalidOperationException("Unity did not create the native Scene view viewport.");
@@ -63,23 +63,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             previewVisible = showPreview;
             modulesVisible = showModules;
 
-            // The toolbar reopens a closed pane; no blank placeholder tabs are added.
+            // Keep the menus above the split so either pane can be reopened.
             Toolbar toolbar = new Toolbar();
-            ToolbarMenu viewsMenu = new ToolbarMenu { text = "Views", tooltip = "Open or close the scene preview without changing the draft." };
+            ToolbarMenu viewsMenu = new ToolbarMenu { text = "Views", tooltip = "Show or hide Scene Preview and Modules." };
             viewsMenu.menu.AppendAction("Scene Preview", _ => togglePreview(),
                 _ => previewVisible ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
             viewsMenu.menu.AppendAction("Modules", _ => toggleModules(),
                 _ => modulesVisible ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
             toolbar.Add(viewsMenu);
-            ToolbarMenu playerMenu = new ToolbarMenu { text = "Player", tooltip = "Select a player or stage default configuration slots." };
+            ToolbarMenu playerMenu = new ToolbarMenu { text = "Player", tooltip = "Choose or create a player, or load its presets." };
             playerMenu.menu.AppendAction("Create Default Player…", _ => createDefault());
             playerMenu.menu.AppendAction("Use Selected Player", _ => useSelected());
             playerMenu.menu.AppendAction("Load Default Configuration", _ => defaults());
-            playerMenu.menu.AppendAction("Synchronize/Saved Presets to Scene", _ => synchronize());
+            playerMenu.menu.AppendAction("Load Saved Presets into Draft", _ => synchronize());
             toolbar.Add(playerMenu);
             root.Add(toolbar);
 
-            // The split owns the available height; the footer keeps its own space below it.
+            // Give the remaining height to the split and keep the footer below it.
             split = new TwoPaneSplitView(0, 320f, TwoPaneSplitViewOrientation.Horizontal);
             split.style.flexGrow = 1f;
             split.style.minHeight = 0f;
@@ -100,7 +100,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             controlsPane.Add(controls);
             split.Add(controlsPane);
 
-            // Keep native camera input on the viewport; the surrounding UI never forwards synthetic events.
+            // Use separate views for editing the scene and playing the test.
             VisualElement scenePane = new VisualElement();
             scenePane.style.minWidth = 0f;
             scenePane.style.minHeight = 0f;
@@ -113,19 +113,19 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             quickPlayButton = new ToolbarButton(quickPlay)
             {
                 text = "Quick Play",
-                tooltip = "Test current drafts in the editable Player Test scene without Apply. Stop returns to this workspace."
+                tooltip = "Test the current draft in a copy of Player Test. Stop returns to this workspace."
             };
             sceneToolbar.Add(quickPlayButton);
             ToolbarButton frameButton = new ToolbarButton(framePlayer)
             {
                 text = "Frame Player",
-                tooltip = "Frame the proposed player and visual model together, including their offsets."
+                tooltip = "Fit the player and its draft capsule in the preview."
             };
             frameButton.style.marginLeft = StyleKeyword.Auto;
             sceneToolbar.Add(frameButton);
-            sceneToolbar.Add(new ToolbarButton(editTransform) { text = "Edit Transform", tooltip = "Show or hide player and visual pose fields. The scene changes only after Apply." });
-            sceneToolbar.Add(new ToolbarButton(placement) { text = "Scene Placement", tooltip = "Show or hide creation settings above the preview." });
-            sceneToolbar.Add(new ToolbarButton(togglePreview) { text = "Close", tooltip = "Close this pane while retaining the draft and view." });
+            sceneToolbar.Add(new ToolbarButton(editTransform) { text = "Edit Transform", tooltip = "Show or hide the player's draft Transform fields." });
+            sceneToolbar.Add(new ToolbarButton(placement) { text = "Scene Placement", tooltip = "Show settings for placing a player in a saved scene." });
+            sceneToolbar.Add(new ToolbarButton(togglePreview) { text = "Close", tooltip = "Hide the preview. Reopen it from Views." });
             scenePane.Add(sceneToolbar);
             transformScroll = new ScrollView(ScrollViewMode.Vertical);
             transformScroll.style.maxHeight = 270f;
@@ -133,7 +133,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             transformScroll.style.minHeight = 0f;
             transformScroll.Add(transformPanel);
             scenePane.Add(transformScroll);
-            // Override SceneView's absolute viewport style so it cannot cover this pane's toolbar.
+            // Let the Scene view fill the space below its toolbar.
             viewport.style.position = Position.Relative;
             viewport.style.top = StyleKeyword.Auto;
             viewport.style.bottom = StyleKeyword.Auto;
@@ -152,7 +152,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             split.Add(scenePane);
             root.Add(split);
 
-            // Warning text can wrap, but it cannot displace the always-visible action row.
+            // Limit the warning height so Apply and Discard stay visible.
             VisualElement footer = new VisualElement();
             footer.style.flexShrink = 0f;
             footer.style.paddingLeft = 6f;
@@ -168,26 +168,25 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             VisualElement actions = new VisualElement();
             actions.style.flexDirection = FlexDirection.Row;
             actions.style.flexShrink = 0f;
-            applyButton = CreateAction("Apply", "Confirm the active preset and Transform drafts together, then update affected native controllers.", apply);
-            discardButton = CreateAction("Discard", "Discard all pending session edits. Use Unity Undo (Ctrl+Z) to undo only the last edit.", discard);
+            applyButton = CreateAction("Apply", "Save the pending preset and scene edits together.", apply);
+            discardButton = CreateAction("Discard", "Drop all pending edits and reload the saved values.", discard);
             actions.Add(applyButton);
             actions.Add(discardButton);
             footer.Add(actions);
             root.Add(footer);
 
-            // Native split persistence handles docking; only the arrangement changes in narrow windows.
+            // Change the split direction when the window becomes too narrow for side-by-side panes.
             root.RegisterCallback<GeometryChangedEvent>(HandleGeometryChanged);
             SetPreviewVisible(showPreview);
         }
 
-        /// <summary>Creates one fixed-height session button outside the scrolling controls.</summary>
+        /// <summary>Creates a footer button that shares the row width with the other action.</summary>
         /// <param name="text">Visible action name.</param>
-        /// <param name="tooltip">Explains the action's write or discard scope.</param>
-        /// <param name="clicked">Action invoked by a deliberate click.</param>
-        /// <returns>A session action sharing the full footer width equally with the other action.</returns>
+        /// <param name="tooltip">Tooltip to show on hover.</param>
+        /// <param name="clicked">Callback to run when clicked.</param>
+        /// <returns>The sized footer button.</returns>
         private static Button CreateAction(string text, string tooltip, Action clicked)
         {
-            // UI Toolkit lays out both buttons even when no source has been selected yet.
             Button button = new Button(clicked) { text = text, tooltip = tooltip };
             button.style.height = 26f;
             button.style.flexGrow = 1f;
@@ -195,9 +194,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return button;
         }
 
-        /// <summary>Measures fields against their own pane instead of the Scene view's full width.</summary>
+        /// <summary>Wraps IMGUI fields so their layout uses the width of their own pane.</summary>
         /// <param name="draw">Draws the controls shown in the pane.</param>
-        /// <returns>The IMGUI container retaining that drawing callback.</returns>
+        /// <returns>The IMGUI container for the controls.</returns>
         private static IMGUIContainer FieldPane(Action draw)
         {
             IMGUIContainer pane = new IMGUIContainer();
@@ -213,7 +212,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region State
 
-        /// <summary>Updates the preview test action only when ordinary window state is refreshed.</summary>
+        /// <summary>Switches between the Scene view and the Quick Play view.</summary>
         /// <param name="available">Whether a configuration can currently start a test.</param>
         internal void UpdateQuickPlay(bool available)
         {
@@ -224,11 +223,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             gameViewport.style.display = running ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>Copies current splitter and scrolling positions into a durable workspace snapshot.</summary>
+        /// <summary>Saves the current split size and scroll offsets in the workspace snapshot.</summary>
         /// <param name="snapshot">Snapshot receiving the current layout.</param>
         internal void Capture(PlayerWorkspaceStore.Snapshot snapshot)
         {
-            // Read resolved geometry after layout, not the splitter's initial default.
+            // Read the actual split size only while both panes are visible.
             if (previewVisible && modulesVisible && split.fixedPane != null)
                 snapshot.Split = split.orientation == TwoPaneSplitViewOrientation.Horizontal
                 ? split.fixedPane.resolvedStyle.width : split.fixedPane.resolvedStyle.height;
@@ -240,7 +239,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="snapshot">Previously captured layout.</param>
         internal void Restore(PlayerWorkspaceStore.Snapshot snapshot)
         {
-            // Delay one UI layout pass so view-data restoration cannot overwrite the saved offsets.
+            // Wait one layout pass so saved offsets survive UI Toolkit's own view restore.
             controls.schedule.Execute(() =>
             {
                 if (float.IsFinite(snapshot.Split) && snapshot.Split > 0f)
@@ -257,13 +256,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         }
 
 
-        /// <summary>Refreshes action availability without rebuilding the UI or changing the scene.</summary>
-        /// <param name="canApply">Whether current mode, target and draft permit confirmation.</param>
+        /// <summary>Updates the footer buttons and shows the current warning.</summary>
+        /// <param name="canApply">Whether Apply can run.</param>
         /// <param name="canDiscard">Whether Edit mode has an open or pending session.</param>
-        /// <param name="warning">Only the highest-priority problem; the tooltip retains its complete text.</param>
+        /// <param name="warning">Warning to show in the label and tooltip, or empty to hide it.</param>
         public void UpdateActions(bool canApply, bool canDiscard, string warning)
         {
-            // A warning changes presentation only; validation remains in the Apply path.
             applyButton.SetEnabled(canApply);
             discardButton.SetEnabled(canDiscard);
             warningLabel.text = warning;
@@ -271,28 +269,26 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             warningLabel.style.display = warning.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        /// <summary>Closes or reopens the embedded viewport without destroying its native camera or session.</summary>
+        /// <summary>Shows or hides the scene preview pane.</summary>
         /// <param name="visible">Whether the scene pane should receive space and input.</param>
         public void SetPreviewVisible(bool visible)
         {
-            // Keep the toolbar and footer available even if both content panes are hidden.
             previewVisible = visible;
             RefreshVisibility();
         }
 
-        /// <summary>Hides module controls without discarding data or altering the scene camera.</summary>
+        /// <summary>Shows or hides the module controls pane.</summary>
         /// <param name="visible">Whether the module pane receives layout space.</param>
         public void SetModulesVisible(bool visible)
         {
-            // Both panes can be reopened through the persistent Views toolbar.
             modulesVisible = visible;
             RefreshVisibility();
         }
 
-        /// <summary>Applies the pair of visibility flags without destroying either pane.</summary>
+        /// <summary>Updates the split to show whichever panes are open.</summary>
         private void RefreshVisibility()
         {
-            // Uncollapse first to clear the previous splitter state before switching sides.
+            // Open both sides before hiding the requested pane.
             split.style.display = previewVisible || modulesVisible ? DisplayStyle.Flex : DisplayStyle.None;
             split.UnCollapse();
             if (!modulesVisible)
@@ -305,7 +301,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <param name="change">New workspace geometry provided by UI Toolkit.</param>
         private void HandleGeometryChanged(GeometryChangedEvent change)
         {
-            // Avoid rebuilding panels or resetting navigation when the window is resized.
+            // Keep the existing panes and update only the split direction and size.
             TwoPaneSplitViewOrientation orientation = change.newRect.width >= 720f
                 ? TwoPaneSplitViewOrientation.Horizontal : TwoPaneSplitViewOrientation.Vertical;
             if (split.orientation == orientation)

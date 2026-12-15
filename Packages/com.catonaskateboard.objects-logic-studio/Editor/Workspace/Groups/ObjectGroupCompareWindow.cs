@@ -5,12 +5,13 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows field differences between a local group proposal and its reusable preset.</summary>
+    /// <summary>Shows what a group preset or a prefab import would change.</summary>
     internal sealed class ObjectGroupCompareWindow : EditorWindow
     {
         #region Fields
 
-        [Tooltip("Differences between the preset and the local group.")]
+        [Header("Comparison")]
+        [Tooltip("Before and after values for the settings that differ.")]
         [SerializeField]
         private string[] differences = Array.Empty<string>();
         [Tooltip("Scroll position in the comparison.")]
@@ -23,8 +24,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Comparison
 
-        /// <summary>Captures a comparison without importing values or changing either source.</summary>
-        /// <param name="document">Local group proposal.</param>
+        /// <summary>Compares a group preset with the open group draft.</summary>
+        /// <param name="document">Draft containing the open group.</param>
         /// <param name="group">Settings group being compared.</param>
         /// <param name="preset">Saved group preset.</param>
         internal static void Open(ObjectWorkspace document, ObjectGroupInfo group, ObjectGroupPreset preset)
@@ -47,7 +48,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             window.Show();
         }
 
-        /// <summary>Shows the applied component beside the isolated result of a master import.</summary>
+        /// <summary>Compares a prefab component with the import preview.</summary>
         /// <param name="current">Existing component, or null for an addition.</param>
         /// <param name="proposed">Validated component from the import preview.</param>
         internal static void Open(Component current, Component proposed)
@@ -63,7 +64,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ObjectComponentPreset after = ObjectPresetCapture.Component(proposed, proposed.transform.root);
                 foreach (ObjectPresetValue field in after.Fields)
                 {
-                    ObjectPresetValue original = System.Array.Find(before.Fields, candidate => candidate.Name == field.Name);
+                    ObjectPresetValue original = Array.Find(before.Fields, candidate => candidate.Name == field.Name);
                     if (original != null)
                         Compare(original, field, string.Empty, rows);
                 }
@@ -73,14 +74,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             window.Show();
         }
 
-        /// <summary>Lists changed leaf fields instead of printing serialized implementation data.</summary>
-        /// <param name="preset">Saved field value.</param>
-        /// <param name="local">Pending local value.</param>
-        /// <param name="parent">Readable parent label.</param>
-        /// <param name="rows">List receiving differences.</param>
+        /// <summary>Finds changed values inside a settings block for the comparison list.</summary>
+        /// <param name="preset">Value in the preset or prefab.</param>
+        /// <param name="local">Value in the draft or import preview.</param>
+        /// <param name="parent">Label of the containing settings block.</param>
+        /// <param name="rows">List that receives changed values.</param>
         private static void Compare(ObjectPresetValue preset, ObjectPresetValue local, string parent, List<string> rows)
         {
-            // Local references compare by explicit hierarchy slot rather than temporary preview file IDs.
+            // Compare local links by their place in the hierarchy. Preview copies have different file IDs.
             if (preset.Link is { Local: true } && local.Link is { Local: true })
             {
                 preset.Link.SourceGuid = local.Link.SourceGuid = string.Empty;
@@ -98,9 +99,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             rows.Add(label + "\nBefore: " + Value(preset) + "    After: " + Value(local));
         }
 
-        /// <summary>Formats a short field value for a before-and-after row.</summary>
-        /// <param name="value">Saved or local field.</param>
-        /// <returns>A brief value label.</returns>
+        /// <summary>Formats a setting for the comparison list.</summary>
+        /// <param name="value">Field value to display.</param>
+        /// <returns>Display text for the value or a short change label.</returns>
         private static string Value(ObjectPresetValue value)
         {
             if (value.Array)
@@ -123,7 +124,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Drawing
 
-        /// <summary>Displays the captured comparison without live writes.</summary>
+        /// <summary>Draws the saved comparison rows.</summary>
         private void OnGUI()
         {
             scroll = EditorGUILayout.BeginScrollView(scroll);

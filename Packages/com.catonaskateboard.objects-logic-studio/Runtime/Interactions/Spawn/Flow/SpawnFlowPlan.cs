@@ -4,48 +4,48 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Defines the ordered days and scene transitions owned by one Spawn Management flow.</summary>
+    /// <summary>Sets the day order, scenes and fades for one Day Flow.</summary>
     [CreateAssetMenu(menuName = "Objects Logic Studio/Day Flow Plan", fileName = "DayFlowPlan")]
     public sealed class SpawnFlowPlan : MenuTransitionProfile
     {
         #region Fields
 
         [Header("Days")]
-        [Tooltip("Ordered days. Each scene runs its own spawn count and step selection.")]
+        [Tooltip("Days in play order. Each day has a scene and a visit list.")]
         public SpawnFlowDay[] Days = Array.Empty<SpawnFlowDay>();
-        [Tooltip("Return to the first day after the last one. Otherwise load Main Menu.")]
+        [Tooltip("After the last day, start the first day again. Turn off to load Main Menu.")]
         public bool Loop = true;
-        [Tooltip("When consecutive days use the current scene, preserve it and return the player to the initial pose under the black fade. Different scene destinations still load normally.")]
+        [Tooltip("Keep the scene loaded if the next day uses it. Reset the player's position while the screen is black.")]
         public bool PreserveScene = true;
-        [Tooltip("Scene loaded after the final day when Loop is disabled.")]
+        [Tooltip("Scene opened after the last day when Loop is off.")]
         public string MainMenu = string.Empty;
-        [Tooltip("Optional pause-menu scene loaded additively for every day.")]
+        [Tooltip("Pause menu scene to load alongside each day's gameplay scene.")]
         public string PauseScene = string.Empty;
         [Header("Black Fade")]
-        [Tooltip("Unscaled seconds to cover the current scene with black.")]
+        [Tooltip("Seconds to fade to black, even while the game is paused.")]
         [Range(0f, 5f)]
         public float FadeOut = 0.5f;
-        [Tooltip("Minimum unscaled seconds held at black after the destination loads.")]
+        [Tooltip("Minimum seconds the screen stays black after the next scene is ready.")]
         [Range(0f, 10f)]
         public float BlackDelay = 0.2f;
-        [Tooltip("Unscaled seconds to reveal the destination scene.")]
+        [Tooltip("Seconds to fade in from black, even while the game is paused.")]
         [Range(0f, 5f)]
         public float FadeIn = 0.5f;
         [Header("Randomness")]
-        [Tooltip("Use a repeatable stream for counts and step selection throughout the run.")]
+        [Tooltip("Start from the same random seed each time you play.")]
         public bool FixedSeed;
-        [Tooltip("Seed used when Fixed Seed is enabled.")]
+        [Tooltip("Seed for repeatable visitor counts and visit order.")]
         public int Seed = 1;
 
         #endregion
 
         #region Properties
 
-        /// <summary>Shares the same fade-out timing with the main menu's Play command.</summary>
+        /// <summary>Fade-to-black time also used by the main menu's Play command.</summary>
         public override float FadeOutSeconds => FadeOut;
-        /// <summary>Shares the same black hold timing with the main menu's Play command.</summary>
+        /// <summary>Black screen hold also used by the main menu's Play command.</summary>
         public override float BlackSeconds => BlackDelay;
-        /// <summary>Shares the same reveal timing with the main menu's Play command.</summary>
+        /// <summary>Fade-in time also used by the main menu's Play command.</summary>
         public override float FadeInSeconds => FadeIn;
 
         #endregion
@@ -53,31 +53,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks the complete plan without changing authored values.</summary>
-        /// <param name="warning">Receives the first missing scene, step or invalid duration.</param>
-        /// <returns>True when every day can run.</returns>
+        /// <summary>Checks the fade times and every day before starting the schedule.</summary>
+        /// <param name="warning">First missing or invalid day or scene setting.</param>
+        /// <returns>True if the plan settings pass. The manager checks build scenes separately.</returns>
         public bool TryValidate(out string warning)
         {
-            // Build availability is checked separately so assets can be authored before scene registration.
             warning = "Add at least one day and assign Main Menu when Loop is disabled.";
             if (Days == null || Days.Length == 0 || !Loop && string.IsNullOrWhiteSpace(MainMenu))
                 return false;
-            warning = "Fade durations and Black Delay must be finite and nonnegative.";
+            warning = "Set the fade times and Black Delay to finite values of 0 or more.";
             if (!Duration(FadeOut) || !Duration(FadeIn) || !Duration(BlackDelay))
                 return false;
+            // Report the missing entry even if the previous day passed.
             foreach (SpawnFlowDay day in Days)
+            {
+                warning = "Configure every day in the plan.";
                 if (day == null || !day.TryValidate(out warning))
                     return false;
+            }
             warning = string.Empty;
             return true;
         }
 
-        /// <summary>Checks timing shared by delays and transform keyframes.</summary>
-        /// <param name="value">Authored number of seconds.</param>
-        /// <returns>True for a finite nonnegative duration.</returns>
+        /// <summary>Checks a delay or duration that can be zero for an immediate step.</summary>
+        /// <param name="value">Configured number of seconds.</param>
+        /// <returns>True if the value is finite and at least zero.</returns>
         internal static bool Duration(float value)
         {
-            // Zero explicitly requests an immediate authored transition.
             return float.IsFinite(value) && value >= 0f;
         }
 
@@ -85,41 +87,41 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Configures one day's spawn budget and reusable ordered or random step templates.</summary>
+    /// <summary>Sets one day's scene, visit limit and visitor choices.</summary>
     [Serializable]
     public sealed class SpawnFlowDay
     {
         #region Fields
 
         [Header("Day")]
-        [Tooltip("Day name shown in the plan editor and scene gizmos.")]
+        [Tooltip("Name shown for the day in the editor and Scene view.")]
         public string Name = "Day";
-        [Tooltip("Gameplay scene for this day, selected through the scene picker.")]
+        [Tooltip("Gameplay scene where this day's visits take place.")]
         public string Scene = string.Empty;
-        [Tooltip("Wait for the selected scene interaction to complete after day start before starting the first spawn delay.")]
+        [Tooltip("Wait for the start card to complete before counting the first visitor's delay.")]
         public bool WaitBeforeFirstSpawn;
-        [Tooltip("Interaction in this day's gameplay scene whose completion opens the first spawn.")]
+        [Tooltip("Scene card that must complete before the first visitor.")]
         public SceneInteractionReference StartInteraction = new SceneInteractionReference();
-        [Tooltip("Animate scene Trigger Animations back to their initial state using Auto Return Duration and Rotation, even with Auto Return disabled. Day completion waits for every return; no interaction events are emitted.")]
+        [Tooltip("Choose which Trigger Animations return to their starting pose before the day changes.")]
         public DayAnimationReset ResetAnimations;
-        [Tooltip("Exact scene Trigger Animations reset when Selected is chosen.")]
+        [Tooltip("Scene animations to return when Reset Animations is Selected.")]
         public SceneInteractionReference[] AnimationsToReset = Array.Empty<SceneInteractionReference>();
-        [Tooltip("Choose the spawn count once at day start, including both range endpoints.")]
+        [Tooltip("Pick the visit count when the day starts, including either limit.")]
         public bool RandomCount;
-        [Tooltip("Spawn Count ends after the configured visits. Timer stops new spawns after Day Duration and ends after the current visit finishes. No timer UI is created.")]
+        [Tooltip("Finish after a visit count or stop admitting visitors when time runs out.")]
         public DayLengthMode LengthMode;
-        [Tooltip("Scaled seconds from opening the first-spawn gate, including spawn delays, arrivals and visits. Pause stops the timer. An active visitor finishes normally after expiry.")]
+        [Tooltip("Seconds to admit visitors after the day can start. Pause stops the timer. The current visitor can finish.")]
         [Range(1f, 3600f)]
         public float DayDuration = 300f;
-        [Tooltip("Number of completed spawn steps before the day ends.")]
+        [Tooltip("Number of visits to finish before the day ends.")]
         public int Count = 1;
-        [Tooltip("Smallest number of spawn steps for this day.")]
+        [Tooltip("Smallest count Random Count can choose.")]
         public int Minimum = 1;
-        [Tooltip("Largest number of spawn steps for this day, inclusive.")]
+        [Tooltip("Largest count Random Count can choose.")]
         public int Maximum = 3;
-        [Tooltip("Sequence repeats the authored list until the count is reached. Random modes draw a template for each spawn.")]
+        [Tooltip("Sequence follows the list in order. Random modes pick a step for each visitor.")]
         public SpawnSelection Selection = SpawnSelection.Sequence;
-        [Tooltip("Spawn templates, each with its own prefab, completion interaction and animation paths.")]
+        [Tooltip("Visitor prefabs, movement and completion conditions for this day.")]
         public SpawnFlowStep[] Steps = Array.Empty<SpawnFlowStep>();
 
         #endregion
@@ -127,12 +129,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks count limits and every template participating in this day.</summary>
-        /// <param name="warning">Receives the first invalid day setting.</param>
-        /// <returns>True when the day can select and complete its requested spawns.</returns>
+        /// <summary>Checks the day's length, scene links and every visit step.</summary>
+        /// <param name="warning">First invalid day setting or visit step.</param>
+        /// <returns>True if the day can choose and run its visits.</returns>
         public bool TryValidate(out string warning)
         {
-            // Counts are positive; an empty day cannot cause an endless scene-loading loop.
             warning = "Each day needs a scene, positive spawn counts and at least one step.";
             if (string.IsNullOrWhiteSpace(Scene) || Steps == null || Steps.Length == 0
                 || LengthMode == DayLengthMode.SpawnCount && (RandomCount ? Minimum <= 0 || Maximum < Minimum || Maximum == int.MaxValue : Count <= 0))
@@ -160,6 +161,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bool weighted = false;
             foreach (SpawnFlowStep step in Steps)
             {
+                warning = "Configure every visit step for this day.";
                 if (step == null || !step.TryValidate(out warning))
                     return false;
                 weighted |= step.Weight > 0f;
@@ -172,9 +174,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Selects which scene animations return to their initial endpoint when a day finishes.</summary>
+    /// <summary>Chooses which scene animations return to their starting pose at day end.</summary>
     public enum DayAnimationReset { None, All, Selected }
 
-    /// <summary>Chooses a fixed visit budget or a hidden timed window for admitting new visitors.</summary>
+    /// <summary>Chooses whether a day admits visitors by count or by time.</summary>
     public enum DayLengthMode { SpawnCount, Timer }
 }

@@ -9,28 +9,29 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors a single scene Canvas and reusable panels through explicit editor actions.</summary>
+    /// <summary>Creates or selects the shared gameplay Canvas from the editor.</summary>
     internal static class ObjectSceneHudAuthoring
     {
         #region Methods
 
         #region Scene Tools
 
-        /// <summary>Shows the current scene HUD or creates its complete hierarchy before Play.</summary>
-        /// <param name="observer">Scene or prefab observer being configured.</param>
+        /// <summary>Adds the button to select or create the scene HUD before Play.</summary>
+        /// <param name="observer">Observer whose scene should contain the HUD.</param>
         internal static void Draw(HoverObserver observer)
         {
-            // Prefab observers discover scene UI at runtime, so their assets contain no graphics.
+            // Use the active scene when the observer is in a prefab asset.
             Scene scene = observer != null && !EditorUtility.IsPersistent(observer)
                 ? observer.gameObject.scene : SceneManager.GetActiveScene();
             using (new EditorGUI.DisabledScope(!scene.IsValid() || !scene.isLoaded || PrefabStageUtility.GetCurrentPrefabStage() != null))
             {
                 ObjectSceneHud hud = Find(scene);
                 if (!StudioButton.Draw(new GUIContent(hud != null ? "Select Scene HUD" : "Create Scene HUD",
-                    "Use one saved Canvas for Hover, Dialogue, Assembly and the centered cursor. Keep it in the gameplay scene.")))
+                    "Use one scene Canvas for hover, dialogue, assembly, and the cursor.")))
                     return;
                 if (hud == null)
                 {
+                    // Record the whole hierarchy as one undoable creation.
                     hud = Build();
                     SceneManager.MoveGameObjectToScene(hud.gameObject, scene);
                     Undo.RegisterCreatedObjectUndo(hud.gameObject, "Create shared scene HUD");
@@ -41,9 +42,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Finds an already authored HUD only within the requested scene.</summary>
+        /// <summary>Finds the first Scene HUD in the requested scene, including inactive objects.</summary>
         /// <param name="scene">Loaded gameplay scene.</param>
-        /// <returns>The existing HUD, or null when setup is still required.</returns>
+        /// <returns>The HUD to select, or null when none exists.</returns>
         internal static ObjectSceneHud Find(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)
@@ -61,8 +62,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Construction
 
-        /// <summary>Builds editable shared UI; callers save it in a scene or reusable scene-UI prefab.</summary>
-        /// <returns>The complete scene HUD with one Canvas and all runtime references assigned.</returns>
+        /// <summary>Builds the Canvas, panels, and fade for use in a scene or prefab.</summary>
+        /// <returns>Scene HUD with its panel and cursor references assigned.</returns>
         internal static ObjectSceneHud Build()
         {
             RectTransform root = ObjectUiAuthoring.CreateRect("Gameplay UI", null);
@@ -74,6 +75,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
             root.gameObject.AddComponent<GraphicRaycaster>();
+            // Keep the panels and cursor under the same scaled Canvas.
             HoverLabel hover = HoverAuthoring.BuildLabel(root, canvas);
             DialogueHud dialogue = DialogueAuthoring.Build(root, canvas);
             AssemblyChargeHud assembly = AssemblyHudAuthoring.Build(root, canvas);
@@ -84,7 +86,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             OrderTimerHud orderTimer = OrderTimerHudAuthoring.Build(root, canvas);
             CreateTransition(root);
 
-            // References are serialized now; runtime never repairs or constructs the UI hierarchy.
+            // Save the links that the Hover Observer will use in Play.
             ObjectSceneHud hud = root.gameObject.AddComponent<ObjectSceneHud>();
             using SerializedObject data = new SerializedObject(hud);
             data.FindProperty("hover").objectReferenceValue = hover;
@@ -96,9 +98,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return hud;
         }
 
-        /// <summary>Adds the shared black panel above existing content without another Canvas.</summary>
-        /// <param name="parent">Existing scene Canvas or a full-screen branch beneath it.</param>
-        /// <returns>The authored transition panel used by persistent day controllers.</returns>
+        /// <summary>Adds the shared fade over the gameplay HUD for day changes and transitions.</summary>
+        /// <param name="parent">Canvas or full-screen child that holds the fade.</param>
+        /// <returns>Black fade panel that starts transparent.</returns>
         internal static MenuTransitionOverlay CreateTransition(Transform parent)
         {
             RectTransform black = ObjectUiAuthoring.CreateRect("Scene Fade", parent);

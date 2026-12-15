@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Temporarily hides ingredient geometry while preserving renderer and LOD configuration.</summary>
+    /// <summary>Hides ingredient meshes while the product shows its completed mesh.</summary>
     internal sealed class AssemblyPartVisibility
     {
         #region State
@@ -18,11 +18,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Visibility
 
-        /// <summary>Caches geometry once when a completed product first replaces this ingredient's visuals.</summary>
+        /// <summary>Finds the ingredient renderers when a completed product first hides them.</summary>
         /// <param name="root">Inserted ingredient root.</param>
         internal AssemblyPartVisibility(Transform root)
         {
-            // Effects keep their own lifetime and never join the ingredient visibility group.
+            // Leave effects visible so they can finish normally.
             List<Renderer> geometry = new List<Renderer>();
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                 if (renderer is MeshRenderer or SkinnedMeshRenderer
@@ -32,11 +32,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             suppressed = new bool[renderers.Length];
         }
 
-        /// <summary>Changes only rendering suppression at completion, rollback or detachment boundaries.</summary>
+        /// <summary>Hides or restores the ingredient renderers when completion changes or the part detaches.</summary>
         /// <param name="value">Whether the final product mesh currently replaces ingredient geometry.</param>
         internal void SetHidden(bool value)
         {
-            // Repeated completion checks must not overwrite the original visibility snapshot.
+            // Save the previous visibility only when entering the hidden state.
             if (hidden == value)
                 return;
             hidden = value;

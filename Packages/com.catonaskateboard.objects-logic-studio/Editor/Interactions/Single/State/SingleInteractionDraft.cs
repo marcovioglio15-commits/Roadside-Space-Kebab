@@ -4,45 +4,45 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Stores a detached proposal for one Grab, Drop or Throw card.</summary>
+    /// <summary>Stores the pending settings for one single-interaction card.</summary>
     [Serializable]
     internal sealed class SingleInteractionDraft
     {
         #region Fields
 
         [Header("Binding")]
-        [Tooltip("Name shown on this feature's card.")]
+        [Tooltip("Name shown on this card.")]
         public string Name = string.Empty;
-        [Tooltip("Allow this feature to participate in runtime interaction selection.")]
+        [Tooltip("Allow the card to run during Play.")]
         public bool Enabled = true;
-        [Tooltip("Button action from the player's Input Actions asset. The action's map is managed by PlayerInput.")]
+        [Tooltip("Button from the player's Input Actions asset. PlayerInput manages its action map.")]
         public InputActionReference Action;
         [Tooltip("Show grab targeting and throw trajectory guides when this object is selected.")]
         public bool DrawGizmos = true;
         [Header("Configuration")]
         [Tooltip("Grab targeting, carry pose and collision settings.")]
         public GrabSettings Grab = new GrabSettings();
-        [Tooltip("Body and surface response for the selected Drop or Throw.")]
+        [Tooltip("Rigidbody and surface settings used by Drop or Throw.")]
         public ReleaseSettings Release = new ReleaseSettings();
         [Tooltip("Launch strength, direction and spin for Throw.")]
         public ThrowSettings Throw = new ThrowSettings();
 
-        [Tooltip("Prefab supply or recovery from a linked Container.")]
+        [Tooltip("Supply, outlets and optional linked container.")]
         public DispenserSettings Dispenser = new DispenserSettings();
-        [Tooltip("Accepted flags, capacity and retained item appearance.")]
+        [Tooltip("Accepted items, capacity and how the contents are shown.")]
         public ContainerSettings Container = new ContainerSettings();
-        [Tooltip("Two local transform endpoints with configurable rotation directions.")]
+        [Tooltip("Start and end poses for Trigger Animation.")]
         public TriggerAnimationSettings TriggerAnimation = new TriggerAnimationSettings();
-        [Tooltip("Contact policy, flag-specific impulses and optional ejected-object lifetime.")]
+        [Tooltip("Target filters, launch or pull settings and optional lifetime after ejection.")]
         public EjectSettings Eject = new EjectSettings();
 
-        [Tooltip("Independent optional start effect retained on this exact interaction, including its own prefab and timing.")]
+        [Tooltip("Effect prefab and timing for this card's start.")]
         public InteractionVfxSettings VisualEffect = new InteractionVfxSettings();
 
-        [Tooltip("Optional item flag change retained independently of reusable settings presets.")]
+        [Tooltip("Optional flag change saved on this card.")]
         public InteractionFlagChange FlagChange = new InteractionFlagChange();
 
-        [Tooltip("Allowed active tools, independent of the interaction's action binding.")]
+        [Tooltip("Tools that can use this card.")]
         public InteractionToolRequirement ToolRequirement = new InteractionToolRequirement();
 
         #endregion
@@ -51,9 +51,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Snapshot
 
-        /// <summary>Uses the proposed mode when deciding whether to show and validate an input binding.</summary>
-        /// <param name="kind">Selected interaction family.</param>
-        /// <returns>True when this proposal requires its own Button action.</returns>
+        /// <summary>Checks if the card's selected mode needs a button.</summary>
+        /// <param name="kind">Type of card being edited.</param>
+        /// <returns>True if the tool should show and validate the button.</returns>
         internal bool UsesInput(SingleInteractionKind kind)
         {
             return kind switch
@@ -64,12 +64,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             };
         }
 
-        /// <summary>Copies the applied feature into a proposal without retaining mutable configuration objects.</summary>
-        /// <param name="feature">Selected component, or null for an empty card selection.</param>
-        /// <returns>A detached snapshot with native asset references retained.</returns>
+        /// <summary>Copies the saved card settings so the workspace can edit them before Apply.</summary>
+        /// <param name="feature">Card to copy, or null for an empty selection.</param>
+        /// <returns>New draft with the relevant settings and asset references.</returns>
         internal static SingleInteractionDraft Capture(ObjectSingleInteraction feature)
         {
-            // The unused settings remain defaults so each card stores only its own meaningful proposal.
             SingleInteractionDraft draft = new SingleInteractionDraft();
             if (feature == null)
                 return draft;
@@ -79,6 +78,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             draft.Name = feature.InteractionName;
             draft.Enabled = feature.enabled;
             draft.Action = feature.Action;
+            // Copy only the settings used by the selected card.
             switch (feature)
             {
                 case ObjectTriggerAnimation animation:
@@ -110,12 +110,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Validation
 
-        /// <summary>Resolves automatic effect timing from the current detached settings.</summary>
-        /// <param name="kind">Feature represented by this draft.</param>
-        /// <returns>Positive predefined duration, or zero when timing must remain manual.</returns>
+        /// <summary>Gets the card duration that its visual effect can follow.</summary>
+        /// <param name="kind">Type of card being edited.</param>
+        /// <returns>Grab transition or animation time, or zero when the effect needs its own time.</returns>
         internal float VfxDuration(SingleInteractionKind kind)
         {
-            // Unused feature payloads never determine the selected card's timing.
             return kind switch
             {
                 SingleInteractionKind.Grab when Grab != null && !Grab.Instant => Grab.TransitionDuration,
@@ -124,13 +123,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             };
         }
 
-        /// <summary>Validates the proposal against the existing object without editing its components.</summary>
+        /// <summary>Checks the draft settings against the dependencies on the saved object.</summary>
         /// <param name="feature">Applied component that will receive this proposal.</param>
-        /// <param name="warning">Receives the first dependency, input or settings conflict.</param>
-        /// <returns>True when Apply can commit this feature safely.</returns>
+        /// <param name="warning">First dependency, button or setting to fix.</param>
+        /// <returns>True if Apply can save the card.</returns>
         internal bool TryValidate(ObjectSingleInteraction feature, out string warning)
         {
-            // Disabling Grab while release features remain enabled would silently disable their purpose.
+            // Drop and Throw still need Grab when their own cards are enabled.
             warning = string.Empty;
             if (!Enabled)
             {
@@ -143,11 +142,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         }
                 return true;
             }
-            if (!ToolRequirement.TryValidate(out warning) || !VisualEffect.TryValidate(VfxDuration(feature.Kind) > 0f, out warning)
+            warning = "Configure the card's tool requirement, visual effect and flag change.";
+            if (ToolRequirement == null || VisualEffect == null || FlagChange == null
+                || !ToolRequirement.TryValidate(out warning) || !VisualEffect.TryValidate(VfxDuration(feature.Kind) > 0f, out warning)
                 || !FlagChange.TryValidate(feature.gameObject, out warning))
                 return false;
-            if (UsesInput(feature.Kind)
-                && (Action == null || Action.action == null || Action.action.type != InputActionType.Button))
+            if (UsesInput(feature.Kind) && (Action == null || Action.action is not { type: InputActionType.Button }))
             {
                 warning = "Choose a Button action from the player's Input Actions asset.";
                 return false;
@@ -155,16 +155,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             switch (feature)
             {
                 case ObjectGrab:
+                    warning = "Configure Grab settings for this card.";
                     return Grab != null && Grab.TryValidate(out warning) && ObjectGrab.ValidateBody(feature.gameObject, out warning);
                 case ObjectTriggerAnimation animation:
                     return animation.TryValidate(TriggerAnimation, out warning);
                 case ObjectEject eject:
-                    return eject.TryValidate(Eject, out warning, EjectAnimationControls.Resolve(Eject.AnimationIdentity));
+                    return eject.TryValidate(Eject, out warning, EjectAnimationControls.Resolve(Eject?.AnimationIdentity));
                 case ObjectDispenser dispenser:
                     return dispenser.TryValidate(Dispenser, out warning, ToolRequirement);
                 case ObjectContainer container:
                     return container.TryValidate(Container, out warning);
             }
+            // Release cards share Grab, but they must use different buttons on the same object.
             if (feature.GetComponent<ObjectGrab>() is not ObjectGrab owner || !owner.enabled)
                 warning = "Drop and Throw require an enabled Grab on the same object.";
             else if (Release == null || !Release.TryValidate(out warning))

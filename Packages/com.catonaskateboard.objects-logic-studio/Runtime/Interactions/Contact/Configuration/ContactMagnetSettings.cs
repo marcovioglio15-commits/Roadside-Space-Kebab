@@ -4,29 +4,29 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects how contact docking handles a fully occupied compatible layout.</summary>
+    /// <summary>Chooses what happens when all compatible contact magnets are occupied.</summary>
     public enum ContactMagnetOverflow { Reject, ShareNearestCompletion }
 
-    /// <summary>Defines local docking slots shared by this object's contact modifications.</summary>
+    /// <summary>Sets the contact magnet slots and how items move into them.</summary>
     [Serializable]
     public sealed class ContactMagnetSettings
     {
         #region Fields
 
         [Header("Lock Item With Magnets")]
-        [Tooltip("Dock compatible contact items in the nearest free magnet. Completion, interruption or pickup releases them.")]
+        [Tooltip("Hold matching items at a magnet until the modification ends or the item is picked up.")]
         public bool Enabled;
-        [Tooltip("Place items immediately instead of animating attraction.")]
+        [Tooltip("Move items to the magnet immediately.")]
         public bool Instant;
-        [Tooltip("Seconds to reach the magnet using a smooth position and rotation transition.")]
+        [Tooltip("Seconds to move and turn into the magnet pose.")]
         [Range(0.01f, 5f)]
         public float Duration = 0.35f;
-        [Tooltip("Reject new items when every compatible slot is occupied, or modify them beside the slot closest to completion.")]
+        [Tooltip("Reject new items, or apply their rule beside the occupied magnet that will finish first.")]
         public ContactMagnetOverflow WhenOccupied;
-        [Tooltip("Local docking slots. Each holds one item accepted by a contact modification and its own flag filter.")]
+        [Tooltip("Slots for items that pass both the contact rule and the magnet's flag filter.")]
         public ContactMagnet[] Magnets = Array.Empty<ContactMagnet>();
 #if UNITY_EDITOR
-        [Tooltip("Object shown once as the layout background. Empty uses this interaction's own object.")]
+        [Tooltip("Model shown behind the magnet layout. Leave empty to use this object.")]
         public GameObject PreviewPrefab;
 #endif
 
@@ -34,22 +34,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks enabled slots without changing placements or timing.</summary>
+        /// <summary>Checks occupied-slot behavior, move duration and magnet settings when enabled.</summary>
         /// <param name="warning">Receives the first unusable slot or timing value.</param>
         /// <returns>True when docking is disabled or ready to use.</returns>
         public bool TryValidate(out string warning)
         {
-            // Disabled docking leaves its inactive placements and timing untouched.
             warning = string.Empty;
             if (!Enabled)
                 return true;
             if (WhenOccupied is not (ContactMagnetOverflow.Reject or ContactMagnetOverflow.ShareNearestCompletion))
             {
-                warning = "Choose a supported occupied-magnet policy.";
+                warning = "Choose what happens when all matching magnets are occupied.";
                 return false;
             }
             if (!Instant && !InteractionValues.Positive(Duration))
-                warning = "Magnet attraction duration must be positive and finite.";
+                warning = "Use a positive magnet move duration.";
             else if (Magnets == null || Magnets.Length == 0)
                 warning = "Add at least one contact magnet.";
             else
@@ -58,7 +57,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     warning = "Remove the empty slot or add a contact magnet.";
                     if (Magnets[index] != null && Magnets[index].TryValidate(out warning))
                         continue;
-                    warning = $"Contact magnet {index + 1}: {warning}";
+                    warning = $"Contact magnet {index + 1}. {warning}";
                     return false;
                 }
             return warning.Length == 0;
@@ -68,28 +67,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Stores one owner-local docking pose and its optional identity restriction.</summary>
+    /// <summary>Stores a magnet's local pose, priority and accepted flags.</summary>
     [Serializable]
     public sealed class ContactMagnet
     {
         #region Fields
 
         [Header("Magnet")]
-        [Tooltip("Name shown in the layout and scene guides.")]
+        [Tooltip("Name shown in the magnet layout and Scene view.")]
         public string Name = "Magnet";
         [Tooltip("Accept any item already allowed by a contact modification.")]
         public bool AnyItem = true;
-        [Tooltip("Alternative accepted item flags when Any Item is disabled.")]
+        [Tooltip("Allow an item with any of these flags when Any Item is off.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Higher priority wins among free compatible magnets. Occupied magnets first prefer the earliest completion, then priority.")]
+        [Tooltip("Higher priority wins among free matching magnets. Occupied magnets check completion time first.")]
         [Range(-100, 100)]
         public int Priority;
-        [Tooltip("Item pivot position relative to this modifying object.")]
+        [Tooltip("Where to place the item pivot, relative to this object.")]
         public Vector3 Position;
         [Tooltip("Item rotation relative to this modifying object, in degrees.")]
         public Vector3 Rotation;
 #if UNITY_EDITOR
-        [Tooltip("Optional layout guide. It is never instantiated during gameplay.")]
+        [Tooltip("Optional model to show at this magnet in the layout editor.")]
         public GameObject PreviewPrefab;
 #endif
 
@@ -97,13 +96,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks the pose and active flag filter before runtime or Apply.</summary>
+        /// <summary>Checks the pose and any flags the magnet requires.</summary>
         /// <param name="warning">Receives the invalid pose or missing flag selection.</param>
         /// <returns>True when this slot can accept an item.</returns>
         public bool TryValidate(out string warning)
         {
-            // Only the active filter needs assigned flags.
-            warning = "Position and rotation must be finite.";
+            warning = "Enter valid numbers for position and rotation.";
             if (!InteractionValues.Finite(Position) || !InteractionValues.Finite(Rotation))
                 return false;
             warning = "Select at least one existing flag or enable Any Item.";

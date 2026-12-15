@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects whole-tree completion or one entry checkpoint through stable editor-selected keys.</summary>
+    /// <summary>Chooses full completion or a dialogue block and optional entry.</summary>
     [Serializable]
     public sealed class DialogueStepReference
     {
         #region Fields
 
         [Header("Dialogue Step")]
-        [Tooltip("Optional block key. Empty waits for the complete dialogue tree.")]
+        [Tooltip("Block to watch. Leave empty to wait for full dialogue completion.")]
         [HideInInspector]
         public string Block = string.Empty;
-        [Tooltip("Optional entry row key. Empty accepts any completed entry in the chosen block.")]
+        [Tooltip("Entry to watch. Leave empty to accept any completed entry in the block.")]
         [HideInInspector]
         public string Entry = string.Empty;
 
@@ -23,15 +23,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Matching
 
-        /// <summary>Rejects stale checkpoints after a sheet or entry was removed.</summary>
+        /// <summary>Checks that the chosen step still exists in the dialogue or one of its spawn trees.</summary>
         /// <param name="source">Resolved completion source.</param>
-        /// <param name="warning">Receives a missing block or entry selection.</param>
-        /// <returns>True for whole completion or a checkpoint present in a possible spawn sheet.</returns>
+        /// <param name="warning">Receives a warning when the block or entry is missing.</param>
+        /// <returns>True when full completion is selected or an applicable tree contains the step.</returns>
         public bool TryValidate(ObjectInteraction source, out string warning)
         {
             warning = string.Empty;
             if (string.IsNullOrEmpty(Block))
                 return true;
+            // A step can belong to the default tree or an enabled spawn tree.
             if (source is ObjectDialogue dialogue)
             {
                 if (Contains(dialogue.Settings.Tree))
@@ -41,31 +42,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         if (rule != null && Contains(rule.Tree))
                             return true;
             }
-            warning = "Choose an existing Dialogue block or entry checkpoint.";
+            warning = "Choose a dialogue block or entry that shows a page.";
             return false;
         }
 
-        /// <summary>Finds a selectable entry boundary without requiring the whole sheet to validate again.</summary>
-        /// <param name="tree">Possible spawn sheet.</param>
-        /// <returns>True when this checkpoint can be published.</returns>
+        /// <summary>Checks one tree for the selected block and entry.</summary>
+        /// <param name="tree">Tree to search, if present.</param>
+        /// <returns>True when the selected block contains a matching entry.</returns>
         private bool Contains(DialogueTree tree)
         {
             if (tree?.Nodes == null)
                 return false;
             foreach (DialogueNode block in tree.Nodes)
-                if (block != null && !block.End && block.Id == Block && block.Entries != null)
+                if (block is { End: false, Type: not DialogueBlockType.Routing, Entries: not null } && block.Id == Block)
                     foreach (DialogueRow row in block.Entries)
                         if (row != null && (string.IsNullOrEmpty(Entry) || row.Id == Entry))
                             return true;
             return false;
         }
 
-        /// <summary>Distinguishes checkpoints from full-tree completion without emitting duplicate completion events.</summary>
-        /// <param name="source">Interaction publishing its current boundary.</param>
-        /// <param name="moment">Boundary currently being published.</param>
-        /// <returns>True for the selected completion boundary.</returns>
+        /// <summary>Checks whether a signal is the chosen completion or dialogue step.</summary>
+        /// <param name="source">Interaction that sent the signal.</param>
+        /// <param name="moment">Moment the interaction reported.</param>
+        /// <returns>True when the signal matches this choice.</returns>
         public bool Matches(ObjectInteraction source, InteractionMoment moment)
         {
+            // A specific block uses Progressed. An empty block waits for Completed.
             if (string.IsNullOrEmpty(Block))
                 return moment == InteractionMoment.Completed;
             return moment == InteractionMoment.Progressed && source is ObjectDialogue dialogue && dialogue.CompletedBlock == Block

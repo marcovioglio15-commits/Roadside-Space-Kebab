@@ -3,28 +3,28 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Lists interaction families accepted by runtime contact edits, including availability rules.</summary>
+    /// <summary>Lists the interaction types a contact rule can change during play.</summary>
     public enum InteractionRuntimeKind { Hover, Grab, Drop, Throw, Dispenser, Container, Dialogue, Slice, Contact, Outline, Spawn, AssemblyStation, AssemblyProduct, Ambient, AvailableOrders, TriggerAnimation, Eject, ObjectDegradation, GravityGenerator, ElasticDeformation, DirtTrail, SpraySauce, Deathbox, PresenceCap, Unlock, Knockback }
-    /// <summary>Operations applied atomically when a contact modification completes.</summary>
+    /// <summary>Lists the ways a contact rule can change an interaction.</summary>
     public enum InteractionChangeOperation { Add, Remove, ApplyPreset, Enable, Disable }
 
-    /// <summary>Finds an exact local card without storing a reference to another prefab instance.</summary>
+    /// <summary>Identifies a local interaction by type or by type, name and occurrence.</summary>
     [Serializable]
     public sealed class RuntimeInteractionReference
     {
         #region Fields
 
         [Header("Target Interaction")]
-        [Tooltip("Whether an existing interaction was selected from the menu.")]
+        [Tooltip("Whether an existing interaction was chosen.")]
         public bool Assigned;
-        [Tooltip("Interaction family used by this selection.")]
+        [Tooltip("Type of interaction selected.")]
         public InteractionRuntimeKind Kind;
-        [Tooltip("Select by interaction type instead of by card name.")]
+        [Tooltip("Apply the change to every interaction of the selected type.")]
         public bool AllOfType;
-        [Tooltip("Selected card name. Set by the interaction menu.")]
+        [Tooltip("Saved name of the selected interaction.")]
         [HideInInspector]
         public string Name = string.Empty;
-        [Tooltip("Occurrence among cards with this kind and name. Set by the interaction menu.")]
+        [Tooltip("Saved index among interactions with the same type and name.")]
         [HideInInspector]
         public int Occurrence;
 
@@ -34,13 +34,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Binding
 
-        /// <summary>Resolves this portable menu selection at a transaction boundary.</summary>
+        /// <summary>Resolves an exact selection on the affected object before changing it.</summary>
         /// <param name="root">Participant receiving the modification.</param>
-        /// <returns>The selected card, or null when it is missing.</returns>
+        /// <returns>The selected interaction, or null if it is missing or marked as removed.</returns>
         internal ObjectInteraction Resolve(GameObject root)
         {
             if (!Assigned)
                 return null;
+            // Count matching interactions in component order.
             int occurrence = 0;
             foreach (ObjectInteraction feature in root.GetComponents<ObjectInteraction>())
                 if (InteractionRuntimeCatalog.KindOf(feature) == Kind && feature.InteractionName == Name && occurrence++ == Occurrence)
@@ -53,7 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
     }
 
-    /// <summary>Defines one preset-based addition, removal or import for a contact participant.</summary>
+    /// <summary>Sets one interaction change to make on a contact participant.</summary>
     [Serializable]
     public sealed class InteractionChangeSettings
     {
@@ -62,38 +63,38 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Interaction Change")]
         [Tooltip("Add, remove, enable, disable or update an interaction from a preset.")]
         public InteractionChangeOperation Operation;
-        [Tooltip("Interaction family to create. Used only by Add.")]
+        [Tooltip("Interaction type created by Add.")]
         public InteractionRuntimeKind AddKind;
-        [Tooltip("Name assigned to a newly added card.")]
+        [Tooltip("Name assigned to the new interaction.")]
         public string Name = "Interaction";
-        [Tooltip("Existing card selected from the affected object's interaction menu.")]
+        [Tooltip("Existing interaction or type to change on the affected object.")]
         public RuntimeInteractionReference Target = new RuntimeInteractionReference();
 #if UNITY_EDITOR
-        [Tooltip("Settings-group presets applied in order. The same assets are used by the interaction's group windows.")]
+        [Tooltip("Group presets to copy in list order.")]
         public ScriptableObject[] GroupPresets = Array.Empty<ScriptableObject>();
-        [Tooltip("Whether the prepared groups require a start Button for an added interaction.")]
+        [Tooltip("Whether the chosen groups require a start action when adding the interaction.")]
         [HideInInspector]
         public bool RequiresAction = true;
-        [Tooltip("Last group compilation issue. Runtime data remains unchanged until the selection is valid.")]
+        [Tooltip("Last problem found when preparing the group presets.")]
         [HideInInspector]
         public string GroupWarning = string.Empty;
-        [Tooltip("Interaction family used by the last group compilation.")]
+        [Tooltip("Interaction type used when the groups were last prepared.")]
         [HideInInspector]
         public InteractionRuntimeKind CompiledKind;
 #endif
-        [Tooltip("Prepared group values used by runtime contact imports. Updated in editor from the selected groups.")]
+        [Tooltip("Group data built in the Editor for the runtime change.")]
         [HideInInspector]
         public InteractionGroupPatch[] Groups = Array.Empty<InteractionGroupPatch>();
-        [Tooltip("Existing Button identifier for newly added input interactions. Existing bindings are preserved during preset import.")]
+        [Tooltip("Button action to bind when adding an interaction that uses input.")]
         public UnityEngine.InputSystem.InputActionReference Action;
-        [Tooltip("Page advance Button for a newly added Dialogue.")]
+        [Tooltip("Button that advances a new Dialogue.")]
         public UnityEngine.InputSystem.InputActionReference AdvanceAction;
 
         #endregion
 
         #region Properties
 
-        /// <summary>Interaction family accepting the selected preset.</summary>
+        /// <summary>Interaction type being added or changed.</summary>
         public InteractionRuntimeKind Kind => Operation == InteractionChangeOperation.Add || Target == null ? AddKind : Target.Kind;
 
         /// <summary>Whether this operation imports settings groups.</summary>
@@ -105,9 +106,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks reusable edit blocks without resolving a particular participant.</summary>
+        /// <summary>Checks the operation, target choice and any group data it needs.</summary>
         /// <param name="warning">Receives a missing target or preset.</param>
-        /// <returns>True when the operation has complete reusable data.</returns>
+        /// <returns>True when the change has the settings needed to prepare it on an object.</returns>
         internal bool TryValidate(out string warning)
         {
             warning = "Choose a supported interaction operation and target.";
@@ -115,6 +116,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || Target == null || Kind is < InteractionRuntimeKind.Hover or > InteractionRuntimeKind.Knockback
                 || Operation != InteractionChangeOperation.Add && !Target.Assigned)
                 return false;
+            // Group imports need one specific interaction to receive their fields.
             if (Operation == InteractionChangeOperation.ApplyPreset && Target.AllOfType)
             {
                 warning = "Choose an exact interaction for Apply Preset.";

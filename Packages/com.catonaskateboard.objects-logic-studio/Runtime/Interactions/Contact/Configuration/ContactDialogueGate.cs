@@ -3,31 +3,32 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Stores a portable selection of one local dialogue without retaining prefab-stage references.</summary>
+    /// <summary>Chooses the local dialogue that lets a contact rule consume items.</summary>
     [Serializable]
     public sealed class ContactDialogueGate
     {
         #region Fields
 
         [Header("Consumption Activation")]
-        [Tooltip("Keep consuming modifications inactive until the selected local Dialogue completes. Qualifying contacts can trigger Awaiting Orders entries meanwhile.")]
+        [Tooltip("Wait for the chosen dialogue before consuming an item. Matching contacts can show an Awaiting Orders line first.")]
         public bool Enabled;
-        [Tooltip("Name of the local Dialogue whose completion enables consumption for this spawn.")]
+        [Tooltip("Dialogue on this object that unlocks consumption for this spawn.")]
         public string DialogueName = string.Empty;
-        [Tooltip("Zero-based occurrence among local dialogues with the same name; selected automatically by the dialogue menu.")]
+        [Tooltip("Index used by the dialogue menu to tell apart dialogues with the same name.")]
         public int Occurrence;
-        [Tooltip("Optional entry checkpoint enabling consumption before the whole tree ends.")]
+        [Tooltip("Optional dialogue entry that unlocks consumption before the dialogue ends.")]
         public DialogueStepReference Step = new DialogueStepReference();
 
         #endregion
         #region Methods
         #region Binding
 
-        /// <summary>Resolves the exact local selection once during activation or authoring validation.</summary>
-        /// <param name="owner">Object carrying the modifier and its dialogues.</param>
-        /// <returns>The matching dialogue, or null if the binding is missing.</returns>
+        /// <summary>Finds the chosen dialogue by name and index on the object.</summary>
+        /// <param name="owner">Object that owns the contact rule and dialogue.</param>
+        /// <returns>The selected dialogue, or null when the choice no longer matches.</returns>
         internal ObjectDialogue Resolve(GameObject owner)
         {
+            // Count only dialogues with the selected name.
             int occurrence = 0;
             foreach (ObjectDialogue dialogue in owner.GetComponents<ObjectDialogue>())
                 if (dialogue.InteractionName == DialogueName && occurrence++ == Occurrence)

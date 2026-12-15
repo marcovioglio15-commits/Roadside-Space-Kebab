@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Prepares and commits mesh substitutions shared by contact effects and slicing.</summary>
+    /// <summary>Applies and restores mesh changes for contact, Slice, and assembly steps.</summary>
     internal sealed class ItemMeshChanges
     {
         #region Bindings
 
-        /// <summary>Stores existing mesh components so completion performs no hierarchy discovery.</summary>
+        /// <summary>Stores the components and mesh references needed to apply or undo one change.</summary>
         private readonly struct MeshBinding
         {
             internal readonly MeshFilter Filter;
@@ -20,12 +20,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             internal readonly Mesh OriginalCollider;
             internal readonly Mesh OriginalProxy;
 
-            /// <summary>Binds a validated replacement to its existing components.</summary>
-            /// <param name="target">Validated mesh branch.</param>
-            /// <param name="replacement">Replacement and collider policy.</param>
+            /// <summary>Saves the current meshes before the step replaces them.</summary>
+            /// <param name="target">Branch that will receive the mesh.</param>
+            /// <param name="replacement">New mesh and whether to update the collider.</param>
             internal MeshBinding(Transform target, ContactMeshReplacement replacement)
             {
-                // Component discovery belongs to contact activation, never color-animation frames.
+                // Find the parts once, including any collider proxy on the assembly.
                 Filter = target.GetComponent<MeshFilter>();
                 Skin = target.GetComponent<SkinnedMeshRenderer>();
                 Collider = replacement.UpdateCollider ? target.GetComponent<MeshCollider>() : null;
@@ -52,29 +52,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Preparation
 
-        /// <summary>Retains prepared geometry without touching its source assets.</summary>
-        /// <param name="item">Item owning the mesh branches.</param>
-        /// <param name="bindings">Validated substitutions for this transaction.</param>
+        /// <summary>Keeps the prepared changes and the grab component that uses the mesh for carrying.</summary>
+        /// <param name="item">Item whose meshes will change.</param>
+        /// <param name="bindings">Components and saved mesh references.</param>
         private ItemMeshChanges(ObjectItem item, MeshBinding[] bindings)
         {
-            // Geometry refresh happens only after all substitutions are committed.
             grab = item.GetComponent<ObjectGrab>();
             meshes = bindings;
         }
 
-        /// <summary>Resolves every substitution before any participant or step changes its appearance.</summary>
-        /// <param name="item">Item owning the affected hierarchy.</param>
-        /// <param name="replacements">Mesh references and collider policies.</param>
-        /// <param name="changes">Receives a complete prepared transaction.</param>
-        /// <param name="warning">Receives a missing or ambiguous component binding.</param>
-        /// <returns>True when every requested component is available.</returns>
+        /// <summary>Finds all mesh targets and saves their original geometry before the step.</summary>
+        /// <param name="item">Item whose meshes will change.</param>
+        /// <param name="replacements">New meshes and their collider settings.</param>
+        /// <param name="changes">Prepared change, ready to commit.</param>
+        /// <param name="warning">Explains invalid data or a missing component.</param>
+        /// <returns>True when every requested mesh can be assigned.</returns>
         internal static bool TryPrepare(ObjectItem item, ContactMeshReplacement[] replacements, out ItemMeshChanges changes, out string warning)
         {
-            // Preparation is a step boundary; ordinary frames never search child paths.
             changes = null;
             warning = "Mesh replacements require an Object Item and a complete list.";
             if (item == null || replacements == null)
                 return false;
+            // End elastic deformation before saving the meshes so restore uses their resting shape.
             if (replacements.Length > 0 && item.TryGetComponent(out ObjectElasticDeformation elastic))
                 elastic.RestoreGeometry();
             MeshBinding[] bindings = new MeshBinding[replacements.Length];
@@ -90,17 +89,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Resolves a reusable named route only when each segment identifies exactly one child.</summary>
-        /// <param name="root">Affected item root.</param>
-        /// <param name="path">Slash-separated child names; empty selects the root.</param>
-        /// <returns>The unique matching branch, or null.</returns>
+        /// <summary>Follows a saved path from the item to an appearance target.</summary>
+        /// <param name="root">Item root.</param>
+        /// <param name="path">Child names separated by slashes. Empty or a dot selects the root.</param>
+        /// <returns>The matching branch, or null if a name is missing or repeated at the same level.</returns>
         internal static Transform Resolve(Transform root, string path)
         {
-            // Parsing occurs only when the contact starts; no per-frame path allocations are needed.
             if (string.IsNullOrEmpty(path) || path == ".")
                 return root;
             foreach (string segment in path.Split('/'))
             {
+                // Reject duplicate sibling names instead of picking one by hierarchy order.
                 Transform found = null;
                 foreach (Transform child in root)
                     if (child.name == segment)
@@ -120,25 +119,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Commit
 
-        /// <summary>Updates existing render and physics geometry once the transaction has succeeded.</summary>
+        /// <summary>Installs the new meshes when the step commits.</summary>
         internal void Commit()
         {
-            // Commit and rollback share the same geometry-refresh boundary.
             Apply(false);
         }
 
-        /// <summary>Restores the captured mesh references after a reversible appearance change.</summary>
+        /// <summary>Puts back the meshes saved before the step.</summary>
         internal void Restore()
         {
-            // Restore existing references without rebuilding their source assets.
             Apply(true);
         }
 
-        /// <summary>Updates bound geometry and refreshes carry caches once per transaction.</summary>
-        /// <param name="restore">Whether to restore the captured geometry instead of the replacement.</param>
+        /// <summary>Changes the mesh references and updates the shape used for carrying.</summary>
+        /// <param name="restore">Restore the old meshes when true. Assign the new ones otherwise.</param>
         private void Apply(bool restore)
         {
-            // Shared asset references change on components; their source mesh assets remain untouched.
+            // Update the visible mesh and any collider included in the change.
             foreach (MeshBinding mesh in meshes)
             {
                 if (mesh.Filter != null)
@@ -150,6 +147,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (mesh.Proxy != null)
                     mesh.Proxy.sharedMesh = restore ? mesh.OriginalProxy : mesh.Mesh;
             }
+            // Rebuild carry geometry once, after all mesh references are set.
             if (meshes.Length > 0 && grab != null)
                 grab.RefreshCarryGeometry();
         }

@@ -2,15 +2,15 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares cached selection geometry for input actions targeting an object in the world.</summary>
+    /// <summary>Keeps the collider list used by cards the observer targets in the scene.</summary>
     [RequireComponent(typeof(ObjectItem))]
     public abstract class ObjectTargetedInteraction : ObjectSingleInteraction
     {
         #region Properties
 
-        /// <summary>Targeting used by the observer when the bound action performs.</summary>
+        /// <summary>Reach and aim checks for the card's button action.</summary>
         public abstract TransferTargetSettings Target { get; }
-        /// <summary>Collider snapshot captured before any inventory children are attached.</summary>
+        /// <summary>Colliders captured at activation or Play Mode entry.</summary>
         internal Collider[] Colliders { get; private set; }
 
         #endregion
@@ -19,21 +19,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Caches authored target geometry before registering its input.</summary>
+        /// <summary>Finds colliders before the observer can consider the card for input.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Inventory children stay collision-free and never become selectable storage targets.
+            // Stored children can be present in the hierarchy. Targeting filters out their disabled shapes.
             Colliders = GetComponentsInChildren<Collider>(true);
             base.OnEnable();
         }
 
-        /// <summary>Refreshes target geometry once for scene instances retained between Play sessions.</summary>
+        /// <summary>Refreshes collider lists when Play Mode starts with the scene still loaded.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void RefreshSession()
         {
-            // OnEnable may be skipped when scene reload is disabled after editing a collider hierarchy.
+            // OnEnable may not run again after collider edits when scene reload is off.
             foreach (ObjectTargetedInteraction interaction in FindObjectsByType<ObjectTargetedInteraction>())
                 interaction.Colliders = interaction.GetComponentsInChildren<Collider>(true);
         }

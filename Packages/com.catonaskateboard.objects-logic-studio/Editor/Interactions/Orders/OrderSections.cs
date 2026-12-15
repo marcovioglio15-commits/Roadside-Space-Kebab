@@ -5,18 +5,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Keeps catalog sections independent for each order and variant without modifying their settings.</summary>
+    /// <summary>Draws foldouts for catalog settings and gives each heading its own field menu.</summary>
     internal static class OrderSections
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Uses serialized expansion state and transfers exactly the fields represented by the heading.</summary>
-        /// <param name="owner">Order, variant or paragraph configuration.</param>
-        /// <param name="title">Section caption.</param>
-        /// <param name="tooltip">Purpose of the grouped controls.</param>
-        /// <param name="fields">Relative names included in this section.</param>
-        /// <returns>True when its controls should be drawn.</returns>
+        /// <summary>Draws the heading for a group of settings and opens it when search finds a field inside.</summary>
+        /// <param name="owner">Order, variant or text style that holds the fields.</param>
+        /// <param name="title">Heading shown in the tool.</param>
+        /// <param name="tooltip">Hint shown over the heading.</param>
+        /// <param name="fields">Field names included in the foldout and its menu.</param>
+        /// <returns>True when the foldout is open.</returns>
         internal static bool Draw(SerializedProperty owner, string title, string tooltip, params string[] fields)
         {
             SerializedProperty state = owner.FindPropertyRelative(fields[0]);
@@ -24,6 +24,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 state.isExpanded = true;
             Rect rect = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight + 4f);
             string key = StudioFieldColors.Key(state) + ".Section";
+            // Right-clicking the heading opens the menu for the whole group.
             if (Event.current.type == EventType.ContextClick && rect.Contains(Event.current.mousePosition))
                 StudioFieldGroup.Context(rect, Array.ConvertAll(fields, owner.FindPropertyRelative), key);
             bool changed = GUI.changed;

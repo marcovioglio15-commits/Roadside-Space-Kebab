@@ -4,52 +4,52 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Defines one named order candidate and the identity accepted for each of its units.</summary>
+    /// <summary>Sets the board text, draw rules, price and accepted products for an order.</summary>
     [Serializable]
     public sealed class OrderEntry
     {
         #region Fields
 
         [Header("Order")]
-        [Tooltip("Unique order name offered by Consumption dialogue filters on this object.")]
+        [Tooltip("Unique order name used by Consumption dialogue filters.")]
         public string Name = "Order";
-        [Tooltip("Board text shown until despawn. Each ';' starts the next Order Paragraph. Line breaks stay inside the current paragraph.")]
+        [Tooltip("Order text for the board. A semicolon starts another Order Paragraph. A line break stays in the same paragraph.")]
         [TextArea(2, 5)]
         public string Text = "Order";
-        [Tooltip("Override the catalog typography and paragraph spacing for this order's base text.")]
+        [Tooltip("Optional text style and paragraph spacing for the base order.")]
         public OrderTextStyle TextStyle = new OrderTextStyle();
-        [Tooltip("Replace the recipe price when a consumed assembly product fulfils an open ticket for this order. Recipe variants and combos inherit this override.")]
+        [Tooltip("Set a price for a delivery that fills this order, including its variants and combos.")]
         public bool OverridePrice;
-        [Tooltip("Price per fulfilled order unit, used only when Override Price is enabled and the consuming interaction collects prices.")]
+        [Tooltip("Price per filled ticket when the delivery collects prices.")]
         [Range(0f, 10000f)]
         public float Price = 5f;
-        [Tooltip("Number of individual orders activated by this draw. Every unit occupies a separate board slot.")]
+        [Tooltip("Tickets created by one draw. Each takes a board slot.")]
         public int Quantity = 1;
-        [Tooltip("Relative probability in Weighted Random mode. Zero excludes this candidate.")]
-        [Range(0.01f, 10f)]
+        [Tooltip("Higher weights make this order more likely in Weighted Random. Zero skips it.")]
+        [Range(0f, 10f)]
         public float Weight = 1f;
         [Header("Draw Limits")]
-        [Tooltip("Randomize required draws once per spawn. Base and variants without their own limits share this allowance; each draw adds Quantity tickets.")]
+        [Tooltip("Pick the required draw count once per spawn. The base order shares it with variants that have no own limits.")]
         public bool RandomRequiredDraws;
-        [Tooltip("Guaranteed draws before optional selection. Zero makes this order optional.")]
+        [Tooltip("Draws guaranteed before optional draws. Zero makes this order optional.")]
         public int MinimumDraws;
-        [Tooltip("Inclusive range of guaranteed draws sampled once per spawn, before the total unit budget is selected.")]
+        [Tooltip("Smallest and largest guaranteed draw counts, including both ends. Picked before the total number of tickets.")]
         public Vector2Int RequiredDrawRange = new Vector2Int(0, 1);
-        [Tooltip("Maximum total draws of this order and variants without their own limits, including guaranteed draws. Independently limited variants are excluded from this allowance.")]
+        [Tooltip("Most draws allowed, including guaranteed draws. Variants can inherit this limit.")]
         public int MaximumDraws = 1;
         [Header("Identity")]
-        [Tooltip("Identity flags identifying items that fulfil this order, captured at consumption time.")]
+        [Tooltip("Flags that a delivered item needs when it is consumed.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Require all selected flags on the same consumed item. Otherwise any selected flag qualifies.")]
+        [Tooltip("Require all selected flags on one item. Turn off to accept any one of them.")]
         public bool RequireAllFlags;
         [Header("Recipe Modifiers")]
-        [Tooltip("Add separately drawn variants requiring or excluding inserted ingredient flags and applied sauce flags.")]
+        [Tooltip("Add variants that require or exclude ingredients and sauces.")]
         public bool UseRecipeModifiers;
-        [Tooltip("Keep the base order as a candidate alongside its variants. Base orders retain their normal identity filters; matching variant tickets are fulfilled first.")]
+        [Tooltip("Let the base order be drawn alongside its variants. Deliveries fill matching variants first.")]
         public bool IncludeBaseOrder = true;
-        [Tooltip("Recipe-specific names, board text, weights and ingredient filters. Variants inherit this order's identity and may override their draw limits and quantity.")]
+        [Tooltip("Variant text, ingredients, draw weight and any separate draw limits.")]
         public OrderRecipeVariant[] Variants = Array.Empty<OrderRecipeVariant>();
-        [Tooltip("Optional combinations of compatible recipe variants, with independent quantity, limits and selection weight.")]
+        [Tooltip("Optional rules for drawing compatible variants together.")]
         public OrderComboSettings Combos = new OrderComboSettings();
 
         #endregion

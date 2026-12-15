@@ -5,22 +5,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Adds item names and practical correction steps to import results.</summary>
+    /// <summary>Names imported items and points to cells or mappings that need fixing.</summary>
     internal static class ExcelImportMessages
     {
         #region Methods
         #region Item Names
 
-        /// <summary>Names a spreadsheet item from its parent keys and mapped name.</summary>
+        /// <summary>Builds a preview label from the parent keys and the item's name or row.</summary>
         /// <param name="group">Collection receiving the row.</param>
         /// <param name="columns">Mapped columns.</param>
         /// <param name="sheet">Source worksheet.</param>
         /// <param name="row">Source row.</param>
-        /// <param name="includeItem">Whether to include the child's name after its parents.</param>
-        /// <returns>A readable item identity independent of internal array positions.</returns>
+        /// <param name="includeItem">Whether to include the item after its parent names.</param>
+        /// <returns>The label shown for the item or group in the preview.</returns>
         internal static string Item(ExcelCollectionGroup group, ExcelCellMapping[] columns, ExcelSheet sheet, int row, bool includeItem = true)
         {
-            // Parent keys distinguish identically named items in different lists.
+            // Put outer parent names first to distinguish matching item names in different lists.
             List<string> parts = columns.Where(mapping => mapping.Kind == ExcelMappingKind.ParentKey)
                 .OrderBy(mapping => ExcelPropertyPath.Collections(mapping.Path).Length)
                 .Select(mapping => sheet.Get(row, ExcelAddress.Parse(mapping.Cell).Column).Text).Where(value => value.Length > 0).ToList();
@@ -37,37 +37,36 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Corrections
 
-        /// <summary>Creates a correction for a missing parent, duplicate name or row-matching problem.</summary>
-        /// <param name="preview">Current review.</param>
+        /// <summary>Builds a row error for a missing parent, duplicate key, or matching problem.</summary>
+        /// <param name="preview">Import preview that owns the mapping.</param>
         /// <param name="mapping">Affected input column.</param>
-        /// <param name="fields">Friendly field names.</param>
+        /// <param name="fields">Field definitions with the labels shown in Layout.</param>
         /// <param name="row">Source row.</param>
         /// <param name="item">Affected item.</param>
         /// <param name="message">Problem description.</param>
         /// <param name="fix">Required correction.</param>
         /// <param name="value">Value read from the sheet.</param>
-        /// <returns>An error retaining the exact source location.</returns>
+        /// <returns>An error that points to the source cell and mapping.</returns>
         internal static ExcelImportProblem Problem(ExcelImportPreview preview, ExcelCellMapping mapping, List<ExcelField> fields,
             int row, string item, string message, string fix, string value = "")
         {
-            // Carry mapping coordinates with the error so the review can open Layout directly.
             return new ExcelImportProblem(new ExcelPreviewRow(preview.Preset.Worksheet + "!" + ExcelAddress.Format(row, ExcelAddress.Parse(mapping.Cell).Column),
                 fields.FirstOrDefault(field => field.Path == mapping.Path)?.Label ?? mapping.Path, string.Empty, value, message, true, item,
                 fix: fix, mapping: mapping.Path, anchor: mapping.Cell));
         }
 
-        /// <summary>Explains a failed value with the exact cell, selected field and column title.</summary>
+        /// <summary>Adds a preview error for a cell the tool could not import.</summary>
         /// <param name="preview">Review receiving the error.</param>
         /// <param name="mapping">Affected column.</param>
         /// <param name="sheet">Available source worksheet.</param>
-        /// <param name="field">Expected field declaration.</param>
+        /// <param name="field">Preset field that should receive the value.</param>
         /// <param name="row">Failed source row.</param>
         /// <param name="item">Parent and item names.</param>
         /// <param name="exception">Original conversion failure.</param>
         internal static void Cell(ExcelImportPreview preview, ExcelCellMapping mapping, ExcelSheet sheet, ExcelField field,
             int row, string item, Exception exception)
         {
-            // Pair the value that failed with the expected input and the actual column heading.
+            // Use the heading above the starting cell to help identify the column.
             int column = ExcelAddress.Parse(mapping.Cell).Column;
             string value = sheet?.Get(row, column).Text ?? string.Empty;
             string heading = sheet?.Get(Math.Max(1, ExcelAddress.Parse(mapping.Cell).Row - 1), column).Text ?? string.Empty;
@@ -83,14 +82,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 fix: fix, mapping: mapping.Path, anchor: mapping.Cell));
         }
 
-        /// <summary>Suggests an existing column when its header matches the configured export heading.</summary>
+        /// <summary>Suggests a new starting cell if the expected heading moved to another column.</summary>
         /// <param name="preset">Current column mappings.</param>
         /// <param name="mapping">Failing field.</param>
         /// <param name="sheet">Source cells.</param>
-        /// <returns>A possible starting cell, or empty when the heading is not unique.</returns>
+        /// <returns>A different starting cell when one heading matches. Empty otherwise.</returns>
         private static string Suggest(ExcelExchangePreset preset, ExcelCellMapping mapping, ExcelSheet sheet)
         {
-            // Suggest a moved column only when the workbook has one matching heading.
             if (sheet == null)
                 return string.Empty;
             (int Row, int Column) anchor = ExcelAddress.Parse(mapping.Cell);
@@ -104,32 +102,30 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return columns.Length == 1 && columns[0] != anchor.Column ? ExcelAddress.Format(anchor.Row, columns[0]) : string.Empty;
         }
 
-        /// <summary>Accepts a simple plural heading only when it still identifies a unique column.</summary>
+        /// <summary>Compares headings that may differ by a final s.</summary>
         /// <param name="actual">Normalized Excel heading.</param>
         /// <param name="expected">Normalized configured heading.</param>
         /// <returns>True for an exact or singular/plural match.</returns>
         private static bool HeaderMatches(string actual, string expected)
         {
-            // Allow common heading differences such as Flag and Flags.
             return actual == expected || actual == expected + "s" || actual + "s" == expected;
         }
 
-        /// <summary>Matches headings despite spaces and punctuation differences.</summary>
+        /// <summary>Prepares a heading for comparison by keeping only letters and numbers.</summary>
         /// <param name="text">Header text.</param>
         /// <returns>Comparable heading letters and digits.</returns>
         private static string Normalize(string text)
         {
-            // Punctuation and spacing do not change a heading's identity.
             return new string(text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
         }
 
-        /// <summary>Describes acceptable cell values without exposing C# type names.</summary>
+        /// <summary>Describes what the user can enter for the mapped field type.</summary>
         /// <param name="type">Expected value or list type.</param>
         /// <param name="separator">List delimiter.</param>
-        /// <returns>A short input example or value family.</returns>
+        /// <returns>Accepted values or an example for the preview.</returns>
         internal static string Expected(Type type, string separator = ";")
         {
-            // Describe list entries before considering scalar input examples.
+            // Lists of values share one cell and need a separator in their example.
             Type element = ExcelPropertyPath.ElementType(type);
             if (element != null)
                 return typeof(UnityEngine.Object).IsAssignableFrom(element) ? "project item names separated by '" + separator + "'" : "values separated by '" + separator + "'";
@@ -150,13 +146,13 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             };
         }
 
-        /// <summary>Keeps ordinary conversion errors short while retaining useful project-reference details.</summary>
+        /// <summary>Rewords common conversion errors for the import preview.</summary>
         /// <param name="exception">Failed conversion.</param>
         /// <param name="type">Optional expected field type.</param>
-        /// <returns>A concise explanation of the problem.</returns>
+        /// <returns>Error text to show beside the failed cell.</returns>
         private static string Friendly(Exception exception, Type type)
         {
-            // Replace framework errors while preserving useful missing-item names.
+            // Use specific guidance for number and choice fields.
             if (exception is OverflowException)
                 return "This number is too large for the selected field.";
             if (type?.IsEnum ?? false)
@@ -168,12 +164,11 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 .Replace("Input string was not in a correct format.", "This value has the wrong format.");
         }
 
-        /// <summary>Makes existing preset warnings easier to read without changing validation rules.</summary>
+        /// <summary>Uses the Excel Exchange field names in warnings from the source preset.</summary>
         /// <param name="warning">Original preset warning.</param>
-        /// <returns>A compact warning for the review.</returns>
+        /// <returns>Warning text to show in the preview.</returns>
         internal static string Warning(string warning)
         {
-            // Retain the preset's warning while using the labels shown by this tool.
             return warning.Replace("additive or subtractive flags", "required or excluded flags")
                 .Replace("declared defaults", "default values").Replace("authored", "saved");
         }

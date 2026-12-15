@@ -4,54 +4,55 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses uniform or weighted sampling within each order's draw limits.</summary>
+    /// <summary>Chooses equal chance or weighted chance within order draw limits.</summary>
     public enum OrderSelection { UniformRandom, WeightedRandom }
 
-    /// <summary>Defines the available order catalog and its per-spawn unit budget.</summary>
+    /// <summary>Sets which orders a customer draws, where they show and when the timer starts.</summary>
     [Serializable]
     public sealed class OrderSettings
     {
         #region Fields
 
         [Header("Orders")]
-        [Tooltip("ID of the scene Order Board receiving this object's entries. Multiple customers use the same ID.")]
+        [Tooltip("ID of the scene board that displays this customer's orders.")]
         public string Board = "Orders";
-        [Tooltip("Maximum individual orders drawn at spawn, additionally limited by the destination board's authored slot count.")]
+        [Tooltip("Ticket count to draw at spawn, up to the board's slot count.")]
+        [Range(1, 32)]
         public int DrawCount = 1;
-        [Tooltip("Sample the unit budget once per spawn within Draw Unit Range. Required draws are reserved first and the board slot count remains the hard cap.")]
+        [Tooltip("Pick the ticket count once per spawn. Required draws reserve their slots first.")]
         public bool RandomDrawUnits;
-        [Tooltip("Inclusive unit budget range. The lower bound may be zero. A feasible budget is sampled after reserving required draws.")]
+        [Tooltip("Smallest and largest total ticket counts, including both ends. Zero is allowed if no tickets are required.")]
         public Vector2Int DrawUnitRange = new Vector2Int(1, 3);
-        [Tooltip("Fallback candidate mode when the catalog has no custom pools. Selection fills the largest reachable unit budget; exhausted allowances leave remaining slots empty.")]
+        [Tooltip("How to choose orders when the catalog has no custom pools.")]
         public OrderSelection Selection;
-        [Tooltip("Available named orders. Each selected candidate contributes Quantity separate tickets and remains active until despawn.")]
+        [Tooltip("Default catalog of orders. Each draw adds the entry's Quantity in tickets.")]
         public OrderCatalog Catalog;
         [Header("Spawn Catalogs")]
-        [Tooltip("Override the default catalog by this prefab's one-based spawn count. Counts survive scene changes within one play session.")]
+        [Tooltip("Use a different catalog at selected spawn counts. The count continues across scene changes in this session.")]
         public bool UseSpawnCatalogs;
-        [Tooltip("Exact spawn overrides win over the most recent From threshold. Duplicate rules for the same mode and spawn are invalid.")]
+        [Tooltip("Rules for each spawn number. Exact wins over the latest matching From rule.")]
         public OrderSpawnCatalog[] SpawnCatalogs = Array.Empty<OrderSpawnCatalog>();
-        [Header("Board Presentation")]
-        [Tooltip("Mark all pending orders as incorrect when a wrong delivery matches neither the dish identity nor any requested ingredient on a pending order.")]
+        [Header("Order Board")]
+        [Tooltip("Mark all pending orders wrong when the delivery matches no dish or requested ingredient.")]
         public bool MarkAllWithoutIngredientMatch = true;
-        [Tooltip("Draw orders at spawn, but display them only after the selected local interaction completes successfully.")]
+        [Tooltip("Draw orders at spawn and wait for another card before showing them.")]
         public bool WaitForCompletion;
-        [Tooltip("Existing interaction on this same object whose completion reveals the drawn orders until despawn.")]
+        [Tooltip("Card on this object that reveals the orders when it completes.")]
         public ObjectInteraction CompletionSource;
-        [Tooltip("Optional Dialogue entry checkpoint that reveals tickets before the whole tree ends.")]
+        [Tooltip("Optional dialogue step that reveals the orders before the whole card finishes.")]
         public DialogueStepReference CompletionStep = new DialogueStepReference();
 
         [Header("Order Timer")]
-        [Tooltip("Show the HUD stopwatch when this customer's first order actually appears on its board. Day Flow completion stops it.")]
+        [Tooltip("Start timing when the first ticket appears. Stop when the order is filled, a delivery has unmatched units, or Day Flow ends the visit.")]
         public bool UseTimer = true;
-        [Tooltip("Caption shown before elapsed minutes and seconds.")]
+        [Tooltip("Text shown before the elapsed time.")]
         public string TimerLabel = "Order";
-        [Tooltip("Show tenths of a second in addition to minutes and seconds.")]
+        [Tooltip("Show tenths of a second on the timer.")]
         public bool TimerTenths;
-        [Tooltip("Keep the stopped result visible until the customer leaves or a new customer's timer starts.")]
+        [Tooltip("Show the final time until the customer leaves or another timer starts.")]
         public bool KeepTimerResult;
 
-        /// <summary>Shared candidates read at the beginning of each spawn.</summary>
+        /// <summary>Base orders in the default catalog.</summary>
         public OrderEntry[] Entries => Catalog != null ? Catalog.Entries : Array.Empty<OrderEntry>();
 
         #endregion
@@ -59,55 +60,61 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks the catalog and the single local contact interaction used to fulfil its tickets.</summary>
-        /// <param name="owner">Object owning this order interaction.</param>
-        /// <param name="warning">Receives an invalid catalog or missing consuming interaction.</param>
-        /// <returns>True when the object can select orders and receive consumed items.</returns>
+        /// <summary>Checks the draft's orders and the local card that receives delivery.</summary>
+        /// <param name="owner">Customer object that owns Available Orders.</param>
+        /// <param name="warning">First missing delivery card or invalid order setting.</param>
+        /// <returns>True if the customer can draw orders and accept deliveries.</returns>
         public bool TryValidate(GameObject owner, out string warning)
         {
-            // Destination-specific validation runs again when applying or spawning an object.
             warning = "Available Orders needs exactly one local, enabled Modify By Contact with permanent Consume Other.";
-            return owner != null && owner.GetComponents<ObjectContactModifier>().Length == 1
-                && Eligible(owner.GetComponent<ObjectContactModifier>(), owner) && TryValidate(out warning)
+            if (owner == null)
+                return false;
+            ObjectContactModifier[] contacts = owner.GetComponents<ObjectContactModifier>();
+            return contacts.Length == 1 && Eligible(contacts[0], owner) && TryValidate(out warning)
                 && ValidateCompletion(owner, out warning);
         }
 
-        /// <summary>Rejects missing, external or circular presentation dependencies.</summary>
-        /// <param name="owner">Object whose orders are being configured.</param>
-        /// <param name="warning">Receives an invalid completion source.</param>
-        /// <returns>True when presentation is immediate or has a usable local source.</returns>
+        /// <summary>Checks the local card or dialogue step that reveals the board.</summary>
+        /// <param name="owner">Customer whose orders will appear.</param>
+        /// <param name="warning">First missing or invalid reveal condition.</param>
+        /// <returns>True if the board can reveal at once or wait for the chosen card.</returns>
         public bool ValidateCompletion(GameObject owner, out string warning)
         {
             warning = string.Empty;
-            if (WaitForCompletion && (CompletionSource == null || CompletionSource.gameObject != owner
-                || !CompletionSource.enabled || CompletionSource is ObjectAvailableOrders or ObjectInteractionUnlock))
-                warning = "Choose an enabled interaction on this object to reveal orders after completion; Available Orders and availability rules cannot be their own prerequisite.";
-            else if (WaitForCompletion && !CompletionStep.TryValidate(CompletionSource, out warning))
+            if (!WaitForCompletion)
+                return true;
+            // Only a separate card on this customer can reveal its orders.
+            if (CompletionSource == null || CompletionSource.gameObject != owner
+                || !CompletionSource.enabled || CompletionSource is ObjectAvailableOrders or ObjectInteractionUnlock)
+            {
+                warning = "Choose an enabled reveal card on this object, other than Available Orders or Unlock Interactions.";
                 return false;
-            return warning.Length == 0;
+            }
+            warning = "Configure the optional dialogue step for the reveal.";
+            return CompletionStep != null && CompletionStep.TryValidate(CompletionSource, out warning);
         }
 
-        /// <summary>Checks a reusable configuration without requiring a destination object.</summary>
-        /// <param name="warning">Receives the first invalid catalog or extraction setting.</param>
-        /// <returns>True when the configuration contains at least one selectable candidate.</returns>
+        /// <summary>Checks the catalogs, selection mode and ticket count shared by drafts and presets.</summary>
+        /// <param name="warning">First invalid catalog or draw setting.</param>
+        /// <returns>True if the configured catalogs can draw within the requested count.</returns>
         public bool TryValidate(out string warning)
         {
-            // The board's actual slot count is evaluated at spawn, never written back into this asset.
+            // The board's own slot limit is checked when the customer spawns.
             warning = "Choose an order catalog, a board ID and a positive draw count.";
             if (Catalog == null || string.IsNullOrWhiteSpace(Board)
                 || (RandomDrawUnits ? DrawUnitRange.x < 0 || DrawUnitRange.y < DrawUnitRange.x || DrawUnitRange.y == int.MaxValue : DrawCount <= 0 || DrawCount == int.MaxValue))
                 return false;
-            // Only catalogs without their own pools depend on this shared selection mode.
+            // The default selection mode is used only when a catalog has no pools.
             bool usesFallbackSelection = false;
             foreach (OrderCatalog catalog in Catalogs())
                 usesFallbackSelection |= catalog.Pools == null || catalog.Pools.Length == 0;
             warning = "Choose a supported order selection mode for catalogs without custom pools.";
             if (usesFallbackSelection && Selection is not (OrderSelection.UniformRandom or OrderSelection.WeightedRandom))
                 return false;
-            // Validate every reachable catalog without rewriting a budget or dropping an authored rule.
-            HashSet<(OrderSpawnMatch, int)> rules = new HashSet<(OrderSpawnMatch, int)>();
             if (UseSpawnCatalogs)
             {
+                // Exact and From can share a spawn number. Each mode can use that number once.
+                HashSet<(OrderSpawnMatch, int)> rules = new HashSet<(OrderSpawnMatch, int)>();
                 warning = "Add valid spawn catalog rules with positive spawn numbers and no duplicate mode/number pairs.";
                 if (SpawnCatalogs == null || SpawnCatalogs.Length == 0)
                     return false;
@@ -116,6 +123,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         || rule.Match is not (OrderSpawnMatch.Exact or OrderSpawnMatch.From) || !rules.Add((rule.Match, rule.Spawn)))
                         return false;
             }
+            // Test required draws for every catalog the customer can use.
             foreach (OrderCatalog catalog in Catalogs())
             {
                 if (!catalog.TryValidate(out warning))
@@ -137,9 +145,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Resolves a spawn rule independently of its position in the array.</summary>
-        /// <param name="spawn">One-based occurrence of this prefab.</param>
-        /// <returns>The exact catalog, latest threshold catalog, or default catalog.</returns>
+        /// <summary>Picks the catalog for this spawn regardless of the override list order.</summary>
+        /// <param name="spawn">Spawn number for this prefab, starting at one.</param>
+        /// <returns>Exact match, latest matching From catalog or the default catalog.</returns>
         public OrderCatalog ResolveCatalog(int spawn)
         {
             OrderCatalog selected = Catalog;
@@ -159,8 +167,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return selected;
         }
 
-        /// <summary>Enumerates catalog sources for validation and dialogue authoring.</summary>
-        /// <returns>Default and enabled override catalogs, ignoring empty references.</returns>
+        /// <summary>Lists the catalogs to check when validating orders or building a dialogue picker.</summary>
+        /// <returns>Default catalog and any assigned catalogs from active overrides.</returns>
         internal IEnumerable<OrderCatalog> Catalogs()
         {
             if (Catalog != null)
@@ -171,8 +179,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         yield return rule.Catalog;
         }
 
-        /// <summary>Offers dialogue selectors all possible order names across spawn-specific catalogs.</summary>
-        /// <returns>Distinct enabled order names in authored order.</returns>
+        /// <summary>Collects order names for dialogue from every catalog the customer can use.</summary>
+        /// <returns>Each name once, in catalog order.</returns>
         public IEnumerable<string> OrderNames()
         {
             HashSet<string> names = new HashSet<string>(StringComparer.Ordinal);
@@ -182,9 +190,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         yield return name;
         }
 
-        /// <summary>Accepts a dialogue key from any catalog reachable by this interaction.</summary>
+        /// <summary>Checks whether a dialogue filter names an order the customer can draw.</summary>
         /// <param name="name">Exact order or recipe-variant key.</param>
-        /// <returns>True when at least one configured catalog supplies this key.</returns>
+        /// <returns>True if a configured catalog contains the name.</returns>
         public bool ContainsOrder(string name)
         {
             foreach (OrderCatalog catalog in Catalogs())
@@ -193,13 +201,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Identifies contact actions capable of committing the consumption represented by an order.</summary>
-        /// <param name="source">Candidate interaction.</param>
-        /// <param name="owner">Exact object containing the order interaction.</param>
-        /// <returns>True for a local, enabled, permanent consuming action.</returns>
+        /// <summary>Checks whether a contact card can consume a delivered item for this customer.</summary>
+        /// <param name="source">Contact Modification card to check.</param>
+        /// <param name="owner">Customer object receiving the order.</param>
+        /// <returns>True if the card is local, enabled and configured to Consume Other.</returns>
         public static bool Eligible(ObjectContactModifier source, GameObject owner)
         {
-            // Temporary contact effects cannot consume participants and therefore cannot fulfil orders.
             return source != null && source.gameObject == owner && source.enabled && source.Settings != null
                 && source.Settings.ConsumesOther;
         }

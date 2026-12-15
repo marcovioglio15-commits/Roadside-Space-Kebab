@@ -4,42 +4,42 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Defines one first-stage order pool and its candidate selection policy.</summary>
+    /// <summary>Groups the orders that can be drawn together and sets how to pick within the group.</summary>
     [Serializable]
     public sealed class OrderPool
     {
         #region Fields
 
         [Header("Order Pool")]
-        [Tooltip("Unique label used to identify this extraction pool in the catalog.")]
+        [Tooltip("Unique name for this pool in the catalog.")]
         public string Name = "Order Pool";
-        [Tooltip("Relative chance of choosing this pool when it contains an eligible candidate.")]
+        [Tooltip("How likely this pool is to be picked while it has eligible orders.")]
         [Range(0f, 10f)]
         public float Weight = 1f;
-        [Tooltip("Choose candidates inside this pool uniformly or by their effective weights.")]
+        [Tooltip("Give entries equal chance or pick by weight inside this pool.")]
         public OrderSelection Selection;
-        [Tooltip("Order, variant or generated combo names available from this pool.")]
+        [Tooltip("Orders, variants and combos that can be drawn from this pool.")]
         public OrderPoolEntry[] Candidates = Array.Empty<OrderPoolEntry>();
 
         #endregion
     }
 
-    /// <summary>References one named catalog candidate and optionally scales its weighted chance in this pool.</summary>
+    /// <summary>Links a catalog entry and sets its weight multiplier inside one pool.</summary>
     [Serializable]
     public sealed class OrderPoolEntry
     {
         #region Fields
 
-        [Tooltip("Exact order, variant or generated combo name supplied by the catalog.")]
+        [Tooltip("Catalog name of the order, variant or combo to include.")]
         public string Candidate;
-        [Tooltip("Multiplier applied to the candidate weight when this pool uses weighted selection.")]
+        [Tooltip("Multiply the entry's usual weight by this value in Weighted mode.")]
         [Range(0f, 10f)]
         public float Weight = 1f;
 
         #endregion
     }
 
-    /// <summary>Stores resolved candidates once per spawn for pool-first order extraction.</summary>
+    /// <summary>Keeps the entries and weights ready for a draw from this pool.</summary>
     internal sealed class OrderDrawPool
     {
         #region State
@@ -54,10 +54,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Construction
 
-        /// <summary>Captures one validated pool's chance and internal selection mode.</summary>
+        /// <summary>Creates a draw pool using the catalog's selection settings.</summary>
         /// <param name="name">Pool label from the catalog.</param>
-        /// <param name="weight">Relative chance among pools with eligible candidates.</param>
-        /// <param name="selection">Uniform or weighted candidate mode.</param>
+        /// <param name="weight">Chance relative to other pools that still have eligible entries.</param>
+        /// <param name="selection">Equal chance or weighted selection inside this pool.</param>
         internal OrderDrawPool(string name, float weight, OrderSelection selection)
         {
             Name = name;
@@ -65,9 +65,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Selection = selection;
         }
 
-        /// <summary>Adds a resolved member using its pool-specific weight multiplier.</summary>
-        /// <param name="candidate">Catalog candidate referenced by the pool entry.</param>
-        /// <param name="weight">Multiplier authored on the pool entry.</param>
+        /// <summary>Adds the entry with its catalog weight multiplied by this pool's setting.</summary>
+        /// <param name="candidate">Order, variant or combo selected in the pool.</param>
+        /// <param name="weight">Multiplier saved for that entry in this pool.</param>
         internal void Add(OrderCandidate candidate, float weight)
         {
             Candidates.TryAdd(candidate.Name, candidate.Weight * weight);

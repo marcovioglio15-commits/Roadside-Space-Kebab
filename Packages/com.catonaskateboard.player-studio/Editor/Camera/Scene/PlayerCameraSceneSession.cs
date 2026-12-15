@@ -6,39 +6,39 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Retains camera and target references until the common session Apply confirms them.</summary>
+    /// <summary>Holds scene camera choices until you click Apply in Player Studio.</summary>
     [Serializable]
     internal sealed class PlayerCameraSceneSession
     {
         #region Serialized Fields
 
         [Header("Context")]
-        [Tooltip("Selected scene player whose camera references can be configured.")]
+        [Tooltip("Scene player that will receive the camera setup.")]
         [SerializeField]
         private PlayerHost host;
 
-        [Tooltip("Camera rig present when the session opened.")]
+        [Tooltip("Player camera rig saved when the draft was loaded.")]
         [SerializeField]
         private PlayerCameraRig original;
 
-        [Tooltip("Rig and view values captured to detect outside changes.")]
+        [Tooltip("Saved camera references, pose and lens settings. Apply checks them for outside edits.")]
         [SerializeField]
         private string baseline = string.Empty;
 
         [Header("Draft")]
-        [Tooltip("Camera proposed for this player; empty creates a camera child during Apply.")]
+        [Tooltip("Camera to use. Leave empty to create a child camera on Apply.")]
         [SerializeField]
         private Camera view;
 
-        [Tooltip("Optional focus anchor; empty uses the player root and configured offset.")]
+        [Tooltip("Camera focus anchor. Leave empty to use the player root and preset offset.")]
         [SerializeField]
         private Transform target;
 
-        [Tooltip("Optional player child used for facing and first-person visibility.")]
+        [Tooltip("Player child the camera can turn or hide in first person.")]
         [SerializeField]
         private Transform model;
 
-        [Tooltip("Explicit request to configure or resynchronize the scene camera.")]
+        [Tooltip("Apply this scene setup even when the preset has no edits.")]
         [SerializeField]
         private bool synchronize;
 
@@ -46,15 +46,15 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>The selected player receiving this camera setup.</summary>
+        /// <summary>Scene player to update on Apply.</summary>
         public PlayerHost Host => host;
-        /// <summary>Proposed existing camera, or null for creation.</summary>
+        /// <summary>Camera to reuse. Null queues a new child camera.</summary>
         public Camera View => view;
-        /// <summary>Proposed target, or null for the player root.</summary>
+        /// <summary>Focus anchor. Null uses the player root and offset.</summary>
         public Transform Target => target;
-        /// <summary>Proposed model child for facing and visibility.</summary>
+        /// <summary>Player child the rig can turn or hide.</summary>
         public Transform Model => model;
-        /// <summary>Whether camera setup must join Apply even without preset edits.</summary>
+        /// <summary>Whether Apply needs to update the scene camera.</summary>
         public bool HasChanges => synchronize || (original != null && (original.View != view || original.Target != target || original.Model != model));
 
         #endregion
@@ -63,21 +63,21 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Session
 
-        /// <summary>Refreshes the applied camera only when there is no pending proposal.</summary>
-        /// <param name="player">Scene player matching the current master route.</param>
+        /// <summary>Loads the selected player's camera when no edits are pending.</summary>
+        /// <param name="player">Scene player for the selected master preset.</param>
         public void Refresh(PlayerHost player)
         {
-            // Outside changes cannot redirect an unfinished camera setup.
+            // Keep the draft tied to its player until Apply or Discard.
             if (HasChanges)
                 return;
             host = player;
             Discard();
         }
 
-        /// <summary>Reloads scene references and forgets only unconfirmed camera choices.</summary>
+        /// <summary>Restores the camera choices from the scene.</summary>
         public void Discard()
         {
-            // No camera is created or moved by opening or discarding its controls.
+            // Read the current rig and save the values Apply will check.
             original = host != null ? host.GetComponent<PlayerCameraRig>() : null;
             view = original != null ? original.View : null;
             target = original != null ? original.Target : null;
@@ -86,19 +86,18 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             synchronize = false;
         }
 
-        /// <summary>Stages synchronization even when the selected preset already contains the requested values.</summary>
+        /// <summary>Queues a scene update even when the preset has no edits.</summary>
         public void RequestSynchronization()
         {
-            // No scene object is created until the shared Apply succeeds.
             synchronize = true;
         }
 
-        /// <summary>Checks that the scene rig has not changed since the proposal began.</summary>
-        /// <param name="warning">Receives a missing host or outside-change warning.</param>
-        /// <returns>True when the captured camera setup still matches.</returns>
+        /// <summary>Checks the scene against the camera values saved when the draft loaded.</summary>
+        /// <param name="warning">Explains why Apply must stop, or is empty when the check passes.</param>
+        /// <returns>True when the player is in a scene and its camera still matches the saved setup.</returns>
         public bool TryValidate(out string warning)
         {
-            // Validate both reference identity and lens/local pose before touching an existing view.
+            // Check the current rig, its references and the camera's pose and lens.
             warning = string.Empty;
             if (host == null || host.MasterPreset == null || !host.gameObject.scene.IsValid())
                 warning = "Choose a loaded scene player before applying camera setup.";
@@ -107,23 +106,23 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return warning.Length == 0;
         }
 
-        /// <summary>Draws reference choices below the Camera preset's conditional settings.</summary>
-        /// <param name="owner">Window recorded before changing the proposal.</param>
-        /// <param name="usesModel">Whether camera presentation currently uses a model child.</param>
-        /// <returns>True when a scene camera setup was proposed.</returns>
+        /// <summary>Shows scene camera references below the Camera preset settings.</summary>
+        /// <param name="owner">Window to record for Undo.</param>
+        /// <param name="usesModel">Whether the preset turns or hides a model child.</param>
+        /// <returns>True when the camera field changes. Menu choices queue updates in their callbacks.</returns>
         public bool Draw(UnityEngine.Object owner, bool usesModel)
         {
-            // Scene references are irrelevant while editing only an asset.
+            // Show these fields only when a scene player is selected.
             if (host == null)
                 return false;
             if (usesModel)
-                PlayerHierarchyMenu.DrawTransform(new GUIContent("Model", "Player child used for facing and first-person visibility."),
+                PlayerHierarchyMenu.DrawTransform(new GUIContent("Model", "Player child the camera can turn or hide in first person."),
                     host.transform, model, false, owner, value => { model = value; synchronize = true; });
-            PlayerHierarchyMenu.DrawTransform(new GUIContent("Focus Anchor", "Empty uses the player root and the preset offset."),
+            PlayerHierarchyMenu.DrawTransform(new GUIContent("Focus Anchor", "Leave empty to use the player root and preset offset."),
                 host.transform, target, true, owner, value => { target = value; synchronize = true; });
             EditorGUILayout.Space();
             EditorGUI.BeginChangeCheck();
-            Camera camera = (Camera)StudioGUI.ObjectField(new GUIContent("Scene Camera", "Empty creates a camera child during Apply."), view, typeof(Camera), true);
+            Camera camera = (Camera)StudioGUI.ObjectField(new GUIContent("Scene Camera", "Leave empty to create a child camera on Apply."), view, typeof(Camera), true);
             bool changed = EditorGUI.EndChangeCheck();
             if (!changed)
                 return false;
@@ -133,12 +132,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return true;
         }
 
-        /// <summary>Captures only the camera state owned by this authoring operation.</summary>
-        /// <param name="rig">Current applied rig or null.</param>
-        /// <returns>A stable signature that detects outside changes.</returns>
+        /// <summary>Records the camera fields that Apply can change.</summary>
+        /// <param name="rig">Current scene rig, if one exists.</param>
+        /// <returns>Comparison string for the rig references and the camera's local pose and lens.</returns>
         private static string Capture(PlayerCameraRig rig)
         {
-            // Global identities survive recreation of saved scene objects across Play.
+            // Saved scene object IDs stay stable across Play Mode.
             if (rig == null)
                 return string.Empty;
             string result = PlayerStudioSceneReference.Capture(rig) + PlayerStudioSceneReference.Capture(rig.View)

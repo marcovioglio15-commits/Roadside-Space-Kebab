@@ -2,7 +2,7 @@ using System;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Retains a correction's location while stopping an incomplete collection update.</summary>
+    /// <summary>Stops a failed list import and carries its cell error back to the preview.</summary>
     internal sealed class ExcelImportProblem : FormatException
     {
         #region Fields
@@ -12,11 +12,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Methods
 
-        /// <summary>Propagates a user-facing correction without losing its cell and field.</summary>
-        /// <param name="row">Error details shown in the review.</param>
+        /// <summary>Creates an import error with the affected cell and preset field.</summary>
+        /// <param name="row">Error row to show in the import preview.</param>
         internal ExcelImportProblem(ExcelPreviewRow row) : base(row.Message)
         {
-            // Preserve the failed row across the collection-level error boundary.
             Row = row;
         }
 

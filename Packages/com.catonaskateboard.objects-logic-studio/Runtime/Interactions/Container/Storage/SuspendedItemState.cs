@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Captures interaction and physics state for temporary inventory or spawn-animation suspension.</summary>
+    /// <summary>Saves and restores item state while it is stored or moved by a spawn animation.</summary>
     internal sealed class SuspendedItemState
     {
         #region State
@@ -25,7 +25,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Object whose component policy is restored after temporary suspension.</summary>
+        /// <summary>Root whose items, interactions and physics are paused.</summary>
         internal GameObject Root { get; }
 
         #endregion
@@ -34,12 +34,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Snapshot
 
-        /// <summary>Captures an item after its carry overrides have been released.</summary>
+        /// <summary>Records which components are active, along with physics and interaction progress.</summary>
         /// <param name="root">Item root, including any assembled ingredient hierarchy.</param>
-        /// <param name="preserveOrders">Keep order-board ownership during spawn paths, including brief root deactivation.</param>
+        /// <param name="preserveOrders">Keep order-board slots assigned while a spawn path temporarily hides the root.</param>
         internal SuspendedItemState(GameObject root, bool preserveOrders = false)
         {
-            // Allocation occurs once per deposit, never while a stored item waits.
+            // Save the component lists and their original states once when suspension starts.
             Root = root;
             this.preserveOrders = preserveOrders;
             interactions = root.GetComponentsInChildren<ObjectInteraction>(true);
@@ -54,6 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             itemStates = new bool[items.Length];
             bodyStates = new CarryBodyState[bodies.Length];
             colliderStates = new bool[colliders.Length];
+            // Save progress that an interaction might reset when it is disabled.
             for (int index = 0; index < interactions.Length; index++)
             {
                 interactionStates[index] = interactions[index].enabled;
@@ -78,17 +79,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Transfer
 
-        /// <summary>Deactivates the root and suspends its captured interactions, items, colliders and bodies.</summary>
+        /// <summary>Pauses item logic and physics before storage or a spawn animation moves the root.</summary>
         internal void Suspend()
         {
             foreach (ObjectItem item in items)
                 if (item != null)
                     item.Spawn.Hold(true);
-            // Disable collision and logic even for visible items, so storage cannot trigger contact consumption.
+            // Keep order slots during brief spawn visibility changes when requested.
             if (preserveOrders)
                 foreach (ObjectInteraction interaction in interactions)
                     if (interaction is ObjectAvailableOrders order)
                         order.HoldPresentation(true);
+            // Pause interactions and physics even if the root is shown again while suspended.
             Root.SetActive(false);
             foreach (ObjectInteraction interaction in interactions)
                 if (interaction != null && (!preserveOrders || interaction is not ObjectAvailableOrders))
@@ -110,10 +112,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Shows a suspended walk-path object and ends the brief presentation-deactivation guard.</summary>
+        /// <summary>Shows a suspended object on its spawn path and releases the hold on order slots.</summary>
         internal void Reveal()
         {
-            // Later external deactivation is a real despawn and must free order-board slots immediately.
+            // A later disable can now free the order-board slots as usual.
             Root.SetActive(true);
             if (preserveOrders)
                 foreach (ObjectInteraction interaction in interactions)
@@ -121,13 +123,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         order.HoldPresentation(false);
         }
 
-        /// <summary>Restores original component states and retained interaction progress before normal updates resume.</summary>
+        /// <summary>Restores the object's physics, component states and saved dialogue or unlock progress.</summary>
         internal void Restore()
         {
             foreach (ObjectItem item in items)
                 if (item != null)
                     item.Spawn.Hold(true);
-            // Restore while inactive so activation callbacks observe a complete physical hierarchy.
+            // Restore while inactive so activation callbacks see all the original component settings.
             if (preserveOrders)
                 foreach (ObjectInteraction interaction in interactions)
                     if (interaction is ObjectAvailableOrders order)
@@ -149,6 +151,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (ObjectItem item in items)
                 if (item != null)
                     item.Spawn.Hold(false);
+            // Restore progress after activation so startup cannot reset the saved values.
             for (int index = 0; index < interactions.Length; index++)
                 switch (interactions[index])
                 {

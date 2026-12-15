@@ -8,24 +8,24 @@ using UnityEditor;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Expands the same logical mappings for export without saving the source preset.</summary>
+    /// <summary>Uses the Excel layout to export cells from the preset tool's current values.</summary>
     public static class ExcelExportService
     {
         #region Methods
         #region Planning
 
-        /// <summary>Builds managed output cells from the tool's current proposal.</summary>
+        /// <summary>Builds the cells, table ranges, and blanks that export will write.</summary>
         /// <param name="context">Selected editing session.</param>
-        /// <param name="preset">Linked exchange configuration.</param>
-        /// <param name="template">Optional already-read template for styles and stale row cleanup.</param>
-        /// <returns>Sparse output cells without unrelated template contents.</returns>
+        /// <param name="preset">Layout linked to the active preset and section.</param>
+        /// <param name="template">Template data for styles, tables, and old rows, if used.</param>
+        /// <returns>Workbook data for the cells and tables managed by the layout.</returns>
         public static ExcelWorkbook Build(StudioPresetContext context, ExcelExchangePreset preset, ExcelWorkbook template = null)
         {
             using Snapshot snapshot = new Snapshot(context.Capture());
             List<ExcelField> fields = ExcelFieldCatalog.Build(snapshot.Value, context.Paths);
             ExcelMappingRules.Validate(context, preset, fields, true);
             ExcelWorkbook result = new ExcelWorkbook();
-            // Literal headers and single values never depend on collection length.
+            // Write standalone cells before expanding the repeated list rows.
             foreach (ExcelCellMapping mapping in preset.Mappings.Where(mapping => ExcelMappingRules.Enabled(mapping, true) && mapping.Group.Length == 0))
                 Write(result, template, mapping, snapshot.Value, fields, ExcelAddress.Parse(mapping.Cell).Row, mapping.Indices, preset.Worksheet);
             foreach (ExcelCollectionGroup group in preset.Groups)
@@ -43,6 +43,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                     string[] corners = tableRange.Split(':');
                     (int Row, int Column) end = ExcelAddress.Parse(corners.Last());
                     int totals = tableSheet.TableTotals[group.TableName];
+                    // Keep the table's column span and calculate its new last row.
                     int last = first + rows.Count - 1 + totals;
                     if (totals > 0 && last != end.Row)
                         throw new InvalidOperationException("Use a template without a totals row to resize the table " + group.TableName + ".");
@@ -51,7 +52,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 for (int index = 0; index < rows.Count; index++)
                     foreach (ExcelCellMapping mapping in columns)
                         Write(result, template, mapping, snapshot.Value, fields, first + index, rows[index], preset.Worksheet);
-                // Clear only the previous managed columns and their known contiguous extent.
+                // Clear old mapped rows when the current list is shorter than the template list.
                 if (template != null && template.Sheets.TryGetValue(preset.Worksheet, out ExcelSheet existing))
                 {
                     ExcelCellMapping guide = columns.FirstOrDefault(mapping => mapping.Path == group.Path + "." + group.KeyPath)
@@ -65,7 +66,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return result;
         }
 
-        /// <summary>Exports current values atomically using the optional template.</summary>
+        /// <summary>Writes the workbook and imports it into Unity if it was saved under Assets.</summary>
         /// <param name="context">Selected editing session.</param>
         /// <param name="preset">Linked configuration.</param>
         /// <param name="path">Explicit destination selected by the user.</param>
@@ -73,7 +74,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         {
             ExcelWorkbook template = preset.TemplatePath.Length > 0 ? ExcelWorkbookReader.Read(preset.TemplatePath) : null;
             ExcelWorkbookWriter.Write(path, Build(context, preset, template), preset.TemplatePath, preset.ColumnWidthRatio);
-            // Import only this output, so its meta and Project entry exist before Export returns.
+            // Refresh just this file so it appears in the Project window immediately.
             string fullPath = Path.GetFullPath(path).Replace('\\', '/');
             string assetsPath = UnityEngine.Application.dataPath.Replace('\\', '/').TrimEnd('/') + "/";
             if (fullPath.StartsWith(assetsPath, StringComparison.OrdinalIgnoreCase))
@@ -84,15 +85,16 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Enumerates concrete element positions for a logical nested collection.</summary>
-        /// <param name="root">Typed source snapshot.</param>
-        /// <param name="path">Deepest repeated collection.</param>
+        /// <summary>Finds every nested list item that should get an output row.</summary>
+        /// <param name="root">Preset copy used for export.</param>
+        /// <param name="path">List path to expand.</param>
         /// <returns>Outer-to-inner indices in preset order.</returns>
         public static List<int[]> Elements(object root, string path)
         {
             List<int[]> positions = new List<int[]> { Array.Empty<int>() };
             foreach (string collection in ExcelPropertyPath.Collections(path))
             {
+                // Extend each parent index path with a child index at this depth.
                 List<int[]> next = new List<int[]>();
                 foreach (int[] parents in positions)
                 {
@@ -108,14 +110,14 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Cells
 
-        /// <summary>Converts one mapped value while retaining the anchor's template style.</summary>
-        /// <param name="output">Managed output workbook.</param>
+        /// <summary>Builds the value or formula for one mapped address and carries its template style.</summary>
+        /// <param name="output">Cells planned for export.</param>
         /// <param name="template">Optional template cells.</param>
         /// <param name="mapping">Cell conversion settings.</param>
-        /// <param name="root">Source snapshot.</param>
-        /// <param name="fields">Scoped schema.</param>
-        /// <param name="row">Expanded output row.</param>
-        /// <param name="indices">Concrete element positions.</param>
+        /// <param name="root">Preset copy used for export.</param>
+        /// <param name="fields">Mapped fields in this preset section.</param>
+        /// <param name="row">Actual row to write.</param>
+        /// <param name="indices">Item indices for this output row.</param>
         /// <param name="worksheet">Selected workbook tab.</param>
         private static void Write(ExcelWorkbook output, ExcelWorkbook template, ExcelCellMapping mapping,
             object root, List<ExcelField> fields, int row, int[] indices, string worksheet)
@@ -124,6 +126,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             if (template != null && template.Sheets.TryGetValue(worksheet, out ExcelSheet targetSheet) && targetSheet.IsMerged(row, anchor.Column))
                 throw new FormatException("Unmerge the mapped template cell " + worksheet + "!" + ExcelAddress.Format(row, anchor.Column) + ".");
             ExcelCell value;
+            // Literal and formula cells read their text from the layout. Other cells read the preset.
             switch (mapping.Kind)
             {
                 case ExcelMappingKind.Literal:
@@ -143,7 +146,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             Put(output.Sheet(worksheet), row, anchor.Column, new ExcelCell(value.Text, value.Kind, value.Formula, style));
         }
 
-        /// <summary>Rejects overlapping expanded outputs instead of letting later columns win.</summary>
+        /// <summary>Adds a cell after checking address overlap and Excel's row limit.</summary>
         /// <param name="sheet">Output worksheet.</param>
         /// <param name="row">Output row.</param>
         /// <param name="column">Output column.</param>

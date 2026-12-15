@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.StudioInput.Editor
 {
-    /// <summary>Caches compatible action choices while preserving the stable references already stored in presets.</summary>
+    /// <summary>Builds and caches the action pickers used by input presets in the editor.</summary>
     [InitializeOnLoad]
     public static class StudioInputActionMenu
     {
@@ -16,7 +16,7 @@ namespace CatOnASkateboard.StudioInput.Editor
 
         private static readonly Dictionary<string, Choices> menus = new Dictionary<string, Choices>();
 
-        /// <summary>Stores labels and imported action subassets together, without creating reference assets.</summary>
+        /// <summary>Pairs the menu labels with the references Unity imported from the action file.</summary>
         private sealed class Choices
         {
             public readonly List<InputActionReference> References = new List<InputActionReference> { null };
@@ -32,7 +32,7 @@ namespace CatOnASkateboard.StudioInput.Editor
         /// <summary>Invalidates menus after action imports, renames or deletions.</summary>
         static StudioInputActionMenu()
         {
-            // Asset discovery belongs to cache rebuilds, never ordinary Inspector repaints.
+            // Rebuild on the next draw after assets change.
             EditorApplication.projectChanged += menus.Clear;
         }
 
@@ -40,14 +40,14 @@ namespace CatOnASkateboard.StudioInput.Editor
 
         #region Controls
 
-        /// <summary>Displays compatible actions in native map submenus while retaining the current reference.</summary>
+        /// <summary>Shows matching actions by map and saves the reference only when a new choice is picked.</summary>
         /// <param name="serialized">Input preset or isolated draft being edited.</param>
         /// <param name="name">Serialized field containing an action reference.</param>
-        /// <param name="key">Stable cache key identifying the compatibility filter.</param>
-        /// <param name="compatible">Filter accepting actions supported by this field.</param>
+        /// <param name="key">Cache key shared by fields with the same filter.</param>
+        /// <param name="compatible">Checks whether an action fits this field.</param>
         public static void Draw(SerializedObject serialized, string name, string key, Func<InputAction, bool> compatible)
         {
-            // Existing standalone references match imported subassets by action ID and asset identity.
+            // Match the saved action by ID, even when it uses a separate reference object.
             using SerializedProperty property = serialized.FindProperty(name);
             InputActionReference current = property.objectReferenceValue as InputActionReference;
             if (!menus.TryGetValue(key, out Choices choices))
@@ -60,7 +60,7 @@ namespace CatOnASkateboard.StudioInput.Editor
                     break;
                 }
 
-            // An incompatible stored value remains visible and unchanged until explicitly replaced.
+            // Show the saved value below the picker if it is missing or incompatible.
             GUIContent label = new GUIContent(property.displayName, property.tooltip);
             EditorGUI.BeginChangeCheck();
             int requested = StudioGUI.Popup(StudioFieldMenu.Value(property, label), selected, choices.Labels);
@@ -71,23 +71,22 @@ namespace CatOnASkateboard.StudioInput.Editor
                     ? current.action.actionMap.name + "_" + current.action.name + " (incompatible)" : "Missing action");
         }
 
-        /// <summary>Compares action identity without replacing a saved reference merely because the menu was drawn.</summary>
+        /// <summary>Finds whether two references point to the same action.</summary>
         /// <param name="left">Current preset reference.</param>
         /// <param name="right">Imported action subasset.</param>
         /// <returns>True when both references resolve to the same action in the same asset.</returns>
         private static bool SameAction(InputActionReference left, InputActionReference right)
         {
-            // Separate reference objects can describe the same stable action.
             return left != null && right != null && left.asset == right.asset
                 && left.action != null && right.action != null && left.action.id == right.action.id;
         }
 
-        /// <summary>Enumerates imported action subassets once for a role after a project change.</summary>
-        /// <param name="compatible">Predicate selecting supported action shapes.</param>
-        /// <returns>Compatible persistent references and their unambiguous labels.</returns>
+        /// <summary>Scans the project for imported actions that fit the field.</summary>
+        /// <param name="compatible">Checks the action type and controls needed by the field.</param>
+        /// <returns>Matching references and labels to cache for future draws.</returns>
         private static Choices Build(Func<InputAction, bool> compatible)
         {
-            // Imported references retain asset identity even when multiple maps share the same action names.
+            // Keep the imported references so identical action names can still point to different assets.
             Choices choices = new Choices();
             foreach (string guid in AssetDatabase.FindAssets("t:InputActionAsset"))
             {
@@ -98,19 +97,18 @@ namespace CatOnASkateboard.StudioInput.Editor
                         choices.References.Add(reference);
             }
 
-            // Keep None first, followed by contiguous alphabetical map and action groups.
+            // Keep None first, then sort by map and action.
             choices.References.Sort(1, choices.References.Count - 1, Comparer<InputActionReference>.Create(Compare));
             choices.Labels = CreateLabels(choices.References);
             return choices;
         }
 
-        /// <summary>Orders action entries consistently without displaying their storage paths.</summary>
+        /// <summary>Sorts actions by map and name, then by asset when labels match.</summary>
         /// <param name="left">First imported action reference.</param>
         /// <param name="right">Second imported action reference.</param>
-        /// <returns>The map, action or source ordering used by the native popup.</returns>
+        /// <returns>Negative if the first entry sorts earlier, positive if it sorts later, or zero if they tie.</returns>
         private static int Compare(InputActionReference left, InputActionReference right)
         {
-            // A source path is only a stable tie-breaker for identically named asset copies.
             int order = StringComparer.Ordinal.Compare(MenuPath(left), MenuPath(right));
             if (order == 0)
                 order = StringComparer.Ordinal.Compare(left.asset.name, right.asset.name);
@@ -118,12 +116,12 @@ namespace CatOnASkateboard.StudioInput.Editor
                 AssetDatabase.GetAssetPath(left.asset), AssetDatabase.GetAssetPath(right.asset));
         }
 
-        /// <summary>Builds map submenus and adds a short source qualifier only for ambiguous action names.</summary>
+        /// <summary>Builds map submenus and adds the source asset name when labels would repeat.</summary>
         /// <param name="references">Sorted references with the unassigned entry at index zero.</param>
-        /// <returns>Native popup labels aligned with the original reference indices.</returns>
+        /// <returns>Labels in the same order as the references.</returns>
         private static GUIContent[] CreateLabels(List<InputActionReference> references)
         {
-            // Count shared map/action names before choosing compact labels for each leaf.
+            // Count duplicate map and action labels before adding source names.
             Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
             for (int index = 1; index < references.Count; index++)
             {
@@ -151,12 +149,12 @@ namespace CatOnASkateboard.StudioInput.Editor
             return labels;
         }
 
-        /// <summary>Uses Unity's menu separator only between the map and its action.</summary>
+        /// <summary>Builds the path that places one action in its map submenu.</summary>
         /// <param name="reference">Imported action with a validated map.</param>
         /// <returns>A native menu path containing exactly one submenu level.</returns>
         private static string MenuPath(InputActionReference reference)
         {
-            // Literal slashes in authored names must not create unintended additional submenu levels.
+            // Replace slashes inside names so only the map creates a submenu.
             return reference.action.actionMap.name.Replace('/', '∕') + "/" + reference.action.name.Replace('/', '∕');
         }
 

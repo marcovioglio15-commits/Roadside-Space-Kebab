@@ -1,23 +1,23 @@
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Stores a validated movement configuration independently of its shared preset.</summary>
+    /// <summary>Holds the checked rates and vertical settings used by the movement motor.</summary>
     public readonly struct PlayerLocomotionSettings
     {
         #region Properties
 
-        /// <summary>Maximum requested speed in metres per second at full input magnitude.</summary>
+        /// <summary>Target speed at full movement input, in metres per second.</summary>
         public float Speed { get; }
 
-        /// <summary>Velocity change per second while a direction is requested, including turns.</summary>
+        /// <summary>How quickly the motor changes speed or direction while input is held.</summary>
         public float Acceleration { get; }
 
-        /// <summary>Velocity change per second after directional input is released.</summary>
+        /// <summary>How quickly the motor brakes after movement input stops.</summary>
         public float Deceleration { get; }
 
-        /// <summary>Optional downward motion captured with the planar rates.</summary>
+        /// <summary>Fall and ground contact settings.</summary>
         public PlayerGravitySettings Gravity { get; }
 
-        /// <summary>Optional fixed-height jump captured with gravity.</summary>
+        /// <summary>Jump launch and timing settings.</summary>
         public PlayerJumpSettings Jump { get; }
 
         #endregion
@@ -26,15 +26,14 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Construction
 
-        /// <summary>Copies values after validation; runtime movement never reads the preset every frame.</summary>
+        /// <summary>Saves the values the motor uses each update after initialization.</summary>
         /// <param name="speed">Validated maximum speed.</param>
-        /// <param name="acceleration">Validated response rate while input is present.</param>
-        /// <param name="deceleration">Validated braking rate after release.</param>
-        /// <param name="gravity">Validated optional downward motion.</param>
-        /// <param name="jump">Validated optional jump.</param>
+        /// <param name="acceleration">Rate for approaching the requested velocity.</param>
+        /// <param name="deceleration">Rate for braking after release.</param>
+        /// <param name="gravity">Checked gravity settings.</param>
+        /// <param name="jump">Checked jump settings.</param>
         private PlayerLocomotionSettings(float speed, float acceleration, float deceleration, PlayerGravitySettings gravity, PlayerJumpSettings jump)
         {
-            // Keep only immutable numeric data in the runtime snapshot.
             Speed = speed;
             Acceleration = acceleration;
             Deceleration = deceleration;
@@ -46,21 +45,21 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Validation
 
-        /// <summary>Validates preset or draft values without correcting the supplied numbers.</summary>
-        /// <param name="speed">Requested speed; zero intentionally prevents movement.</param>
+        /// <summary>Checks planar movement rates before storing the motor settings.</summary>
+        /// <param name="speed">Maximum speed. Zero allows no planar movement.</param>
         /// <param name="acceleration">Positive velocity response rate.</param>
         /// <param name="deceleration">Positive braking rate.</param>
-        /// <param name="gravity">Previously validated optional gravity snapshot.</param>
-        /// <param name="jump">Previously validated jump snapshot.</param>
-        /// <param name="settings">Receives an immutable configuration on success.</param>
-        /// <param name="warning">Receives the reason unusable values were refused.</param>
-        /// <returns>True when every number is finite and each rate can be used by the movement calculation.</returns>
+        /// <param name="gravity">Gravity settings checked by the caller.</param>
+        /// <param name="jump">Jump settings checked by the caller.</param>
+        /// <param name="settings">Movement settings ready to use.</param>
+        /// <param name="warning">Explains an invalid speed or rate.</param>
+        /// <returns>True when the planar speed is finite and non-negative and both rates are finite and positive.</returns>
         public static bool TryCreate(float speed, float acceleration, float deceleration, PlayerGravitySettings gravity, PlayerJumpSettings jump,
             out PlayerLocomotionSettings settings, out string warning)
         {
-            // Zero rates would make stopping or reaching the target undefined for this movement policy.
             settings = default;
             warning = string.Empty;
+            // A positive rate lets the motor reach its target and brake when input stops.
             if (!float.IsFinite(speed) || !float.IsFinite(acceleration) || !float.IsFinite(deceleration)
                 || speed < 0f || acceleration <= 0f || deceleration <= 0f)
             {

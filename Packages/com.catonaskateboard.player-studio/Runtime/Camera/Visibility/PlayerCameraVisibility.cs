@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Temporarily hides configured renderers for one URP camera and restores their prior state afterward.</summary>
+    /// <summary>Hides the player model just while the assigned first-person camera renders.</summary>
     internal sealed class PlayerCameraVisibility : IDisposable
     {
         #region State
@@ -20,12 +20,11 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Lifecycle
 
-        /// <summary>Caches the assigned visual once and subscribes only when first-person hiding is enabled.</summary>
+        /// <summary>Finds the model renderers and listens for the assigned camera's render.</summary>
         /// <param name="view">Only camera for which these renderers are hidden.</param>
         /// <param name="model">Configured model subtree to hide, or null for no model.</param>
         public void Connect(Camera view, Transform model)
         {
-            // Other cameras and scene views retain the original renderer state.
             Dispose();
             if (view == null || model == null)
                 return;
@@ -36,10 +35,9 @@ namespace CatOnASkateboard.PlayerStudio
             RenderPipelineManager.endCameraRendering += End;
         }
 
-        /// <summary>Restores pending visibility before releasing subscriptions.</summary>
+        /// <summary>Restores the model and stops listening when the rig releases the view.</summary>
         public void Dispose()
         {
-            // Disable and destruction cannot leave the model hidden after an interrupted render.
             Restore();
             RenderPipelineManager.beginCameraRendering -= Begin;
             RenderPipelineManager.endCameraRendering -= End;
@@ -57,7 +55,7 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="view">Camera about to render.</param>
         private void Begin(ScriptableRenderContext context, Camera view)
         {
-            // A nested camera first restores the original state rather than inheriting another view's hiding.
+            // Restore first so a different camera can draw the model during a nested render.
             Restore();
             if (view != camera || renderers == null)
                 return;
@@ -70,20 +68,18 @@ namespace CatOnASkateboard.PlayerStudio
             applied = true;
         }
 
-        /// <summary>Returns every cached renderer to its exact previous flag after the camera finishes.</summary>
+        /// <summary>Restores the original rendering flags after the first-person view finishes.</summary>
         /// <param name="context">URP rendering context.</param>
         /// <param name="view">Camera that finished rendering.</param>
         private void End(ScriptableRenderContext context, Camera view)
         {
-            // No component activation or material mutation is used for visibility.
             if (view == camera)
                 Restore();
         }
 
-        /// <summary>Restores the cached flags without searching the scene or allocating.</summary>
+        /// <summary>Restores the rendering flags saved before hiding the model.</summary>
         private void Restore()
         {
-            // This branch is inactive for every camera that never hid the model.
             if (!applied)
                 return;
             for (int index = 0; index < renderers.Length; index++)

@@ -5,16 +5,16 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Connects Body, Input and Locomotion to the confirmed master before their prefab is saved.</summary>
+    /// <summary>Sets up the player's body, input, movement and tools from the master preset.</summary>
     internal static class PlayerRootConfiguration
     {
         #region Methods
 
-        /// <summary>Creates missing root components and updates assigned action roles inside the caller's Undo group.</summary>
-        /// <param name="host">Existing player with a validated master.</param>
+        /// <summary>Adds, reconnects or turns off root components in the caller's Undo group.</summary>
+        /// <param name="host">Player whose saved master supplies the settings.</param>
         internal static void Apply(PlayerHost host)
         {
-            // Saved presets have already passed candidate validation; no fallback values are invented.
+            // Check the saved master before changing the Character Controller or optional components.
             PlayerMasterPreset master = host.MasterPreset;
             if (!PlayerCreationUtility.TryValidate(master, out InputActionAsset actions, out string warning))
                 throw new InvalidOperationException(warning);
@@ -32,6 +32,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (!PlayerCharacterControllerBody.TryConfigure(controller, host.transform, body, out warning))
                 throw new InvalidOperationException(warning);
 
+            // Apply the shared input asset and start it on the Movement action's map.
             PlayerInput input = host.GetComponent<PlayerInput>();
             PlayerInputBridge bridge = host.GetComponent<PlayerInputBridge>();
             if (actions != null)
@@ -48,6 +49,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             }
             SetEnabled(input, actions != null);
             SetEnabled(bridge, actions != null);
+            // Keep disabled optional components so they can be used again if the slot returns.
             PlayerCharacterControllerMotor motor = host.GetComponent<PlayerCharacterControllerMotor>();
             if (master.LocomotionPreset != null)
             {
@@ -61,32 +63,29 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             SetEnabled(tools, master.ToolsPreset != null);
         }
 
-        /// <summary>Reuses a component or adds it with Undo at the explicit configuration boundary.</summary>
-        /// <typeparam name="T">Required component type.</typeparam>
+        /// <summary>Finds a root component or adds it with Undo support.</summary>
+        /// <typeparam name="T">Component type to set up.</typeparam>
         /// <param name="root">Player object receiving the component.</param>
         /// <returns>The existing or newly added component.</returns>
         private static T GetOrAdd<T>(GameObject root) where T : Component
         {
-            // Creation occurs only in Editor Apply, never during runtime updates.
             return root.TryGetComponent(out T component) ? component : Undo.AddComponent<T>(root);
         }
 
-        /// <summary>Records reference updates for rollback and normal Undo.</summary>
-        /// <param name="component">Owned component to configure.</param>
-        /// <param name="references">Explicit serialized reference assignments.</param>
+        /// <summary>Records the component for Undo before writing its serialized links.</summary>
+        /// <param name="component">Player component to wire.</param>
+        /// <param name="references">Serialized field names and objects to assign.</param>
         private static void SetReferences(Component component, params (string Name, UnityEngine.Object Value)[] references)
         {
-            // The creation helper writes without Undo, so capture its destination first.
             Undo.RecordObject(component, "Connect Player Modules");
             PlayerCreationUtility.SetReferences(component, references);
         }
 
-        /// <summary>Disables absent optional modules while retaining their authored components for Undo and reuse.</summary>
-        /// <param name="component">Optional existing behaviour.</param>
+        /// <summary>Toggles an existing module component and records the change for Undo.</summary>
+        /// <param name="component">Module component, if present.</param>
         /// <param name="enabled">Whether its master slot is active.</param>
         private static void SetEnabled(Behaviour component, bool enabled)
         {
-            // Do not record no-op edits or remove unrelated scripts.
             if (component == null || component.enabled == enabled)
                 return;
             Undo.RecordObject(component, "Configure Player Module Activation");

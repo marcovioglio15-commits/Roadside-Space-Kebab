@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Resolves frame-aligned carry motion against the world without injecting solver velocities.</summary>
+    /// <summary>Follows the carry pose and stops or slides the held object at solid obstacles.</summary>
     internal sealed class CarryMotion
     {
         #region State
@@ -29,9 +29,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Estimated mass-times-stopped-speed impulse for a newly entered carry contact.</summary>
+        /// <summary>Estimated impulse when carry motion first hits an obstacle.</summary>
         internal float ImpactImpulse { get; private set; }
-        /// <summary>Counterpart of the newly entered sweep contact, retained for collision audio.</summary>
+        /// <summary>Obstacle that received that impulse, used by collision audio.</summary>
         internal Collider ImpactCollider { get; private set; }
 
         #endregion
@@ -40,14 +40,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Binding
 
-        /// <summary>Rebuilds geometry at pickup so prefab collider replacements need no stored collider binding.</summary>
-        /// <param name="owner">Grabbed body.</param>
-        /// <param name="colliders">Colliders currently owned by that body.</param>
-        /// <param name="observer">Player root excluded from world contact.</param>
-        /// <param name="resetImpact">Clear contact history for a new pickup; preserve it during an appearance-driven geometry refresh.</param>
+        /// <summary>Builds the shape cache at pickup or when an appearance change replaces colliders.</summary>
+        /// <param name="owner">Body that will follow the carry pose.</param>
+        /// <param name="colliders">Current colliders owned by the body.</param>
+        /// <param name="observer">Player root, whose colliders cannot block the item.</param>
+        /// <param name="resetImpact">True for a new pickup. False keeps contact history after a geometry change.</param>
         internal void Bind(Rigidbody owner, Collider[] colliders, Transform observer, bool resetImpact = true)
         {
-            // Geometry allocations belong to pickup, never to the render or physics loop.
             body = owner;
             player = observer;
             contactRotation = Vector3.zero;
@@ -60,6 +59,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ImpactImpulse = 0f;
             ImpactCollider = null;
             recoveryVelocity = Vector3.zero;
+            // Cache the shapes and the farthest point used to limit rotation corrections.
             shapes = new CarryShape[colliders.Length];
             for (int index = 0; index < colliders.Length; index++)
             {
@@ -72,12 +72,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Motion
 
-        /// <summary>Measures forward travel for one member of a rack using its regular carry geometry.</summary>
-        /// <param name="start">Pose on the player's side of the obstruction test.</param>
-        /// <param name="forward">Normalized direction of extension.</param>
+        /// <summary>Checks how far one weapon slot can move forward before the rack must pull back.</summary>
+        /// <param name="start">Slot pose at the back of the travel range.</param>
+        /// <param name="forward">Unit direction the slot extends along.</param>
         /// <param name="distance">Maximum extension in metres.</param>
-        /// <param name="padding">Clearance kept before contact.</param>
-        /// <returns>Allowed travel, or a negative value when the starting pose overlaps.</returns>
+        /// <param name="padding">Gap to leave before an obstacle.</param>
+        /// <returns>Allowed travel in metres, or a negative value if the starting pose overlaps.</returns>
         internal float RackTravel(Pose start, Vector3 forward, float distance, float padding)
         {
             if (!Clear(start))
@@ -85,22 +85,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return distance > 0f ? Sweep(start, forward, distance, padding, out _, out _, out _) : 0f;
         }
 
-        /// <summary>Slides along contact planes and admits rotation only while the object stays clear.</summary>
-        /// <param name="target">Requested position and orientation after pickup easing.</param>
-        /// <param name="settings">Validated carry limits and clearance.</param>
-        /// <param name="deltaTime">Elapsed render time.</param>
-        /// <param name="instant">Place at the carry endpoint without sweeping out of the original pile.</param>
-        /// <param name="followAnchor">Match an equipped arm's motion while retaining collision checks.</param>
-        /// <returns>A collision-constrained world pose.</returns>
+        /// <summary>Finds a clear hold pose by sliding along walls and checking the turn in steps.</summary>
+        /// <param name="target">Requested position and rotation after pickup easing.</param>
+        /// <param name="settings">Carry speed, clearance and contact tilt.</param>
+        /// <param name="deltaTime">Seconds since the last frame.</param>
+        /// <param name="instant">True to try placing directly at the carry pose first.</param>
+        /// <param name="followAnchor">True to let an equipped weapon follow the arm's full motion.</param>
+        /// <returns>Allowed position and rotation in world space.</returns>
         internal Pose Resolve(Pose target, GrabSettings settings, float deltaTime, bool instant, bool followAnchor)
         {
-            // Synchronize scripted obstacles once for the held item before running its virtual-pose queries.
+            // Update the obstacle colliders before testing where the held item can move.
             Physics.SyncTransforms();
             ImpactImpulse = 0f;
             ImpactCollider = null;
             if (instant)
             {
-                // Instant pickup skips obstacles around the original item, while the destination must still be clear.
+                // Try the destination first. The object can start in a pile.
                 Pose placement = target;
                 float clearanceBudget = Mathf.Max(reach, settings.CollisionPadding);
                 if (Separate(ref placement, ref clearanceBudget))
@@ -115,7 +115,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (blocked && Vector3.Dot(body.position - blockedPosition, blockedNormal) > settings.CollisionPadding + separationMargin)
                 blocked = false;
             Pose pose = new Pose(body.position, body.rotation);
-            // Follow this frame's anchor displacement directly, easing only the error retained from earlier contact.
+            // Follow this frame's anchor movement. Ease only the gap left by earlier contact.
             Vector3 anchorStep = tracking && !instant ? target.position - previousTarget : Vector3.zero;
             Vector3 remaining = tracking && !instant ? anchorStep + Vector3.SmoothDamp(pose.position, previousTarget, ref recoveryVelocity,
                 2f / settings.RecoveryResponse, settings.FollowSpeed, deltaTime) - pose.position : target.position - pose.position;
@@ -129,7 +129,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return pose;
             remaining = Vector3.ClampMagnitude(remaining - (pose.position - origin), budget);
             contactClearTime -= deltaTime;
-            // A bounded slide loop handles floors, walls and corners without repeated velocity impulses.
+            // Try up to three slides so the object can move along floors, walls and corners.
             for (int pass = 0; pass < 3 && remaining.sqrMagnitude > 0.00000001f; pass++)
             {
                 float distance = remaining.magnitude;
@@ -139,7 +139,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 budget = Mathf.Max(0f, budget - travel);
                 if (travel >= distance)
                     break;
-                // Kinematic carry uses sweeps instead of solver impulses; report only entry into a blocking plane.
+                // Estimate an impact for audio when the first contact is new.
                 if (pass == 0)
                 {
                     if (!instant && deltaTime > 0f && (!blocked || Vector3.Dot(normal, blockedNormal) < 0.95f))
@@ -151,11 +151,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     blockedNormal = normal;
                     blockedPosition = pose.position;
                 }
-                // Do not store recovery velocity into a blocked plane and release it suddenly at an edge.
+                // Remove speed into the wall so it cannot build up and jump at an edge.
                 recoveryVelocity = Vector3.ProjectOnPlane(recoveryVelocity, normal);
                 if (settings.ContactRotation && pass == 0)
                 {
-                    // Keep one response per contact plane; changing sweep hit points must not retrigger an impact every frame.
+                    // Set tilt once for this surface, even if the contact point moves.
                     if (contactClearTime <= 0f || Vector3.Dot(normal, contactNormal) < 0.95f)
                         contactTarget = Vector3.ClampMagnitude(Vector3.Cross(point - pose.position, normal) / Mathf.Max(reach, 0.001f)
                             * settings.ContactAngle * Mathf.Clamp01((distance - travel) / Mathf.Max(deltaTime * settings.FollowSpeed, 0.001f)),
@@ -167,7 +167,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (!Separate(ref pose, ref budget))
                 return pose;
-            // Intermediate orientations stop long objects from rotating through thin walls.
+            // Check intermediate turns so long objects cannot rotate through thin walls.
             if (contactClearTime <= 0f)
                 contactTarget = Vector3.zero;
             contactRotation = settings.ContactRotation
@@ -182,12 +182,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (followAnchor)
                 steps = Mathf.Min(steps, 24);
             Quaternion start = pose.rotation;
-            // One correction budget covers the entire rotation, proportional to the actual surface travel.
+            // Share one correction budget across the turn, based on how far the shape's edge moves.
             budget = Mathf.Min(budget, reach * angle * Mathf.Deg2Rad + separationMargin * steps);
             for (int step = 1; step <= steps; step++)
             {
                 Pose candidate = new Pose(pose.position, Quaternion.Slerp(start, rotation, (float)step / steps));
-                // Reapplying the full sweep padding at every tiny rotation causes visible staircase motion.
+                // Separate by the overlap amount so small turns do not add visible steps.
                 if (!Separate(ref candidate, ref budget))
                     break;
                 pose = candidate;
@@ -195,18 +195,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return pose;
         }
 
-        /// <summary>Finds the nearest opposing contact across the compound body.</summary>
-        /// <param name="pose">Current virtual body pose.</param>
-        /// <param name="direction">Normalized requested travel.</param>
-        /// <param name="distance">Requested travel length.</param>
-        /// <param name="padding">Clearance kept before contact.</param>
-        /// <param name="normal">Receives the nearest blocking surface normal.</param>
-        /// <param name="point">Receives the world contact point used for bounded impact rotation.</param>
-        /// <param name="obstacle">Receives the nearest blocking collider for impact filtering.</param>
-        /// <returns>Allowed travel distance.</returns>
+        /// <summary>Finds the first obstacle on the path of any owned collider.</summary>
+        /// <param name="pose">Body pose where the sweep starts.</param>
+        /// <param name="direction">Unit direction of travel.</param>
+        /// <param name="distance">Requested travel in metres.</param>
+        /// <param name="padding">Gap to leave before an obstacle.</param>
+        /// <param name="normal">Surface normal of the closest blocker.</param>
+        /// <param name="point">World contact point used to set tilt.</param>
+        /// <param name="obstacle">Closest blocking collider, used by impact audio.</param>
+        /// <returns>Allowed travel in metres.</returns>
         private float Sweep(Pose pose, Vector3 direction, float distance, float padding, out Vector3 normal, out Vector3 point, out Collider obstacle)
         {
-            // Full buffers stop travel conservatively instead of discarding an unknown nearer obstacle.
+            // Stop the move if a full hit array may have missed a closer blocker.
             normal = -direction;
             point = pose.position;
             obstacle = null;
@@ -219,28 +219,31 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (count == hits.Length)
                     return 0f;
                 for (int index = 0; index < count; index++)
-                    if (Blocks(shape.Collider, hits[index].collider) && Vector3.Dot(direction, hits[index].normal) < -0.0001f)
-                    {
-                        float travel = Mathf.Max(0f, hits[index].distance
-                            - (padding + shape.Inset(pose, hits[index].normal)) / -Vector3.Dot(direction, hits[index].normal));
-                        if (travel >= allowed)
-                            continue;
-                        allowed = travel;
-                        normal = hits[index].normal;
-                        point = hits[index].distance > 0f ? hits[index].point : pose.position;
-                        obstacle = hits[index].collider;
-                    }
+                {
+                    // Keep the closest hit that faces into the move.
+                    RaycastHit hit = hits[index];
+                    float approach = -Vector3.Dot(direction, hit.normal);
+                    if (!(approach > 0.0001f) || !Blocks(shape.Collider, hit.collider))
+                        continue;
+                    float travel = Mathf.Max(0f, hit.distance - (padding + shape.Inset(pose, hit.normal)) / approach);
+                    if (travel >= allowed)
+                        continue;
+                    allowed = travel;
+                    normal = hit.normal;
+                    point = hit.distance > 0f ? hit.point : pose.position;
+                    obstacle = hit.collider;
+                }
             }
             return allowed;
         }
 
-        /// <summary>Recovers contact caused by an obstacle moving into the stationary held object.</summary>
-        /// <param name="pose">Virtual pose receiving bounded separation corrections.</param>
-        /// <param name="budget">Remaining translation distance shared by all corrections in this frame.</param>
-        /// <returns>True when the corrected pose is clear; false when recovery needs more time or space.</returns>
+        /// <summary>Moves the test pose out of solid overlaps until it is clear or runs out of travel.</summary>
+        /// <param name="pose">Body pose that receives overlap corrections.</param>
+        /// <param name="budget">Metres left for all corrections this frame.</param>
+        /// <returns>True if the corrected pose is clear.</returns>
         private bool Separate(ref Pose pose, ref float budget)
         {
-            // Multiple passes account for compounds and corners without an unbounded solver loop.
+            // A correction for one collider can move another into a wall. Check up to three times.
             for (int pass = 0; pass < 3; pass++)
             {
                 bool moved = false;
@@ -269,12 +272,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return Clear(pose);
         }
 
-        /// <summary>Rejects any orientation that intersects solid world geometry.</summary>
+        /// <summary>Tests the proposed pose against solid colliders in the scene.</summary>
         /// <param name="pose">Candidate position and rotation.</param>
-        /// <returns>True when all active shapes are clear.</returns>
+        /// <returns>True if every active shape is clear.</returns>
         private bool Clear(Pose pose)
         {
-            // Exact overlap tests retain usable space around convex meshes after conservative translation.
+            // Test the actual convex mesh here. The earlier sweep uses its bounding box.
             foreach (CarryShape shape in shapes)
             {
                 if (!shape.Active)
@@ -289,13 +292,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Respects player ownership, ignored pairs and the project's collision layer policy.</summary>
+        /// <summary>Checks whether the collision rules let an obstacle block this held object.</summary>
         /// <param name="owned">Collider on the held body.</param>
         /// <param name="other">World collider returned by a query.</param>
         /// <returns>True when this pair can block the held object.</returns>
         private bool Blocks(Collider owned, Collider other)
         {
-            // Triggers are excluded by the query and never prevent carrying through interaction volumes.
+            // Skip the player, other objects carried by them and ignored pairs or layers.
             return other != null && other.attachedRigidbody != body && !other.transform.IsChildOf(player)
                 && !(other.attachedRigidbody is Rigidbody target && target.TryGetComponent(out ObjectGrab carried) && carried.Carrier == player && player != null)
                 && !Physics.GetIgnoreLayerCollision(owned.gameObject.layer, other.gameObject.layer)

@@ -5,19 +5,20 @@ using TMPro;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors one shared dialogue overlay for an observer before gameplay begins.</summary>
+    /// <summary>Sets up the observer's shared dialogue panel in the scene.</summary>
     internal static class DialogueAuthoring
     {
         #region Methods
 
         #region Construction
 
-        /// <summary>Builds an editable dialogue branch under the existing shared Canvas.</summary>
-        /// <param name="owner">Scene UI root receiving the branch.</param>
-        /// <param name="canvas">Canvas used by all gameplay panels.</param>
-        /// <returns>The authored dialogue controller with its existing graphics assigned.</returns>
+        /// <summary>Creates the dialogue box, speaker label and page text in Edit Mode.</summary>
+        /// <param name="owner">Parent for the dialogue panel.</param>
+        /// <param name="canvas">Shared gameplay Canvas.</param>
+        /// <returns>Dialogue HUD with its scene references assigned.</returns>
         internal static DialogueHud Build(Transform owner, Canvas canvas)
         {
+            // Anchor the box at the bottom of the gameplay Canvas.
             RectTransform root = ObjectUiAuthoring.CreateRect("Dialogue HUD", owner);
             ObjectUiAuthoring.Stretch(root);
             RectTransform panel = ObjectUiAuthoring.CreateRect("Panel", root);
@@ -31,7 +32,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             box.interactable = false;
             box.blocksRaycasts = false;
 
-            // Explicit pages keep their authored line breaks; the tool never splits text automatically.
+            // Set up the name and page text as separate graphics.
             Text speaker = CreateText("Speaker", panel, new Vector2(24f, -52f), new Vector2(-24f, -16f), 26);
             speaker.rectTransform.anchorMin = new Vector2(0f, 1f);
             speaker.rectTransform.offsetMin = new Vector2(24f, -52f);
@@ -62,16 +63,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return hud;
         }
 
-        /// <summary>Creates one existing text graphic with editable font, margins and colors.</summary>
-        /// <param name="name">Hierarchy name for the text graphic.</param>
-        /// <param name="parent">Panel containing the graphic.</param>
+        /// <summary>Creates the panel's speaker label with its starting layout.</summary>
+        /// <param name="name">Name for the label in the scene hierarchy.</param>
+        /// <param name="parent">Panel that holds the label.</param>
         /// <param name="minimum">Lower-left inset.</param>
         /// <param name="maximum">Upper-right inset.</param>
-        /// <param name="size">Initial font size at the reference resolution.</param>
-        /// <returns>The authored text component.</returns>
+        /// <param name="size">Starting font size.</param>
+        /// <returns>Text component used for the speaker name.</returns>
         private static Text CreateText(string name, Transform parent, Vector2 minimum, Vector2 maximum, int size)
         {
-            // Graphics use no raycaster or event handlers, leaving movement and interaction maps untouched.
             RectTransform rect = ObjectUiAuthoring.CreateRect(name, parent);
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
@@ -82,6 +82,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             text.fontSize = size;
             text.color = Color.white;
             text.alignment = TextAnchor.UpperLeft;
+            // Let gameplay input pass through the label.
             text.raycastTarget = false;
             text.supportRichText = true;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;

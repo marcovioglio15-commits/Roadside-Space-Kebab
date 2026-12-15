@@ -7,13 +7,13 @@ using System.Xml.Linq;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Reads exact XLSX coordinates, typed values and optional table boundaries.</summary>
+    /// <summary>Reads XLSX sheets, cells, and table ranges for import and templates.</summary>
     public static class ExcelWorkbookReader
     {
         #region Methods
         #region Reading
 
-        /// <summary>Reads worksheet tab names without loading cell values.</summary>
+        /// <summary>Reads workbook tab names for the sheet picker.</summary>
         /// <param name="path">Existing XLSX workbook.</param>
         /// <returns>Worksheet names in workbook order.</returns>
         public static string[] Worksheets(string path)
@@ -24,20 +24,21 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return ExcelOpenXml.Sheets(archive).Keys.ToArray();
         }
 
-        /// <summary>Loads a workbook without requiring a generated metadata sheet or dimension record.</summary>
+        /// <summary>Loads stored cells, merged ranges, and table bounds from an XLSX file.</summary>
         /// <param name="path">Existing XLSX file.</param>
-        /// <returns>Sparse workbook contents for preview or conversion.</returns>
+        /// <returns>Workbook data used for preview, import, or export.</returns>
         public static ExcelWorkbook Read(string path)
         {
             if (!string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
                 throw new FormatException("Choose an .xlsx workbook.");
             using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             using ZipArchive archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            // Shared strings are optional. Some workbooks keep text directly in the cells.
             string[] strings = archive.GetEntry("xl/sharedStrings.xml") == null ? Array.Empty<string>()
                 : ExcelOpenXml.Read(archive, "xl/sharedStrings.xml").Root.Elements(ExcelOpenXml.Main + "si")
                     .Select(item => string.Concat(item.Descendants(ExcelOpenXml.Main + "t").Select(text => text.Value))).ToArray();
             ExcelWorkbook workbook = new ExcelWorkbook();
-            // Actual stored cells define bounds; formatting alone never creates imported rows.
+            // Read bounds from stored cell addresses instead of the sheet's dimension record.
             foreach (KeyValuePair<string, string> entry in ExcelOpenXml.Sheets(archive))
             {
                 ExcelSheet sheet = workbook.Sheet(entry.Key);
@@ -53,14 +54,15 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             return workbook;
         }
 
-        /// <summary>Decodes inline/shared strings and retains formula state separately from cached results.</summary>
+        /// <summary>Reads a cell's type, text or saved result, formula, and style.</summary>
         /// <param name="cell">Stored cell element.</param>
         /// <param name="strings">Workbook shared string table.</param>
-        /// <returns>A typed value including its template style.</returns>
+        /// <returns>Cell data for import checks and template output.</returns>
         private static ExcelCell Value(XElement cell, string[] strings)
         {
             string text = cell.Element(ExcelOpenXml.Main + "v")?.Value ?? string.Empty;
             XElement formulaNode = cell.Element(ExcelOpenXml.Main + "f");
+            // A shared formula can have no text here but still counts as a formula.
             string formula = formulaNode == null ? string.Empty : formulaNode.Value.Length > 0 ? formulaNode.Value : "(shared formula)";
             string style = (string)cell.Attribute("s") ?? string.Empty;
             switch ((string)cell.Attribute("t"))
@@ -82,10 +84,10 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             }
         }
 
-        /// <summary>Reads named table bounds through worksheet relationships.</summary>
+        /// <summary>Reads each table's range and totals rows for the import bounds.</summary>
         /// <param name="archive">Workbook package.</param>
         /// <param name="sheetPath">Worksheet part.</param>
-        /// <param name="sheet">Receives table names and ranges.</param>
+        /// <param name="sheet">Worksheet data that owns the tables.</param>
         private static void ReadTables(ZipArchive archive, string sheetPath, ExcelSheet sheet)
         {
             foreach (KeyValuePair<string, string> entry in ExcelOpenXml.TableParts(archive, sheetPath))

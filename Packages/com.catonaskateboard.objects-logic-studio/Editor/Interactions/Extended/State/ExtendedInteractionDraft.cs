@@ -4,74 +4,74 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Retains detached contact or dialogue settings independently of the native prefab stage.</summary>
+    /// <summary>Stores pending settings for one extended interaction card.</summary>
     [Serializable]
     internal sealed class ExtendedInteractionDraft
     {
         #region Fields
 
         [Header("Binding")]
-        [Tooltip("Name identifying this feature card on the selected prefab object.")]
+        [Tooltip("Name shown on this card.")]
         public string Name = string.Empty;
-        [Tooltip("Allow this interaction to run on spawned instances.")]
+        [Tooltip("Allow the card to run during Play.")]
         public bool Enabled = true;
-        [Tooltip("Show selected-object range or contact guides.")]
+        [Tooltip("Show this card's guides when the object is selected.")]
         public bool DrawGizmos = true;
-        [Tooltip("Player action used for dialogue activation, assembly or advancing Slice.")]
+        [Tooltip("Button requested by this card's current mode.")]
         public InputActionReference StartAction;
-        [Tooltip("Dialogue page-advance action.")]
+        [Tooltip("Button that reveals or advances a dialogue page.")]
         public InputActionReference AdvanceAction;
         [Header("Configuration")]
-        [Tooltip("Detached contact timing and effect settings.")]
+        [Tooltip("Contact rules, timing and effects.")]
         public ContactModificationSettings Contact = new ContactModificationSettings();
-        [Tooltip("Timed or impact-driven appearance and identity stages.")]
+        [Tooltip("Look and flag changes driven by time or impacts.")]
         public DegradationSettings ObjectDegradation = new DegradationSettings();
-        [Tooltip("Scene-body filtering, suspension, impulse and restoration settings.")]
+        [Tooltip("Targets and settings for gravity, push and restore.")]
         public GravitySettings GravityGenerator = new GravitySettings();
-        [Tooltip("Detached response to a player throw collision.")]
+        [Tooltip("Push caused by a thrown item hitting a target.")]
         public KnockbackSettings Knockback = new KnockbackSettings();
-        [Tooltip("Detached elastic deformation configuration.")]
+        [Tooltip("How the mesh bends or squashes after a hit.")]
         public ElasticSettings ElasticDeformation = new ElasticSettings();
-        [Tooltip("Detached dirt trail configuration.")]
+        [Tooltip("Surface marks left by this object as it moves.")]
         public DirtTrailSettings DirtTrail = new DirtTrailSettings();
-        [Tooltip("Death volume contact and player return policy.")]
+        [Tooltip("Objects the death volume affects and where the player returns.")]
         public DeathboxSettings Deathbox = new DeathboxSettings();
-        [Tooltip("Offscreen identity population limit.")]
+        [Tooltip("Limit for flagged objects outside the camera view.")]
         public PresenceCapSettings PresenceCap = new PresenceCapSettings();
-        [Tooltip("Detached spray sauce configuration.")]
+        [Tooltip("Nozzle, spray, drops and the marks they leave.")]
         public SpraySauceSettings SpraySauce = new SpraySauceSettings();
-        [Tooltip("Detached additional weapon identity.")]
+        [Tooltip("Additional player weapon this item provides.")]
         public TemporaryWeaponSettings TemporaryWeapon = new TemporaryWeaponSettings();
-        [Tooltip("Detached dialogue pages, conditions and flow settings.")]
+        [Tooltip("Dialogue trees and their default display and input settings.")]
         public DialogueSettings Dialogue = new DialogueSettings();
-        [Tooltip("Detached Slice targeting and ordered appearance/output steps.")]
+        [Tooltip("Slice targeting, appearance changes and outputs at each cut.")]
         public SliceSettings Slice = new SliceSettings();
-        [Tooltip("Detached ambient event and listening radius.")]
+        [Tooltip("Ambient sound or radio controls and listening range.")]
         public AmbientSettings Ambient = new AmbientSettings();
-        [Tooltip("Selected consuming components and order text retained across prefab stages.")]
+        [Tooltip("Order catalogs, reveal rules, board and timer.")]
         public OrderSettings Orders = new OrderSettings();
-        [Tooltip("Stable prefab component identity required before orders appear on the board.")]
+        [Tooltip("Prefab file ID of the card that reveals the orders.")]
         public long OrdersCompletionId;
-        [Tooltip("Detached outline shader settings.")]
+        [Tooltip("Outline width, color and show conditions.")]
         public OutlineSettings Outline = new OutlineSettings();
-        [Tooltip("Existing target and unlock conditions retained by stable prefab identity.")]
+        [Tooltip("Availability rules and the cards they affect.")]
         public UnlockInteractionDraft Unlock = new UnlockInteractionDraft();
 
-        [Tooltip("Product prefab and table placement retained independently of its player action.")]
+        [Tooltip("Product prefab and placement on this station.")]
         public AssemblyStationSettings AssemblyStation = new AssemblyStationSettings();
-        [Tooltip("Recipe, magnets and stable references to existing product interactions.")]
+        [Tooltip("Recipes, magnets and product interaction links.")]
         public AssemblyProductDraft AssemblyProduct = new AssemblyProductDraft();
 
-        [Tooltip("Independent source-instance completion progress and randomized prefab outputs.")]
+        [Tooltip("Spawn rules and visitor flow for this card.")]
         public SpawnManagementSettings SpawnManagement = new SpawnManagementSettings { Mode = SpawnManagementMode.DayFlow };
 
-        [Tooltip("Independent optional start effect retained on this exact interaction, including its own prefab and timing.")]
+        [Tooltip("Effect prefab and timing for this card.")]
         public InteractionVfxSettings VisualEffect = new InteractionVfxSettings();
 
-        [Tooltip("Optional item flag change retained independently of reusable settings presets.")]
+        [Tooltip("Optional item flag change saved on this card.")]
         public InteractionFlagChange FlagChange = new InteractionFlagChange();
 
-        [Tooltip("Allowed active tools, independent of the interaction's action binding.")]
+        [Tooltip("Tools allowed to use this card.")]
         public InteractionToolRequirement ToolRequirement = new InteractionToolRequirement();
 
         #endregion
@@ -80,12 +80,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Snapshots
 
-        /// <summary>Copies the selected component's data without retaining mutable configuration references.</summary>
+        /// <summary>Copies the selected card's settings for editing before Apply.</summary>
         /// <param name="feature">Applied component or null for an empty selection.</param>
-        /// <returns>A detached proposal containing only the selected feature's meaningful configuration.</returns>
+        /// <returns>New draft containing the settings used by the selected card.</returns>
         internal static ExtendedInteractionDraft Capture(ObjectExtendedInteraction feature)
         {
-            // Preset import never replaces these per-item name, input and enabled bindings.
             ExtendedInteractionDraft draft = new ExtendedInteractionDraft();
             if (feature == null)
                 return draft;
@@ -127,8 +126,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     draft.GravityGenerator = ObjectWorkspace.Copy(gravity.Settings);
                     break;
                 case ObjectAvailableOrders orders:
-                    draft.Orders = ObjectWorkspace.Copy(orders.Settings);
-                    draft.OrdersCompletionId = orders.Settings.CompletionSource != null ? ObjectWorkspaceTarget.FileId(orders.Settings.CompletionSource) : 0;
+                    // Store the local source by file ID so it can resolve after the prefab reopens.
+                    draft.Orders = ObjectWorkspace.Copy(orders.Settings) ?? new OrderSettings();
+                    if (draft.Orders.CompletionSource != null)
+                        draft.OrdersCompletionId = ObjectWorkspaceTarget.FileId(draft.Orders.CompletionSource);
                     draft.Orders.CompletionSource = null;
                     break;
                 case ObjectAmbient ambient:
@@ -166,12 +167,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return draft;
         }
 
-        /// <summary>Resolves automatic effect timing from the current detached settings.</summary>
-        /// <param name="kind">Feature represented by this draft.</param>
-        /// <returns>Positive predefined duration, or zero when timing must remain manual.</returns>
+        /// <summary>Gets the card duration that its visual effect can follow.</summary>
+        /// <param name="kind">Type of card being edited.</param>
+        /// <returns>Contact or spawn animation time, or zero when the effect needs its own time.</returns>
         internal float VfxDuration(ExtendedInteractionKind kind)
         {
-            // Unused feature payloads never determine the selected card's timing.
             return kind switch
             {
                 ExtendedInteractionKind.ModifyByContact => Contact != null ? Contact.MinimumDuration : 0f,
@@ -180,17 +180,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             };
         }
 
-        /// <summary>Validates a proposal against existing prefab dependencies using runtime validation rules.</summary>
+        /// <summary>Checks the card against the same settings and object requirements used during Play.</summary>
         /// <param name="feature">Component that will receive the proposal.</param>
-        /// <param name="warning">Receives the first missing dependency or invalid setting.</param>
-        /// <returns>True when Apply can commit this feature.</returns>
+        /// <param name="warning">First dependency or setting to fix.</param>
+        /// <returns>True if Apply can save the card.</returns>
         internal bool TryValidate(ObjectExtendedInteraction feature, out string warning)
         {
-            // A disabled unfinished feature may be saved without becoming eligible at runtime.
+            // Save unfinished settings while the card is disabled.
             warning = string.Empty;
             if (!Enabled)
                 return true;
-            if (!ToolRequirement.TryValidate(out warning) || !VisualEffect.TryValidate(VfxDuration(feature.Kind) > 0f, out warning)
+            warning = "Configure the card's tool requirement, visual effect and flag change.";
+            if (ToolRequirement == null || VisualEffect == null || FlagChange == null
+                || !ToolRequirement.TryValidate(out warning) || !VisualEffect.TryValidate(VfxDuration(feature.Kind) > 0f, out warning)
                 || !FlagChange.TryValidate(feature.gameObject, out warning))
                 return false;
             return feature switch
@@ -221,9 +223,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             };
         }
 
-        /// <summary>Restores the local completion reference after a prefab stage has been reopened.</summary>
+        /// <summary>Looks up the order reveal card on the prefab being edited.</summary>
         /// <param name="owner">Current object containing the Available Orders component.</param>
-        /// <returns>A resolved copy ready for validation or Apply.</returns>
+        /// <returns>Copy of the settings with the reveal card assigned if found.</returns>
         internal OrderSettings ResolveOrders(GameObject owner)
         {
             OrderSettings result = ObjectWorkspace.Copy(Orders);

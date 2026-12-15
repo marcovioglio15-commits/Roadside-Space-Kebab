@@ -4,35 +4,35 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Retains a local Transform draft and detects external changes before touching the scene.</summary>
+    /// <summary>Keeps local Transform edits in a draft and checks the scene for conflicts before Apply.</summary>
     [Serializable]
     internal sealed class PlayerTransformEditSession
     {
         #region Serialized State
 
         [Header("Source")]
-        [Tooltip("Scene player that can receive the confirmed Transform draft.")]
+        [Tooltip("Scene player that receives the Transform on Apply.")]
         [SerializeField]
         private PlayerHost source;
 
         [Header("Baseline")]
-        [Tooltip("Parent captured when the draft was opened; reparenting requires reloading the draft.")]
+        [Tooltip("Parent when the draft was loaded. Discard and reload after reparenting.")]
         [SerializeField]
         private Transform originalParent;
 
-        [Tooltip("World matrix of the captured parent, including its ancestors.")]
+        [Tooltip("Saved parent world matrix used to place the draft handles.")]
         [SerializeField]
         private Matrix4x4 originalParentMatrix;
 
-        [Tooltip("Parent rotation captured independently of scale, including mirrored parent transforms.")]
+        [Tooltip("Saved parent world rotation. Scale is stored separately in the matrix.")]
         [SerializeField]
         private Quaternion originalParentRotation;
 
-        [Tooltip("Whether a parent existed before a possible external deletion.")]
+        [Tooltip("Records whether the player had a parent when the draft loaded.")]
         [SerializeField]
         private bool hadParent;
 
-        [Tooltip("Loaded scene identity captured before editing.")]
+        [Tooltip("Scene handle saved when the draft loaded.")]
         [SerializeField]
         private ulong originalScene;
 
@@ -44,7 +44,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         [SerializeField]
         private Quaternion originalRotation;
 
-        [Tooltip("Initial Euler representation used by the numeric draft fields.")]
+        [Tooltip("Saved local rotation in degrees, as shown in the draft fields.")]
         [SerializeField]
         private Vector3 originalEuler;
 
@@ -53,24 +53,24 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         private Vector3 originalScale;
 
         [Header("Draft")]
-        [Tooltip("Proposed local position; the scene object stays unchanged until Apply.")]
+        [Tooltip("Local position to set on Apply.")]
         [SerializeField]
         private Vector3 position;
 
-        [Tooltip("Proposed local Euler angles in degrees, retained exactly as entered.")]
+        [Tooltip("Local rotation in degrees to set on Apply.")]
         [SerializeField]
         private Vector3 euler;
 
-        [Tooltip("Proposed local scale; incompatible values are reported rather than corrected.")]
+        [Tooltip("Local scale to set on Apply. Invalid values raise a warning.")]
         [SerializeField]
         private Vector3 scale;
 
         [Header("Play Recovery")]
-        [Tooltip("Saved player identity used to reconnect its Transform proposal after Play.")]
+        [Tooltip("Saved player ID used to reconnect the draft after Play Mode.")]
         [SerializeField]
         private string sourceIdentity;
 
-        [Tooltip("Captured parent's saved identity, retained without changing the original pose baseline.")]
+        [Tooltip("Saved parent ID used to restore the reference after Play Mode.")]
         [SerializeField]
         private string parentIdentity;
 
@@ -78,7 +78,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Properties
 
-        /// <summary>The scene instance that owns this draft.</summary>
+        /// <summary>Scene player that owns this draft.</summary>
         public PlayerHost Source => source;
 
         /// <summary>Local position shown beside the viewport.</summary>
@@ -90,16 +90,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
         /// <summary>Local scale shown beside the viewport.</summary>
         public Vector3 Scale => scale;
 
-        /// <summary>Pending values remain detectable even when the source is deleted.</summary>
+        /// <summary>Whether the draft pose differs from the values last loaded.</summary>
         public bool HasChanges => !position.Equals(originalPosition) || !euler.Equals(originalEuler) || !scale.Equals(originalScale);
 
-        /// <summary>The captured parent frame keeps a dirty draft stable across external edits.</summary>
+        /// <summary>World matrix of the draft pose using the saved parent matrix.</summary>
         public Matrix4x4 WorldMatrix => originalParentMatrix * Matrix4x4.TRS(position, Quaternion.Euler(euler), scale);
 
-        /// <summary>Rotation frame used by the native handles without including scale.</summary>
+        /// <summary>World rotation of the draft handle using the saved parent rotation.</summary>
         public Quaternion WorldRotation => originalParentRotation * Quaternion.Euler(euler);
 
-        /// <summary>World position of the proposed feet.</summary>
+        /// <summary>World position of the feet in the draft pose.</summary>
         public Vector3 WorldPosition => originalParentMatrix.MultiplyPoint3x4(position);
 
         #endregion
@@ -108,49 +108,45 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Draft
 
-        /// <summary>Opens a player only after the window has resolved all pending session edits.</summary>
+        /// <summary>Loads a player after the window has handled any pending edits.</summary>
         /// <param name="host">Loaded scene player, or null when clearing the context.</param>
         public void Open(PlayerHost host)
         {
-            // Source changes are coordinated by the owning window, never by the handles.
             source = host;
             Discard();
         }
 
-        /// <summary>Stores numeric or handle edits without writing any Transform or scene flag.</summary>
-        /// <param name="newPosition">Proposed local position.</param>
-        /// <param name="newEuler">Proposed local Euler angles.</param>
-        /// <param name="newScale">Proposed local scale.</param>
+        /// <summary>Stores field or handle edits in the draft, including values that need correction.</summary>
+        /// <param name="newPosition">New local position.</param>
+        /// <param name="newEuler">New local rotation in degrees.</param>
+        /// <param name="newScale">New local scale.</param>
         public void SetDraft(Vector3 newPosition, Vector3 newEuler, Vector3 newScale)
         {
-            // Invalid input stays available for a deliberate correction.
             position = newPosition;
             euler = newEuler;
             scale = newScale;
         }
 
-        /// <summary>Converts a world-space handle position into the captured local frame.</summary>
+        /// <summary>Converts the move handle position using the parent matrix saved with the draft.</summary>
         /// <param name="worldPosition">Position returned by Unity's movement handle.</param>
         /// <returns>The matching local position for the numeric fields.</returns>
         public Vector3 ToLocalPosition(Vector3 worldPosition)
         {
-            // The baseline parent is used until Apply or Discard resolves the session.
             return originalParentMatrix.inverse.MultiplyPoint3x4(worldPosition);
         }
 
-        /// <summary>Converts a world-space handle rotation into local Euler angles.</summary>
+        /// <summary>Converts the rotate handle result using the parent rotation saved with the draft.</summary>
         /// <param name="worldRotation">Rotation returned by Unity's rotation handle.</param>
-        /// <returns>Local Euler angles suitable for the draft fields.</returns>
+        /// <returns>Local Euler angles for the draft fields.</returns>
         public Vector3 ToLocalEuler(Quaternion worldRotation)
         {
-            // Remove the parent's rotation without reading an externally moved parent.
             return (Quaternion.Inverse(originalParentRotation) * worldRotation).eulerAngles;
         }
 
-        /// <summary>Reloads the live pose without restoring over external scene edits.</summary>
+        /// <summary>Replaces the draft and its saved comparison values with the current scene pose.</summary>
         public void Discard()
         {
-            // A missing source clears only our values, not another object or its Undo history.
+            // Use an identity parent frame for root objects or a missing player.
             originalParent = source != null ? source.transform.parent : null;
             hadParent = originalParent != null;
             originalParentMatrix = hadParent ? originalParent.localToWorldMatrix : Matrix4x4.identity;
@@ -167,12 +163,12 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Validation
 
-        /// <summary>Checks numeric input before constructing preview matrices or accepting a handle edit.</summary>
-        /// <param name="warning">Receives an invalid-number or parent-frame warning.</param>
-        /// <returns>True when the draft can be represented without changing any value.</returns>
+        /// <summary>Checks that the draft fields and the resulting world pose can be used by the handles.</summary>
+        /// <param name="warning">Receives a warning for invalid numbers or a non-invertible parent matrix.</param>
+        /// <returns>True when the values are finite and the parent matrix can be inverted.</returns>
         public bool TryValidateNumbers(out string warning)
         {
-            // A singular parent cannot provide a reversible coordinate conversion.
+            // World-to-local handles need an invertible parent matrix.
             warning = string.Empty;
             if (!IsFinite(position) || !IsFinite(euler) || !IsFinite(scale)
                 || !float.IsFinite(originalParentMatrix.determinant) || Mathf.Approximately(originalParentMatrix.determinant, 0f)
@@ -182,14 +178,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return warning.Length == 0;
         }
 
-        /// <summary>Checks conflicts and the proposed body pose before any preset or scene write.</summary>
-        /// <param name="preset">Pending preset properties, or null for a Transform-only confirmation.</param>
-        /// <param name="warning">Receives the first conflict or binding incompatibility.</param>
-        /// <param name="batch">Optional combined module proposals used by workspace Apply.</param>
-        /// <returns>True when the complete Transform draft can be confirmed.</returns>
+        /// <summary>Checks the scene and the Body binding before Apply moves the player.</summary>
+        /// <param name="preset">Pending preset properties, if Apply is saving a single preset.</param>
+        /// <param name="warning">Receives the first scene conflict or incompatible setting.</param>
+        /// <param name="batch">Pending preset edits, when Apply is saving several modules together.</param>
+        /// <returns>True when the draft passes the checks or has no changes.</returns>
         public bool TryValidate(SerializedObject preset, out string warning, PlayerPresetBatch batch = null)
         {
-            // A clean Transform adds no new requirements to a preset-only operation.
+            // Leave preset-only Apply alone when the pose has no changes.
             warning = string.Empty;
             if (!HasChanges)
                 return true;
@@ -201,7 +197,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             }
 
-            // Compare parent, ancestors, scene and local pose; never overwrite an outside edit.
+            // Check the scene, local pose and parent frame for edits since the draft loaded.
             if (source.transform.parent != originalParent || (hadParent && originalParent == null)
                 || !(originalParent != null ? originalParent.localToWorldMatrix : Matrix4x4.identity).Equals(originalParentMatrix)
                 || source.gameObject.scene.handle.GetRawData() != originalScene || !source.transform.localPosition.Equals(originalPosition)
@@ -218,7 +214,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return false;
             }
 
-            // A simultaneous Body edit must validate against its candidate dimensions.
+            // Check the Body settings that will be active after this Apply.
             PlayerBodySettings settings;
             bool valid = batch != null ? PlayerBodySceneChange.TryReadCandidate(batch, source.MasterPreset, out settings, out warning)
                 : preset != null && (preset.targetObject == source.MasterPreset || preset.targetObject == source.MasterPreset.BodyPreset)
@@ -227,14 +223,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return valid && TryValidateBody(source, settings, out warning);
         }
 
-        /// <summary>Uses the proposed pose only for its owner while preserving ordinary validation for other instances.</summary>
-        /// <param name="host">Instance affected by the preset confirmation.</param>
-        /// <param name="settings">Candidate Body dimensions.</param>
-        /// <param name="warning">Receives a binding incompatibility.</param>
-        /// <returns>True when the current or proposed pose accepts the Body.</returns>
+        /// <summary>Checks the Body using the draft pose for its owner and the scene pose for other players.</summary>
+        /// <param name="host">Player affected by Apply.</param>
+        /// <param name="settings">Capsule dimensions to check.</param>
+        /// <param name="warning">Receives the reason the pose and binding are incompatible.</param>
+        /// <returns>True when the player's Body binding accepts the pose.</returns>
         public bool TryValidateBody(PlayerHost host, PlayerBodySettings settings, out string warning)
         {
-            // No temporary assignment to the real Transform is needed for this preflight.
+            // Derive world scale and up direction without moving the scene player.
             Vector3 worldScale = host == source && HasChanges ? WorldMatrix.lossyScale : host.transform.lossyScale;
             Vector3 worldUp = host == source && HasChanges ? WorldRotation * Vector3.up : host.transform.up;
             switch (host.BodyBinding)
@@ -252,12 +248,11 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return warning.Length == 0;
         }
 
-        /// <summary>Checks each vector component without allocating a temporary collection.</summary>
+        /// <summary>Rejects NaN and infinity in a draft position, rotation or scale.</summary>
         /// <param name="value">Position, Euler angles or scale to inspect.</param>
         /// <returns>True when all components are finite.</returns>
         private static bool IsFinite(Vector3 value)
         {
-            // NaN and infinity remain visible in the field but cannot reach a Transform setter.
             return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
         }
 
@@ -265,10 +260,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Application
 
-        /// <summary>Writes a prevalidated pose inside the caller's shared Undo group.</summary>
+        /// <summary>Applies the checked pose to the scene and records it in the caller's Undo group.</summary>
         public void ApplyValidated()
         {
-            // Only the confirmation path may write the real scene object.
             if (!HasChanges)
                 return;
 
@@ -283,18 +277,17 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Play Recovery
 
-        /// <summary>Captures stable references before Unity recreates native scene objects during Play.</summary>
+        /// <summary>Saves the player and parent IDs before entering Play Mode.</summary>
         public void CaptureSceneReferences()
         {
-            // Numbers and parent matrices remain untouched for the later conflict comparison.
             sourceIdentity = PlayerStudioSceneReference.Capture(source);
             parentIdentity = PlayerStudioSceneReference.Capture(originalParent);
         }
 
-        /// <summary>Reconnects the same saved objects after Play without accepting a new pose baseline.</summary>
+        /// <summary>Resolves missing references after Play Mode and refreshes the scene handle.</summary>
         public void RestoreSceneReferences()
         {
-            // A missing object remains unavailable; names never substitute for identity.
+            // Reload by saved ID. Keep the saved pose and parent matrix for the Apply check.
             if (source == null)
                 source = PlayerStudioSceneReference.Resolve<PlayerHost>(sourceIdentity);
             if (originalParent == null)

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Resolves exact scene animation identities without scene searches during interaction execution.</summary>
+    /// <summary>Lets Eject find active scene animations by their saved IDs.</summary>
     internal static class SceneAnimationRegistry
     {
         #region State
@@ -14,8 +14,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Membership
 
-        /// <summary>Registers a selected animation when its scene object becomes available.</summary>
-        /// <param name="animation">Enabled source with an editor-authored scene identity.</param>
+        /// <summary>Registers an enabled animation by its scene ID and warns about duplicates.</summary>
+        /// <param name="animation">Enabled source with an saved scene identity.</param>
         internal static void Register(ObjectTriggerAnimation animation)
         {
             if (string.IsNullOrEmpty(animation.SceneIdentity))
@@ -31,7 +31,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Debug.LogWarning("Several Trigger Animations share a scene connection. Select the intended scene animation again in Eject and save that scene.", animation);
         }
 
-        /// <summary>Withdraws a disabled source before a later Eject request can target it.</summary>
+        /// <summary>Removes the animation when it is disabled or leaves the scene.</summary>
         /// <param name="animation">Source leaving its scene or being disabled.</param>
         internal static void Unregister(ObjectTriggerAnimation animation)
         {
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 sources.Remove(animation.SceneIdentity);
         }
 
-        /// <summary>Clears retained scene references before Play, including sessions without a domain reload.</summary>
+        /// <summary>Clears the lookup at Play Mode entry, including when domain reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
@@ -52,8 +52,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Resolution
 
-        /// <summary>Returns only a unique active match so duplicated scene identities cannot select an arbitrary object.</summary>
-        /// <param name="identity">Scene identity serialized by the Eject prefab.</param>
+        /// <summary>Finds an animation when exactly one active source matches the ID.</summary>
+        /// <param name="identity">Scene animation ID saved by Eject.</param>
         /// <returns>The exact registered animation, or null while missing or ambiguous.</returns>
         internal static ObjectTriggerAnimation Resolve(string identity)
         {

@@ -4,17 +4,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Prepares imported visual meshes once so builds can deform private vertex buffers.</summary>
+    /// <summary>Prepares model imports so Elastic Deformation can read their vertices in Play Mode.</summary>
     internal static class ElasticAuthoring
     {
         #region Methods
         #region Preparation
-        /// <summary>Enables read access only on imported models used by the selected visual hierarchy.</summary>
-        /// <param name="root">Object whose existing visual meshes need CPU access.</param>
+        /// <summary>Enables Read/Write on the imported models used under the selected branch.</summary>
+        /// <param name="root">Branch whose meshes should be prepared.</param>
         internal static void Prepare(GameObject root)
         {
             if (root == null)
                 return;
+            // One model can supply several meshes. Reimport it only once.
             HashSet<string> paths = new HashSet<string>();
             foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
                 Collect(filter.sharedMesh, paths);
@@ -28,9 +29,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     importer.SaveAndReimport();
                 }
         }
-        /// <summary>Collects imported model paths without changing readable standalone mesh assets.</summary>
-        /// <param name="mesh">Visual source mesh.</param>
-        /// <param name="paths">Unique source model paths.</param>
+        /// <summary>Adds the asset path of an unreadable mesh for the import step.</summary>
+        /// <param name="mesh">Mesh assigned to the renderer.</param>
+        /// <param name="paths">Set of asset paths to check.</param>
         private static void Collect(Mesh mesh, HashSet<string> paths)
         {
             if (mesh != null && !mesh.isReadable)

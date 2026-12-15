@@ -7,14 +7,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     /// <summary>Limits an interaction to no tool, one tool, a selection, or unrestricted use.</summary>
     public enum InteractionToolMode { All, None, Specific, Selection }
 
-    /// <summary>Checks the observer player's settled tool identity without scene searches or name matching.</summary>
+    /// <summary>Checks the player or firing tool against the interaction's allowed tools.</summary>
     [Serializable]
     public sealed class InteractionToolRequirement
     {
         #region Fields
 
         [Header("Player Tool")]
-        [Tooltip("All leaves tool selection unrestricted. None requires no active tool. Specific and Selection also accept Use Tool from the chosen tools.")]
+        [Tooltip("All allows any tool. None requires empty tool slots. Specific and Selection allow the chosen tools and their Use Tool action.")]
         public InteractionToolMode Mode;
         [Tooltip("Tool that must be active for this interaction.")]
         public PlayerTool Tool;
@@ -25,7 +25,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Whether this restriction explicitly identifies tools that can supply a second input route.</summary>
+        /// <summary>Whether this mode can use the tool's own action as an extra input route.</summary>
         internal bool HasExplicitTools => Mode is InteractionToolMode.Specific or InteractionToolMode.Selection;
 
         #endregion
@@ -34,13 +34,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Availability
 
-        /// <summary>Tests a settled player selection; a switch cannot temporarily satisfy the None mode.</summary>
+        /// <summary>Checks the active weapons and main tool once their selection is ready.</summary>
         /// <param name="player">Observed player's optional Tools component.</param>
         /// <param name="hasPlayer">Whether an active observer has resolved a player.</param>
         /// <returns>True when this tool restriction permits activation.</returns>
         public bool Allows(PlayerTools player, bool hasPlayer)
         {
-            // The default preserves existing interactions, including autonomous effects without an observer.
+            // Unrestricted interactions can run without an observer.
             if (Mode == InteractionToolMode.All)
                 return true;
             if (!hasPlayer)
@@ -49,18 +49,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return Accepts(null);
             if (!player.IsReady)
                 return false;
-            // The carried weapon stays settled even while the main tool switches.
+            // A carried weapon can qualify while the main tool is switching.
             PlayerTool additional = player.ActiveAdditionalWeapon;
             return additional != null && Accepts(additional)
                 || !player.IsSwitching && (Mode != InteractionToolMode.None || additional == null) && Accepts(player.ActiveTool);
         }
 
-        /// <summary>Checks a captured tool identity independently of the player's later selection.</summary>
+        /// <summary>Checks one tool asset against the selected mode.</summary>
         /// <param name="active">Tool carried by a physical projectile or settled player selection.</param>
-        /// <returns>True when the authored tool mode accepts this identity.</returns>
+        /// <returns>True when the configured tool mode accepts this identity.</returns>
         public bool Accepts(PlayerTool active)
         {
-            // Projectile input preserves the identity that fired instead of reading a newly equipped tool.
             switch (Mode)
             {
                 case InteractionToolMode.All:
@@ -84,12 +83,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Reports incomplete selected-tool restrictions without replacing saved values.</summary>
+        /// <summary>Checks that Specific and Selection have valid tool assets for their mode.</summary>
         /// <param name="warning">Receives a missing or duplicate selected tool.</param>
         /// <returns>True when the selected mode has all required identities.</returns>
         public bool TryValidate(out string warning)
         {
-            // Only the chosen mode contributes validation requirements.
             warning = "Assign a tool for Specific, or a non-empty selection of unique tool assets.";
             switch (Mode)
             {

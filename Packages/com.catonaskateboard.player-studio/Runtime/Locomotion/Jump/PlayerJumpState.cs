@@ -1,6 +1,6 @@
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Retains one press and one support opportunity without allowing an extra jump after takeoff.</summary>
+    /// <summary>Tracks a Jump press and when the player was last on the ground.</summary>
     public struct PlayerJumpState
     {
         #region State
@@ -16,22 +16,22 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Decision
 
-        /// <summary>Consumes a valid press once; call before the frame's vertical integration.</summary>
-        /// <param name="pressed">New press latched by the input bridge, not a held value.</param>
+        /// <summary>Decides whether to launch before the motor calculates vertical movement.</summary>
+        /// <param name="pressed">Whether the input bridge received a new Jump press.</param>
         /// <param name="grounded">Support reported by the preceding movement while not ascending.</param>
-        /// <param name="time">Monotonic scaled simulation time in seconds.</param>
-        /// <param name="settings">Validated jump snapshot.</param>
-        /// <returns>True when this tick may launch the player.</returns>
+        /// <param name="time">Current scaled gameplay time in seconds.</param>
+        /// <param name="settings">Jump speed, buffer time, and coyote time.</param>
+        /// <returns>True when the motor should spend the press and launch this tick.</returns>
         public bool TryStart(bool pressed, bool grounded, double time, PlayerJumpSettings settings)
         {
-            // A disabled jump cannot retain a press for a later configuration change.
+            // Drop old presses when jumping is disabled.
             if (!settings.Enabled)
             {
                 Reset();
                 return false;
             }
 
-            // Only actual support rearms the jump; coyote time cannot rearm a spent takeoff.
+            // Ground contact makes another jump available.
             if (grounded)
             {
                 supportTime = time;
@@ -43,12 +43,13 @@ namespace CatOnASkateboard.PlayerStudio
                 hasPress = true;
             }
 
-            // Zero buffer still permits the current tick, while old airborne presses expire.
+            // Keep a press for this tick and for the configured buffer window.
             if (hasPress && time - pressTime > settings.BufferTime)
                 hasPress = false;
             if (!hasPress || !hasSupport || (!grounded && time - supportTime > settings.CoyoteTime))
                 return false;
 
+            // Spend the press and the ground contact together.
             hasPress = false;
             hasSupport = false;
             return true;
@@ -58,10 +59,9 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Reset
 
-        /// <summary>Clears timing opportunities at activation boundaries without reading a clock or allocating.</summary>
+        /// <summary>Clears the saved press and ground contact when movement is reset.</summary>
         public void Reset()
         {
-            // Timestamps need no sentinel value because the flags explicitly state whether they are usable.
             hasPress = false;
             hasSupport = false;
         }

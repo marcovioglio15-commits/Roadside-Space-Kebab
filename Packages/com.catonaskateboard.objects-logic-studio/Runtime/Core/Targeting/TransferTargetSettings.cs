@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares player targeting and output placement between inventory interactions.</summary>
+    /// <summary>Sets the shared reach, aim and obstruction rules for targeted interactions.</summary>
     [Serializable]
     public sealed class TransferTargetSettings
     {
@@ -13,16 +13,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Maximum interaction distance from the flagged player, in metres.")]
         [Range(0.1f, 20f)]
         public float Distance = 3f;
-        [Tooltip("Select a nearby screen anchor, an unlocked cursor hit or an exact centre-reticle collider hit. Center Collider also works with a locked cursor.")]
+        [Tooltip("View Center can use nearby anchors. Cursor follows the unlocked pointer. Center Collider uses the reticle ray.")]
         public HoverTargetMode Mode;
-        [Tooltip("Require the view-centre or cursor ray to hit a non-trigger collider on this object. Trigger volumes and nearby anchors cannot activate it; triggers in front of a solid hit are ignored.")]
+        [Tooltip("Require an exact solid hit in Cursor or View Center mode. Center Collider accepts owned triggers.")]
         public bool SolidHitOnly;
-        [Tooltip("Allowed screen distance from view centre as a fraction of viewport height.")]
+        [Tooltip("How far an anchor can be from the center, as a fraction of the view height.")]
         [Range(0.001f, 1f)]
         public float CenterRadius = 0.15f;
-        [Tooltip("Local selection point; visible owned collider centres are also eligible.")]
+        [Tooltip("Local aim point used by View Center. Visible solid collider centers can also qualify.")]
         public Vector3 Offset;
-        [Tooltip("Solid layers that obstruct interaction. Player and target geometry are excluded.")]
+        [Tooltip("Solid layers that can block sight. The player, held item and target are skipped.")]
         public LayerMask ObstacleMask = ~0;
         [Tooltip("Display the selection anchor, reach and output placement when selected.")]
         public bool DrawGizmos = true;
@@ -33,12 +33,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Rejects invalid targeting without changing authored values.</summary>
-        /// <param name="warning">Receives the first invalid value.</param>
+        /// <summary>Checks reach, mode and the anchor settings used by View Center.</summary>
+        /// <param name="warning">Gets the first warning about the values.</param>
         /// <returns>True when player targeting is usable.</returns>
         public bool TryValidate(out string warning)
         {
-            // Centre tolerance has no effect on exact cursor selection.
             warning = string.Empty;
             if (!InteractionValues.Positive(Distance) || Mode == HoverTargetMode.ViewCenter && !SolidHitOnly && !InteractionValues.Finite(Offset)
                 || Mode is not (HoverTargetMode.ViewCenter or HoverTargetMode.Cursor or HoverTargetMode.CenterCollider)

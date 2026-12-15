@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Transfers pending serialized values to a disposable candidate without applying them to their source.</summary>
+    /// <summary>Copies pending preset edits for validation, Quick Play or Excel Exchange.</summary>
     internal static class PlayerPresetDraftCopy
     {
         #region Methods
 
-        /// <summary>Copies user fields from an unapplied serialized view to an isolated object of the same type.</summary>
-        /// <param name="source">Pending fields; null means no draft replacement is needed.</param>
-        /// <param name="destination">Candidate owned by validation or Quick Play.</param>
+        /// <summary>Copies visible fields to a separate preset of the same type.</summary>
+        /// <param name="source">Pending fields, or null when there are no edits to copy.</param>
+        /// <param name="destination">Preset that receives the copied fields.</param>
         internal static void Apply(SerializedObject source, ScriptableObject destination)
         {
-            // Iterating top-level fields also transfers nested serialized settings as a whole.
+            // Copy each top-level field with its nested data. Keep the destination's script link.
             if (source == null)
                 return;
             using SerializedObject copy = new SerializedObject(destination);

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Filters physical and swept dish contacts without polling or runtime prefab discovery.</summary>
+    /// <summary>Plays dish clashes for qualifying physics contacts and carry sweeps.</summary>
     internal sealed class DegradationCollisionAudio
     {
         #region State
@@ -18,7 +18,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Playback
 
-        /// <summary>Plays one eligible clash and suppresses the counterpart's duplicate callback.</summary>
+        /// <summary>Checks a contact and plays one clash for the pair of objects.</summary>
         /// <param name="owner">Degrading object that received the contact.</param>
         /// <param name="collider">Solid counterpart resolved by physics or a carry sweep.</param>
         /// <param name="speed">Closing speed in metres per second.</param>
@@ -26,7 +26,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void Play(ObjectDegradation owner, Collider collider, float speed, bool progressed)
         {
             DegradationCollisionAudioSettings settings = owner.Settings.CollisionAudio;
-            // Final stages and unavailable objects are rejected by the interaction before this boundary.
+            // The caller already checked the degradation stage. Apply the sound's own gates here.
             if (!settings.Enabled || collider == null || !progressed && !settings.WithoutDegradation
                 || !float.IsFinite(speed) || speed < settings.MinimumSpeed || Time.time <= lastPlayed || Time.time - lastPlayed < settings.Cooldown)
                 return;
@@ -34,14 +34,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ObjectDegradation peer = counterpart != null ? counterpart.GetComponent<ObjectDegradation>() : null;
             if (settings.FilterTargets && !Matches(owner, collider, peer, settings.Targets))
                 return;
-            // A plate pair produces one cue even when both bodies publish the same impact.
+            // Record playback on both dishes so the second callback does not play it again.
             lastPlayed = Time.time;
             if (peer != null && peer.Settings?.CollisionAudio is { Enabled: true })
                 peer.CollisionAudio.lastPlayed = lastPlayed;
             StudioAudio.Play("sfx_dishclash", owner.transform);
         }
 
-        /// <summary>Rearms collision sound when a pooled object explicitly resets its degradation.</summary>
+        /// <summary>Clears the clash cooldown when a reused object resets.</summary>
         internal void Reset()
         {
             lastPlayed = float.NegativeInfinity;
@@ -50,16 +50,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Matching
 
-        /// <summary>Accepts any enabled direct-object or dispenser-supply match.</summary>
-        /// <param name="owner">Impacting object and its saved prefab asset ID.</param>
+        /// <summary>Checks whether the hit object or the supply it dispenses matches the filter.</summary>
+        /// <param name="owner">Object that wants to play a clash.</param>
         /// <param name="collider">Counterpart geometry.</param>
-        /// <param name="peer">Optional degradation interaction on the counterpart.</param>
+        /// <param name="peer">Degradation component on the other object, if present.</param>
         /// <param name="targets">Enabled alternatives.</param>
         /// <returns>True when at least one counterpart rule matches.</returns>
         private bool Matches(ObjectDegradation owner, Collider collider, ObjectDegradation peer, DegradationCollisionTargets targets)
         {
             string source = owner.PrefabId;
-            // Asset IDs avoid Unity remapping a self-prefab reference to each separate clone.
+            // Compare prefab IDs so two instances of the same saved dish can match.
             if ((targets & DegradationCollisionTargets.SamePrefab) != 0 && !string.IsNullOrEmpty(source) && source == peer?.PrefabId
                 || (targets & DegradationCollisionTargets.SharedFlag) != 0 && Shares(owner.Identity, collider.GetComponentInParent<ObjectIdentity>()))
                 return true;
@@ -67,7 +67,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             dispensers ??= new List<ObjectDispenser>(2);
             collider.GetComponentsInParent(false, dispensers);
-            // Several supply cards may share a root. Inspect their current stored item or configured prefab.
+            // Check each dispenser for the item it would supply now.
             foreach (ObjectDispenser dispenser in dispensers)
             {
                 ObjectContainer container = dispenser.GetComponent<ObjectContainer>();
@@ -83,7 +83,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
-        /// <summary>Tests current identity membership without allocating temporary flag collections.</summary>
+        /// <summary>Checks for a shared active flag when the objects collide.</summary>
         /// <param name="first">Impacting object's identity.</param>
         /// <param name="second">Counterpart or supplied-prefab identity.</param>
         /// <returns>True when both identities contain at least one common flag.</returns>
@@ -91,7 +91,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             if (first == null || second == null)
                 return false;
-            // Identity changes from degradation or contact are respected at the collision boundary.
             foreach (ObjectFlag flag in first.ActiveFlags)
                 if (second.Has(flag))
                     return true;

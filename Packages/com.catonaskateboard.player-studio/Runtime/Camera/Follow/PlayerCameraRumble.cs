@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Composes short external camera effects after the rig computes its ordinary pose.</summary>
+    /// <summary>Adds distance-based camera shake from effects such as Black Hole.</summary>
     public static class PlayerCameraRumble
     {
         #region State
 
-        /// <summary>Retains one source's timeline and authored spatial waveform.</summary>
+        /// <summary>Stores the position, timing and settings of one shake source.</summary>
         private sealed class Pulse
         {
             internal Object Owner;
@@ -24,11 +24,11 @@ namespace CatOnASkateboard.PlayerStudio
         #region Methods
         #region Ownership
 
-        /// <summary>Starts one spatial source without adding a camera component or changing input.</summary>
+        /// <summary>Starts or replaces the shake from one effect.</summary>
         /// <param name="owner">Effect owning this pulse.</param>
         /// <param name="center">World position used for distance attenuation.</param>
         /// <param name="settings">Validated feedback choices.</param>
-        /// <param name="duration">Scaled active-effect duration before the optional end pulse.</param>
+        /// <param name="duration">Gameplay seconds before the optional end pulse.</param>
         public static void Begin(Object owner, Vector3 center, PlayerCameraRumbleSettings settings, float duration)
         {
             Cancel(owner);
@@ -45,7 +45,7 @@ namespace CatOnASkateboard.PlayerStudio
                     pulses.RemoveAt(index);
         }
 
-        /// <summary>Forgets retained timelines when entering Play without domain reload.</summary>
+        /// <summary>Clears shake sources from the previous Play session.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
@@ -55,14 +55,14 @@ namespace CatOnASkateboard.PlayerStudio
         #endregion
         #region Sampling
 
-        /// <summary>Adds bounded positional and angular oscillation to the current camera pose.</summary>
+        /// <summary>Combines the active shakes and adds their local offsets to the camera pose.</summary>
         /// <param name="position">Camera position before feedback.</param>
         /// <param name="rotation">Camera orientation before feedback.</param>
         internal static void Apply(ref Vector3 position, ref Quaternion rotation)
         {
             Vector3 translation = Vector3.zero;
             Vector3 angles = Vector3.zero;
-            // Empty lists cost no projection or allocation, and expired effects are removed on sampling.
+            // Drop expired or destroyed sources as the rig samples them.
             for (int index = pulses.Count - 1; index >= 0; index--)
             {
                 Pulse pulse = pulses[index];
@@ -73,6 +73,7 @@ namespace CatOnASkateboard.PlayerStudio
                     pulses.RemoveAt(index);
                     continue;
                 }
+                // Take the strongest active pulse, then fade it with distance.
                 float envelope = settings.Sustained && elapsed < pulse.Duration ? Mathf.Min(1f, elapsed / 0.1f) : 0f;
                 if (settings.AtStart && elapsed < settings.PulseDuration)
                     envelope = Mathf.Max(envelope, Mathf.Sin(elapsed / settings.PulseDuration * Mathf.PI));
@@ -90,10 +91,10 @@ namespace CatOnASkateboard.PlayerStudio
             rotation *= Quaternion.Euler(angles);
         }
 
-        /// <summary>Samples one normalized cycle without retaining per-frame objects.</summary>
+        /// <summary>Reads the sine wave or custom curve at this point in the shake.</summary>
         /// <param name="settings">Oscillation configuration.</param>
         /// <param name="phase">Continuous cycle count.</param>
-        /// <returns>Finite signed waveform amplitude.</returns>
+        /// <returns>Wave value, or zero if it is invalid.</returns>
         private static float Sample(PlayerCameraRumbleSettings settings, float phase)
         {
             float value = settings.CustomWave ? settings.Wave.Evaluate(Mathf.Repeat(phase, 1f)) : Mathf.Sin(phase * Mathf.PI * 2f);

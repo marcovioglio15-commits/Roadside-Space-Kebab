@@ -7,13 +7,13 @@ using Object = UnityEngine.Object;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Owns a recoverable asset proposal with conflict detection and an independent Apply/Discard footer.</summary>
+    /// <summary>Opens a shared asset draft with Apply, Discard and recovery after editor reloads.</summary>
     public abstract class StudioAssetWindow : EditorWindow
     {
         #region Fields
 
         [Header("Editing")]
-        [Tooltip("Detached asset session, retained independently of the inspector and editor process.")]
+        [Tooltip("Asset selection, pending edits and recovery state for this window.")]
         [SerializeField]
         private StudioAssetSession session = new StudioAssetSession();
         private UnityEditor.Editor inspector;
@@ -31,14 +31,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         /// <summary>Accepted asset type for the source picker.</summary>
         protected abstract System.Type AssetType { get; }
-        /// <summary>Whether the shared inspector needs outer scrolling; graph editors provide their own viewport.</summary>
+        /// <summary>True when the window should scroll the Inspector. Graph editors handle their own scrolling.</summary>
         protected virtual bool ScrollInspector => true;
 
         #endregion
         #region Methods
         #region Window
 
-        /// <summary>Recovers unfinished edits and observes source imports, Undo and delayed field menus.</summary>
+        /// <summary>Restores pending edits and listens for asset, Undo and field menu changes.</summary>
         protected virtual void OnEnable()
         {
             exchangeContext = CaptureExchangeContext;
@@ -50,8 +50,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             UpdatePending();
         }
 
-        /// <summary>Opens the selected source while preserving unfinished work on another asset.</summary>
-        /// <param name="asset">Shared source to edit without changing saved data.</param>
+        /// <summary>Opens the selected asset's draft when the current session can switch.</summary>
+        /// <param name="asset">Saved asset to open.</param>
         protected void Select(ScriptableObject asset)
         {
             ReleaseInspector();
@@ -65,14 +65,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Show();
         }
 
-        /// <summary>Shares the asset inspector with the dedicated scrollable window.</summary>
+        /// <summary>Draws the asset picker, draft fields, warnings and save controls.</summary>
         protected virtual void OnGUI()
         {
-            // The source picker cannot redirect a pending transaction.
+            // Resolve pending edits before opening a different asset.
             using (new EditorGUI.DisabledScope(session.HasChanges))
             {
                 EditorGUI.BeginChangeCheck();
-                ScriptableObject selected = (ScriptableObject)StudioGUI.ObjectField(new GUIContent("Asset", "Shared asset receiving Apply."),
+                ScriptableObject selected = (ScriptableObject)StudioGUI.ObjectField(new GUIContent("Asset", "Asset to edit in this window."),
                     session.Source, AssetType, false);
                 if (EditorGUI.EndChangeCheck())
                     Select(selected);
@@ -102,17 +102,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 using (new StudioButton.RowScope())
                 {
                     using (new EditorGUI.DisabledScope(!session.HasChanges))
-                        if (StudioButton.Draw(new GUIContent("Apply", "Validate and save this shared asset to its project file."), expandWidth: true, minimumHeight: 26f))
+                        if (StudioButton.Draw(new GUIContent("Apply", "Check the changes and save them to the asset."), expandWidth: true, minimumHeight: 26f))
                             ApplyChanges();
                     using (new EditorGUI.DisabledScope(session.Source == null || !session.HasChanges))
-                        if (StudioButton.Draw(new GUIContent("Discard", "Abandon the retained proposal and reload the latest source."), expandWidth: true, minimumHeight: 26f))
+                        if (StudioButton.Draw(new GUIContent("Discard", "Drop pending edits and reload the saved asset."), expandWidth: true, minimumHeight: 26f))
                             DiscardChanges();
                 }
             }
         }
 
-        /// <summary>Connects preset actions to the current Apply/Discard session.</summary>
-        /// <returns>A snapshot and import route confined to this asset.</returns>
+        /// <summary>Connects Excel Exchange to the asset and draft open in this window.</summary>
+        /// <returns>Export source and import callback for the current editing session.</returns>
         private StudioPresetContext CaptureExchangeContext()
         {
             ScriptableObject source = session.Source;
@@ -121,27 +121,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 validate: proposal => Validate((ScriptableObject)proposal, out string issue) ? string.Empty : issue);
         }
 
-        /// <summary>Draws the detached inspector, allowing specialized windows to supply non-persistent context.</summary>
-        /// <param name="editor">Cached editor targeting the current proposal.</param>
+        /// <summary>Draws the draft Inspector. Asset windows can add their own context.</summary>
+        /// <param name="editor">Inspector for the current draft.</param>
         protected virtual void DrawInspector(UnityEditor.Editor editor)
         {
             editor.OnInspectorGUI();
         }
 
-        /// <summary>Places validation or conflict messages in the current window's presentation.</summary>
+        /// <summary>Shows the current validation or conflict message.</summary>
         /// <param name="message">Current issue, or empty after it has been resolved.</param>
         protected virtual void DrawWarning(string message)
         {
-            if (message.Length > 0)
+            if (!string.IsNullOrEmpty(message))
                 EditorGUILayout.LabelField(message, EditorStyles.wordWrappedMiniLabel);
         }
 
-        /// <summary>Shares cached inspector ownership between scrollable forms and fixed graph viewports.</summary>
+        /// <summary>Draws the cached draft Inspector and brings the requested field into view.</summary>
         private void DrawContent()
         {
             if (session.Draft == null)
                 return;
             UnityEditor.Editor.CreateCachedEditor(session.Draft, null, ref inspector);
+            // Resolve the requested field once after opening the draft.
             if (focusPending && !focusConfigured)
             {
                 fieldFocus.Configure(inspector.serializedObject, focusPath);
@@ -159,10 +160,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Repaint();
         }
 
-        /// <summary>Reveals a tree-selected option in its already open asset editing session.</summary>
+        /// <summary>Focuses a field in the window editing the given asset.</summary>
         /// <param name="asset">Source asset opened by its specialized editor.</param>
-        /// <param name="path">Exact serialized option path.</param>
-        /// <param name="label">Selected tree caption.</param>
+        /// <param name="path">Serialized field path to focus.</param>
+        /// <param name="label">Name of the field shown in the window.</param>
         internal static void FocusSetting(ScriptableObject asset, string path, string label)
         {
             foreach (StudioAssetWindow window in Resources.FindObjectsOfTypeAll<StudioAssetWindow>())
@@ -178,7 +179,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
         }
 
-        /// <summary>Retains proposals before an editor reload or window close releases native references.</summary>
+        /// <summary>Saves recovery data and releases the Inspector and listeners.</summary>
         protected virtual void OnDisable()
         {
             session.Retain();
@@ -189,14 +190,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ReleaseInspector();
         }
 
-        /// <summary>Releases the temporary copy after retaining any unresolved close-time proposal.</summary>
+        /// <summary>Keeps recovery data before releasing the temporary draft.</summary>
         protected virtual void OnDestroy()
         {
             session.Retain();
             session.Release();
         }
 
-        /// <summary>Destroys the cached inspector before replacing its detached target.</summary>
+        /// <summary>Releases the cached Inspector before the draft changes.</summary>
         private void ReleaseInspector()
         {
             if (inspector != null)
@@ -204,7 +205,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             inspector = null;
         }
 
-        /// <summary>Refreshes clean copies when another editor or a source-control import changes their asset.</summary>
+        /// <summary>Checks the saved asset again after imports, Undo or edits in another window.</summary>
         private void RefreshSource()
         {
             session.Refresh();
@@ -212,7 +213,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Repaint();
         }
 
-        /// <summary>Captures delayed menu edits before a window can be closed without another GUI pass.</summary>
+        /// <summary>Updates pending state as soon as a field menu edits this draft.</summary>
         /// <param name="edited">Object written by a field or group menu.</param>
         private void FieldChanged(Object edited)
         {
@@ -222,7 +223,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Repaint();
         }
 
-        /// <summary>Updates close prompts and writes recovery data only when the proposal actually changes.</summary>
+        /// <summary>Updates the close prompt and records pending edits for recovery.</summary>
         private void UpdatePending()
         {
             hasUnsavedChanges = session.HasChanges;
@@ -233,21 +234,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #endregion
         #region Transaction
 
-        /// <summary>Checks the detached proposal before it can replace its source.</summary>
-        /// <param name="proposal">Detached asset containing pending changes.</param>
-        /// <param name="issue">Receives a validation warning without modifying the proposal.</param>
-        /// <returns>True when the proposal may be saved.</returns>
+        /// <summary>Checks the draft's settings before Apply.</summary>
+        /// <param name="proposal">Draft asset to check.</param>
+        /// <param name="issue">First setting to fix, or an empty string when valid.</param>
+        /// <returns>True if the settings can be saved.</returns>
         protected abstract bool Validate(ScriptableObject proposal, out string issue);
 
-        /// <summary>Validates and saves the exact shared asset while retaining any rejected proposal.</summary>
+        /// <summary>Applies changes when Unity asks the window to save before closing.</summary>
         public override void SaveChanges()
         {
             if (!ApplyChanges())
                 throw new InvalidOperationException(warning);
         }
 
-        /// <summary>Saves this asset without clearing validation errors or the retained proposal on failure.</summary>
-        /// <returns>True when the current proposal was saved.</returns>
+        /// <summary>Checks for conflicts, validates the draft and saves the asset.</summary>
+        /// <returns>True if the draft was saved.</returns>
         private bool ApplyChanges()
         {
             UpdatePending();
@@ -265,7 +266,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return saved;
         }
 
-        /// <summary>Explicitly abandons this proposal and reloads the latest shared source.</summary>
+        /// <summary>Discards the draft changes and reloads the saved asset.</summary>
         public override void DiscardChanges()
         {
             session.Discard();

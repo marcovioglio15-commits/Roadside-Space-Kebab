@@ -9,25 +9,24 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Draws conditional settings shared by feature drafts and reusable presets.</summary>
+    /// <summary>Draws extended interaction settings in the workspace and in presets.</summary>
     internal static class ExtendedInteractionControls
     {
         #region Methods
 
         #region Workspace
 
-        /// <summary>Edits the retained feature without modifying its prefab before Apply.</summary>
-        /// <param name="data">Serialized persistent workspace.</param>
-        /// <param name="state">Workspace owning the feature and foldouts.</param>
-        /// <returns>True when proposal data changed.</returns>
+        /// <summary>Draws the selected card and saves edits to its workspace draft.</summary>
+        /// <param name="data">Serialized workspace containing the card fields.</param>
+        /// <param name="state">Workspace that owns the draft and foldouts.</param>
+        /// <returns>True if the draw changed a saved draft field.</returns>
         internal static bool Draw(SerializedObject data, ObjectWorkspace state)
         {
-            // Navigation remains independent of configuration changes.
             data.Update();
             SerializedProperty draft = data.FindProperty("Extended.Draft");
-            if (state.Sections.Draw("Interaction", "Name, switch and input.", draft, "Name", "Enabled", "StartAction", "AdvanceAction"))
+            if (state.Sections.Draw("Interaction", "Name, enabled state and controls for this card.", draft, "Name", "Enabled", "StartAction", "AdvanceAction"))
             {
-                using StudioIndentScope sectionContent1 = new StudioIndentScope();
+                using StudioIndentScope indent = new StudioIndentScope();
                 Field(draft, "Name");
                 Field(draft, "Enabled");
                 ObjectInteractionBindings.Draw(data, state);
@@ -95,14 +94,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 case ExtendedInteractionKind.ModifyByContact:
                     DrawContact(draft.FindPropertyRelative("Contact"), state.Sections);
                     ContactMagnetControls.Draw(draft.FindPropertyRelative("Contact.MagnetLock"), state);
-                    if (state.Target.Resolve() is GameObject contactOwner && System.Array.Exists(contactOwner.GetComponents<ObjectDispenser>(), source => source.Settings.ScoopOnly))
+                    if (state.Target.Resolve() is GameObject contactOwner
+                        && System.Array.Exists(contactOwner.GetComponents<ObjectDispenser>(), source => source.Settings is { ScoopOnly: true }))
                         ContactPreparationControls.DrawScoop(draft.FindPropertyRelative("Contact.ScoopAnimation"), state.Sections);
                     break;
                 case ExtendedInteractionKind.Dialogue:
                     DrawDialogue(draft.FindPropertyRelative("Dialogue"), state.Sections);
                     break;
             }
-            if (state.Sections.Draw("Interaction Debug", "Show selected-object contact or range guides.", draft, "DrawGizmos"))
+            if (state.Sections.Draw("Interaction Debug", "Show this card's guides in the Scene view.", draft, "DrawGizmos"))
                 using (new StudioIndentScope())
                     Field(draft, "DrawGizmos");
             InteractionFlagControls.Draw(draft.FindPropertyRelative("FlagChange"), state.Sections);
@@ -114,12 +114,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return changed;
         }
 
-        /// <summary>Restricts command pickers to performed Button actions.</summary>
-        /// <param name="action">Action offered by the shared map selector.</param>
-        /// <returns>True when the action represents a discrete command.</returns>
+        /// <summary>Filters the command picker for Button actions.</summary>
+        /// <param name="action">Action from the player's input asset.</param>
+        /// <returns>True if the action is a Button.</returns>
         internal static bool Button(InputAction action)
         {
-            // Continuous movement axes cannot advance dialogue or unlock a feature.
             return action.type == InputActionType.Button;
         }
 
@@ -127,14 +126,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Outline
 
-        /// <summary>Edits silhouette appearance and shows Hover activation only when available.</summary>
-        /// <param name="settings">Serialized outline shader configuration.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <summary>Draws the outline's width and color and any Hover condition.</summary>
+        /// <param name="settings">Outline settings in the draft.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         /// <param name="hasHover">Whether the edited object supplies Hover targeting.</param>
         internal static void DrawOutline(SerializedProperty settings, ObjectStudioSections sections, bool hasHover = false)
         {
-            // The shared render pass uses the original visible surfaces.
-            if (sections.Draw("Outline Appearance", "Set silhouette width in pixels, color and intensity.", settings))
+            if (sections.Draw("Outline Appearance", "Set the outline width in pixels and its color and intensity.", settings))
                 using (new StudioIndentScope())
                 {
                     if (hasHover)
@@ -152,16 +150,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Contact
 
-        /// <summary>Shows contact timing and independent participant effects.</summary>
-        /// <param name="settings">Serialized contact settings.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <summary>Draws the card's rules and any sound, payment or input settings they use.</summary>
+        /// <param name="settings">Contact card settings in the draft.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void DrawContact(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (settings.boxedValue is ContactModificationSettings { SupportsFrying: true })
+            ContactModificationSettings draft = settings.boxedValue as ContactModificationSettings;
+            if (draft is { SupportsFrying: true })
                 HoverControls.Field(settings, "FryingSound");
-            if (settings.boxedValue is ContactModificationSettings { SupportsOven: true })
+            if (draft is { SupportsOven: true })
                 HoverControls.Field(settings, "OvenSound");
-            if (settings.boxedValue is ContactModificationSettings { ConsumesAny: true })
+            if (draft is { ConsumesAny: true })
             {
                 if (sections.Draw("Consumption", "Choose when contact items are consumed.", settings, "ConsumeOn"))
                     using (new StudioIndentScope())
@@ -177,15 +176,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 TransferInteractionControls.Target(settings.FindPropertyRelative("Target"), sections);
         }
 
-        /// <summary>Edits the flags and effects of one reusable contact modification.</summary>
-        /// <param name="settings">Detached definition receiving pending edits.</param>
-        /// <param name="sections">Retained foldout visibility for the definition window.</param>
+        /// <summary>Draws detectors, timing and participant effects for one contact rule.</summary>
+        /// <param name="settings">Contact rule in the definition draft.</param>
+        /// <param name="sections">Foldouts in the definition window.</param>
         internal static void DrawContactRule(SerializedProperty settings, ObjectStudioSections sections)
         {
             Field(settings, "Name");
             Field(settings, "CookedSound");
-            // Flag selection follows the project's current catalog.
-            if (sections.Draw("Contact Detection", "Require continuous contact with another flagged Object Item.", settings,
+            if (sections.Draw("Contact Detection", "Set which items and contacts can start this rule.", settings,
                 "Flags", "ContactDuration", "ContactTolerance", "QueryInterval", "IncludeTriggers", "IgnoreBlackHole", "IgnoreGravityGenerator", "GravityReleaseGrace"))
                 using (new StudioIndentScope())
                 {
@@ -201,14 +199,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         using (new StudioIndentScope())
                             Field(settings, "GravityReleaseGrace");
                 }
-            if (sections.Draw("Carried Items", "Exclude carried participants from both contact activation and ongoing modification.", settings, "AllowCarriedSelf", "AllowCarriedOther"))
+            if (sections.Draw("Carried Items", "Choose whether either item can take part while held.", settings, "AllowCarriedSelf", "AllowCarriedOther"))
                 using (new StudioIndentScope())
                 {
                     ExcludeCarried(settings, "AllowCarriedSelf", "Exclude Carried Self");
                     ExcludeCarried(settings, "AllowCarriedOther", "Exclude Carried Contact Item");
                 }
             bool parallel = UsesParallelControls(settings);
-            if (sections.Draw("Modification", "Control transition timing and interruption behavior.", settings, "ParallelOther", "Duration", "WhileContact", "RevertDelay", "CompleteAfterSeparation", "ResumeAfterInterruption", "RepeatAfterSeparation"))
+            if (sections.Draw("Modification", "Set effect timing and what happens when contact breaks.", settings, "ParallelOther", "Duration", "WhileContact", "RevertDelay", "CompleteAfterSeparation", "ResumeAfterInterruption", "RepeatAfterSeparation"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "ParallelOther");
@@ -233,10 +231,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             if (!parallel)
                 ContactPreparationControls.Draw(settings.FindPropertyRelative("Preparation"), sections);
-            if (!parallel && sections.Draw("Self Effects", "Modify the item owning this component.", settings, "Self"))
+            if (!parallel && sections.Draw("Self Effects", "Effects on the object that owns this card.", settings, "Self"))
                 using (new StudioIndentScope())
                     DrawEffects(settings.FindPropertyRelative("Self"), false, !settings.FindPropertyRelative("WhileContact").boolValue);
-            if (sections.Draw("Contact Item Effects", "Modify the other item using paths relative to its root.", settings, "Other", "ChangeContactFlag", "ContactFlagOperation", "ContactFlag"))
+            if (sections.Draw("Contact Item Effects", "Effects on the item that touches this object.", settings, "Other", "ChangeContactFlag", "ContactFlagOperation", "ContactFlag"))
                 using (new StudioIndentScope())
                 {
                     SerializedProperty other = settings.FindPropertyRelative("Other");
@@ -252,7 +250,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                             Flag(settings.FindPropertyRelative("ContactFlag"));
                     }
                 }
-            if (sections.Draw("Temporary Restrictions", "Suspend interaction families while effects run; pausing releases these restrictions.", settings, "BlockSelf", "BlockOther"))
+            if (sections.Draw("Temporary Restrictions", "Block chosen actions while effects run. Pausing an effect lifts its blocks.", settings, "BlockSelf", "BlockOther"))
                 using (new StudioIndentScope())
                 {
                     if (!parallel)
@@ -261,22 +259,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
         }
 
-        /// <summary>Keeps incompatible settings visible until the parallel rule can be applied.</summary>
+        /// <summary>Checks if the rule can use the simplified controls for parallel effects.</summary>
         /// <param name="settings">Current contact rule draft.</param>
-        /// <returns>True when only controls used by independent contact effects are needed.</returns>
+        /// <returns>True when Parallel Other is on and the rule supports it.</returns>
         private static bool UsesParallelControls(SerializedProperty settings)
         {
             return settings.FindPropertyRelative("ParallelOther").boolValue
                 && settings.boxedValue is ContactModificationRule { SupportsParallelEffects: true };
         }
 
-        /// <summary>Shows only controls used by the participant's enabled effects.</summary>
-        /// <param name="effects">Serialized participant effect configuration.</param>
-        /// <param name="other">Whether a sample counterpart prefab must supply the hierarchy.</param>
-        /// <param name="consumption">Whether irreversible consumption is supported by the selected mode.</param>
+        /// <summary>Draws material, mesh, consumption and interaction effects for one item.</summary>
+        /// <param name="effects">Effects on this side of the contact.</param>
+        /// <param name="other">True to use the other item's sample prefab for paths.</param>
+        /// <param name="consumption">True when this rule can consume the item.</param>
         private static void DrawEffects(SerializedProperty effects, bool other, bool consumption)
         {
-            // Discrete effects commit only after the configured duration.
             GameObject source = HierarchyPathMenu.Source(effects, other);
             MaterialTintControls.Draw(effects, other, source, selectSource: false);
             ItemAppearanceControls.DrawList(effects.FindPropertyRelative("Meshes"), source, true);
@@ -286,17 +283,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 InteractionChangeControls.Draw(effects.FindPropertyRelative("Interactions"), source);
         }
 
-        /// <summary>Displays existing carry eligibility as an explicit exclusion without changing saved defaults.</summary>
-        /// <param name="settings">Contact settings retaining the original eligibility fields.</param>
-        /// <param name="field">Serialized allow-carried flag to edit.</param>
+        /// <summary>Draws an exclusion checkbox for a saved allow-carried field.</summary>
+        /// <param name="settings">Rule settings that hold the carry flags.</param>
+        /// <param name="field">Allow-carried field to edit.</param>
         /// <param name="label">Participant-specific exclusion label.</param>
         private static void ExcludeCarried(SerializedProperty settings, string field, string label)
         {
-            // Invert only the control's presentation; existing prefab and preset values retain their meaning.
             SerializedProperty property = settings.FindPropertyRelative(field);
             EditorGUI.BeginChangeCheck();
             bool excluded = StudioGUI.Toggle(StudioFieldMenu.Value(property, new GUIContent(label,
-                "Do not start or continue this modification while this participant is carried. Picking it up interrupts using the configured restart or resume policy.")), !property.boolValue);
+                "Block this rule while the item is held. Picking it up interrupts the running effect.")), !property.boolValue);
             if (EditorGUI.EndChangeCheck())
                 property.boolValue = !excluded;
         }
@@ -305,30 +301,36 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Dialogue
 
-        /// <summary>Edits dialogue ordering, interruption and explicit page sequences.</summary>
+        /// <summary>Draws dialogue settings for the card or for blocks that override its defaults.</summary>
         /// <param name="settings">Serialized dialogue settings.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         /// <param name="includeTree">Whether to include the interaction's tree and spawn selection.</param>
-        /// <param name="overrides">Optional branch mask adding one override tick to each settings dropdown.</param>
-        internal static void DrawDialogue(SerializedProperty settings, ObjectStudioSections sections, bool includeTree = true, SerializedProperty overrides = null)
+        /// <param name="overrides">Groups a block overrides. Null when editing the card defaults.</param>
+        /// <param name="interruptionBlock">Whether to show settings used by interruption blocks.</param>
+        internal static void DrawDialogue(SerializedProperty settings, ObjectStudioSections sections, bool includeTree = true,
+            SerializedProperty overrides = null, bool interruptionBlock = false)
         {
-            // The full sheet owns entry triggers; local fields control presentation and arbitration.
-            if (includeTree && sections.Draw("Dialogue Tree", "Complete conversation sheet and spawn variants.", settings, "Tree", "UseSpawnTrees", "SpawnTrees"))
+            if (includeTree && sections.Draw("Dialogue Tree", "Default graph and graphs for specific spawn counts.", settings, "Tree", "UseSpawnTrees", "SpawnTrees"))
                 using (new StudioIndentScope())
                     DialogueTreeControls.Draw(settings);
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Range,
-                "Dialogue Range", "Default range and shared-input priority.", "Distance", "ExitDistance", "Priority", "PreferSingleActions", "PreferredActions"))
+                "Dialogue Range", "Start and exit distances and who gets shared buttons first.", "RangeMode", "Distance",
+                "ExitDistance", "Priority", "PreferSingleActions", "PreferredActions"))
                 using (new StudioIndentScope())
                 {
-                    Field(settings, "Distance");
-                    Field(settings, "ExitDistance");
+                    Field(settings, "RangeMode");
+                    if (settings.FindPropertyRelative("RangeMode").intValue == (int)DialogueRangeMode.Limited)
+                    {
+                        Field(settings, "Distance");
+                        Field(settings, "ExitDistance");
+                    }
                     Field(settings, "Priority");
                     Field(settings, "PreferSingleActions");
                     if (settings.FindPropertyRelative("PreferSingleActions").boolValue)
                         Field(settings, "PreferredActions");
                 }
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Cursor,
-                "Dialogue Cursor", "Free-cursor requirements for showing and advancing pages.", "RequireSightToStart", "RequireSightToContinue", "HideWhenSightLost", "ObstacleMask"))
+                "Dialogue Cursor", "When to require a clear view of the object under the cursor.", "RequireSightToStart", "RequireSightToContinue", "HideWhenSightLost", "ObstacleMask"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "RequireSightToStart");
@@ -339,15 +341,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         Field(settings, "ObstacleMask");
                 }
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Replay,
-                "Dialogue Replay", "Progress retained after interruption or completion.", "Interruption", "ReplayOnReturn", "ReplayOnInput"))
+                "Dialogue Replay", "Where to resume and when the conversation can start again.", "Interruption", "ReplayOnReturn", "ReplayOnInput"))
                 using (new StudioIndentScope())
                 {
                     Field(settings, "Interruption");
                     Field(settings, "ReplayOnReturn");
                     Field(settings, "ReplayOnInput");
                 }
+            if ((overrides == null || interruptionBlock) && DialoguePolicyControls.Section(settings, sections, overrides,
+                DialoguePolicySection.InterruptionBlock, "Interruption Blocks",
+                "Controls repeated activation of an interruption block.", "AllowSelfInterruption", "InterruptionCooldown"))
+                using (new StudioIndentScope())
+                {
+                    Field(settings, "AllowSelfInterruption");
+                    Field(settings, "InterruptionCooldown");
+                }
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Box,
-                "Dialogue Box", "Box transitions shared by every entry in this dialogue.", "Box"))
+                "Dialogue Box", "Fade times and speaker label position.", "Box"))
                 using (new StudioIndentScope())
                 {
                     Field(settings.FindPropertyRelative("Box"), "FadeIn");
@@ -355,11 +365,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     Field(settings.FindPropertyRelative("Box"), "SpeakerPosition");
                 }
             if (DialoguePolicyControls.Section(settings, sections, overrides, DialoguePolicySection.Audio,
-                "Dialogue Audio", "Optional voice and completion sound.", "Audio"))
+                "Dialogue Audio", "Voice, Talk timing and sound after the last page.", "Audio"))
                 using (new StudioIndentScope())
                 {
                     SerializedProperty audio = settings.FindPropertyRelative("Audio");
                     Field(audio, "Voice");
+                    // The mode also controls the Talk animation when Voice is None.
                     Field(audio, "Mode");
                     if (audio.FindPropertyRelative("Voice").enumValueIndex != 0)
                     {
@@ -382,20 +393,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Fields
 
-        /// <summary>Draws a project flag without replacing a missing saved flag during repaint.</summary>
+        /// <summary>Shows the shared Studio Identity picker for a flag.</summary>
         /// <param name="property">Serialized flag string.</param>
         internal static void Flag(SerializedProperty property)
         {
-            // Every identity selector shares filtering, combinations and catalog creation.
             ObjectFlagSelector.Draw(property);
         }
 
-        /// <summary>Draws scalar values without duplicate headers and preserves native array and flag editing.</summary>
-        /// <param name="owner">Configuration containing the field.</param>
-        /// <param name="name">Exact serialized field name.</param>
+        /// <summary>Draws a setting and uses a multi-select menu for action masks.</summary>
+        /// <param name="owner">Draft settings containing the field.</param>
+        /// <param name="name">Field name within those settings.</param>
         private static void Field(SerializedProperty owner, string name)
         {
-            // Restriction and priority masks share multi-selection without converting through enum ordinals.
+            // Keep the full bit mask when more than one action is selected.
             if (name is not ("BlockSelf" or "BlockOther" or "PreferredActions"))
             {
                 HoverControls.Field(owner, name);

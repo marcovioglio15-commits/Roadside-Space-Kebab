@@ -3,16 +3,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Retains recipe proposals and product-local feature identities after the native prefab stage closes.</summary>
+    /// <summary>Keeps recipe edits and local interaction links when Prefab Mode closes.</summary>
     [Serializable]
     internal sealed class AssemblyProductDraft
     {
         #region Fields
 
         [Header("Assembly Proposal")]
-        [Tooltip("Detached recipe and magnet layout. Interaction targets are stored separately by stable prefab identity.")]
+        [Tooltip("Recipe and magnet changes waiting for Apply. Local card links are saved by file ID.")]
         public AssemblyProductSettings Settings = new AssemblyProductSettings();
-        [Tooltip("Existing product interaction identity corresponding to each ingredient rule.")]
+        [Tooltip("Prefab file ID of the card linked to each ingredient rule.")]
         public long[] TargetIds = Array.Empty<long>();
 
         #endregion
@@ -21,12 +21,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Snapshots
 
-        /// <summary>Replaces temporary stage references with stable file IDs before retaining a draft.</summary>
-        /// <param name="source">Applied product configuration.</param>
-        /// <returns>A detached proposal that survives stage close and editor reload.</returns>
+        /// <summary>Copies the recipe and stores file IDs for links to cards in the open prefab.</summary>
+        /// <param name="source">Saved recipe settings.</param>
+        /// <returns>Draft that remains usable after the prefab stage closes.</returns>
         internal static AssemblyProductDraft Capture(AssemblyProductSettings source)
         {
-            // Mesh and prefab assets remain persistent references; local components use file identities.
+            // Keep asset references as they are. Store local card links by ID because the stage objects can go away.
             AssemblyProductDraft draft = new AssemblyProductDraft
             {
                 Settings = ObjectWorkspace.Copy(source),
@@ -41,12 +41,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return draft;
         }
 
-        /// <summary>Resolves the same existing product features against the currently open prefab branch.</summary>
-        /// <param name="root">Product root receiving the recipe.</param>
-        /// <returns>A new runtime configuration with real prefab-local component references.</returns>
+        /// <summary>Finds the linked cards in the open prefab before Apply.</summary>
+        /// <param name="root">Product root that will receive the settings.</param>
+        /// <returns>New settings with file IDs replaced by component references.</returns>
         internal AssemblyProductSettings Resolve(Transform root)
         {
-            // Renames never redirect a rule; removed components remain missing until explicitly replaced.
+            // Use saved IDs so renaming keeps a link and deletion leaves it missing.
             AssemblyProductSettings result = ObjectWorkspace.Copy(Settings);
             ObjectInteraction[] candidates = root.GetComponentsInChildren<ObjectInteraction>(true);
             for (int index = 0; index < result.InteractionRules.Length; index++)

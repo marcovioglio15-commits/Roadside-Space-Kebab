@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Caches movement and jump transitions from one assigned PlayerInput without owning its maps or devices.</summary>
+    /// <summary>Passes movement, jump and crouch from the assigned PlayerInput to the motor.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Player Studio/Player Input Bridge")]
     public sealed class PlayerInputBridge : MonoBehaviour
@@ -11,11 +11,11 @@ namespace CatOnASkateboard.PlayerStudio
         #region Serialized Fields
 
         [Header("Connection")]
-        [Tooltip("Player whose applied master supplies the Input preset. Reconnect explicitly after changing this assignment during Play.")]
+        [Tooltip("Player Host whose master preset selects the movement, jump and crouch actions. Reconnect if the host changes during Play.")]
         [SerializeField]
         private PlayerHost host;
 
-        [Tooltip("Existing PlayerInput that owns the action instances, enabled maps and paired devices. Use Invoke C Sharp Events notification behavior.")]
+        [Tooltip("PlayerInput that runs the actions for this player. Set Behavior to Invoke C Sharp Events.")]
         [SerializeField]
         private PlayerInput playerInput;
 
@@ -34,17 +34,17 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Properties
 
-        /// <summary>The assigned player, used to reject a motor connected to another player's bridge.</summary>
+        /// <summary>Assigned player. The motor checks that it belongs to the same host.</summary>
         public PlayerHost Host => host;
 
-        /// <summary>The last two-axis value, or zero while this connection or its action is inactive.</summary>
+        /// <summary>Latest movement input. Returns zero if the bridge or action is inactive.</summary>
         public Vector2 Movement => IsConnected && movementAction.enabled ? movement : Vector2.zero;
 
-        /// <summary>Rejects stale cached actions if the external owner replaces its action asset.</summary>
+        /// <summary>Whether the bridge still listens to the current PlayerInput action asset.</summary>
         public bool IsConnected => isActiveAndEnabled && playerInput != null && playerInput.isActiveAndEnabled
             && movementAction != null && movementAction.actionMap.asset == playerInput.actions;
 
-        /// <summary>The most recent connection failure, available without logging every frame.</summary>
+        /// <summary>Last connection error for runtime inspection.</summary>
         public string ConnectionWarning => connectionWarning;
 
         #endregion
@@ -56,7 +56,6 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Waits until enabled PlayerInput components have initialized their action instances.</summary>
         private void Start()
         {
-            // The first subscription belongs after OnEnable on the existing input owner.
             hasStarted = true;
             ConnectAndReport();
         }
@@ -64,15 +63,14 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Restores subscriptions when an already started bridge is enabled again.</summary>
         private void OnEnable()
         {
-            // First activation is deferred to Start; later activations reuse the same connection path.
+            // Start handles the first connection after PlayerInput has initialized.
             if (hasStarted)
                 ConnectAndReport();
         }
 
-        /// <summary>Releases only this bridge's callbacks and cached value.</summary>
+        /// <summary>Stops listening and clears cached input when the bridge is disabled.</summary>
         private void OnDisable()
         {
-            // The owner remains free to serve other modules while this bridge is disabled.
             Disconnect();
         }
 
@@ -80,20 +78,19 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Connection
 
-        /// <summary>Connects at lifecycle boundaries and reports a configuration problem once per attempt.</summary>
+        /// <summary>Connects on start or re-enable and logs any setup problem.</summary>
         private void ConnectAndReport()
         {
-            // A disabled map is valid; its owner decides when gameplay starts accepting input.
             if (!TryConnect(out string warning))
                 Debug.LogWarning(warning, this);
         }
 
-        /// <summary>Rebuilds this subscription after initialization or an explicit runtime reassignment.</summary>
-        /// <param name="warning">Receives the missing owner, preset or action requirement.</param>
-        /// <returns>True when the player's assigned action instance is connected.</returns>
+        /// <summary>Connects to the assigned actions. Call again after changing the setup in Play mode.</summary>
+        /// <param name="warning">First missing or invalid part of the setup.</param>
+        /// <returns>True if movement and any assigned buttons are connected.</returns>
         public bool TryConnect(out string warning)
         {
-            // Drop previous callbacks before resolving a new owner or preset.
+            // Unhook the old actions before looking up the current ones.
             Disconnect();
             if (!TryResolve(out movementAction, out warning) || !host.MasterPreset.InputPreset.TryGetJumpId(out System.Guid jumpId, out warning)
                 || !TryResolveButton(jumpId, out InputAction jumpAction, out warning)
@@ -105,7 +102,7 @@ namespace CatOnASkateboard.PlayerStudio
                 return false;
             }
 
-            // One callback handles both changed values and cancellation; no Update polling is needed.
+            // Cache movement when it changes or is canceled.
             jumpBinding.Bind(jumpAction);
             crouchBinding.Bind(crouchAction);
             movementAction.performed += ReadMovement;
@@ -115,13 +112,12 @@ namespace CatOnASkateboard.PlayerStudio
             return true;
         }
 
-        /// <summary>Validates explicit ownership and resolves by ID in PlayerInput's current action asset.</summary>
-        /// <param name="action">Receives the player's own action instance, never the preset reference's action.</param>
-        /// <param name="warning">Receives the first connection incompatibility.</param>
-        /// <returns>True when a compatible instance is available in Play mode.</returns>
+        /// <summary>Finds movement by ID in the action asset used by this PlayerInput.</summary>
+        /// <param name="action">Movement action for the assigned player.</param>
+        /// <param name="warning">First setup issue that prevents movement input.</param>
+        /// <returns>True if the action is a Value action that reads a Vector2 in Play mode.</returns>
         private bool TryResolve(out InputAction action, out string warning)
         {
-            // Do not discover devices, create components or change map ownership implicitly.
             action = null;
             warning = string.Empty;
             if (!Application.isPlaying || !isActiveAndEnabled || playerInput == null || !playerInput.isActiveAndEnabled
@@ -140,7 +136,7 @@ namespace CatOnASkateboard.PlayerStudio
             if (!host.MasterPreset.InputPreset.TryGetMovementId(out System.Guid actionId, out warning))
                 return false;
 
-            // A map or action rename cannot redirect this lookup to a different action.
+            // The action ID stays the same when the action or its map is renamed.
             InputAction candidate = playerInput.actions.FindAction(actionId);
             if (candidate == null || candidate.type != InputActionType.Value || candidate.expectedControlType != "Vector2")
             {
@@ -152,14 +148,13 @@ namespace CatOnASkateboard.PlayerStudio
             return true;
         }
 
-        /// <summary>Resolves an optional Button in the same player-owned asset as continuous movement.</summary>
-        /// <param name="actionId">Configured Jump or Crouch action identity.</param>
-        /// <param name="action">Receives the resolved Button, or null for an unassigned optional role.</param>
-        /// <param name="warning">Receives an invalid mapping or missing player action warning.</param>
-        /// <returns>True when the optional button mapping is compatible with this PlayerInput.</returns>
+        /// <summary>Finds the assigned Jump or Crouch button in the player's action asset.</summary>
+        /// <param name="actionId">Button ID from the preset. An empty ID leaves the button unassigned.</param>
+        /// <param name="action">Matching Button action, or null if unassigned.</param>
+        /// <param name="warning">Message if the assigned action is missing or has the wrong type.</param>
+        /// <returns>True if the ID is empty or points to a Button action.</returns>
         private bool TryResolveButton(System.Guid actionId, out InputAction action, out string warning)
         {
-            // Movement resolution already validated the owner, host and Input preset.
             action = null;
             warning = string.Empty;
             if (actionId == System.Guid.Empty)
@@ -173,25 +168,24 @@ namespace CatOnASkateboard.PlayerStudio
             return false;
         }
 
-        /// <summary>Transfers jump edges to the motor once without enabling or disabling any action.</summary>
-        /// <returns>The pending press, release and held state for this player's jump role.</returns>
+        /// <summary>Gives the motor the jump changes since its last read and clears those changes.</summary>
+        /// <returns>Pending press and release, plus whether jump is held.</returns>
         public PlayerButtonSignal ConsumeJump()
         {
-            // The motor is the single consumer; diagnostics must not call this method.
             return jumpBinding.Consume(IsConnected, playerInput != null ? playerInput.actions : null);
         }
 
-        /// <summary>Transfers crouch edges to the motor without taking ownership of its action map.</summary>
-        /// <returns>Cached press and held state for the current crouch role.</returns>
+        /// <summary>Gives the motor the crouch changes since its last read and clears those changes.</summary>
+        /// <returns>Pending press and release, plus whether crouch is held.</returns>
         public PlayerButtonSignal ConsumeCrouch()
         {
             return crouchBinding.Consume(IsConnected, playerInput != null ? playerInput.actions : null);
         }
 
-        /// <summary>Removes this subscriber without disabling another module's actions or destroying their owner.</summary>
+        /// <summary>Removes the bridge callbacks and clears cached input. PlayerInput still owns the actions.</summary>
         private void Disconnect()
         {
-            // Unsubscribe before forgetting the cached instance, including when its asset was replaced.
+            // Unhook the cached action even if PlayerInput has switched assets.
             if (movementAction != null)
             {
                 movementAction.performed -= ReadMovement;
@@ -208,11 +202,10 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Input Capture
 
-        /// <summary>Copies only the current value; the callback context never escapes its valid lifetime.</summary>
-        /// <param name="context">Immediate notification from this player's assigned action.</param>
+        /// <summary>Saves the latest movement value and clears it when the action is canceled.</summary>
+        /// <param name="context">Movement callback from this PlayerInput.</param>
         private void ReadMovement(InputAction.CallbackContext context)
         {
-            // Cancel clears held input when the owner disables a map or a control returns to rest.
             movement = context.canceled ? Vector2.zero : context.ReadValue<Vector2>();
         }
 

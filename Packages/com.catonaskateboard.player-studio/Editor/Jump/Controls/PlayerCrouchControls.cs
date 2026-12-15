@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Shows crouch options next to Jump in both preset and retained draft editors.</summary>
+    /// <summary>Shows crouch controls in the locomotion preset and Player Studio draft.</summary>
     internal static class PlayerCrouchControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Edits active crouch fields without exposing unused disabled settings.</summary>
+        /// <summary>Shows crouch size, speed, and clearance settings when crouch is enabled.</summary>
         /// <param name="settings">Serialized crouch settings in a preset or a window draft.</param>
         internal static void Draw(SerializedProperty settings)
         {
@@ -26,9 +26,9 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             Field(settings, "ClearanceLayers");
         }
 
-        /// <summary>Updates the serialized window proposal using native Undo.</summary>
-        /// <param name="owner">Window retaining locomotion proposals.</param>
-        /// <param name="sections">Persistent section visibility.</param>
+        /// <summary>Draws the Crouch foldout and saves edits to the window draft.</summary>
+        /// <param name="owner">Window that owns the locomotion draft.</param>
+        /// <param name="sections">Saved foldout state.</param>
         /// <returns>True when a crouch setting changed.</returns>
         internal static bool Draw(Object owner, PlayerStudioSections sections)
         {
@@ -39,7 +39,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             return data.ApplyModifiedProperties();
         }
 
-        /// <summary>Retains the setting's tooltip and numeric slider through the shared renderer.</summary>
+        /// <summary>Uses the shared field control with the preset's tooltip and slider range.</summary>
         /// <param name="settings">Parent settings.</param>
         /// <param name="name">Field to display.</param>
         private static void Field(SerializedProperty settings, string name)

@@ -9,20 +9,20 @@ using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.MenuStudio.Editor
 {
-    /// <summary>Authors reusable menu presets and generates prewired scene UI in a compact workspace.</summary>
+    /// <summary>Edits Menu Presets and builds or connects menus in the selected scene.</summary>
     public sealed class MenuStudioWindow : StudioWindow
     {
         #region Fields
         private static readonly string[] sections = { "Create", "Layout", "Main", "Pause", "Settings", "Navigation", "Credits", "Validation" };
         private readonly List<string> diagnostics = new List<string>();
         [Header("Scene Placement")]
-        [Tooltip("Optional scene to open additively for generation; empty uses the active scene.")]
+        [Tooltip("Scene to open alongside the current scenes. Leave empty to use the active scene.")]
         [SerializeField]
         private SceneAsset destination;
         [Tooltip("Main or pause menu structure to create.")]
         [SerializeField]
         private MenuKind kind;
-        [Tooltip("Project folder used for saved menu assets. Input actions remain in the existing project asset.")]
+        [Tooltip("Project folder for menu assets under Assets.")]
         [SerializeField]
         private string assetDirectory = "Assets/Studio/Menu";
         #endregion
@@ -35,23 +35,25 @@ namespace CatOnASkateboard.MenuStudio.Editor
 
         #region Methods
         #region Window
-        /// <summary>Opens the standalone Menu Studio workspace.</summary>
+        /// <summary>Opens the Menu Studio window.</summary>
         //[MenuItem("Tools/Menu Studio")]
         public static void Open()
         {
-            // Menu presets and scenes are selected explicitly in the compact workspace.
             GetWindow<MenuStudioWindow>("Menu Studio");
         }
 
-        /// <summary>Draws the selected menu domain without unrelated settings.</summary>
-        /// <param name="data">Serialized menu proposal.</param>
+        /// <summary>Draws the selected Menu Studio tab with the current draft.</summary>
+        /// <param name="data">Serialized Menu Preset draft.</param>
         protected override void DrawTab(SerializedObject data)
         {
-            // Each tab shares the same draft so closing a tab cannot lose unsaved edits.
             switch (Tab)
             {
                 case 0: DrawCreation(data); break;
-                case 1: StudioFields.Draw(data, "ReferenceResolution", "ButtonSize", "ButtonSpacing", "SortingOrder", "Background", "BackgroundSprite", "Font"); break;
+                case 1:
+                    StudioVectorControls.Draw(data.FindProperty("ReferenceResolution"), 320f, 3840f);
+                    StudioVectorControls.Draw(data.FindProperty("ButtonSize"), 20f, 800f);
+                    StudioFields.Draw(data, "ButtonSpacing", "SortingOrder", "Background", "BackgroundSprite", "Font");
+                    break;
                 case 2:
                     StudioFields.Draw(data, "Title");
                     DrawScene(data.FindProperty("GameplayScene"), "Play scene");
@@ -85,28 +87,29 @@ namespace CatOnASkateboard.MenuStudio.Editor
         #endregion
 
         #region Scene Creation
-        /// <summary>Shows explicit generation and prefab-export actions.</summary>
-        /// <param name="data">Menu proposal.</param>
+        /// <summary>Shows the controls to build a menu, connect fades and save a selected menu as a prefab.</summary>
+        /// <param name="data">Serialized Menu Preset draft.</param>
         private void DrawCreation(SerializedObject data)
         {
-            // Creation always consumes the saved preset, never an unfinished proposal.
             StudioFields.Draw(data, "ConfirmQuit", "IncludeSettings", "IncludeCredits");
-            destination = (SceneAsset)StudioGUI.ObjectField(new GUIContent("Scene", "Empty uses the active scene; another scene opens additively without replacing current scenes."), destination, typeof(SceneAsset), false);
+            if (data.FindProperty("IncludeCredits").boolValue)
+                StudioFields.Draw(data, "Credits");
+            destination = (SceneAsset)StudioGUI.ObjectField(new GUIContent("Scene", "Leave empty to use the active scene. A selected scene opens alongside the current scenes."), destination, typeof(SceneAsset), false);
             kind = (MenuKind)StudioGUI.EnumPopup(new GUIContent("Menu", "Choose Main or Pause structure."), kind);
             assetDirectory = StudioGUI.TextField(new GUIContent("Asset Folder", "Existing or new folder under Assets for saved menu assets."), assetDirectory);
             using (new EditorGUI.DisabledScope(Pending || Source == null))
-                if (StudioFields.Button("Create in scene", "Create a new root with Undo. Existing menus are not overwritten and the scene is not saved automatically."))
+                if (StudioFields.Button("Create in scene", "Add a new menu root. Review and save the scene after creation."))
                     CreateMenu();
             using (new EditorGUI.DisabledScope(Pending || Source == null || string.IsNullOrWhiteSpace(Preset.PauseScene)))
-                if (StudioFields.Button("Connect Pause Scene", "Add an overlay loader to the selected gameplay scene. Uses the saved preset; existing scene content is retained."))
+                if (StudioFields.Button("Connect Pause Scene", "Add or update the pause scene loader in the selected gameplay scene."))
                     ConnectPause();
             if (Preset.PlayFade != null)
                 using (new EditorGUI.DisabledScope(Pending || Source == null))
-                    if (StudioFields.Button("Connect Play Fade", "Connect existing main menus in the selected scene to the saved fade profile, using their existing Canvas."))
+                    if (StudioFields.Button("Connect Play Fade", "Set up Play fades for main menus using this preset in the selected scene."))
                         ConnectPlayFade();
             MenuHost selected = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponent<MenuHost>() : null;
             using (new EditorGUI.DisabledScope(selected == null))
-                if (StudioFields.Button("Save selected menu as prefab", "Save the selected MenuHost hierarchy as a reusable prefab, keeping its project asset references."))
+                if (StudioFields.Button("Save selected menu as prefab", "Save the selected menu as a prefab with its current asset references."))
                 {
                     string path = EditorUtility.SaveFilePanelInProject("Save menu prefab", selected.name, "prefab", "Choose a prefab destination.");
                     if (!string.IsNullOrEmpty(path))
@@ -118,10 +121,9 @@ namespace CatOnASkateboard.MenuStudio.Editor
             EditorGUILayout.LabelField("Apply preset edits before creating. Generation leaves the scene open for inspection and save.", EditorStyles.wordWrappedMiniLabel);
         }
 
-        /// <summary>Creates the requested hierarchy after validating paths and the saved preset.</summary>
+        /// <summary>Checks the asset folder and builds a menu from the applied preset.</summary>
         private void CreateMenu()
         {
-            // Scene loading is additive so existing unsaved scene edits are preserved.
             try
             {
                 if (!assetDirectory.StartsWith("Assets/", StringComparison.Ordinal) || assetDirectory.Contains("..") || assetDirectory.Contains("\\"))
@@ -151,7 +153,7 @@ namespace CatOnASkateboard.MenuStudio.Editor
             }
         }
 
-        /// <summary>Wires existing main menus without regenerating their authored pages or changing pause scenes.</summary>
+        /// <summary>Connects the Play fade on main menus that use the selected preset.</summary>
         private void ConnectPlayFade()
         {
             Scene scene = ResolveDestination();
@@ -166,11 +168,10 @@ namespace CatOnASkateboard.MenuStudio.Editor
             SetStatus(connected > 0 ? "Play fade connected. Review and save the scene." : "No main menu using this preset was found in the selected scene.");
         }
 
-        /// <summary>Gets the selected scene without replacing other loaded or unsaved scenes.</summary>
-        /// <returns>The loaded authoring destination.</returns>
+        /// <summary>Uses the active scene or opens the selected scene alongside it.</summary>
+        /// <returns>Loaded scene to edit.</returns>
         private Scene ResolveDestination()
         {
-            // Both menu generation and pause-loader authoring share additive scene handling.
             if (destination == null)
                 return SceneManager.GetActiveScene();
             string path = AssetDatabase.GetAssetPath(destination);
@@ -178,10 +179,9 @@ namespace CatOnASkateboard.MenuStudio.Editor
             return scene.isLoaded ? scene : EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
         }
 
-        /// <summary>Links the saved pause scene once without duplicating existing gameplay loaders.</summary>
+        /// <summary>Creates or updates the pause scene loader in the selected scene.</summary>
         private void ConnectPause()
         {
-            // Repeated authoring updates the existing loader in the chosen destination only.
             Scene scene = ResolveDestination();
             MenuSceneOverlay overlay = null;
             foreach (GameObject candidate in scene.GetRootGameObjects())
@@ -200,26 +200,24 @@ namespace CatOnASkateboard.MenuStudio.Editor
             SetStatus("Pause loader connected. Save the gameplay scene.");
         }
 
-        /// <summary>Edits a runtime scene path through a validated SceneAsset selector.</summary>
+        /// <summary>Edits the saved runtime path with a scene asset picker.</summary>
         /// <param name="property">Serialized runtime path.</param>
         /// <param name="label">Visible field label.</param>
         private static void DrawScene(SerializedProperty property, string label)
         {
-            // Runtime code receives a path and never references UnityEditor.SceneAsset.
             SceneAsset current = AssetDatabase.LoadAssetAtPath<SceneAsset>(property.stringValue);
             EditorGUI.BeginChangeCheck();
-            SceneAsset requested = (SceneAsset)StudioGUI.ObjectField(new GUIContent(label, "Scene loaded by this command; add it to Build Settings before building."), current, typeof(SceneAsset), false);
+            SceneAsset requested = (SceneAsset)StudioGUI.ObjectField(new GUIContent(label, "Scene to load. Enable it in Build Settings."), current, typeof(SceneAsset), false);
             if (EditorGUI.EndChangeCheck())
                 property.stringValue = requested != null ? AssetDatabase.GetAssetPath(requested) : string.Empty;
         }
         #endregion
 
         #region Conditional Settings
-        /// <summary>Draws settings sections only when they will be generated.</summary>
-        /// <param name="data">Serialized menu proposal.</param>
+        /// <summary>Shows options for the Settings sections that will be built.</summary>
+        /// <param name="data">Serialized Menu Preset draft.</param>
         private static void DrawSettings(SerializedObject data)
         {
-            // Disabled sections retain their values without occupying the workspace.
             StudioFields.Draw(data, "IncludeSettings");
             if (!data.FindProperty("IncludeSettings").boolValue)
                 return;
@@ -240,11 +238,10 @@ namespace CatOnASkateboard.MenuStudio.Editor
             DrawProfile(data.FindProperty("SettingsButtons"));
         }
 
-        /// <summary>Draws enabled interaction features and per-state values.</summary>
+        /// <summary>Shows button style fields for the selected content, motion and appearance options.</summary>
         /// <param name="profile">Main, pause or settings button profile.</param>
         private static void DrawProfile(SerializedProperty profile)
         {
-            // Conditional groups mirror the runtime profile's independent override switches.
             StudioFields.Draw(profile, "Enabled");
             if (!profile.FindPropertyRelative("Enabled").boolValue)
                 return;
@@ -276,6 +273,7 @@ namespace CatOnASkateboard.MenuStudio.Editor
             StudioFields.Draw(profile, "OverrideGraphicColors");
             if (!image)
                 StudioFields.Draw(profile, "OverrideText");
+            // Each state exposes only the fields used by the selected style.
             foreach (string name in new[] { "Normal", "Hover", "Pressed", "Disabled" })
             {
                 SerializedProperty state = profile.FindPropertyRelative(name);
@@ -284,7 +282,11 @@ namespace CatOnASkateboard.MenuStudio.Editor
                     continue;
                 using StudioFieldLayout.SectionScope entryIndent = new StudioFieldLayout.SectionScope(1);
                 if (transforms)
-                    StudioFields.Draw(state, "Scale", "Offset", "Rotation");
+                {
+                    StudioVectorControls.Draw(state.FindPropertyRelative("Scale"), 0.1f, 3f);
+                    StudioVectorControls.Draw(state.FindPropertyRelative("Offset"), -100f, 100f);
+                    StudioVectorControls.Draw(state.FindPropertyRelative("Rotation"), -180f, 180f);
+                }
                 if (clips)
                     StudioFields.Draw(state, "Clip");
                 if (profile.FindPropertyRelative("OverrideSprites").boolValue)
@@ -297,11 +299,11 @@ namespace CatOnASkateboard.MenuStudio.Editor
             StudioFields.Draw(profile, "HoverCue", "PressCue");
         }
 
-        /// <summary>Draws action overrides, repeat settings and optional focus presentation.</summary>
+        /// <summary>Shows action overrides, repeat timing and the Settings focus style.</summary>
         /// <param name="navigation">Navigation settings container.</param>
         private static void DrawNavigation(SerializedProperty navigation)
         {
-            // Disabled navigation leaves pointer controls available without unrelated input fields.
+            // Follow Pointer also applies when directional navigation is disabled.
             StudioFields.Draw(navigation, "Enabled", "FollowPointer");
             if (!navigation.FindPropertyRelative("Enabled").boolValue)
                 return;
@@ -324,18 +326,16 @@ namespace CatOnASkateboard.MenuStudio.Editor
         #endregion
 
         #region Validation
-        /// <summary>Collects invalid active menu settings without modifying the proposal.</summary>
-        /// <param name="messages">Destination diagnostics.</param>
+        /// <summary>Collects the draft's warnings for the Validation tab and Apply check.</summary>
+        /// <param name="messages">List that receives the warnings.</param>
         protected override void Validate(List<string> messages)
         {
-            // Domain validation is shared with scene generation and project integrations.
             MenuValidation.Collect(Preset, messages);
         }
 
-        /// <summary>Reports optional scene commands that still need project-specific destinations.</summary>
+        /// <summary>Shows which scene paths are empty or missing from the enabled build scenes.</summary>
         private void DrawSceneWarnings()
         {
-            // Empty scene paths are valid while building a reusable menu template.
             foreach (string path in new[] { Preset.GameplayScene, Preset.MainMenuScene, Preset.PauseScene })
                 if (string.IsNullOrEmpty(path))
                     EditorGUILayout.LabelField("A scene command is unassigned. Set destinations in Main and Pause before using those commands.", EditorStyles.wordWrappedMiniLabel);

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Samples timed poses for travel paths and character tracks with the same interpolation rules.</summary>
+    /// <summary>Steps through the poses used by visitor paths and character tracks.</summary>
     internal sealed class SpawnFlowPosePlayback
     {
         #region State
@@ -19,9 +19,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Current pose in the path's coordinate system.</summary>
+        /// <summary>Latest sampled pose in the path's space.</summary>
         internal PlayerToolPose Pose { get; private set; }
-        /// <summary>Distance covered by timed segments in the latest sample, excluding instant placement.</summary>
+        /// <summary>Distance between timed samples in the last step. Instant moves add no distance.</summary>
         internal float Distance { get; private set; }
 
         #endregion
@@ -29,12 +29,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Sampling
 
-        /// <summary>Resets the cursor and applies any immediate starting keyframes.</summary>
-        /// <param name="animation">Validated path to sample.</param>
-        /// <param name="initial">Pose preceding its first destination.</param>
+        /// <summary>Starts a path or loop and applies any immediate first pose.</summary>
+        /// <param name="animation">Path to play.</param>
+        /// <param name="initial">Pose before the first move.</param>
         internal void Begin(SpawnFlowAnimation animation, PlayerToolPose initial)
         {
-            // Segment state is reused on every loop without allocating new playback objects.
             path = animation;
             from = initial;
             Pose = initial;
@@ -45,16 +44,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Tick(0f);
         }
 
-        /// <summary>Consumes delays and segment overshoot without losing time at keyframe boundaries.</summary>
-        /// <param name="delta">Scaled seconds available for this sample.</param>
-        /// <returns>True when the enabled path has finished.</returns>
+        /// <summary>Advances the path, carrying leftover time into the next move.</summary>
+        /// <param name="delta">Seconds of game time to advance.</param>
+        /// <returns>True if the path finished or is disabled.</returns>
         internal bool Tick(float delta)
         {
-            // Disabled paths do not modify the supplied starting pose.
             Distance = 0f;
             if (path == null || !path.Enabled)
                 return true;
             elapsed += delta;
+            // A long frame can finish several moves. Keep stepping until time runs out.
             while (index < path.Keyframes.Length)
             {
                 SpawnFlowKeyframe frame = path.Keyframes[index];
@@ -64,6 +63,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 float eased = Mathf.SmoothStep(0f, 1f, amount);
                 Vector3 position = SpawnFlowPathSampling.Position(path.Interpolation, from.Position, frame.Pose.Position,
                     entryVelocity, exitVelocity, frame.Duration, amount);
+                // Ignore instant placements when measuring movement for the Walk animation.
                 if (delta > 0f && frame.Duration > 0f)
                     Distance += Vector3.Distance(Pose.Position, position);
                 Pose = new PlayerToolPose
@@ -83,10 +83,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Caches the next continuous tangent only at segment boundaries.</summary>
+        /// <summary>Finds the speed at the next join once per segment.</summary>
         private void PrepareSegment()
         {
-            // Sampling frames does not rescan the path to find neighboring destinations.
             exitVelocity = path != null && path.Enabled && index < path.Keyframes.Length
                 ? SpawnFlowPathSampling.ExitVelocity(path, index, from.Position) : Vector3.zero;
         }

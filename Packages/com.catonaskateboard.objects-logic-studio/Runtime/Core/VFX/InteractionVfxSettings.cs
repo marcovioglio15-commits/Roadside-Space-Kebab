@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Configures an independent start effect for one interaction component.</summary>
+    /// <summary>Sets the prefab, position and timing of an interaction's start effect.</summary>
     [Serializable]
     public sealed class InteractionVfxSettings
     {
@@ -12,20 +12,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Start VFX")]
         [Tooltip("Spawn this interaction's own visual effect after a successful start.")]
         public bool Enabled;
-        [Tooltip("Separate visual-effect prefab. Use a cosmetic prefab without object interactions, UI canvases or physics bodies/colliders.")]
+        [Tooltip("Visual-only prefab with no interactions, canvases, colliders or rigidbodies.")]
         public GameObject Prefab;
-        [Tooltip("Use the interaction's defined duration. Paused contact modifications also pause this effect; cancellation ends it.")]
+        [Tooltip("Follow the interaction's duration and pause state. Canceling the interaction ends the effect.")]
         public bool AutoTiming;
         [Tooltip("Effect lifetime in game-time seconds when automatic timing is disabled.")]
         [Range(0.01f, 30f)]
         public float Duration = 1f;
-        [Tooltip("For Modify By Contact, place the effect on the contacted object instead of the interaction owner. Other interaction types keep their own transform.")]
+        [Tooltip("Place the effect on the touched item. This applies to Modify By Contact.")]
         public bool OnContactObject;
         [Tooltip("Move the effect with the selected target. Otherwise it remains at the initial world pose.")]
         public bool FollowObject = true;
         [Tooltip("Effect position offset relative to the selected target's pivot.")]
         public Vector3 Position;
-        [Tooltip("Effect Euler rotation offset relative to the selected target.")]
+        [Tooltip("Rotation offset in degrees relative to the target.")]
         public Vector3 Rotation;
         [Tooltip("Positive scale multiplier applied to the visual-effect prefab.")]
         public Vector3 Scale = Vector3.one;
@@ -36,16 +36,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks the optional effect without modifying its prefab or timing settings.</summary>
+        /// <summary>Checks that the effect prefab, lifetime and pose can be used when the interaction starts.</summary>
         /// <param name="timed">Whether this interaction currently has a positive predefined duration.</param>
         /// <param name="warning">Receives a missing prefab or invalid timing or pose.</param>
         /// <returns>True when the effect is disabled or fully configured.</returns>
         public bool TryValidate(bool timed, out string warning)
         {
-            // Interactions and UI cannot be cloned as cosmetic start effects.
             warning = string.Empty;
             if (!Enabled)
                 return true;
+            // Only an active prefab root that contains visual effects can be cloned here.
             if (Prefab == null || Prefab.scene.IsValid() || Prefab.transform.parent != null || !Prefab.activeSelf
                 || Prefab.GetComponentsInChildren<ObjectInteraction>(true).Length > 0 || Prefab.GetComponentsInChildren<Canvas>(true).Length > 0
                 || Prefab.GetComponentsInChildren<Collider>(true).Length > 0 || Prefab.GetComponentsInChildren<Rigidbody>(true).Length > 0)

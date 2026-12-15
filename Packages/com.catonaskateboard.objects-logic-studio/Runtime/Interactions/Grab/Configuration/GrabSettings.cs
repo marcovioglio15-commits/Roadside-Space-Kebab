@@ -4,92 +4,93 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Selects the Ingredient label used by a released object's collision event.</summary>
+    /// <summary>Chooses the ingredient sound sent to FMOD after Drop or Throw.</summary>
     public enum CollisionSoundIngredient { Bread, Crunchy, Full }
 
-    /// <summary>Selects the reference frame used by the held object's offset and rotation.</summary>
+    /// <summary>Chooses whether carry position and rotation follow the camera or player root.</summary>
     public enum CarrySpace { Camera, Player }
 
-    /// <summary>Configures targeting and the pose followed by one carried rigidbody.</summary>
+    /// <summary>Sets how the player picks up, holds and moves this object.</summary>
     [Serializable]
     public sealed class GrabSettings
     {
         #region Fields
 
         [Header("Detection")]
-        [Tooltip("Measure grab range from the Observer's flagged player, in metres.")]
+        [Tooltip("Farthest the player can reach to grab the object, in metres.")]
         [Range(0.1f, 20f)]
         public float Distance = 3f;
-        [Tooltip("Choose proximity to the view centre or an exact cursor hit on the object's colliders.")]
+        [Tooltip("Choose a zone near the view centre, a ray through the centre, or a ray through the cursor.")]
         public HoverTargetMode TargetMode;
-        [Tooltip("Require the view-centre or cursor ray to hit a non-trigger collider on this object. Trigger volumes and nearby anchors cannot activate it; triggers in front of a solid hit are ignored.")]
+        [Tooltip("Require the aim ray to hit a solid collider to start the grab.")]
         public bool SolidHitOnly;
-        [Tooltip("Allowed distance from view centre as a fraction of viewport height.")]
+        [Tooltip("Radius of the grab zone around the view centre, as a fraction of screen height.")]
         [Range(0.001f, 1f)]
         public float CenterRadius = 0.15f;
-        [Tooltip("Local point used for grab range and view-centre targeting.")]
+        [Tooltip("Local point used for range and aim in View Center mode.")]
         public Vector3 TargetOffset;
-        [Tooltip("Solid layers that prevent grabbing through walls. The player and this object are excluded.")]
+        [Tooltip("Solid layers that block the reach test between the player and the object.")]
         public LayerMask ObstacleMask = ~0;
 
         [Header("Item Value")]
-        [Tooltip("Whole units represented by this one physical object in recipes and consumption requirements. Does not duplicate geometry or multiply mass.")]
+        [Tooltip("How many recipe units one object counts for.")]
+        [Range(1, 32)]
         public int Units = 1;
 
         [Header("Carry Pose")]
-        [Tooltip("Reference frame followed while carrying. Camera follows aim; Player follows the flagged root.")]
+        [Tooltip("Choose whether the object follows the camera or player root.")]
         public CarrySpace Space;
-        [Tooltip("Carry position in metres along the reference frame's right, up and forward axes.")]
+        [Tooltip("Carry position in metres along the chosen frame's right, up and forward axes.")]
         public Vector3 Offset = new Vector3(0.35f, -0.2f, 1.5f);
-        [Tooltip("Euler rotation in degrees relative to the selected carry frame.")]
+        [Tooltip("Carry angles in degrees relative to the camera or player root.")]
         public Vector3 Rotation;
-        [Tooltip("Place immediately at a clear carry pose without sweeping through obstacles around the original object. The destination and subsequent carry motion still respect world collisions.")]
+        [Tooltip("Skip the move into the carry pose. Grab still checks that the destination is clear.")]
         public bool Instant;
-        [Tooltip("Seconds spent easing from the pickup pose to the moving carry pose.")]
+        [Tooltip("Seconds to move from the starting pose into the carry pose.")]
         [Range(0.01f, 3f)]
         public float TransitionDuration = 0.2f;
-        [Tooltip("Use dynamic physics during a non-instant pickup. Player collisions stay ignored; blocked pickups cancel after the time margin.")]
+        [Tooltip("Use the Rigidbody to move during pickup so solid contacts can push it back.")]
         public bool PhysicalPickup = true;
-        [Tooltip("Maximum extra seconds allowed after Transition Duration to settle at the carry pose before cancelling.")]
+        [Tooltip("Extra seconds to finish a blocked physical pickup before cancelling.")]
         [Range(0.01f, 1f)]
         public float PickupTimeMargin = 0.15f;
-        [Tooltip("Maximum pickup velocity in metres per second. Increase for distant pickups with short durations.")]
+        [Tooltip("Top speed of a physical pickup in metres per second.")]
         [Range(1f, 50f)]
         public float PickupSpeed = 25f;
-        [Tooltip("Velocity transfer to other loose Grab objects on impact. Values above one favor the picked object.")]
+        [Tooltip("How hard a physical pickup pushes other loose Grab objects out of its way.")]
         [Range(1f, 10f)]
         public float PickupPush = 1.5f;
-        [Tooltip("Keep collisions with the world while carrying. A weapon wheel retracts as a unit. The player's colliders are ignored.")]
+        [Tooltip("Stop the carry at solid obstacles. Weapons on the wheel pull back together.")]
         public bool WorldCollisions = true;
-        [Tooltip("Speed in metres per second for ordinary carry and recovery after a collision.")]
+        [Tooltip("Speed limit in metres per second when following or returning to the carry pose.")]
         [Range(0.1f, 50f)]
         public float FollowSpeed = 12f;
-        [Tooltip("Response per second for closing the distance left by a collision. Higher values return faster; unobstructed movement stays aligned with the carry frame.")]
+        [Tooltip("How quickly the object catches up once the obstacle clears.")]
         [Range(0.1f, 50f)]
         public float RecoveryResponse = 12f;
-        [Tooltip("Rotation speed in degrees per second for ordinary carry with world collisions.")]
+        [Tooltip("Rotation speed in degrees per second when carrying with world collisions.")]
         [Range(1f, 1080f)]
         public float RotationSpeed = 360f;
-        [Tooltip("Space kept between the held collider and world surfaces, in metres.")]
+        [Tooltip("Clearance in metres between the held collider and solid surfaces.")]
         [Range(0.001f, 0.1f)]
         public float CollisionPadding = 0.015f;
-        [Tooltip("Tilt the object slightly on contact during ordinary carry. A weapon wheel holds its slot angles.")]
+        [Tooltip("Tilt the held item when it hits an obstacle. Weapon wheel slots keep their angles.")]
         public bool ContactRotation = true;
-        [Tooltip("Maximum angular deflection from the carry pose in degrees after an impact.")]
+        [Tooltip("Maximum tilt away from the carry pose, in degrees.")]
         [Range(0.1f, 60f)]
         public float ContactAngle = 20f;
-        [Tooltip("Response per second when entering contact or returning to the carry orientation.")]
+        [Tooltip("How quickly contact tilt builds and settles.")]
         [Range(0.1f, 30f)]
         public float ContactResponse = 8f;
-        [Tooltip("Keep existing hover labels eligible for their normal detection while the object is carried.")]
+        [Tooltip("Keep showing this object's hover label while it is held.")]
         public bool ShowHover = true;
 
         [Header("Audio")]
-        [Tooltip("Play the pickup cue when this object acquires the carry slot.")]
+        [Tooltip("Play the pickup sound when Grab starts.")]
         public bool PickupSound = true;
-        [Tooltip("Collision sound thresholds after the first grab and subsequent release. Requires Drop or Throw.")]
+        [Tooltip("Controls impact sounds after an object with Drop or Throw has been picked up.")]
         public ImpactAudioSettings CollisionAudio = new ImpactAudioSettings();
-        [Tooltip("Ingredient label in sfx_ingredientcollision for this object. Crunchy preserves the event's default sound.")]
+        [Tooltip("Ingredient sound used for later impacts. Crunchy uses the event default.")]
         public CollisionSoundIngredient CollisionIngredient = CollisionSoundIngredient.Crunchy;
 
         #endregion
@@ -98,12 +99,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Rejects invalid authored values without changing them.</summary>
-        /// <param name="warning">Receives the first setting that needs correction.</param>
-        /// <returns>True when targeting and the carry pose are usable.</returns>
+        /// <summary>Checks the sound, targeting and motion settings used by the selected options.</summary>
+        /// <param name="warning">First setting that needs a correction.</param>
+        /// <returns>True if the settings can be used to pick up and carry an object.</returns>
         public bool TryValidate(out string warning)
         {
-            // Check only settings used by the selected modes.
             warning = string.Empty;
             if (CollisionAudio == null || !CollisionAudio.IsValid() || CollisionAudio.Enabled
                 && CollisionIngredient is < CollisionSoundIngredient.Bread or > CollisionSoundIngredient.Full)
@@ -111,6 +111,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Collision audio needs a supported ingredient and finite nonnegative thresholds.";
                 return false;
             }
+            // Check the settings used for the reach test and the carry pose.
             if (Units <= 0)
                 warning = "Grab Units must be a positive whole number.";
             else if (!InteractionValues.Positive(Distance) || TargetMode == HoverTargetMode.ViewCenter && !SolidHitOnly && !InteractionValues.Finite(TargetOffset)

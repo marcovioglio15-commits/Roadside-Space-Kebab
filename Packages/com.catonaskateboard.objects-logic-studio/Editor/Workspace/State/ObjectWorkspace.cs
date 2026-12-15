@@ -5,7 +5,7 @@ using System.IO;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Persists actual draft data and asset references outside the lifetime of the tool window.</summary>
+    /// <summary>Keeps Objects Logic Studio drafts and selections after the tool window closes.</summary>
     internal sealed class ObjectWorkspace : ScriptableObject
     {
         #region State
@@ -18,43 +18,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #region Fields
 
         [Header("Storage")]
-        [Tooltip("Keeps the main workspace connected after scripts reload.")]
+        [Tooltip("Identifies the main workspace when the editor reloads scripts.")]
         [SerializeField]
         [HideInInspector]
         private bool workspaceOwner;
 
         [Header("Selection")]
-        [Tooltip("Last selected prefab, also available before it contains interactions.")]
+        [Tooltip("Prefab currently selected in the tool.")]
         public GameObject Prefab;
-        [Tooltip("Durable object and interaction selection.")]
+        [Tooltip("Prefab object that owns the active card.")]
         public ObjectWorkspaceTarget Target = new ObjectWorkspaceTarget();
-        [Tooltip("Object shown in the interaction list. Child selections keep this list open.")]
+        [Tooltip("Object whose cards are shown in the list. Picking a child card keeps this scope.")]
         public ObjectWorkspaceTarget BrowseTarget = new ObjectWorkspaceTarget();
 
         [Header("Draft")]
-        [Tooltip("Detached detection and style proposal. Apply saves the object; Update saves the preset.")]
+        [Tooltip("Pending Hover detection and style. Apply saves the object. Update saves the preset.")]
         public HoverConfiguration Draft = new HoverConfiguration();
-        [Tooltip("Saved configuration captured when the source was opened.")]
+        [Tooltip("Hover settings saved when the card opened.")]
         public HoverConfiguration Baseline = new HoverConfiguration();
-        [Tooltip("Pending per-object name, enabled state and anchor.")]
+        [Tooltip("Pending name, enabled state, anchor and other local Hover settings.")]
         public HoverBindingDraft Binding = new HoverBindingDraft();
-        [Tooltip("Applied per-object values captured when the interaction was opened.")]
+        [Tooltip("Local Hover settings saved when the card opened.")]
         public HoverBindingDraft OriginalBinding = new HoverBindingDraft();
-        [Tooltip("Hierarchy structure at selection, checked before committing an anchor route.")]
+        [Tooltip("Hierarchy recorded before editing the Hover anchor.")]
         public string Hierarchy = string.Empty;
-        [Tooltip("Whether a component binding belongs to this session, including temporarily missing objects.")]
+        [Tooltip("Whether the Hover draft belongs to an existing component.")]
         public bool HasBinding;
-        [Tooltip("Retained single-interaction proposal and its applied baseline.")]
+        [Tooltip("Single card draft and its saved settings.")]
         public SingleInteractionSession Single = new SingleInteractionSession();
-        [Tooltip("Retained extended-interaction proposal and its applied baseline.")]
+        [Tooltip("Extended card draft and its saved settings.")]
         public ExtendedInteractionSession Extended = new ExtendedInteractionSession();
 
         [Header("Workspace")]
-        [Tooltip("Choose views, filters and quick access.")]
+        [Tooltip("Tool view, filters and navigation history.")]
         public ObjectStudioNavigation Navigation = new ObjectStudioNavigation();
-        [Tooltip("Other interaction drafts kept while navigating.")]
+        [Tooltip("Pending drafts kept after switching cards.")]
         public System.Collections.Generic.List<ObjectWorkspaceDraft> SavedDrafts = new System.Collections.Generic.List<ObjectWorkspaceDraft>();
-        [Tooltip("Interaction linked to the current draft.")]
+        [Tooltip("Saved ID for the prefab and card of the active draft.")]
         public string DraftKey = string.Empty;
         [Tooltip("Interactions to add or remove when Apply is clicked.")]
         public System.Collections.Generic.List<ObjectStructureChange> Structure = new System.Collections.Generic.List<ObjectStructureChange>();
@@ -64,11 +64,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         public System.Collections.Generic.List<ObjectMasterAssignment> Masters = new System.Collections.Generic.List<ObjectMasterAssignment>();
         [Tooltip("Interaction category currently displayed in the workspace.")]
         public ObjectInteractionCategory Category;
-        [Tooltip("Collapsed menus retained independently of pending data.")]
+        [Tooltip("Foldouts kept closed when the tool reopens.")]
         public ObjectStudioSections Sections = new ObjectStudioSections();
         [Tooltip("Form scroll position restored on reopening.")]
         public Vector2 Scroll;
-        [Tooltip("Observer camera/player setup retained and rediscovered from the actual scene component.")]
+        [Tooltip("Pending observer, camera, player and HUD settings for Scene Setup.")]
         public ObjectObserverSession Observer = new ObjectObserverSession();
         [Tooltip("Last floating window position and size.")]
         public Rect Position;
@@ -77,14 +77,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Properties
 
-        /// <summary>Loads the persistent workspace while detached group documents remain ordinary ScriptableObjects.</summary>
+        /// <summary>Finds or loads the main workspace, which owns the saved drafts.</summary>
         internal static ObjectWorkspace instance
         {
             get
             {
                 if (current != null)
                     return current;
-                // Group documents have no ownership flag and cannot become the persistent workspace.
+                // Only the main workspace carries the ownership flag.
                 foreach (ObjectWorkspace document in Resources.FindObjectsOfTypeAll<ObjectWorkspace>())
                     if (document.workspaceOwner)
                     {
@@ -102,10 +102,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Existing native workspace file, kept outside imported project assets.</summary>
+        /// <summary>File in UserSettings that stores the local workspace.</summary>
         private static string StoragePath => Path.GetFullPath(Path.Combine(Application.dataPath, "../UserSettings/ObjectsLogicStudio.asset"));
 
-        /// <summary>Master selected for the current browsing root rather than the last visited interaction.</summary>
+        /// <summary>Master preset last selected for the object being browsed.</summary>
         internal ObjectMasterPreset Master
         {
             get => Masters.Find(entry => entry.Key == MasterKey)?.Preset;
@@ -119,16 +119,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Stable object identity for the master selection.</summary>
+        /// <summary>Prefab and object key used to remember the master selection.</summary>
         private string MasterKey => BrowseTarget.PrefabGuid + ":" + BrowseTarget.ObjectFileId + ":" + BrowseTarget.ObjectPath;
 
-        /// <summary>Changes to reusable configuration, independent of object bindings.</summary>
+        /// <summary>True when reusable Hover settings differ from the saved copy.</summary>
         internal bool PresetChanged => JsonUtility.ToJson(Draft) != JsonUtility.ToJson(Baseline);
-        /// <summary>Pending data survives a missing source or temporarily closed prefab stage.</summary>
+        /// <summary>True when the Hover settings or object binding have pending changes.</summary>
         internal bool InteractionChanged => PresetChanged || HasBinding && JsonUtility.ToJson(Binding) != JsonUtility.ToJson(OriginalBinding);
-        /// <summary>Pending object settings requiring the retained prefab to be open before Apply.</summary>
+        /// <summary>True when one of the active prefab card drafts has changed.</summary>
         internal bool PrefabChanged => InteractionChanged || Single.HasChanges || Extended.HasChanges;
-        /// <summary>Whether the main window owns pending object settings or Scene Setup.</summary>
+        /// <summary>True when the active card or Scene Setup has changed.</summary>
         internal bool HasChanges => PrefabChanged || Observer.HasChanges;
 
         #endregion
@@ -137,10 +137,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Lifetime
 
-        /// <summary>Keeps every new or restored document hidden without locking its native property controls.</summary>
+        /// <summary>Hides the workspace object and keeps its fields editable.</summary>
         private void OnEnable()
         {
-            // HideAndDontSave also includes NotEditable, which disables native flag and asset pickers.
+            // Unity's NotEditable flag would disable asset and flag pickers.
             hideFlags = DraftFlags;
         }
 
@@ -148,12 +148,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Persistence
 
-        /// <summary>Saves the workspace data and asset GUID references without writing a prefab or scene.</summary>
+        /// <summary>Saves the main workspace and its pending changes in UserSettings.</summary>
         internal void Persist()
         {
             if (this != current)
                 return;
-            // Native editor serialization preserves asset references inside both snapshots.
+            // Unity serialization keeps asset links in the drafts and saved copies.
             if (!EditorApplication.isPlaying)
             {
                 Target.RefreshIdentity();
@@ -162,13 +162,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Copies serialized configuration for an independent baseline or working proposal.</summary>
-        /// <typeparam name="T">Serializable editor snapshot type.</typeparam>
-        /// <param name="value">Data to copy without retaining nested mutable objects.</param>
-        /// <returns>A detached copy retaining the same external asset references.</returns>
+        /// <summary>Copies settings for editing or comparison within this editor session.</summary>
+        /// <typeparam name="T">Serializable settings type.</typeparam>
+        /// <param name="value">Settings to copy.</param>
+        /// <returns>Copy with its original asset references.</returns>
         internal static T Copy<T>(T value)
         {
-            // JSON is used only within this editor process; durable storage uses native asset references.
+            // JSON copies here use references valid in the current editor process.
             return JsonUtility.FromJson<T>(JsonUtility.ToJson(value));
         }
 

@@ -4,77 +4,77 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Stores reusable text and layout values applied to existing prefab graphics at activation.</summary>
+    /// <summary>Stores the text and layout applied to the existing HUD label.</summary>
     [Serializable]
     public sealed class HoverStyle
     {
         #region Serialized Fields
 
         [Header("Text")]
-        [Tooltip("Text displayed while this interaction is eligible.")]
+        [Tooltip("Text to show when no interaction text rule matches.")]
         [SerializeField]
         [TextArea]
         private string content = "Inspect";
 
-        [Tooltip("Optional font override. Empty uses the shared label's default font.")]
+        [Tooltip("Font for this label. Leave empty to use the HUD's font.")]
         [SerializeField]
         private Font font = null;
 
-        [Tooltip("Font size at a 1080-pixel viewport height.")]
+        [Tooltip("Font size in pixels at a 1080-pixel viewport height.")]
         [SerializeField]
         private int fontSize = 24;
 
-        [Tooltip("Style supported by the selected font.")]
+        [Tooltip("Normal, bold or italic style for the selected font.")]
         [SerializeField]
         private FontStyle fontStyle = FontStyle.Normal;
 
-        [Tooltip("Text tint and opacity.")]
+        [Tooltip("Text colour. Alpha controls how transparent it is.")]
         [SerializeField]
         private Color textColor = Color.white;
 
-        [Tooltip("Alignment inside the label rectangle.")]
+        [Tooltip("Where to align the text inside the label.")]
         [SerializeField]
         private TextAnchor alignment = TextAnchor.MiddleCenter;
 
-        [Tooltip("Allow supported formatting flags in the text.")]
+        [Tooltip("Allow text tags such as bold or colour.")]
         [SerializeField]
         private bool richText = true;
 
-        [Tooltip("Wrap text or allow it beyond the label width.")]
+        [Tooltip("Wrap long lines or let them extend past the label.")]
         [SerializeField]
         private HorizontalWrapMode horizontalOverflow = HorizontalWrapMode.Wrap;
 
-        [Tooltip("Clip overflowing lines or allow them beyond the label height.")]
+        [Tooltip("Clip extra lines or let them extend past the label.")]
         [SerializeField]
         private VerticalWrapMode verticalOverflow = VerticalWrapMode.Overflow;
 
         [Header("Layout")]
-        [Tooltip("Label dimensions at a 1080-pixel viewport height.")]
+        [Tooltip("Label width and height in pixels at a 1080-pixel viewport height.")]
         [SerializeField]
         private Vector2 size = new Vector2(280f, 64f);
 
-        [Tooltip("Negative values inset the stretched text within the label.")]
+        [Tooltip("Change the text box width and height. Negative values leave more room at the edges.")]
         [SerializeField]
         private Vector2 textSizeOffset = new Vector2(-24f, -12f);
 
-        [Tooltip("Text displacement inside the label in reference pixels.")]
+        [Tooltip("Move the text within the label. Pixels are relative to a 1080-pixel viewport.")]
         [SerializeField]
         private Vector2 textOffset = Vector2.zero;
 
         [Header("Background")]
-        [Tooltip("Show the existing background Image.")]
+        [Tooltip("Show the background behind the text.")]
         [SerializeField]
         private bool showBackground = true;
 
-        [Tooltip("Background tint and opacity.")]
+        [Tooltip("Background colour. Alpha controls how transparent it is.")]
         [SerializeField]
         private Color backgroundColor = new Color(0.04f, 0.06f, 0.08f, 0.88f);
 
-        [Tooltip("Optional sprite; empty uses a solid rectangle.")]
+        [Tooltip("Sprite behind the text. Leave empty for a solid rectangle.")]
         [SerializeField]
         private Sprite backgroundSprite = null;
 
-        [Tooltip("Simple stretches the sprite; Sliced uses its border.")]
+        [Tooltip("Simple stretches the sprite. Sliced keeps its border width.")]
         [SerializeField]
         private Image.Type backgroundType = Image.Type.Simple;
 
@@ -91,15 +91,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Rejects unusable active values without changing the preset.</summary>
-        /// <param name="warning">Receives the first configuration issue.</param>
-        /// <returns>True when the existing graphics can use this style.</returns>
+        /// <summary>Checks text dimensions, offsets and any enabled background.</summary>
+        /// <param name="warning">First style setting that needs a correction.</param>
+        /// <returns>True if the HUD label can use this style.</returns>
         public bool TryValidate(out string warning)
         {
-            // Background-only options remain irrelevant when the background is disabled.
             warning = string.Empty;
-            if (fontSize <= 0 || !Finite(size) || size.x <= 0f || size.y <= 0f
-                || !Finite(textOffset) || !Finite(textSizeOffset)
+            if (fontSize <= 0 || !InteractionValues.Finite(size) || size.x <= 0f || size.y <= 0f
+                || !InteractionValues.Finite(textOffset) || !InteractionValues.Finite(textSizeOffset)
                 || size.x + textSizeOffset.x <= 0f || size.y + textSizeOffset.y <= 0f)
                 warning = "Use positive font and label sizes, finite offsets and a text inset smaller than the label.";
             else if (!Finite(textColor) || showBackground && !Finite(backgroundColor))
@@ -110,33 +109,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Checks offset coordinates before the layout consumes them.</summary>
-        /// <param name="value">Authored rectangle dimensions or offset.</param>
-        /// <returns>True when both coordinates are finite.</returns>
-        private static bool Finite(Vector2 value)
-        {
-            // Numeric validation never normalizes the entered values.
-            return float.IsFinite(value.x) && float.IsFinite(value.y);
-        }
-
-        /// <summary>Checks all tint channels without replacing HDR or transparency values.</summary>
-        /// <param name="value">Authored graphic color.</param>
-        /// <returns>True when all color channels are finite.</returns>
+        /// <summary>Checks colour channels before writing them to a graphic.</summary>
+        /// <param name="value">Text or background colour to check.</param>
+        /// <returns>True if red, green, blue and alpha are finite.</returns>
         private static bool Finite(Color value)
         {
-            // Unity may accept out-of-range colors; only non-finite values are rejected here.
             return float.IsFinite(value.r) && float.IsFinite(value.g) && float.IsFinite(value.b) && float.IsFinite(value.a);
         }
 
         #endregion
 
-        #region Presentation
+        #region Label Style
 
-        /// <summary>Applies validated values once to an already authored label.</summary>
-        /// <param name="label">Existing UI owned by the interaction; callers validate its references first.</param>
+        /// <summary>Updates the HUD's existing text, layout and background.</summary>
+        /// <param name="label">Shared HUD label whose references were already checked.</param>
         public void Apply(HoverLabel label)
         {
-            // A preset changes component values, never the UI hierarchy.
             Text text = label.Text;
             text.text = content;
             text.font = font != null ? font : label.DefaultFont;
@@ -150,6 +138,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             label.Panel.sizeDelta = size;
             text.rectTransform.sizeDelta = textSizeOffset;
             text.rectTransform.anchoredPosition = textOffset;
+            // Some HUD labels only have text and a panel.
             if (label.Background == null)
                 return;
             label.Background.enabled = showBackground;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Uses conditional contact controls inside the definition's detached editing window.</summary>
+    /// <summary>Draws the filters and effects for a shared contact modification.</summary>
     [CustomEditor(typeof(ContactModificationDefinition))]
     internal sealed class ContactModificationDefinitionEditor : UnityEditor.Editor
     {
@@ -16,12 +16,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #region Methods
         #region Controls
 
-        /// <summary>Opens persistent definitions or edits the detached window proposal.</summary>
+        /// <summary>Opens the window from an asset and draws the rule fields on its draft.</summary>
         public override void OnInspectorGUI()
         {
             if (EditorUtility.IsPersistent(target))
             {
-                if (StudioButton.Draw(new GUIContent("Edit Modification", "Open an independent Apply/Discard session for this shared asset.")))
+                if (StudioButton.Draw(new GUIContent("Edit Modification", "Edit this modification in its own window.")))
                     ContactModificationWindow.Open((ContactModificationDefinition)target);
                 return;
             }

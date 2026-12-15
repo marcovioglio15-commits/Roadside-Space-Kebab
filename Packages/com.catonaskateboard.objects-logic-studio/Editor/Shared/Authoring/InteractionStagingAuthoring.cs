@@ -3,23 +3,23 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors reusable inactive staging roots for controlled prefab activation.</summary>
+    /// <summary>Prepares the inactive child that holds items before a spawn or assembly activates them.</summary>
     internal static class InteractionStagingAuthoring
     {
         #region Methods
 
-        #region Authoring
+        #region Prefab Setup
 
-        /// <summary>Creates or reconnects a staging child inside the caller's existing prefab Undo transaction.</summary>
-        /// <param name="feature">Assembly station or spawn rule exposing a serialized staging reference.</param>
-        /// <param name="name">Purpose-specific name for a newly required child.</param>
-        /// <param name="recordUndo">Whether to register the child in the live workspace's history.</param>
+        /// <summary>Finds or adds the interaction's staging child and leaves it inactive.</summary>
+        /// <param name="feature">Assembly station or spawn card with a staging field.</param>
+        /// <param name="name">Name for a new staging child.</param>
+        /// <param name="recordUndo">True to record the change in the prefab's Undo group.</param>
         internal static void Prepare(ObjectInteraction feature, string name, bool recordUndo = true)
         {
-            // Staging is authored once; no empty helper GameObject is created during gameplay.
             using SerializedObject data = new SerializedObject(feature);
             SerializedProperty property = data.FindProperty("staging");
             Transform staging = property.objectReferenceValue as Transform;
+            // The card needs an inactive child under its own transform.
             if (staging == null || staging == feature.transform || !staging.IsChildOf(feature.transform))
             {
                 GameObject created = new GameObject(name);
@@ -38,6 +38,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 else
                     data.ApplyModifiedPropertiesWithoutUndo();
             }
+            if (!staging.gameObject.activeSelf)
+                return;
             if (recordUndo)
                 Undo.RecordObject(staging.gameObject, "Prepare interaction staging");
             staging.gameObject.SetActive(false);

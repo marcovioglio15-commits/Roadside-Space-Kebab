@@ -3,50 +3,50 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses a player command or sustained ingredient contact.</summary>
+    /// <summary>Chooses a button press, timed contact or immediate contact to insert an ingredient.</summary>
     public enum AssemblyStationTrigger { InputAction, IngredientContact, ImmediateContact }
 
-    /// <summary>Connects an assembly table to one already configured product prefab.</summary>
+    /// <summary>Sets which recipe this table builds and how ingredients enter it.</summary>
     [Serializable]
     public sealed class AssemblyStationSettings
     {
         #region Fields
 
         [Header("Assembly Table")]
-        [Tooltip("Existing product prefab containing Assembly Product, its recipe and its configured interactions.")]
+        [Tooltip("Prefab with the Assembly Product card and the recipe this table builds.")]
         public GameObject ProductPrefab;
-        [Tooltip("Insert by input, sustained contact or immediate contact. Shared prefixes remain usable, and unfinished prolonged recipes can extend into compatible alternatives on this object. Different input bindings select recipes explicitly.")]
+        [Tooltip("Choose when to insert. Recipes with the same starting ingredients may wait for a later item to tell them apart.")]
         public AssemblyStationTrigger Trigger;
-        [Tooltip("Seconds of uninterrupted ingredient contact required before insertion.")]
+        [Tooltip("Seconds the ingredient must stay in contact before it goes in.")]
         [Range(0.01f, 5f)]
         public float ContactDuration = 0.5f;
-        [Tooltip("Seconds between contact queries. Smaller values detect short separations more accurately.")]
+        [Tooltip("Seconds between contact checks. Shorter intervals can catch brief gaps.")]
         [Range(0.01f, 0.5f)]
         public float ContactQueryInterval = 0.02f;
-        [Tooltip("Maximum surface separation accepted as contact, in metres.")]
+        [Tooltip("Largest gap in metres that still counts as contact.")]
         [Range(0f, 0.1f)]
         public float ContactTolerance = 0.005f;
-        [Tooltip("Include trigger colliders when detecting ingredient contact.")]
+        [Tooltip("Let trigger overlaps count as ingredient contact.")]
         public bool IncludeTriggers;
-        [Tooltip("Ignore ingredients currently carried by the player during automatic contact detection. Explicit input insertion still accepts the carried ingredient.")]
+        [Tooltip("Skip held ingredients during contact checks. The player can still insert them with a button.")]
         public bool IgnoreCarriedIngredients = true;
-        [Tooltip("Maximum player distance in metres for adding the currently carried ingredient.")]
+        [Tooltip("Maximum reach in metres for inserting a held ingredient.")]
         [Range(0.1f, 20f)]
         public float Distance = 3f;
-        [Tooltip("Require a clear line of sight from the player's camera to the table's output position.")]
+        [Tooltip("Require the camera to see the table's output point for button insertion.")]
         public bool RequireSight = true;
-        [Tooltip("Layers that can obstruct the player's view of the assembly table.")]
+        [Tooltip("Layers that can block the camera's view of the output point.")]
         public LayerMask Obstacles = ~0;
-        [Tooltip("Product root position relative to the table when beginning or returning an assembly.")]
+        [Tooltip("Local position where a new or returned product sits on the table.")]
         public Vector3 OutputPosition = new Vector3(0f, 0.5f, 0f);
-        [Tooltip("Product root rotation in degrees relative to the table.")]
+        [Tooltip("Product angles in degrees relative to the table.")]
         public Vector3 OutputRotation;
-        [Tooltip("Ease ingredients into their station magnet instead of snapping. Applies to provisional placements and committed assembly parts.")]
+        [Tooltip("Move ingredients into place over time, including ingredients waiting for a recipe.")]
         public bool AnimatePlacement = true;
-        [Tooltip("Scaled seconds for the station's ingredient placement animation.")]
+        [Tooltip("How many game seconds it takes an ingredient to reach its magnet.")]
         [Range(0.01f, 3f)]
         public float PlacementDuration = 0.25f;
-        [Tooltip("Allow a carried product from this same prefab to be returned to an empty table for further assembly.")]
+        [Tooltip("Let the player bring a product from this recipe back to an empty table.")]
         public bool AcceptReturnedProduct = true;
 
         #endregion
@@ -55,16 +55,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Validates reusable product and output settings before preset updates or table activation.</summary>
-        /// <param name="warning">Receives a missing configured prefab or invalid placement.</param>
-        /// <returns>True when the product reference and table values are usable.</returns>
+        /// <summary>Checks the product prefab, selected trigger and table pose before Apply or activation.</summary>
+        /// <param name="warning">First missing reference or invalid setting.</param>
+        /// <returns>True if the recipe and table settings can run.</returns>
         public bool TryValidate(out string warning)
         {
-            // Local action and staging bindings are validated by the table component separately.
             warning = "Choose an Assembly Product prefab.";
             if (ProductPrefab == null)
                 return false;
-            warning = $"'{ProductPrefab.name}' must reference a prefab asset, not a scene instance.";
+            warning = $"Select the prefab asset for '{ProductPrefab.name}'.";
             if (ProductPrefab.scene.IsValid())
                 return false;
             warning = $"'{ProductPrefab.name}' needs an enabled Assembly Product component on its root. Configure its recipe in Object Assemble.";
@@ -72,7 +71,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return false;
             if (!product.TryValidate(out warning))
                 return false;
-            warning = "Choose a trigger with positive range or contact timing, non-negative contact tolerance and finite output pose.";
+            // Check only the timing used by the selected trigger or placement mode.
+            warning = "Check trigger range or timing, contact tolerance, output pose and placement duration.";
             if (Trigger is not (AssemblyStationTrigger.InputAction or AssemblyStationTrigger.IngredientContact or AssemblyStationTrigger.ImmediateContact)
                 || Trigger == AssemblyStationTrigger.InputAction && !InteractionValues.Positive(Distance)
                 || Trigger == AssemblyStationTrigger.IngredientContact && !InteractionValues.Positive(ContactDuration)

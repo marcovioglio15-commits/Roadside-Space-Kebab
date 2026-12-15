@@ -4,17 +4,17 @@ using UnityEngine.Rendering.Universal;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors the shared edge-glow feature on the project's URP renderer assets.</summary>
+    /// <summary>Installs the shared outline pass on project URP renderers.</summary>
     internal static class OutlinePipelineAuthoring
     {
         #region Methods
 
         #region Pipeline Setup
 
-        /// <summary>Adds the package pass once per renderer while preserving its existing features.</summary>
+        /// <summary>Adds the Outline feature to URP renderer assets that do not have it yet.</summary>
         internal static void Prepare()
         {
-            // Asset discovery occurs only during explicit outline authoring.
+            // Look under Assets when the Outline tool explicitly prepares the pipeline.
             foreach (string guid in AssetDatabase.FindAssets("t:UniversalRendererData", new[] { "Assets" }))
             {
                 UniversalRendererData renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(AssetDatabase.GUIDToAssetPath(guid));
@@ -35,7 +35,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Undo.RecordObject(renderer, "Add object edge glow");
                 AssetDatabase.AddObjectToAsset(created, renderer);
                 renderer.rendererFeatures.Add(created);
-                // Keep Unity's subasset recovery map aligned with the feature list at the same write boundary.
+                // Save each feature's local asset ID where Unity can recover it on reload.
                 using (SerializedObject data = new SerializedObject(renderer))
                 {
                     SerializedProperty map = data.FindProperty("m_RendererFeatureMap");

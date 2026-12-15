@@ -3,21 +3,21 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses each character role's playback source without discarding the other settings.</summary>
+    /// <summary>Chooses an Animator state, transform keys or no animation for a character role.</summary>
     public enum SpawnFlowAnimationMode { Animator, TransformKeyframes, None }
 
-    /// <summary>Animates local offsets on one prefab transform alongside the visitor's travel path.</summary>
+    /// <summary>Moves one prefab branch relative to its starting pose while the visitor runs its path.</summary>
     [Serializable]
     public sealed class SpawnFlowTransformTrack
     {
         #region Fields
 
         [Header("Transform Track")]
-        [Tooltip("Transform on the visitor prefab. Empty targets the root. Select a child to animate only that branch.")]
+        [Tooltip("Transform to animate on the visitor prefab. Leave empty to use its root.")]
         public Transform Target;
-        [Tooltip("Repeat this track at its own duration during Idle, Walk or Talk. Disable to share the longest track's cycle. One-shot roles always play each track once.")]
+        [Tooltip("Let this track loop at its own speed in Idle, Walk or Talk. Turn off to loop with the longest track.")]
         public bool IndependentLoop;
-        [Tooltip("Local offsets. Position follows the base orientation; rotation is added and scale is multiplied. Identity returns to the base pose.")]
+        [Tooltip("Poses relative to the starting transform. Zero position and rotation with scale one restore the starting pose.")]
         public SpawnFlowAnimation Animation = new SpawnFlowAnimation { Enabled = true };
 
         #endregion
@@ -25,15 +25,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Rejects missing, repeated or invalid targets without modifying saved keyframes.</summary>
-        /// <param name="tracks">Parallel tracks belonging to one animation role.</param>
-        /// <param name="prefab">Visitor hierarchy supplying targets.</param>
-        /// <param name="looping">Whether the role needs a positive loop duration.</param>
-        /// <param name="warning">Receives the first target or timing issue.</param>
-        /// <returns>True when every track is safe to sample.</returns>
+        /// <summary>Checks that each parallel track has one unique target and a usable path.</summary>
+        /// <param name="tracks">Tracks for one character animation role.</param>
+        /// <param name="prefab">Visitor prefab that owns the target transforms.</param>
+        /// <param name="looping">True for a role that needs a loop longer than zero.</param>
+        /// <param name="warning">First missing or invalid target, path or duration.</param>
+        /// <returns>True if the tracks can play together in this role.</returns>
         internal static bool TryValidate(SpawnFlowTransformTrack[] tracks, GameObject prefab, bool looping, out string warning)
         {
-            // An explicit transform mode requires at least one usable track.
             warning = "Add a transform track with keyframes on this visitor prefab.";
             if (prefab == null || tracks == null || tracks.Length == 0)
                 return false;
@@ -47,7 +46,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     return false;
                 if (!track.Animation.TryValidate(out warning))
                     return false;
-                // Root and an explicit root reference identify the same target.
+                // An empty target and the root transform refer to the same branch.
                 for (int previous = 0; previous < index; previous++)
                     if ((tracks[previous].Target != null ? tracks[previous].Target : prefab.transform)
                         == (track.Target != null ? track.Target : prefab.transform))

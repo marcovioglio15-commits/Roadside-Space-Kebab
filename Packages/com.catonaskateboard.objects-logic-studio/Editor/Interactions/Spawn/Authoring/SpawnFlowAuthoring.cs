@@ -4,18 +4,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Authors a persistent transition controller without adding UI to spawned managers.</summary>
+    /// <summary>Connects the Day Flow manager to its scene fade controller.</summary>
     internal static class SpawnFlowAuthoring
     {
         #region Methods
-        #region Authoring
+        #region Fade Setup
 
-        /// <summary>Adds a missing controller; shared scene UI is configured through Scene Observer.</summary>
-        /// <param name="manager">Day-flow component receiving its persistent transition controller.</param>
-        /// <param name="recordUndo">Whether to track edits to the live prefab stage.</param>
+        /// <summary>Finds or adds the fade controller that uses the scene's existing black panel.</summary>
+        /// <param name="manager">Day Flow manager receiving the controller.</param>
+        /// <param name="recordUndo">True to record the edit in the open prefab's Undo history.</param>
         internal static void Prepare(ObjectSpawnManager manager, bool recordUndo = true)
         {
-            // Persistent flow owns only its controller; the scene owns every UI element.
+            // Scene Observer sets up the black panel on the shared Canvas.
             using SerializedObject data = new SerializedObject(manager);
             SerializedProperty reference = data.FindProperty("transition");
             if (reference.objectReferenceValue is MenuSceneTransition)

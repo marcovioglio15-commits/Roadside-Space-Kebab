@@ -4,19 +4,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Edits ordered slice steps through the same controls for prefab drafts and reusable presets.</summary>
+    /// <summary>Draws the Slice sequence for object drafts and presets.</summary>
     internal static class SliceControls
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Shows targeting and explicit sequence rows without exposing unrelated interaction settings.</summary>
-        /// <param name="settings">Serialized Slice configuration.</param>
-        /// <param name="sections">Persisted foldout state.</param>
+        /// <summary>Shows targeting, audio and the ordered cuts for this Slice card.</summary>
+        /// <param name="settings">Slice draft or preset.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Exact cursor targeting has no centre-radius setting.
             if (sections.Draw("Slice Targeting", "Choose reach, aiming and priority for the next cut.", settings, "Target", "Priority", "Contact"))
                 using (new StudioIndentScope())
                 {
@@ -28,7 +27,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     HoverControls.Field(settings, "Priority");
                     FlagContactControls.Draw(settings.FindPropertyRelative("Contact"));
                 }
-            if (sections.Draw("Slice Audio", "Cut or bottle-opening cue for each successful step.", settings, "Sound", "SoundEvent", "Ingredient"))
+            if (sections.Draw("Slice Audio", "Choose the sound to play after a cut.", settings, "Sound", "SoundEvent", "Ingredient"))
                 using (new StudioIndentScope())
                 {
                     HoverControls.Field(settings, "Sound");
@@ -39,7 +38,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                             HoverControls.Field(settings, "Ingredient");
                     }
                 }
-            if (!sections.Draw("Slice Sequence", "Each performed press commits the next step. The last step completes this interaction.", settings, "Interval", "Steps"))
+            if (!sections.Draw("Slice Sequence", "Set the order of the cuts. Each press runs one step.", settings, "Interval", "Steps"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             HoverControls.Field(settings, "Interval");
@@ -66,7 +65,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         }
                         SerializedProperty spawns = step.FindPropertyRelative("Spawns");
                         DrawSpawns(spawns);
-                        // Sequential throws only apply to a consuming step with multiple held outputs.
+                        // Show individual throws only when the last cut can leave several pieces in hand.
                         if (step.FindPropertyRelative("Consume").boolValue && spawns.arraySize > 0)
                         {
                             HoverControls.Field(step, "KeepOutputsHeld");
@@ -77,7 +76,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     }
                 }
             }
-            if (StudioButton.Draw(new GUIContent("+ Add Slice Step", "Append an independent cut to the end of this sequence.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Slice Step", "Add a cut at the end of the sequence.")))
             {
                 steps.arraySize++;
                 SerializedProperty added = steps.GetArrayElementAtIndex(steps.arraySize - 1);
@@ -92,14 +91,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Provides a foldout and explicit reordering controls for a single cut.</summary>
-        /// <param name="steps">Ordered sequence receiving structural edits.</param>
-        /// <param name="step">Current step.</param>
-        /// <param name="index">Current index in the sequence.</param>
-        /// <returns>True when the array changed and drawing must restart.</returns>
+        /// <summary>Draws the cut's foldout and its move and remove buttons.</summary>
+        /// <param name="steps">List to reorder or remove from.</param>
+        /// <param name="step">Cut shown on this row.</param>
+        /// <param name="index">Row position in the sequence.</param>
+        /// <returns>True if the list changed and the caller should stop drawing old rows.</returns>
         private static bool Header(SerializedProperty steps, SerializedProperty step, int index)
         {
-            // Stop the current loop after a structural change to avoid drawing stale property handles.
             using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
             step.isExpanded = StudioArrayGUI.Foldout(step,
                 new GUIContent((index + 1) + ". " + step.FindPropertyRelative("Name").stringValue, "Edit this cut's appearance and outputs."));
@@ -115,11 +113,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return true;
         }
 
-        /// <summary>Edits output prefab rows with local placement and asset-only selection.</summary>
-        /// <param name="spawns">Output array for the current step.</param>
+        /// <summary>Draws the prefab and relative pose of each cut output.</summary>
+        /// <param name="spawns">Output list for the current cut.</param>
         private static void DrawSpawns(SerializedProperty spawns)
         {
-            // Scene instances cannot become persistent spawn dependencies.
             spawns.isExpanded = StudioArrayGUI.Foldout(spawns, new GUIContent("Prefab Outputs", spawns.tooltip));
             if (!spawns.isExpanded)
                 return;
@@ -139,7 +136,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 HoverControls.Field(spawn, "Position");
                 HoverControls.Field(spawn, "Rotation");
             }
-            if (!StudioButton.Draw(new GUIContent("+ Add Prefab Output", "Generate another prefab at this cut's local output pose.")))
+            if (!StudioButton.Draw(new GUIContent("+ Add Prefab Output", "Add another piece to spawn at this cut.")))
                 return;
             spawns.arraySize++;
             SerializedProperty added = spawns.GetArrayElementAtIndex(spawns.arraySize - 1);

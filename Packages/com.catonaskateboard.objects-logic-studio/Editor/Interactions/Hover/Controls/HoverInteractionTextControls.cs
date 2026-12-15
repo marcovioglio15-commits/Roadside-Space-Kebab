@@ -4,21 +4,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Edits local label rules beside the default hover text.</summary>
+    /// <summary>Draws the rules that can replace the default Hover text.</summary>
     internal static class HoverInteractionTextControls
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Shows rules in priority order and selects source cards from the current object.</summary>
-        /// <param name="rules">Serialized rule array.</param>
-        /// <param name="sections">Workspace foldout state.</param>
+        /// <summary>Shows the rules in match order and lets each pick a card on the item.</summary>
+        /// <param name="rules">Text rules to edit.</param>
+        /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty rules, ObjectStudioSections sections)
         {
-            if (!sections.Draw("Interaction Labels", "Use the first matching rule. Hover Text is the fallback.", rules))
+            if (!sections.Draw("Interaction Labels", "Show the first matching label. Use Hover Text if none match.", rules))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
+            // Stop drawing old entries after a rule moves or is removed.
             for (int index = 0; index < rules.arraySize; index++)
             {
                 SerializedProperty rule = rules.GetArrayElementAtIndex(index);

@@ -1,12 +1,12 @@
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Chooses whether the host only reads Body data or also configures a native capsule.</summary>
+    /// <summary>Chooses how the player uses the Body preset.</summary>
     public enum PlayerBodyBinding
     {
-        /// <summary>Reads the preset without changing any existing scene component.</summary>
+        /// <summary>Reads the dimensions for player systems that need the Body values.</summary>
         ConfigurationOnly,
 
-        /// <summary>Applies Body dimensions to an explicitly assigned CharacterController.</summary>
+        /// <summary>Also sets the size of the assigned CharacterController.</summary>
         CharacterController
     }
 }

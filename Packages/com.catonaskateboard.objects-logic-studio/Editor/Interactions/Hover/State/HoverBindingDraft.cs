@@ -3,32 +3,32 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Retains per-object binding edits separately from a reusable hover preset.</summary>
+    /// <summary>Keeps the selected object's Hover references and card settings until Apply.</summary>
     [Serializable]
     internal sealed class HoverBindingDraft
     {
         #region Fields
 
         [Header("Binding")]
-        [Tooltip("Name distinguishing this interaction on its object.")]
+        [Tooltip("Name shown for this Hover card in the interaction stack.")]
         public string Name = "First Person Hover";
-        [Tooltip("Whether this interaction is enabled after Apply.")]
+        [Tooltip("Enable this card when the draft is applied.")]
         public bool Enabled = true;
-        [Tooltip("Show selected-object range and anchor gizmos.")]
+        [Tooltip("Show reach and the label anchor in the Scene view when selected.")]
         public bool DrawGizmos = true;
-        [Tooltip("Prefab-local anchor route retained across closing and reopening the workspace.")]
+        [Tooltip("Anchor path inside this prefab.")]
         public string AnchorPath = "-";
 
-        [Tooltip("Replacement labels bound to other local interactions.")]
+        [Tooltip("Text rules based on the state of other cards on this object.")]
         public HoverInteractionText[] InteractionText = Array.Empty<HoverInteractionText>();
 
-        [Tooltip("Independent optional start effect retained on this exact interaction, including its own prefab and timing.")]
+        [Tooltip("Effect prefab and timing used when this Hover starts.")]
         public InteractionVfxSettings VisualEffect = new InteractionVfxSettings();
 
-        [Tooltip("Optional item flag change retained independently of reusable settings presets.")]
+        [Tooltip("Optional flag changes this Hover can apply to the item.")]
         public InteractionFlagChange FlagChange = new InteractionFlagChange();
 
-        [Tooltip("Allowed active tools, independent of the interaction's action binding.")]
+        [Tooltip("Player tools that allow this Hover to show.")]
         public InteractionToolRequirement ToolRequirement = new InteractionToolRequirement();
 
         #endregion
@@ -37,12 +37,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Capture
 
-        /// <summary>Reads the applied binding without changing the component.</summary>
-        /// <param name="hover">Interaction currently selected.</param>
-        /// <returns>An independent binding snapshot.</returns>
+        /// <summary>Copies the applied card references and options into an editable draft.</summary>
+        /// <param name="hover">Selected Hover card, if there is one.</param>
+        /// <returns>Independent draft or default settings for a new card.</returns>
         internal static HoverBindingDraft Capture(ObjectHover hover)
         {
-            // Null supports editing a preset before attaching it to an object.
+            // Preset editing can start before an object has a card.
             return hover == null ? new HoverBindingDraft() : ObjectWorkspace.Copy(new HoverBindingDraft
             {
                 InteractionText = hover.InteractionText,

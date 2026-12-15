@@ -3,57 +3,57 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Configures temporary body-like motion resolved by the player's existing CharacterController.</summary>
+    /// <summary>Sets how the player's CharacterController moves and pushes objects in gravity fields.</summary>
     [Serializable]
     public sealed class PlayerFloatSettings
     {
         #region Fields
 
         [Header("Virtual Body")]
-        [Tooltip("Virtual mass in kilograms used to convert instantaneous impulses into velocity changes.")]
+        [Tooltip("Player mass in kilograms for impulses and pushes inside gravity fields.")]
         [Range(1f, 200f)]
         public float Mass = 75f;
-        [Tooltip("Multiplier applied to the generator's sampled impulse or acceleration for this player.")]
+        [Tooltip("Scales the gravity field's impulses and acceleration on the player.")]
         [Range(0f, 10f)]
         public float ForceMultiplier = 1f;
-        [Tooltip("Fraction of the player's current motion carried into the first overlapping suspension. Zero starts from rest.")]
+        [Tooltip("Fraction of player velocity kept on entering the first field. Use 0 to clear it or 1 to keep it.")]
         [Range(0f, 2f)]
         public float InitialMomentum = 1f;
-        [Tooltip("Exponential velocity damping per second while suspended. Zero preserves free-flight momentum.")]
+        [Tooltip("How quickly floating movement slows by itself. Use 0 to turn damping off.")]
         [Range(0f, 5f)]
         public float Damping = 0.15f;
-        [Tooltip("Maximum floating speed in metres per second, including forces and player input.")]
+        [Tooltip("Top floating speed in metres per second.")]
         [Range(0.1f, 50f)]
         public float MaximumSpeed = 12f;
-        [Tooltip("Additional constant world-space acceleration while suspended. Zero produces weightless free flight.")]
+        [Tooltip("Constant acceleration along world axes while floating. Use zero for no extra drift.")]
         public Vector3 DriftAcceleration;
         [Header("Air Control")]
-        [Tooltip("Acceleration from movement input in metres per second squared. Zero leaves motion entirely to external forces.")]
+        [Tooltip("Acceleration from movement input, in metres per second squared. Use 0 to turn it off.")]
         [Range(0f, 30f)]
         public float ControlAcceleration = 3f;
-        [Tooltip("Include the gameplay camera's pitch in forward/backward movement, allowing ascent and descent by looking up or down.")]
+        [Tooltip("Look up or down to steer forward and backward movement vertically.")]
         public bool FollowCameraPitch;
-        [Tooltip("Use the existing Jump button as an upward thruster while held, instead of initiating ordinary jumps.")]
+        [Tooltip("Hold Jump to rise while floating.")]
         public bool JumpThrust;
-        [Tooltip("Upward acceleration from the held Jump button in metres per second squared.")]
+        [Tooltip("Upward acceleration while Jump is held, in metres per second squared.")]
         [Range(0f, 30f)]
         public float JumpAcceleration = 3f;
         [Header("Contact and Restoration")]
-        [Tooltip("Fraction of impact speed reflected away from walls, floors and ceilings. Zero slides; one is fully elastic.")]
+        [Tooltip("How much speed rebounds from a surface. Use 0 for no bounce or 1 for full bounce.")]
         [Range(0f, 1f)]
         public float Bounce;
-        [Tooltip("Fraction of tangential speed removed at each contact. Zero preserves sliding; one stops it.")]
+        [Tooltip("How much sliding speed contact removes. Use 0 to keep sliding or 1 to stop.")]
         [Range(0f, 1f)]
         public float ContactFriction;
-        [Tooltip("Let walking or floating players push this generator's suspended bodies aside with reduced resistance, independently of Affect Player. Fixed geometry and unsuspended bodies retain ordinary collision response.")]
+        [Tooltip("Reduce resistance when pushing floating objects. Works with Affect Player off.")]
         public bool PushSuspendedBodies;
-        [Tooltip("Multiplier on the contacted body's mass for collision response against the virtual player mass. Zero gives the player no impact slowdown; small values make it dominate heavier objects without changing their real mass.")]
+        [Tooltip("Scales the object's mass for the push calculation. Lower values make the push easier.")]
         [Range(0.001f, 1f)]
         public float SuspendedMassScale = 0.01f;
-        [Tooltip("Multiplier on the velocity transferred to suspended objects. One matches the resolved contact speed; slightly higher values separate them from the player sooner.")]
+        [Tooltip("Scales the speed passed to objects you push. Use 1 or higher.")]
         [Range(0f, 5f)]
         public float SuspendedPushSpeed = 1.1f;
-        [Tooltip("Fraction of floating velocity retained when the last suspension ends. Normal locomotion then brakes horizontal motion and gravity resumes vertically.")]
+        [Tooltip("Fraction of floating velocity kept after leaving the last field. Use 0 to clear it or 1 to keep it.")]
         [Range(0f, 2f)]
         public float RestoredMomentum = 1f;
 
@@ -61,9 +61,9 @@ namespace CatOnASkateboard.PlayerStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks the virtual body's active options without rewriting authored values.</summary>
-        /// <param name="warning">Receives an unsupported mass, response rate or fraction.</param>
-        /// <returns>True when all enabled simulation settings are finite and usable.</returns>
+        /// <summary>Checks the settings needed to float the player in a field.</summary>
+        /// <param name="warning">Explains the failed movement or push checks.</param>
+        /// <returns>True when the floating settings and enabled push settings can be used.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Player suspension needs positive mass and maximum speed, non-negative acceleration/damping, and momentum/contact fractions from zero to one.";
@@ -76,9 +76,9 @@ namespace CatOnASkateboard.PlayerStudio
             return ValidatePush(out warning);
         }
 
-        /// <summary>Validates collision assistance without requiring player suspension settings.</summary>
-        /// <param name="warning">Receives an invalid collision mass or response multiplier.</param>
-        /// <returns>True when enabled pushing has usable settings.</returns>
+        /// <summary>Checks assisted pushing even when the field does not float the player.</summary>
+        /// <param name="warning">Explains invalid mass or push speed.</param>
+        /// <returns>True when pushing is disabled or its settings can be used.</returns>
         public bool ValidatePush(out string warning)
         {
             warning = string.Empty;
@@ -88,16 +88,16 @@ namespace CatOnASkateboard.PlayerStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Checks rates which may explicitly disable an effect at zero.</summary>
-        /// <param name="value">Authored scalar.</param>
+        /// <summary>Checks rates that can be set to zero, such as damping or control acceleration.</summary>
+        /// <param name="value">Setting to check.</param>
         /// <returns>True for finite, non-negative values.</returns>
         private static bool Nonnegative(float value)
         {
             return float.IsFinite(value) && value >= 0f;
         }
 
-        /// <summary>Checks a normalized physical response without silently clamping it.</summary>
-        /// <param name="value">Authored fraction.</param>
+        /// <summary>Checks the fraction used for bounce, friction, or retained velocity.</summary>
+        /// <param name="value">Fraction to check.</param>
         /// <returns>True for values in the inclusive zero-to-one range.</returns>
         private static bool Fraction(float value)
         {

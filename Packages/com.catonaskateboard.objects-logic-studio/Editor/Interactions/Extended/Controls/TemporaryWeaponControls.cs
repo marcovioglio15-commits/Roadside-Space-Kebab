@@ -6,19 +6,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Offers tool identities from the additional entries saved in Player Studio.</summary>
+    /// <summary>Lets a Temporary Weapon card pick a tool from Player Studio's additional weapons.</summary>
     internal static class TemporaryWeaponControls
     {
         #region Methods
         #region Drawing
 
-        /// <summary>Shows the current binding and opens the available additional weapons.</summary>
-        /// <param name="settings">Detached weapon settings.</param>
-        /// <param name="sections">Retained settings foldouts.</param>
+        /// <summary>Shows the selected tool and opens the list of additional weapons.</summary>
+        /// <param name="settings">Temporary Weapon settings in the draft.</param>
+        /// <param name="sections">Foldouts in the current editor.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            // Keep the property associated with the existing context and preset commands.
-            if (!sections.Draw("Additional Weapon", "Choose an additional weapon configured in Player Studio.", settings, "Tool"))
+            if (!sections.Draw("Additional Weapon", "Pick a weapon from Player Studio's additional tools.", settings, "Tool"))
                 return;
             SerializedProperty tool = settings.FindPropertyRelative("Tool");
             if (!ObjectGroupScope.Allows(tool))
@@ -34,13 +33,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ShowMenu(tool, value);
         }
 
-        /// <summary>Builds the menu when opened so newly saved presets appear immediately.</summary>
-        /// <param name="property">Tool identity receiving the selection.</param>
+        /// <summary>Lists each additional tool once, using current Player Studio presets.</summary>
+        /// <param name="property">Draft field that receives the tool.</param>
         /// <param name="rect">Popup anchor.</param>
         private static void ShowMenu(SerializedProperty property, Rect rect)
         {
             GenericMenu menu = new GenericMenu();
             HashSet<PlayerTool> seen = new HashSet<PlayerTool>();
+            // The same tool can appear in more than one preset.
             foreach (string guid in AssetDatabase.FindAssets("t:PlayerToolsPreset"))
             {
                 PlayerToolsPreset preset = AssetDatabase.LoadAssetAtPath<PlayerToolsPreset>(AssetDatabase.GUIDToAssetPath(guid));

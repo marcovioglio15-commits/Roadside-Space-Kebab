@@ -4,18 +4,18 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Edits perpetual float motion and opens its orbit center layout.</summary>
+    /// <summary>Edits continuous floating and opens the orbit center preview.</summary>
     internal static class GravityFloatControls
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Shows speed and layout controls only for the rotation currently used.</summary>
+        /// <summary>Shows the settings used by the current float height and rotation mode.</summary>
         /// <param name="motion">Continuous floating properties.</param>
         internal static void Draw(SerializedProperty motion)
         {
-            // Height zero keeps the body on its floating path without oscillating.
+            // Frequency matters only when the body moves up and down.
             HoverControls.Field(motion, "Height");
             if (motion.FindPropertyRelative("Height").floatValue > 0f)
                 HoverControls.Field(motion, "Frequency");
@@ -33,18 +33,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Edits center poses directly or in the shared 3D point preview.</summary>
+        /// <summary>Offers numeric orbit centers and a 3D layout when the object workspace is open.</summary>
         /// <param name="motion">Orbit settings containing the center list.</param>
         private static void DrawCenters(SerializedProperty motion)
         {
             if (motion.serializedObject.targetObject is ObjectWorkspace workspace
-                && StudioButton.Draw(new GUIContent("Orbit Center Layout", "Position each center and rotate its orbit axis.")))
+                && StudioButton.Draw(new GUIContent("Orbit Center Layout", "Move orbit centers and rotate their axes in the preview.")))
             {
                 motion.serializedObject.ApplyModifiedProperties();
                 OutletLayoutWindow.Open(workspace, ObjectPointLayout.OrbitCenters);
             }
 
-            // Keep numeric entry available when no workspace can open the preview.
+            // Always show numeric fields, including when a standalone preset has no preview.
             SerializedProperty centers = motion.FindPropertyRelative("Centers");
             for (int index = 0; index < centers.arraySize; index++)
             {

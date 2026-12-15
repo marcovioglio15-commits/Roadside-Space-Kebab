@@ -3,20 +3,20 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Controls a contact volume that removes objects and returns the player to their initial pose.</summary>
+    /// <summary>Sets what a deathbox removes and whether it returns the player to spawn.</summary>
     [Serializable]
     public sealed class DeathboxSettings
     {
         #region Fields
 
         [Header("Contact")]
-        [Tooltip("Collider layers affected by this death volume, including the player layer when player return is wanted.")]
+        [Tooltip("Collider layers affected by the deathbox. Include the player layer for respawn.")]
         public LayerMask Layers = ~0;
-        [Tooltip("Return a contacted player to the initial scene pose instead of destroying the player.")]
+        [Tooltip("Return the player to their starting pose when they touch the deathbox.")]
         public bool AffectPlayer = true;
-        [Tooltip("Allow objects marked Static to be removed. Disable when the volume can touch permanent level geometry.")]
+        [Tooltip("Allow removal of objects marked Static, including scenery.")]
         public bool AffectStatic;
-        [Tooltip("Seconds between overlap checks, including kinematic objects and controllers without collision callbacks.")]
+        [Tooltip("Seconds between overlap checks. These also catch contacts without collision callbacks.")]
         [Range(0.02f, 1f)]
         public float QueryInterval = 0.05f;
 
@@ -24,9 +24,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks contact timing without changing authored settings.</summary>
-        /// <param name="warning">Receives invalid timing or an empty layer selection.</param>
-        /// <returns>True when the volume can query contacts.</returns>
+        /// <summary>Checks that the deathbox has layers to query and a valid scan interval.</summary>
+        /// <param name="warning">Explains an empty layer mask or invalid interval.</param>
+        /// <returns>True when periodic contact checks can run.</returns>
         public bool TryValidate(out string warning)
         {
             warning = Layers.value == 0 || !InteractionValues.Positive(QueryInterval)

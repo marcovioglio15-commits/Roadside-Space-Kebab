@@ -3,24 +3,24 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Chooses a passive ambience or an interactive spatial radio.</summary>
+    /// <summary>Chooses automatic ambience or a radio the player can use.</summary>
     public enum AmbientMode { Ambient, Radio }
 
-    /// <summary>Defines a local ambient emitter through an Audio Studio catalog key.</summary>
+    /// <summary>Sets the sound and listening distance for an ambient emitter.</summary>
     [Serializable]
     public sealed class AmbientSettings
     {
         #region Fields
 
         [Header("Ambient Sound")]
-        [Tooltip("Ambient plays a catalog event automatically. Radio plays mus_radio and cycles local channels through a bound Button.")]
+        [Tooltip("Ambient plays automatically. Radio lets the player cycle stations with a button.")]
         public AmbientMode Mode;
-        [Tooltip("Ambient event key selected from the project's Audio Studio catalog.")]
+        [Tooltip("Audio Studio event to play in Ambient mode.")]
         public string Event = "amb_neonsign";
-        [Tooltip("Distance in metres where playback becomes silent. Sound fades with distance, including the centered radio mix.")]
+        [Tooltip("Distance in metres where the sound fades to silence, including a radio with centred sound.")]
         [Range(0.1f, 50f)]
         public float Radius = 6f;
-        [Tooltip("Channel values, initial station and targeting used only in Radio mode.")]
+        [Tooltip("Station list, start station and input settings for Radio mode.")]
         public RadioSettings Radio = new RadioSettings();
 
         #endregion
@@ -28,9 +28,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Checks the event key and local attenuation radius.</summary>
-        /// <param name="warning">Receives missing or invalid configuration.</param>
-        /// <returns>True when a backend can attempt playback.</returns>
+        /// <summary>Checks the listening range and the settings for the selected mode.</summary>
+        /// <param name="warning">First missing or invalid setting.</param>
+        /// <returns>True if the selected mode can try to play.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Choose a supported ambient mode and a positive finite listening radius.";
@@ -41,9 +41,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Configure radio channels.";
                 return Radio != null && Radio.TryValidate(out warning);
             }
-            // Event existence is resolved by the scene's audio adapter after bank loading.
-            warning = !string.IsNullOrWhiteSpace(Event) && InteractionValues.Positive(Radius)
-                ? string.Empty : "Select an ambient event and a positive finite radius.";
+            // The audio adapter checks that the key exists when it loads the bank.
+            warning = string.IsNullOrWhiteSpace(Event) ? "Select an ambient event." : string.Empty;
             return warning.Length == 0;
         }
 

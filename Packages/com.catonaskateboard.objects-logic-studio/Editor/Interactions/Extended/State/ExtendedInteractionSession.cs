@@ -4,34 +4,34 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Owns a persistent draft for one contact or dialogue component, identified by its prefab file ID.</summary>
+    /// <summary>Keeps the selected extended card's draft and saved settings for Apply and Discard.</summary>
     [Serializable]
     internal sealed class ExtendedInteractionSession
     {
         #region Fields
 
         [Header("Selection")]
-        [Tooltip("Type of the retained feature card.")]
+        [Tooltip("Type of extended card selected in the workspace.")]
         public ExtendedInteractionKind Kind;
-        [Tooltip("Stable component identity inside the selected prefab object.")]
+        [Tooltip("Prefab file ID of the selected card.")]
         public long ComponentId;
-        [Tooltip("Whether a selected component belongs to this draft, including when temporarily unavailable.")]
+        [Tooltip("Whether this draft was opened from an existing card.")]
         public bool HasBinding;
-        [Tooltip("Whether the selected feature card is expanded.")]
+        [Tooltip("Show the selected card's settings.")]
         public bool Expanded = true;
-        [Tooltip("Hierarchy structure captured before path-based mesh or renderer edits.")]
+        [Tooltip("Hierarchy saved when the card opened. Used to check paths before Apply.")]
         public string Hierarchy = string.Empty;
         [Header("Draft")]
-        [Tooltip("Detached pending configuration.")]
+        [Tooltip("Pending settings saved by Apply.")]
         public ExtendedInteractionDraft Draft = new ExtendedInteractionDraft();
-        [Tooltip("Applied configuration used to detect outside edits.")]
+        [Tooltip("Saved settings used to check for edits made elsewhere.")]
         public ExtendedInteractionDraft Baseline = new ExtendedInteractionDraft();
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether the selected feature has pending data changes.</summary>
+        /// <summary>True when the selected card's draft differs from its saved copy.</summary>
         internal bool HasChanges => HasBinding && JsonUtility.ToJson(Draft) != JsonUtility.ToJson(Baseline);
 
         #endregion
@@ -40,12 +40,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Selection
 
-        /// <summary>Finds the same component after stage reopening, preserving identity among duplicate dialogues.</summary>
+        /// <summary>Finds the selected card by type and file ID after the prefab reopens.</summary>
         /// <param name="target">Current selected prefab branch.</param>
-        /// <returns>The retained feature or null if its component no longer exists.</returns>
+        /// <returns>Matching card, or null if it is missing.</returns>
         internal ObjectExtendedInteraction Resolve(GameObject target)
         {
-            // A missing saved ID never falls back to another component with similar conditions or name.
             if (target == null)
                 return null;
             foreach (ObjectExtendedInteraction feature in target.GetComponents<ObjectExtendedInteraction>())
@@ -54,19 +53,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return null;
         }
 
-        /// <summary>Reads the currently retained component after object selection or Discard.</summary>
-        /// <param name="target">Prefab branch owning the retained feature.</param>
+        /// <summary>Reloads the card after object selection or Discard.</summary>
+        /// <param name="target">Prefab object that owns the card.</param>
         internal void Read(GameObject target)
         {
-            // Missing components remain missing until an explicit feature or object selection is made.
             Select(Resolve(target));
         }
 
-        /// <summary>Captures one applied feature when navigation is allowed.</summary>
+        /// <summary>Loads the selected card and saves a copy for later comparison.</summary>
         /// <param name="feature">Selected component, or null when no matching component exists.</param>
         internal void Select(ObjectExtendedInteraction feature)
         {
-            // Keep the last identity on disappearance so a later stage restore can reconnect it.
+            // Keep the file ID if the prefab stage is closing and the card is temporarily missing.
             HasBinding = feature != null;
             if (feature != null)
             {
@@ -82,13 +80,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Transaction
 
-        /// <summary>Checks source conflicts and dependencies before any source is written.</summary>
+        /// <summary>Checks card and hierarchy changes before validating the settings for Apply.</summary>
         /// <param name="target">Selected prefab branch.</param>
-        /// <param name="warning">Receives missing components, hierarchy changes or invalid settings.</param>
-        /// <returns>True when the retained proposal is safe to apply.</returns>
+        /// <param name="warning">First missing card, outside edit or invalid setting to fix.</param>
+        /// <returns>True if there is nothing to apply or the draft is valid.</returns>
         internal bool TryValidate(GameObject target, out string warning)
         {
-            // Collider-only replacements do not alter this hierarchy signature or overwrite collider settings.
             warning = string.Empty;
             if (!HasChanges)
                 return true;
@@ -100,13 +97,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return warning.Length == 0 && Draft.TryValidate(feature, out warning);
         }
 
-        /// <summary>Writes one validated feature inside the workspace's existing prefab transaction.</summary>
+        /// <summary>Saves one validated extended card as part of workspace Apply.</summary>
         /// <param name="target">Prefab branch that passed validation.</param>
-        /// <param name="prepare">Whether to prepare real-object dependencies.</param>
-        /// <param name="recordUndo">Whether this write belongs to a real-object Undo operation.</param>
+        /// <param name="prepare">True when Apply should update the live prefab's dependencies.</param>
+        /// <param name="recordUndo">True to record the card changes in Undo.</param>
         internal void Apply(GameObject target, bool prepare = true, bool recordUndo = true)
         {
-            // The shared transaction owns Undo, saving and rollback for every interaction category.
             if (!HasChanges)
                 return;
             ObjectExtendedInteraction feature = Resolve(target);
@@ -126,6 +122,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
                 data.ApplyModifiedPropertiesWithoutUndo();
             }
+            // Resolve local references against the prefab receiving the draft.
             string settings = Kind switch
             {
                 ExtendedInteractionKind.ObjectDegradation => JsonUtility.ToJson(Draft.ObjectDegradation),
@@ -152,6 +149,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             JsonUtility.FromJsonOverwrite("{\"settings\":" + settings + ",\"flagChange\":" + JsonUtility.ToJson(Draft.FlagChange)
                 + ",\"visualEffect\":" + JsonUtility.ToJson(Draft.VisualEffect)
                 + ",\"toolRequirement\":" + JsonUtility.ToJson(Draft.ToolRequirement) + "}", feature);
+            // Rebuild any saved scene or prefab helpers that depend on the new card settings.
             if (prepare && feature is ObjectSpawnManager manager)
             {
                 if (Draft.SpawnManagement.Mode == SpawnManagementMode.DayFlow || Draft.SpawnManagement.Animation.Enabled)

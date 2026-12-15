@@ -8,7 +8,7 @@ using System.Xml.Linq;
 
 namespace CatOnASkateboard.ExcelExchangeStudio.Editor
 {
-    /// <summary>Shares Open XML package paths without depending on an Excel installation.</summary>
+    /// <summary>Reads and writes Open XML parts inside an XLSX archive.</summary>
     internal static class ExcelOpenXml
     {
         #region Fields
@@ -21,18 +21,19 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
         #endregion
         #region Methods
 
-        /// <summary>Reads an XML package part without allowing external document entities.</summary>
+        /// <summary>Parses an XML part directly from the workbook archive.</summary>
         /// <param name="archive">Open workbook package.</param>
         /// <param name="path">Package-relative part path.</param>
         /// <returns>The parsed part.</returns>
         internal static XDocument Read(ZipArchive archive, string path)
         {
             using Stream stream = (archive.GetEntry(path) ?? throw new FormatException("Missing workbook part: " + path)).Open();
+            // Workbook XML uses local parts. Reject DTDs and disable external entity lookups.
             using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
             return XDocument.Load(reader);
         }
 
-        /// <summary>Replaces one XML part while retaining all unrelated ZIP entries.</summary>
+        /// <summary>Writes or replaces one XML part in the workbook archive.</summary>
         /// <param name="archive">Writable workbook package.</param>
         /// <param name="path">Package-relative part path.</param>
         /// <param name="document">Updated XML content.</param>
@@ -44,22 +45,24 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             document.Save(stream);
         }
 
-        /// <summary>Resolves relative part relationships including rooted targets.</summary>
+        /// <summary>Turns a relationship target into a path inside the archive.</summary>
         /// <param name="owner">Source part path.</param>
         /// <param name="target">Relationship target.</param>
         /// <returns>A normalized ZIP entry path.</returns>
         internal static string Resolve(string owner, string target)
         {
+            // Use a base URI to resolve relative paths. The returned path is read from the ZIP.
             Uri root = new Uri("https://workbook.local/" + owner);
             return Uri.UnescapeDataString(new Uri(root, target).AbsolutePath.TrimStart('/'));
         }
 
-        /// <summary>Indexes worksheet names to their actual relationship targets.</summary>
+        /// <summary>Finds the XML part for every worksheet tab.</summary>
         /// <param name="archive">Readable workbook package.</param>
         /// <returns>Exact sheet names and package part paths.</returns>
         internal static Dictionary<string, string> Sheets(ZipArchive archive)
         {
             XDocument workbook = Read(archive, "xl/workbook.xml");
+            // Join sheet IDs to internal relationship targets instead of assuming numbered filenames.
             Dictionary<string, string> targets = Read(archive, "xl/_rels/workbook.xml.rels").Root.Elements(Package + "Relationship")
                 .Where(relation => (string)relation.Attribute("TargetMode") != "External")
                 .ToDictionary(relation => (string)relation.Attribute("Id"), relation => Resolve("xl/workbook.xml", (string)relation.Attribute("Target")));
@@ -67,7 +70,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
                 .ToDictionary(sheet => (string)sheet.Attribute("name"), sheet => targets[(string)sheet.Attribute(Relationships + "id")], StringComparer.Ordinal);
         }
 
-        /// <summary>Resolves named table parts belonging to one worksheet.</summary>
+        /// <summary>Finds the internal XML parts for tables on one worksheet.</summary>
         /// <param name="archive">Readable package.</param>
         /// <param name="sheetPath">Worksheet XML part.</param>
         /// <returns>Table names and package part paths.</returns>
@@ -77,6 +80,7 @@ namespace CatOnASkateboard.ExcelExchangeStudio.Editor
             string relationships = sheetPath.Substring(0, sheetPath.LastIndexOf('/') + 1) + "_rels/" + Path.GetFileName(sheetPath) + ".rels";
             if (archive.GetEntry(relationships) == null)
                 return result;
+            // The table name comes from its own part, while the sheet stores the relationship.
             foreach (XElement relation in Read(archive, relationships).Root.Elements(Package + "Relationship"))
                 if (((string)relation.Attribute("Type") ?? string.Empty).EndsWith("/table", StringComparison.Ordinal)
                     && (string)relation.Attribute("TargetMode") != "External")

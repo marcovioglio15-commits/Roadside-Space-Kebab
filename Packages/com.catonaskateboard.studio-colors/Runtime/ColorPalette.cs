@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace CatOnASkateboard.StudioColors
 {
-    /// <summary>Shares named colors between scene graphics, editor tools and UI Toolkit panels.</summary>
+    /// <summary>Stores named colors that scene graphics and editor controls can share.</summary>
     [CreateAssetMenu(menuName = "Studio/Color Palette", fileName = "ColorPalette")]
     public sealed class ColorPalette : ScriptableObject
     {
@@ -18,13 +18,13 @@ namespace CatOnASkateboard.StudioColors
 
         #region Methods
         #region Lookup
-        /// <summary>Resolves a palette token without creating per-frame lookup objects.</summary>
-        /// <param name="key">Case-sensitive token.</param>
+        /// <summary>Finds the color for an exact key in the palette.</summary>
+        /// <param name="key">Case-sensitive color key.</param>
         /// <param name="color">Resolved color, or white when absent.</param>
-        /// <returns>Whether the palette contains the token.</returns>
+        /// <returns>True if the palette has the key.</returns>
         public bool TryGet(string key, out Color color)
         {
-            // Small palettes use a scan so live asset edits need no cache invalidation.
+            // Palettes are small. Read the current list so edits are available on the next lookup.
             foreach (PaletteEntry entry in entries)
                 if (entry != null && entry.Key == key)
                 {
@@ -36,14 +36,13 @@ namespace CatOnASkateboard.StudioColors
             return false;
         }
 
-        /// <summary>Applies one token to an existing UI Toolkit element.</summary>
+        /// <summary>Sets the text or background color of an existing UI Toolkit element.</summary>
         /// <param name="element">Existing label, button or container.</param>
-        /// <param name="key">Palette token to resolve.</param>
-        /// <param name="background">Use the background instead of the text color.</param>
+        /// <param name="key">Color key to find.</param>
+        /// <param name="background">True for the background. False for text.</param>
         /// <returns>Whether a color was applied.</returns>
         public bool Apply(VisualElement element, string key, bool background = false)
         {
-            // Missing tokens leave the original style intact.
             if (element == null || !TryGet(key, out Color color))
                 return false;
 
@@ -57,14 +56,14 @@ namespace CatOnASkateboard.StudioColors
         #endregion
     }
 
-    /// <summary>Stores one portable palette token.</summary>
+    /// <summary>Pairs a palette key with its color.</summary>
     [Serializable]
     public sealed class PaletteEntry
     {
         #region Fields
-        [Tooltip("Unique token used by palette consumers.")]
+        [Tooltip("Unique name that graphics and controls use to find this color.")]
         public string Key;
-        [Tooltip("Color assigned to this token.")]
+        [Tooltip("Color returned for this key.")]
         public Color Color = Color.white;
         #endregion
     }

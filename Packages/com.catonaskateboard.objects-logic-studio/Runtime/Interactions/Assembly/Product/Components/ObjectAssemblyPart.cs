@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Retains an inserted ingredient and restores its original ownership if explicitly detached.</summary>
+    /// <summary>Stores an attached ingredient's flags and component state so it can become a separate item again.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("")]
     public sealed class ObjectAssemblyPart : MonoBehaviour
@@ -41,19 +41,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public ObjectAssemblyProduct Product => attached ? product : null;
         /// <summary>Recipe flag recorded at insertion, independent of later product flag changes.</summary>
         public ObjectFlag IngredientFlag { get; private set; }
-        /// <summary>Complete ingredient identity captured at insertion, including nested assembled ingredient recipes.</summary>
+        /// <summary>Flags recorded at insertion, including the recipe flags of a nested product.</summary>
         internal IReadOnlyList<ObjectFlag> IngredientFlags => ingredientFlags;
-        /// <summary>Logical units captured at insertion, independent of later Grab setting changes.</summary>
+        /// <summary>Ingredient units read from Grab when the item entered the recipe.</summary>
         public int Units { get; private set; }
         /// <summary>Occupied slot in the product's recipe layout.</summary>
         public int MagnetIndex { get; private set; }
         /// <summary>Mass contributed to the assembled body's total.</summary>
         public float Mass { get; private set; }
-        /// <summary>Original pickup binding retained while ingredient interactions are suspended.</summary>
+        /// <summary>Original pickup binding available while ingredient interactions are suspended.</summary>
         internal ObjectGrab Grab { get; private set; }
         /// <summary>Whether this ingredient fulfilled an optional recipe row.</summary>
         internal bool IsOptional { get; private set; }
-        /// <summary>Whether this original can leave the incomplete product through Grab.</summary>
+        /// <summary>Whether this is the ingredient the player can pick up from the incomplete product.</summary>
         internal bool CanRetrieve => product != null && product.RetrievalPart == this && isActiveAndEnabled
             && product.Available(InteractionChannels.Assembly) && !product.Item.IsReserved && !product.Item.IsCarried
             && Grab != null && !Grab.IsLocked && Grab.ToolAllowed;
@@ -64,15 +64,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Ownership
 
-        /// <summary>Moves an accepted held ingredient into a slot and transfers collision ownership to its product.</summary>
+        /// <summary>Moves an accepted ingredient into a magnet and gives its collision shapes to the product.</summary>
         /// <param name="owner">Validated product accepting the ingredient.</param>
-        /// <param name="grab">Currently held ingredient with supported geometry.</param>
+        /// <param name="grab">Accepted ingredient with its original Grab and body.</param>
         /// <param name="index">Empty compatible magnet selected by the recipe.</param>
         /// <param name="changes">Validated ingredient appearance applied before creating collision proxies.</param>
         /// <param name="flag">Single recipe category chosen for this ingredient.</param>
         internal void Attach(ObjectAssemblyProduct owner, ObjectGrab grab, int index, ItemAppearanceChanges changes, ObjectFlag flag)
         {
-            // Capture state after ending carry, so later detachment restores the ingredient's own body policy.
+            // End carry and docking first so detachment can restore the item's usual physics.
             grab.Cancel();
             grab.Dock?.Release();
             grab.ScoopSupply?.Withdraw(grab.Item);
@@ -85,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             IngredientFlag = flag;
             AssemblyIngredient row = AssemblyIngredientSelection.FindRow(owner.Settings, flag);
             IsOptional = row != null && row.Optional;
-            // Order receipts retain the actual ingredient membership, including nested recipes.
+            // Save all recipe flags for delivery checks. One selected flag counts toward the current row.
             HashSet<ObjectFlag> flags = new HashSet<ObjectFlag>(grab.Item.Identity.ActiveFlags);
             grab.Item.CollectRecipeFlags(flags);
             ingredientFlags = new ObjectFlag[flags.Count];
@@ -115,7 +115,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 items[entry].enabled = false;
             }
 
-            // Actual ingredients remain children; separate shape transforms bypass their dormant rigidbody.
+            // Keep the visual ingredient attached and copy its shapes to the product's rigidbody.
             AssemblyMagnet magnet = owner.Settings.Magnets[index];
             if (magnet.CompletedAppearance.HasChanges)
                 ItemAppearanceChanges.TryPrepare(grab.Item, magnet.CompletedAppearance, out completedAppearance, out _);
@@ -143,7 +143,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 motion = new AssemblyPartMotion(transform, geometry.transform, incoming, incomingScale, owner.Table.Settings.PlacementDuration);
         }
 
-        /// <summary>Runs only while an accepted ingredient is moving into its station-authored placement.</summary>
+        /// <summary>Advances the placement motion until the ingredient reaches its magnet.</summary>
         private void LateUpdate()
         {
             if (motion == null)
@@ -155,7 +155,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Restores standalone behavior when an external operation removes this ingredient from its product.</summary>
         private void OnTransformParentChanged()
         {
-            // Pooling the complete product does not detach its ingredients or erase recipe progress.
             if (attached && product != null && transform.parent != product.transform)
                 Detach();
         }
@@ -164,17 +163,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when the ingredient detached without bypassing a product or tool restriction.</returns>
         internal bool ReleaseForPickup()
         {
-            // Parent-change handling restores components and frees the now empty station in one transaction.
+            // Changing the parent triggers Detach before Grab starts.
             if (!CanRetrieve)
                 return false;
             transform.SetParent(null, true);
             return !attached;
         }
 
-        /// <summary>Keeps proxy geometry inactive while its visible ingredient is disabled.</summary>
+        /// <summary>Turns off the collision copy while the ingredient object is disabled.</summary>
         private void OnDisable()
         {
-            // Pooling the entire product naturally disables both branches without changing recipe counts.
             if (geometry != null)
                 geometry.SetActive(false);
         }
@@ -182,15 +180,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Restores existing proxy geometry after the ingredient becomes visible again.</summary>
         private void OnEnable()
         {
-            // No shapes are recreated on activation.
             RefreshPhysics();
         }
 
-        /// <summary>Removes ingredient proxy collisions while the final product uses its authored colliders.</summary>
+        /// <summary>Turns collision copies off when the finished product takes over with its own colliders.</summary>
         /// <param name="suppressed">Whether the owning recipe is complete.</param>
         internal void SetPhysicsSuppressed(bool suppressed)
         {
-            // Originals and their bodies stay dormant for the entire attachment; only proxies serve partial recipes.
+            // The original body stays suspended in both cases.
             if (physicsSuppressed != suppressed)
             {
                 physicsSuppressed = suppressed;
@@ -201,24 +198,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshPhysics();
         }
 
-        /// <summary>Restores pooling visibility without reactivating completed ingredient collision branches.</summary>
+        /// <summary>Keeps collision copies active only while this ingredient belongs to an active, unfinished product.</summary>
         private void RefreshPhysics()
         {
-            // Parent activation and component activation share the same completion policy.
             if (geometry != null)
                 geometry.SetActive(attached && !physicsSuppressed && isActiveAndEnabled && product != null && product.enabled);
         }
 
         /// <summary>Finds the product-owned counterpart of an original ingredient collider.</summary>
-        /// <param name="source">Original shape retained on the ingredient.</param>
-        /// <returns>The active proxy shape, or null after detachment.</returns>
+        /// <param name="source">Original shape available on the ingredient.</param>
+        /// <returns>Collider copy, or null with no attached copy for this source.</returns>
         internal Collider Proxy(Collider source)
         {
-            // Contact mesh replacements resolve this association once when preparing their effects.
+            // Mesh effects can use the copy while the original collider stays disabled.
             return attached && source != null && shapes.TryGetValue(source, out Collider proxy) ? proxy : null;
         }
 
-        /// <summary>Applies or restores the ingredient's final appearance relative to its placed look.</summary>
+        /// <summary>Switches between the ingredient's placed look and its finalized look.</summary>
         /// <param name="value">Whether the recipe is finalized.</param>
         internal void SetCompletedAppearance(bool value)
         {
@@ -235,7 +231,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="hidden">Whether completion currently replaces this ingredient's visuals.</param>
         internal void SetGeometryHidden(bool hidden)
         {
-            // Recipes without completed mesh replacements allocate no renderer visibility cache.
+            // Find the renderers the first time this ingredient needs hiding.
             if (hidden)
                 visibility ??= new AssemblyPartVisibility(transform);
             visibility?.SetHidden(hidden);
@@ -244,7 +240,6 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Updates the surviving product when an ingredient is explicitly destroyed.</summary>
         private void OnDestroy()
         {
-            // A destroyed product ignores callbacks from its own children.
             SetGeometryHidden(false);
             if (!attached)
                 return;
@@ -254,10 +249,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 product.Remove(this);
         }
 
-        /// <summary>Releases the product's collision branch and restores each captured component state.</summary>
+        /// <summary>Removes the collision copy and restores the ingredient's name, look, body and interactions.</summary>
         private void Detach()
         {
-            // Disable proxy collisions before original colliders become active again.
+            // Remove the collision copy before turning the original shapes back on.
             motion = null;
             attached = false;
             RemoveGeometry();
@@ -283,10 +278,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     features[entry].enabled = enabledFeatures[entry];
         }
 
-        /// <summary>Removes only the collision branch owned by this insertion.</summary>
+        /// <summary>Disables and destroys the collision objects made for this ingredient.</summary>
         private void RemoveGeometry()
         {
-            // Deferred destruction cannot leave active duplicate shapes during this frame.
+            // Disable the shapes now because Destroy runs at the end of the frame.
             if (geometry == null)
                 return;
             geometry.SetActive(false);

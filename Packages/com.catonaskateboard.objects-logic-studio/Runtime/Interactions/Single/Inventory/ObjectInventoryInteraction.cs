@@ -2,16 +2,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Coordinates shared inventory appearance while retaining independent interaction locks and input.</summary>
+    /// <summary>Shares fill visuals between a container and dispenser on the same item.</summary>
     public abstract class ObjectInventoryInteraction : ObjectTargetedInteraction
     {
         #region State
 
         private InventoryFillRun fill;
         private bool fillChecked;
-        /// <summary>Same-object storage component, including a disabled deposit action.</summary>
+        /// <summary>Storage card on this object, even if its deposit action is disabled.</summary>
         protected ObjectContainer Container { get; private set; }
-        /// <summary>Same-object supply component, including a disabled withdrawal action.</summary>
+        /// <summary>Supply card on this object, even if its output action is disabled.</summary>
         protected ObjectDispenser Dispenser { get; private set; }
 
         #endregion
@@ -20,13 +20,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Finds the optional counterpart once and prepares initial fill geometry.</summary>
+        /// <summary>Links storage and supply cards on enable and applies their starting fill.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Storage and supply never discover each other in the per-frame input loop.
-            // Scoop alternatives own separate appearance layers. Traditional storage can still share a supply.
+            // Scoop-only alternatives keep their own visuals. Ordinary storage can share a supply.
             if (this is ObjectContainer { Settings: { ScoopFromDispenser: true } } scoopContainer)
                 Container = scoopContainer;
             else if (this is ObjectDispenser { Settings: { ScoopOnly: true } } scoopDispenser)
@@ -44,6 +43,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         if (!candidate.Settings.ScoopOnly && (Dispenser == null || candidate.isActiveAndEnabled))
                             Dispenser = candidate;
             }
+            // Give both cards the same references so they can update the same fill state.
             if (Container != null)
             {
                 Container.Container = Container;
@@ -58,11 +58,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshFill();
         }
 
-        /// <summary>Restores retained scene geometry before runtime inventory counters reset.</summary>
+        /// <summary>Clears the previous fill visuals when a new Play session starts.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetAppearance()
         {
-            // Pooling retains inventory; a new Play session starts from authored meshes and materials.
+            // Include pooled objects. They keep inventory only within the same Play session.
             foreach (ObjectInventoryInteraction interaction in FindObjectsByType<ObjectInventoryInteraction>(FindObjectsInactive.Include))
             {
                 interaction.fill?.Restore();
@@ -71,11 +71,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Applies initial stock appearance even with scene and domain reload disabled.</summary>
+        /// <summary>Applies fill again after scene load, including when scene or domain reload is off.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void RefreshSession()
         {
-            // Both inventory counters have already reset before these thresholds are evaluated.
+            // The new session's stock counts are ready by this point.
             foreach (ObjectInventoryInteraction interaction in FindObjectsByType<ObjectInventoryInteraction>())
                 interaction.RefreshFill();
         }
@@ -84,7 +84,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Appearance
 
-        /// <summary>Rebinds thresholds after a committed runtime edit while retaining inventory counts.</summary>
+        /// <summary>Rebuilds fill changes after Apply in Play Mode and uses the existing counts.</summary>
         internal void RefreshRuntimeFill()
         {
             ObjectInventoryInteraction owner = Container != null ? Container : this;
@@ -95,13 +95,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             RefreshFill();
         }
 
-        /// <summary>Refreshes both fill layers after an atomic stock change, with Dispenser taking precedence on shared targets.</summary>
+        /// <summary>Updates visuals from the current counts. The dispenser step applies last.</summary>
         internal void RefreshFill()
         {
-            // Disabled alternatives must never write their initial appearance over the chosen recipe.
+            // Skip inactive scoop alternatives so they cannot overwrite the active item's look.
             if (this is ObjectContainer { Settings: { ScoopFromDispenser: true } } && !isActiveAndEnabled
                 || this is ObjectDispenser { Settings: { ScoopOnly: true } })
                 return;
+            // Keep the shared state on the container when there is one.
             ObjectInventoryInteraction owner = Container != null ? Container : this;
             if (!owner.fillChecked)
             {

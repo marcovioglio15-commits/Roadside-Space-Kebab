@@ -2,7 +2,7 @@ using UnityEditor;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Uses the same conditional camera fields as the Player Studio draft.</summary>
+    /// <summary>Shows Player Studio's camera controls on the saved preset asset.</summary>
     [CustomEditor(typeof(PlayerCameraPreset))]
     internal sealed class PlayerCameraPresetEditor : UnityEditor.Editor
     {
@@ -16,10 +16,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Inspector
 
-        /// <summary>Applies deliberate Inspector changes using native asset Undo.</summary>
+        /// <summary>Edits the saved camera preset and shows its current validation warning.</summary>
         public override void OnInspectorGUI()
         {
-            // Direct Inspector edits follow Unity's normal asset behavior, outside the Studio session.
+            // Write edits to the asset when using the Inspector. The Studio window has its own draft.
             serializedObject.Update();
             PlayerCameraControls.Draw(serializedObject, sections);
             serializedObject.ApplyModifiedProperties();

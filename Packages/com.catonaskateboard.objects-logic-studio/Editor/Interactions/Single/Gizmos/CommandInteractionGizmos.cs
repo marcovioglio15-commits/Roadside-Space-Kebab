@@ -4,20 +4,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows selected-object transform endpoints and impulse directions without creating preview objects.</summary>
+    /// <summary>Shows transform animation poses and eject directions in the Scene view.</summary>
     internal static class CommandInteractionGizmos
     {
         #region Methods
 
         #region Animation
 
-        /// <summary>Draws both local endpoints in their selected target's parent frame.</summary>
+        /// <summary>Draws the two saved poses in the target's parent space.</summary>
         /// <param name="feature">Selected transform animation.</param>
         /// <param name="type">Unity selection context.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Animation(ObjectTriggerAnimation feature, GizmoType type)
         {
-            // Invalid settings never reach Handles geometry or silently alter the authored target.
             if (feature.Settings == null || !feature.Settings.TryValidate(out _) || !feature.Target.DrawGizmos)
                 return;
             Transform target = PlayerHierarchy.Resolve(feature.transform, feature.Settings.Path);
@@ -29,14 +28,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Handles.DrawDottedLine(first, second, 4f);
         }
 
-        /// <summary>Projects one local endpoint without temporarily moving the real object.</summary>
-        /// <param name="parent">Coordinate frame of the selected transform, or null for a scene root.</param>
-        /// <param name="pose">Local endpoint.</param>
-        /// <param name="label">Short endpoint identifier.</param>
-        /// <returns>World position used for the connecting guide.</returns>
+        /// <summary>Draws a pose arrow at the saved endpoint.</summary>
+        /// <param name="parent">Parent of the transform, or null if the pose is in world space.</param>
+        /// <param name="pose">Saved position and rotation.</param>
+        /// <param name="label">Name shown next to the endpoint.</param>
+        /// <returns>World position from which to draw the connecting line.</returns>
         internal static Vector3 Endpoint(Transform parent, PlayerToolPose pose, string label)
         {
-            // Screen-relative marker sizes remain readable at different scene-view zoom levels.
+            // Scale the arrow to stay visible at the current Scene view zoom.
             Vector3 position = parent != null ? parent.TransformPoint(pose.Position) : pose.Position;
             Quaternion rotation = (parent != null ? parent.rotation : Quaternion.identity) * Quaternion.Euler(pose.Rotation);
             float size = HandleUtility.GetHandleSize(position) * 0.12f;
@@ -49,13 +48,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Ejection
 
-        /// <summary>Displays configured launch directions from the ejector without implying a mass-independent ballistic path.</summary>
+        /// <summary>Draws the configured launch direction, spin or Black Hole guides.</summary>
         /// <param name="feature">Selected eject interaction.</param>
         /// <param name="type">Unity selection context.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Eject(ObjectEject feature, GizmoType type)
         {
-            // Direction guides remain compact even for large impulse magnitudes.
             if (feature.Settings == null || !feature.Settings.TryValidate(out _) || !feature.Target.DrawGizmos)
                 return;
             if (feature.Settings.Behavior == EjectBehavior.BlackHole)
@@ -70,12 +68,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Spin(feature, size * 0.35f);
             if (feature.Settings.SelfEject && feature.Settings.UseBulletImpulse)
             {
-                // The incoming shot owns this direction; a fixed arrow would misrepresent the configured behavior.
+                // Bullet mode gets its direction from the hit during Play.
                 Handles.DrawWireDisc(origin, Vector3.up, size * 0.15f);
                 Handles.Label(origin, "Bullet velocity × " + feature.Settings.BulletImpulseMultiplier.ToString("0.###"));
                 return;
             }
-            for (int index = 0; index < (feature.Settings.SelfEject ? 1 : feature.Settings.Rules.Length); index++)
+            // Draw one arrow per rule at the same size and label its impulse strength.
+            int count = feature.Settings.SelfEject ? 1 : feature.Settings.Rules.Length;
+            for (int index = 0; index < count; index++)
             {
                 EjectRule rule = feature.Settings.SelfEject ? feature.Settings.SelfImpulse : feature.Settings.Rules[index];
                 Vector3 impulse = rule.Space == Space.Self ? feature.transform.rotation * rule.Impulse : rule.Impulse;
@@ -86,12 +86,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows the local-forward roll axis and signed direction alongside the launch impulse.</summary>
+        /// <summary>Draws a roll arrow around the ejector's forward axis.</summary>
         /// <param name="feature">Self-ejection supplying the spin speed.</param>
-        /// <param name="radius">Screen-relative guide radius.</param>
+        /// <param name="radius">Radius chosen for the current Scene view zoom.</param>
         private static void Spin(ObjectEject feature, float radius)
         {
-            // A compact open arc distinguishes roll from the outgoing linear impulse.
             using Handles.DrawingScope scope = new Handles.DrawingScope(new Color(0.35f, 0.85f, 1f));
             Vector3 origin = feature.transform.position;
             Vector3 forward = feature.transform.forward;

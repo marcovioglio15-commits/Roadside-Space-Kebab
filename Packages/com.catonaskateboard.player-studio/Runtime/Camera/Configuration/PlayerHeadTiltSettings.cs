@@ -3,58 +3,59 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Defines optional first-person footsteps from achieved movement, with directional lean and smooth variation.</summary>
+    /// <summary>Sets first-person camera bob, strafe lean and variation between steps.</summary>
     [Serializable]
     public struct PlayerHeadTiltSettings
     {
         #region Fields
 
         [Header("Head Tilt")]
-        [Tooltip("Animate the first-person camera while the controller actually moves.")]
+        [Tooltip("Move the first-person camera in time with actual player movement.")]
         public bool Enabled;
-        [Tooltip("Fade out footsteps while jumping or falling. Disable for movement without ground contact.")]
+        [Tooltip("Pause the step cycle and ease the camera back to rest while in the air.")]
         public bool GroundedOnly;
-        [Tooltip("Metres travelled during one complete walking cycle. Shorter strides produce faster steps.")]
+        [Tooltip("Travel in metres for a full left-and-right step cycle. Shorter strides make steps come faster.")]
         [Range(0.1f, 5f)]
         public float StrideLength;
-        [Tooltip("Speed in metres per second at which the full motion amplitude is reached.")]
+        [Tooltip("Speed in metres per second that produces the full camera movement.")]
         [Range(0.1f, 20f)]
         public float ReferenceSpeed;
-        [Tooltip("Vertical camera amplitude in metres. Forward and backward movement use only this axis.")]
+        [Tooltip("Vertical bob in metres while moving. Strafing adds sideways motion too.")]
         [Range(0f, 0.2f)]
         public float Height;
-        [Tooltip("Sideways camera amplitude in metres, scaled by the lateral movement direction.")]
+        [Tooltip("Sideways travel in metres when strafing.")]
         [Range(0f, 0.2f)]
         public float SideAmplitude;
-        [Tooltip("Camera roll towards lateral movement in degrees; backward movement does not invert it.")]
+        [Tooltip("How far the camera leans toward a strafe, in degrees.")]
         [Range(0f, 30f)]
         public float Lean;
-        [Tooltip("Additional roll amplitude in degrees during lateral footsteps.")]
+        [Tooltip("Extra roll in degrees on each side step. Requires Lean above zero.")]
         [Range(0f, 15f)]
         public float RollAmplitude;
-        [Tooltip("Response rate per second when starting, changing direction or returning to the resting pose.")]
+        [Tooltip("How quickly the camera follows changes in movement.")]
         [Range(0.1f, 50f)]
         public float Response;
         [Header("Irregularity")]
-        [Tooltip("Add smooth, repeatable variation to step timing and amplitude.")]
+        [Tooltip("Vary step timing and size with a repeating noise pattern.")]
         public bool Irregular;
-        [Tooltip("Fractional variation of vertical and lateral amplitudes, from zero to one.")]
+        [Tooltip("How much the step size varies. Zero keeps the same size on each step.")]
         [Range(0f, 1f)]
         public float AmplitudeVariation;
-        [Tooltip("Fractional variation of cadence, from zero to one.")]
+        [Tooltip("How much the timing varies. Zero keeps an even rhythm.")]
         [Range(0f, 0.99f)]
         public float CadenceVariation;
-        [Tooltip("Noise sampling distance per walking cycle; larger values change the pattern faster.")]
+        [Tooltip("How quickly the variation changes from one step cycle to the next.")]
         [Range(0.01f, 5f)]
         public float VariationRate;
-        [Tooltip("Seed for a repeatable pattern without changing Unity's shared random state.")]
+        [Tooltip("Use the same number to repeat the same variation pattern.")]
+        [Range(0, 1000)]
         public int Seed;
 
         #endregion
 
         #region Properties
 
-        /// <summary>Gentle regular footsteps, disabled until explicitly enabled in the Camera preset.</summary>
+        /// <summary>Starting values for camera step motion. The effect starts off.</summary>
         public static PlayerHeadTiltSettings Default => new PlayerHeadTiltSettings
         {
             GroundedOnly = true, StrideLength = 1.6f, ReferenceSpeed = 5f, Height = 0.025f,
@@ -68,12 +69,11 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Validation
 
-        /// <summary>Checks active options without changing any authored value.</summary>
+        /// <summary>Checks step distance, lean, amplitude and variation when the effect is enabled.</summary>
         /// <param name="warning">Receives the setting that needs correction.</param>
         /// <returns>True when disabled or all active values are usable.</returns>
         public readonly bool TryValidate(out string warning)
         {
-            // Hidden options remain editable later without blocking an inactive effect.
             warning = string.Empty;
             if (!Enabled)
                 return true;
@@ -88,21 +88,19 @@ namespace CatOnASkateboard.PlayerStudio
             return warning.Length == 0;
         }
 
-        /// <summary>Checks a rate that must advance even at its smallest value.</summary>
-        /// <param name="value">Authored rate or distance.</param>
+        /// <summary>Checks a step distance or response that must stay above zero.</summary>
+        /// <param name="value">Configured rate or distance.</param>
         /// <returns>True for positive finite values.</returns>
         private static bool Positive(float value)
         {
-            // Infinity would break the phase or smoothing calculation.
             return float.IsFinite(value) && value > 0f;
         }
 
         /// <summary>Accepts zero to disable an individual motion axis.</summary>
-        /// <param name="value">Authored amplitude.</param>
+        /// <param name="value">Configured amplitude.</param>
         /// <returns>True for finite values at least zero.</returns>
         private static bool NonNegative(float value)
         {
-            // Zero amplitudes preserve the remaining independently configured axes.
             return float.IsFinite(value) && value >= 0f;
         }
 

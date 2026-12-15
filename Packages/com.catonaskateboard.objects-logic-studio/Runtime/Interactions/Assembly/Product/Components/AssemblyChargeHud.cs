@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Presents assembly progress through preauthored graphics on the shared scene Canvas.</summary>
+    /// <summary>Shows assembly progress on the scene HUD.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Assembly Charge HUD")]
     public sealed class AssemblyChargeHud : ObserverHudPanel
@@ -11,10 +11,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Assembly Graphics")]
-        [Tooltip("Existing ring with a CanvasRenderer, receiving charge progress and the default symbol.")]
+        [Tooltip("HUD graphic that draws the charge ring and the default check mark.")]
         [SerializeField]
         private AssemblyChargeRing ring;
-        [Tooltip("Existing image displaying an optional product icon. An empty icon uses the ring's built-in symbol.")]
+        [Tooltip("HUD image used when the recipe supplies a custom icon.")]
         [SerializeField]
         private Image icon;
 
@@ -22,22 +22,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Methods
 
-        #region Presentation
+        #region HUD
 
-        /// <summary>Checks the actual rendering dependencies, including the ring's native CanvasRenderer.</summary>
-        /// <returns>True when both existing graphics can render inside the shared panel.</returns>
+        /// <summary>Checks that the ring and icon have renderers and sit inside the HUD panel.</summary>
+        /// <returns>True if both graphics can be used by the panel.</returns>
         public override bool IsValid()
         {
             return base.IsValid() && ring != null && ring.canvasRenderer != null && ring.transform.IsChildOf(Panel)
                 && icon != null && icon.canvasRenderer != null && icon.transform.IsChildOf(Panel);
         }
 
-        /// <summary>Applies the selected product appearance before revealing its existing graphics.</summary>
-        /// <param name="settings">Validated product-specific progress configuration.</param>
-        /// <param name="view">Gameplay camera defining the fake cursor's viewport.</param>
+        /// <summary>Sets the ring style and opens the HUD at the hold's starting progress.</summary>
+        /// <param name="settings">Progress ring and icon settings from the recipe.</param>
+        /// <param name="view">Camera whose viewport sets the ring's center.</param>
         internal void Show(AssemblyChargeSettings settings, Camera view)
         {
-            // A missing custom sprite affects only the center image, never the track or progress arc.
+            // Enable the image only for a custom icon. The ring draws a check mark otherwise.
             Panel.anchorMin = Panel.anchorMax = view.rect.center;
             Panel.anchoredPosition = new Vector2(settings.OffsetX, settings.OffsetY);
             Panel.sizeDelta = Vector2.one * settings.Size;
@@ -48,7 +48,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             ShowPanel();
         }
 
-        /// <summary>Updates the existing progress mesh during an uninterrupted hold.</summary>
+        /// <summary>Passes the current hold progress to the ring.</summary>
         /// <param name="amount">Normalized elapsed charging time.</param>
         internal void SetProgress(float amount)
         {

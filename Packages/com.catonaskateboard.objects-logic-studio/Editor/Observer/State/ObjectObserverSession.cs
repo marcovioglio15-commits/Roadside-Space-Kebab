@@ -9,28 +9,28 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Recovers the scene's real observer and retains any pending camera/player setup separately.</summary>
+    /// <summary>Keeps the saved observer setup and the draft edited in Objects Logic Studio.</summary>
     [Serializable]
     internal sealed class ObjectObserverSession
     {
         #region Fields
 
         [Header("Scene Observer")]
-        [Tooltip("Stable identity of the observer selected in the loaded gameplay scene.")]
+        [Tooltip("ID of the selected scene or prefab observer.")]
         public string ObserverId = string.Empty;
-        [Tooltip("Stable identity of the proposed gameplay camera.")]
+        [Tooltip("ID of the camera in the draft.")]
         public string CameraId = string.Empty;
-        [Tooltip("Stable identity of the proposed flagged player root.")]
+        [Tooltip("ID of the player root in the draft.")]
         public string PlayerId = string.Empty;
-        [Tooltip("Player flag proposed for the observer and selected player root.")]
+        [Tooltip("Flag Apply uses to connect the observer to the selected player.")]
         public ObjectFlag PlayerFlag;
-        [Tooltip("Applied camera identity captured when the scene setup was opened.")]
+        [Tooltip("Camera ID saved before editing. Used by Discard and Apply checks.")]
         public string OriginalCamera = string.Empty;
-        [Tooltip("Applied player identity captured when the scene setup was opened.")]
+        [Tooltip("Player ID saved before editing. Used to restore the previous selection.")]
         public string OriginalPlayer = string.Empty;
-        [Tooltip("Applied player flag captured when the scene setup was opened.")]
+        [Tooltip("Observer's player flag before editing.")]
         public ObjectFlag OriginalFlag;
-        [Tooltip("Existing player flag before the proposed setup is committed.")]
+        [Tooltip("Player's flag list when selected. Apply checks if it changed elsewhere.")]
         public string ExistingPlayerFlags = string.Empty;
 
         #endregion
@@ -54,7 +54,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Properties
 
-        /// <summary>Whether scene setup needs the common Apply action.</summary>
+        /// <summary>Whether the camera, player, or flag differs from the saved setup.</summary>
         internal bool HasChanges => CameraId != OriginalCamera || PlayerId != OriginalPlayer || PlayerFlag != OriginalFlag;
 
         #endregion
@@ -63,11 +63,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Recovery
 
-        /// <summary>Restores references and discovers an existing observer without resetting an unfinished proposal.</summary>
+        /// <summary>Restores selected objects and looks for an existing observer when there is no draft to keep.</summary>
         internal void Refresh()
         {
             cameraPrefab = null;
-            // Global IDs recover saved scene objects; cached references also support unsaved objects in this Editor session.
+            // Use saved IDs first and live references for unsaved scene objects.
             observer = ObserverId.Length > 0 ? Recover(ObserverId, observer) : null;
             camera = CameraId.Length > 0 ? Recover(CameraId, camera) : null;
             player = PlayerId.Length > 0 ? Recover(PlayerId, player) : null;
@@ -77,7 +77,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 return;
             if (observer == null)
             {
-                // Automatic discovery is safe only when the gameplay scene has one unambiguous observer.
+                // Choose an observer automatically only when one candidate is loaded.
                 HoverObserver found = null;
                 foreach (HoverObserver candidate in UnityEngine.Object.FindObjectsByType<HoverObserver>(FindObjectsInactive.Include))
                     if (!EditorUtility.IsPersistent(candidate) && !EditorSceneManager.IsPreviewScene(candidate.gameObject.scene))
@@ -92,10 +92,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 ReadApplied();
         }
 
-        /// <summary>Reads the actual scene component and resolves its flagged player for presentation.</summary>
+        /// <summary>Loads the observer's camera and flagged player into the workspace.</summary>
         private void ReadApplied()
         {
-            // The tool shows the saved connection rather than an empty setup form on each reopening.
             ObserverId = Capture(observer);
             camera = observer.ConfiguredView;
             PlayerFlag = observer.PlayerFlag;
@@ -103,6 +102,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ObjectIdentity identity = camera != null ? ObjectIdentity.FindInParents(camera.transform, PlayerFlag) : null;
             if (identity == null && !EditorUtility.IsPersistent(observer))
                 identity = ObjectIdentityAuthoring.FindUnique(PlayerFlag);
+            // Save the applied values so Discard can return to them.
             player = identity != null ? identity.gameObject : null;
             CameraId = OriginalCamera = Capture(camera);
             PlayerId = OriginalPlayer = Capture(player);
@@ -110,35 +110,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ExistingPlayerFlags = ObjectIdentityAuthoring.Capture(player);
         }
 
-        /// <summary>Recovers an ID without allowing a destroyed Unity wrapper to hide the live cached reference.</summary>
-        /// <typeparam name="T">Expected Unity reference type.</typeparam>
+        /// <summary>Looks up a saved ID and falls back to the cached object if it is still alive.</summary>
+        /// <typeparam name="T">Type of object to recover.</typeparam>
         /// <param name="identity">Saved scene or asset identity.</param>
-        /// <param name="cached">Reference retained for an unsaved object.</param>
-        /// <returns>The resolved object or a still-live cached object.</returns>
+        /// <param name="cached">Reference available for an unsaved object.</param>
+        /// <returns>The loaded or cached object, or null if both are gone.</returns>
         private static T Recover<T>(string identity, T cached) where T : UnityEngine.Object
         {
-            // Unity's destroyed-object semantics require an explicit null check.
+            // Use Unity's null check so destroyed objects count as missing.
             T resolved = Resolve<T>(identity);
             return resolved != null ? resolved : cached != null ? cached : null;
         }
 
-        /// <summary>Resolves a stored Unity identity without selecting similar objects by name.</summary>
-        /// <typeparam name="T">Expected Unity object type.</typeparam>
-        /// <param name="identity">Previously captured global identity.</param>
-        /// <returns>The same loaded object or null.</returns>
+        /// <summary>Finds the loaded object with the saved global ID.</summary>
+        /// <typeparam name="T">Type of object to find.</typeparam>
+        /// <param name="identity">Global ID saved by the workspace.</param>
+        /// <returns>The matching object, or null when unavailable.</returns>
         private static T Resolve<T>(string identity) where T : UnityEngine.Object
         {
-            // Scene discovery remains limited to explicit refresh boundaries.
             return GlobalObjectId.TryParse(identity, out GlobalObjectId parsed)
                 ? GlobalObjectId.GlobalObjectIdentifierToObjectSlow(parsed) as T : null;
         }
 
-        /// <summary>Captures stable identity text for a camera, player or observer.</summary>
-        /// <param name="value">Selected scene reference.</param>
-        /// <returns>A global ID or an empty string for no selection.</returns>
+        /// <summary>Saves a selected object by ID so the workspace can reopen it.</summary>
+        /// <param name="value">Selected scene or prefab object.</param>
+        /// <returns>Its global ID, or an empty string if nothing is selected.</returns>
         private static string Capture(UnityEngine.Object value)
         {
-            // Saved scene GUIDs survive an Editor restart.
             return value != null ? GlobalObjectId.GetGlobalObjectIdSlow(value).ToString() : string.Empty;
         }
 
@@ -146,16 +144,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Controls
 
-        /// <summary>Edits a scene connection in the workspace without modifying scene objects yet.</summary>
-        /// <param name="owner">Workspace receiving Undo records.</param>
+        /// <summary>Edits the observer draft and shows HUD setup for the saved connection.</summary>
+        /// <param name="owner">Workspace that saves the draft and records Undo.</param>
         internal void Draw(ObjectWorkspace owner)
         {
-            // A prefab picker makes asset-contained cameras accessible without a scene instance.
             DrawPrefab(owner);
-            // Selecting an existing observer is navigation; a pending proposal must be resolved first.
+            // Keep the draft attached to its observer until Apply or Discard.
             using (new EditorGUI.DisabledScope(HasChanges))
             {
-                HoverObserver selected = (HoverObserver)StudioGUI.ObjectField(new GUIContent("Observer", "Existing scene or prefab component that supplies camera and player context."), observer, typeof(HoverObserver), true);
+                HoverObserver selected = (HoverObserver)StudioGUI.ObjectField(new GUIContent("Observer", "Hover Observer to edit in the scene or prefab."), observer, typeof(HoverObserver), true);
                 if (selected != observer && (selected == null || EditorUtility.IsPersistent(selected) || !EditorSceneManager.IsPreviewScene(selected.gameObject.scene)))
                 {
                     observer = selected;
@@ -165,8 +162,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             }
             EditorGUI.BeginChangeCheck();
-            Camera view = (Camera)StudioGUI.ObjectField(new GUIContent("Camera", "Gameplay camera in the same scene or prefab as the player; no MainCamera flag is required."), camera, typeof(Camera), true);
-            GameObject root = (GameObject)StudioGUI.ObjectField(new GUIContent("Player Root", "Existing player root; Apply assigns the chosen flag with Undo support."), player, typeof(GameObject), true);
+            Camera view = (Camera)StudioGUI.ObjectField(new GUIContent("Camera", "Gameplay camera from the same scene or prefab as the player."), camera, typeof(Camera), true);
+            GameObject root = (GameObject)StudioGUI.ObjectField(new GUIContent("Player Root", "Player object that receives the selected flag on Apply."), player, typeof(GameObject), true);
             if (EditorGUI.EndChangeCheck())
             {
                 Undo.RecordObject(owner, "Edit hover observer setup");
@@ -184,25 +181,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             EditorGUILayout.LabelField(observer != null ? "Connected · changes are committed with Apply." : "Choose a camera and player, then Apply once.", EditorStyles.miniLabel);
         }
 
-        /// <summary>Edits the scene-owned UI without adding graphics to a player prefab.</summary>
-        /// <param name="owner">Workspace guarding unapplied observer changes.</param>
+        /// <summary>Offers scene HUD setup once the observer connection has been applied.</summary>
+        /// <param name="owner">Workspace that tracks pending changes.</param>
         private void DrawHud(ObjectWorkspace owner)
         {
             using (new EditorGUI.DisabledScope(owner.HasChanges || observer == null || EditorApplication.isPlayingOrWillChangePlaymode))
                 ObjectSceneHudAuthoring.Draw(observer);
         }
 
-        /// <summary>Selects a player prefab and exposes every camera contained in that asset.</summary>
-        /// <param name="owner">Workspace retaining the selected asset and proposed connection.</param>
+        /// <summary>Lets the user pick a player prefab and choose a camera inside it.</summary>
+        /// <param name="owner">Workspace that saves the selection.</param>
         private void DrawPrefab(ObjectWorkspace owner)
         {
-            // Selection remains independent of the interaction prefab edited in the other tabs.
+            // The observer can edit a different prefab from the interaction tabs.
             GameObject current = player != null && EditorUtility.IsPersistent(player)
                 ? AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(player)) : null;
             using (new EditorGUI.DisabledScope(HasChanges))
             {
                 GameObject selected = (GameObject)StudioGUI.ObjectField(new GUIContent("Player Prefab",
-                    "Optional player prefab to configure directly. Leave empty to configure loaded scene objects."), current, typeof(GameObject), false);
+                    "Player prefab to edit. Leave empty to set up scene objects."), current, typeof(GameObject), false);
                 if (selected != current && (selected == null || ObjectAuthoringSave.TryValidate(selected, out _)))
                 {
                     observer = selected != null ? selected.GetComponentInChildren<HoverObserver>(true) : null;
@@ -217,6 +214,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         ReadApplied();
                     else if (selected != null)
                     {
+                        // Preselect the camera only when there is a single choice.
                         Camera[] cameras = selected.GetComponentsInChildren<Camera>(true);
                         if (cameras.Length == 1)
                         {
@@ -230,6 +228,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             if (current == null)
                 return;
+            // Rebuild camera names only when the selected prefab changes.
             if (cameraPrefab != current)
             {
                 cameraPrefab = current;
@@ -238,10 +237,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 cameraNames[0] = new GUIContent("Select camera", "Choose an existing camera in this player prefab.");
                 for (int index = 0; index < cameraChoices.Length; index++)
                     cameraNames[index + 1] = new GUIContent(AnimationUtility.CalculateTransformPath(cameraChoices[index].transform, current.transform),
-                        "Camera inside the selected player prefab.");
+                        "Select this camera for the observer.");
             }
             EditorGUI.BeginChangeCheck();
-            int requested = StudioGUI.Popup(new GUIContent("Prefab Camera", "Existing cameras in the selected asset."), Array.IndexOf(cameraChoices, camera) + 1, cameraNames);
+            int requested = StudioGUI.Popup(new GUIContent("Prefab Camera", "Camera the observer will use from this prefab."), Array.IndexOf(cameraChoices, camera) + 1, cameraNames);
             if (EditorGUI.EndChangeCheck())
             {
                 Undo.RecordObject(owner, "Select observer prefab camera");
@@ -255,15 +254,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Confirmation
 
-        /// <summary>Checks pending references and outside changes before any preset or scene write.</summary>
-        /// <param name="warning">Receives the first blocking setup issue.</param>
-        /// <returns>True when no setup is pending or all proposed references are valid.</returns>
+        /// <summary>Checks that the draft can be saved and that its source setup is still current.</summary>
+        /// <param name="warning">Explains the first problem that blocks Apply.</param>
+        /// <returns>True when there are no edits or the draft is safe to apply.</returns>
         internal bool TryValidate(out string warning)
         {
-            // Reject prefab assets and preview scenes before attempting to add an observer.
             warning = string.Empty;
             if (!HasChanges)
                 return true;
+            // All references must stay inside one writable prefab or one loaded scene.
             if (camera == null || player == null
                 || !EditorUtility.IsPersistent(camera) && EditorSceneManager.IsPreviewScene(camera.gameObject.scene)
                 || !EditorUtility.IsPersistent(player) && EditorSceneManager.IsPreviewScene(player.scene)
@@ -285,12 +284,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return warning.Length == 0;
         }
 
-        /// <summary>Commits a validated scene connection inside the workspace's Undo transaction.</summary>
+        /// <summary>Saves the observer draft in its scene or prefab as part of workspace Apply.</summary>
         internal void Apply()
         {
-            // Reuse the same authored component instead of requiring setup whenever the tool reopens.
             if (!HasChanges)
                 return;
+            // Scene objects and prefab assets use different save paths.
             if (EditorUtility.IsPersistent(player))
                 observer = ObjectObserverAssets.Apply(camera, player, PlayerFlag, observer);
             else
@@ -302,10 +301,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ReadApplied();
         }
 
-        /// <summary>Reloads the applied scene setup without touching its objects.</summary>
+        /// <summary>Drops the draft and reloads the applied observer setup.</summary>
         internal void Discard()
         {
-            // Existing observers remain authoritative; an unfinished first setup returns to its original selection.
+            // Reset the draft first so refresh can read the saved observer.
             CameraId = OriginalCamera;
             PlayerId = OriginalPlayer;
             PlayerFlag = OriginalFlag;

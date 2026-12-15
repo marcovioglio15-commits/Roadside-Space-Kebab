@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows runtime consumption receipts without exposing mutable inventory fields.</summary>
+    /// <summary>Shows an item's consumption state and recorded flag counts during Play.</summary>
     [CustomEditor(typeof(ObjectItem))]
     internal sealed class ObjectItemEditor : UnityEditor.Editor
     {
@@ -13,20 +13,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Inspector
 
-        /// <summary>Explains contact ownership and displays the surviving item's consumed flag counts in Play.</summary>
+        /// <summary>Shows the flags and unit counts recorded on this item after consumption.</summary>
         public override void OnInspectorGUI()
         {
             using ObjectStudioFieldLayout layout = new ObjectStudioFieldLayout(205f);
-            // Receipts belong to the running instance and never modify the prefab asset.
             ObjectItem item = (ObjectItem)target;
-            EditorGUILayout.LabelField("Contact participants use this object's flag and owned child colliders.", EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField("Contact uses this item's flags and the colliders it owns.", EditorStyles.wordWrappedMiniLabel);
             if (!Application.isPlaying)
                 return;
             EditorGUILayout.LabelField(item.IsConsumed ? "Consumed" : "Available", EditorStyles.boldLabel);
             if (item.ConsumedFlags.Count == 0)
                 EditorGUILayout.LabelField("No consumed items.", EditorStyles.miniLabel);
             foreach (KeyValuePair<ObjectFlag, int> receipt in item.ConsumedFlags)
-                EditorGUILayout.LabelField(new GUIContent(receipt.Key != null ? receipt.Key.DisplayName : "Missing Flag", "Flag recorded at consumption; count belongs to this runtime item."),
+                EditorGUILayout.LabelField(new GUIContent(receipt.Key != null ? receipt.Key.DisplayName : "Missing Flag", "Flag and unit count recorded when this item consumed another."),
                     new GUIContent(receipt.Value.ToString()));
         }
 

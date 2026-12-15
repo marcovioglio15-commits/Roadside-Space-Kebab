@@ -5,20 +5,19 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity.Editor
 {
-    /// <summary>Authors persistent object membership with optional Undo at explicit setup boundaries.</summary>
+    /// <summary>Sets up and checks saved object flags in the Unity editor.</summary>
     public static class ObjectIdentityAuthoring
     {
         #region Methods
 
         #region Assignment
 
-        /// <summary>Adds one flag while preserving existing membership on a scene or loaded prefab object.</summary>
+        /// <summary>Creates an identity if needed and adds this flag to its saved list.</summary>
         /// <param name="target">Object receiving the identity.</param>
         /// <param name="flag">Existing catalog definition to include.</param>
-        /// <param name="undo">Record Undo for live authoring; disable for isolated prefab contents.</param>
+        /// <param name="undo">Record Undo for open scenes. Clear this for a prefab opened for editing in isolation.</param>
         public static void EnsureFlag(GameObject target, ObjectFlag flag, bool undo = true)
         {
-            // Only editor setup may create the component; gameplay uses authored dependencies.
             if (target == null || flag == null)
                 return;
             ObjectIdentity identity = target.GetComponent<ObjectIdentity>();
@@ -41,12 +40,12 @@ namespace CatOnASkateboard.StudioIdentity.Editor
 
         #region Discovery
 
-        /// <summary>Resolves a unique active scene identity when editing observer connections.</summary>
+        /// <summary>Finds the matching player for observer setup if exactly one active object has the flag.</summary>
         /// <param name="flag">Required player flag.</param>
         /// <returns>The single matching identity, or null for missing or ambiguous membership.</returns>
         public static ObjectIdentity FindUnique(ObjectFlag flag)
         {
-            // Explicit setup refreshes may inspect the scene; runtime uses its own active registry.
+            // Skip preview objects so editing a preview cannot change which player is found.
             ObjectIdentity found = null;
             if (flag == null)
                 return null;
@@ -60,12 +59,12 @@ namespace CatOnASkateboard.StudioIdentity.Editor
             return found;
         }
 
-        /// <summary>Captures stable authored membership for editor conflict detection.</summary>
+        /// <summary>Saves the current flag references for a later draft conflict check.</summary>
         /// <param name="target">Object whose defaults are being compared.</param>
-        /// <returns>Stable asset GUIDs, including unresolved entries, or an empty snapshot.</returns>
+        /// <returns>Ordered flag IDs with a marker for missing references, or an empty string if no identity exists.</returns>
         public static string Capture(GameObject target)
         {
-            // GUIDs survive renaming, domain reload and prefab-stage reopening.
+            // Asset IDs keep the comparison stable after renaming or reopening the prefab.
             if (target == null || !target.TryGetComponent(out ObjectIdentity identity))
                 return string.Empty;
             StringBuilder snapshot = new StringBuilder();

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Routes all single-interaction configuration through the persistent workspace transaction.</summary>
+    /// <summary>Shows the saved action and opens the card in Objects Logic Studio.</summary>
     [CustomEditor(typeof(ObjectSingleInteraction), true)]
     internal sealed class ObjectSingleInteractionEditor : UnityEditor.Editor
     {
@@ -13,17 +13,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Inspector
 
-        /// <summary>Shows the applied feature and opens its specific tool card.</summary>
+        /// <summary>Shows the action, the first validation issue and a shortcut to the card.</summary>
         public override void OnInspectorGUI()
         {
             using ObjectStudioFieldLayout layout = new ObjectStudioFieldLayout(205f);
-            // The component inspector does not silently bypass retained drafts.
+            // The tool keeps binding changes in the draft until Apply.
             ObjectSingleInteraction feature = (ObjectSingleInteraction)target;
             using (new EditorGUI.DisabledScope(true))
                 StudioGUI.PropertyField(serializedObject.FindProperty("action"));
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode
                 || !ObjectAuthoringSave.TryValidate(feature.gameObject, out _)))
-                if (StudioButton.Draw(new GUIContent("Open Objects Logic Studio", "Edit this feature's binding and settings with Apply and Discard.")))
+                if (StudioButton.Draw(new GUIContent("Open Objects Logic Studio", "Edit this card's action and settings.")))
                     ObjectsLogicStudioWindow.Open(feature);
             if (!feature.TryValidate(out string warning))
                 EditorGUILayout.HelpBox(warning, MessageType.Warning);

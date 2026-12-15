@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio.Editor
 {
-    /// <summary>Shows the received input during Play without adding any runtime UI.</summary>
+    /// <summary>Shows input wiring and the movement value received during Play.</summary>
     [CustomEditor(typeof(PlayerInputBridge))]
     internal sealed class PlayerInputBridgeEditor : UnityEditor.Editor
     {
         #region Labels
 
-        private static readonly GUIContent movementLabel = new GUIContent("Received Movement", "Last value from the player's own action instance. Zero while the bridge or action is inactive.");
+        private static readonly GUIContent movementLabel = new GUIContent("Received Movement", "Latest movement input for this player. Zero when the bridge or action is inactive.");
 
         #endregion
 
@@ -19,15 +19,14 @@ namespace CatOnASkateboard.PlayerStudio.Editor
 
         #region Inspector
 
-        /// <summary>Uses normal assignment fields and adds a read-only runtime value for the connection tutorial.</summary>
+        /// <summary>Draws the component settings and shows movement and connection warnings during Play.</summary>
         public override void OnInspectorGUI()
         {
-            // Setup remains ordinary component authoring outside the Player Studio session.
             DrawDefaultInspector();
             if (!Application.isPlaying)
                 return;
 
-            // This view reads the cache; it never looks up actions or enables maps.
+            // Read the cached value the motor receives from the bridge.
             PlayerInputBridge bridge = (PlayerInputBridge)target;
             using (new EditorGUI.DisabledScope(true))
                 StudioGUI.Vector2Field(movementLabel, bridge.Movement);
@@ -36,11 +35,10 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 EditorGUILayout.HelpBox(bridge.ConnectionWarning, MessageType.Warning);
         }
 
-        /// <summary>Refreshes the visible diagnostic only during Play.</summary>
+        /// <summary>Updates the live movement value while the game runs.</summary>
         /// <returns>True while a runtime value can change in this Inspector.</returns>
         public override bool RequiresConstantRepaint()
         {
-            // The refresh is Editor-only and creates no runtime Update method.
             return Application.isPlaying;
         }
 

@@ -4,22 +4,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Changes only a renderer's visibility, preserving its object's physics and interactions.</summary>
+    /// <summary>Sets the visibility of one renderer while keeping the object active.</summary>
     [Serializable]
     public sealed class ItemVisibilitySettings
     {
         #region Fields
 
         [Header("Renderer Visibility")]
-        [Tooltip("Existing renderer in the item's hierarchy. An empty path selects the root renderer.")]
+        [Tooltip("Path to the renderer. Leave empty to use the item's root.")]
         public string Path = string.Empty;
-        [Tooltip("Show this renderer when the step is active. Disable to hide its entire mesh.")]
+        [Tooltip("Show the renderer during this step. Turn off to hide it.")]
         public bool Visible;
 
         #endregion
     }
 
-    /// <summary>Captures renderer visibility once and restores it when an appearance step is replaced.</summary>
+    /// <summary>Applies renderer visibility and puts it back when a step is undone.</summary>
     internal sealed class ItemVisibilityChanges
     {
         #region State
@@ -32,9 +32,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Binding
 
-        /// <summary>Stores the original state before any step alters the renderers.</summary>
-        /// <param name="targets">Validated existing renderers.</param>
-        /// <param name="configuration">Visibility requested by this step.</param>
+        /// <summary>Saves the current visibility of each renderer before the step.</summary>
+        /// <param name="targets">Renderers to show or hide.</param>
+        /// <param name="configuration">New visibility for each renderer.</param>
         private ItemVisibilityChanges(Renderer[] targets, ItemVisibilitySettings[] configuration)
         {
             renderers = targets;
@@ -44,10 +44,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 original[index] = targets[index].enabled;
         }
 
-        /// <summary>Rejects missing and duplicate routes without changing the saved list.</summary>
+        /// <summary>Checks that each renderer path is set and used once.</summary>
         /// <param name="configuration">Visibility changes to validate.</param>
-        /// <param name="warning">Receives the first invalid route.</param>
-        /// <returns>True when every route is unique and explicitly selected.</returns>
+        /// <param name="warning">Explains why the list is invalid.</param>
+        /// <returns>True when the list is complete and its paths are unique.</returns>
         internal static bool TryValidate(ItemVisibilitySettings[] configuration, out string warning)
         {
             warning = "Visibility changes need a complete list with unique renderer paths.";
@@ -61,18 +61,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Resolves visibility targets before any appearance operation is committed.</summary>
-        /// <param name="item">Owner of the renderers.</param>
-        /// <param name="configuration">Validated visibility changes.</param>
-        /// <param name="changes">Receives the reversible operation.</param>
-        /// <param name="warning">Receives a missing renderer or invalid route.</param>
-        /// <returns>True when every requested renderer can be changed.</returns>
+        /// <summary>Finds the renderers and saves their current state before the step.</summary>
+        /// <param name="item">Item whose renderers will change.</param>
+        /// <param name="configuration">Visibility changes to prepare.</param>
+        /// <param name="changes">Prepared change, ready to apply.</param>
+        /// <param name="warning">Explains invalid settings or a missing renderer.</param>
+        /// <returns>True when all requested renderers were found.</returns>
         internal static bool TryPrepare(ObjectItem item, ItemVisibilitySettings[] configuration,
             out ItemVisibilityChanges changes, out string warning)
         {
             changes = null;
             if (!TryValidate(configuration, out warning))
                 return false;
+            // Gather every renderer before taking the snapshot.
             Renderer[] targets = new Renderer[configuration.Length];
             for (int index = 0; index < targets.Length; index++)
                 if (!ItemAppearanceBindings.TryRenderer(item, configuration[index].Path, out targets[index], out warning))
@@ -84,11 +85,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Application
 
-        /// <summary>Applies visibility or restores the captured state without disabling GameObjects.</summary>
-        /// <param name="restore">Whether to restore the original renderer state.</param>
+        /// <summary>Switches renderers while keeping colliders and interactions active.</summary>
+        /// <param name="restore">Restore the old visibility when true. Use the step setting otherwise.</param>
         internal void Apply(bool restore)
         {
-            // Destroyed hierarchy branches cannot be restored and require no replacement allocation.
+            // Skip renderers removed since the step began.
             for (int index = 0; index < renderers.Length; index++)
                 if (renderers[index] != null)
                     renderers[index].enabled = restore ? original[index] : settings[index].Visible;

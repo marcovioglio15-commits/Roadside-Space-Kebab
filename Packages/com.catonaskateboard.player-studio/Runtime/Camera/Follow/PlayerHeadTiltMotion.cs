@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
 {
-    /// <summary>Tracks footsteps without allocating objects or changing the motor's movement frame.</summary>
+    /// <summary>Turns horizontal movement into first-person camera bob, roll and step signals.</summary>
     internal struct PlayerHeadTiltMotion
     {
         #region State
@@ -16,20 +16,20 @@ namespace CatOnASkateboard.PlayerStudio
 
         #region Methods
 
-        #region Presentation
+        #region Step Motion
 
-        /// <summary>Adds a smoothed footstep offset to the fresh camera pose, never to last frame's result.</summary>
+        /// <summary>Advances the step cycle from actual movement and adds its smoothed offset to the camera pose.</summary>
         /// <param name="settings">Validated first-person camera configuration.</param>
-        /// <param name="velocity">Achieved world velocity from the controller.</param>
+        /// <param name="velocity">World velocity the controller achieved.</param>
         /// <param name="grounded">Whether the controller has downward support.</param>
         /// <param name="deltaTime">Elapsed render time in seconds.</param>
         /// <param name="position">Base camera position receiving the displacement.</param>
         /// <param name="rotation">Base camera rotation receiving lateral roll.</param>
-        /// <returns>True when the phase crosses a footstep trough.</returns>
+        /// <returns>True when the cycle reaches a footstep.</returns>
         internal bool Apply(PlayerHeadTiltSettings settings, Vector3 velocity, bool grounded, float deltaTime,
             ref Vector3 position, ref Quaternion rotation)
         {
-            // Pitch never turns forward motion into a lateral step or a vertical movement request.
+            // Count horizontal travel and use camera yaw to separate strafe from forward movement.
             velocity.y = 0f;
             float speed = settings.GroundedOnly && !grounded ? 0f : velocity.magnitude;
             float strength = Mathf.Clamp01(speed / settings.ReferenceSpeed);
@@ -44,7 +44,7 @@ namespace CatOnASkateboard.PlayerStudio
             if (irregular)
                 variation = Mathf.Repeat(variation + speed * deltaTime / settings.StrideLength * settings.VariationRate, 4096f);
 
-            // Side amplitude retains its sign; lean cannot flip away from the movement direction.
+            // Keep the strafe direction in the sideways offset and lean.
             float amplitude = strength * (irregular ? 1f + noise * settings.AmplitudeVariation : 1f);
             Vector3 desired = new Vector3(side * settings.SideAmplitude * Mathf.Sin(phase),
                 settings.Height * Mathf.Sin(phase * 2f), 0f) * amplitude;

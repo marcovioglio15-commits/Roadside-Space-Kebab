@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Offers existing prefab interactions by name while storing stable component identities.</summary>
+    /// <summary>Shows availability rules and lets you pick their targets from the prefab.</summary>
     internal static class UnlockInteractionControls
     {
         #region State
@@ -18,11 +18,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Methods
 
-        /// <summary>Displays the existing any/all policy as an explicit logical operator.</summary>
-        /// <param name="property">Saved RequireAll flag.</param>
+        /// <summary>Shows the condition logic as AND or OR.</summary>
+        /// <param name="property">Boolean field that stores whether all conditions are required.</param>
         internal static void ConditionLogic(SerializedProperty property)
         {
-            // Existing rule semantics remain unchanged when the caption becomes AND/OR.
             property.boolValue = StudioGUI.Popup(StudioFieldMenu.Value(property, new GUIContent("Logic", property.tooltip)), property.boolValue ? 0 : 1,
                 new[] { "AND - all conditions", "OR - any condition" }) == 0;
         }
@@ -30,11 +29,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Catalog
 
-        /// <summary>Rebuilds the named component catalog only after hierarchy or workspace refresh.</summary>
+        /// <summary>Refreshes interaction choices from the current prefab.</summary>
         /// <param name="target">Current prefab branch, or null when its stage is closed.</param>
         internal static void Refresh(GameObject target)
         {
-            // Unlock rules can reference any existing interaction in the open prefab.
             choices.Refresh(target != null ? target.transform.root.gameObject : null, false);
         }
 
@@ -42,12 +40,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Drawing
 
-        /// <summary>Edits target and independent conditions with project-aware pickers.</summary>
-        /// <param name="draft">Serialized stable-identity unlock proposal.</param>
-        /// <param name="sections">Retained foldout visibility.</param>
+        /// <summary>Shows the operation, target and conditions used by the current rule.</summary>
+        /// <param name="draft">Serialized unlock draft with saved prefab file IDs.</param>
+        /// <param name="sections">Saved foldout states.</param>
         internal static void Draw(SerializedProperty draft, ObjectStudioSections sections)
         {
-            // This category never creates Grab, Dialogue, Contact or other source interactions.
             SerializedProperty settings = draft.FindPropertyRelative("Settings");
             InteractionAvailabilityChange operation = (InteractionAvailabilityChange)settings.FindPropertyRelative("Operation").enumValueIndex;
             if (sections.Draw("Availability change", "Choose the interaction to lock, unlock or replace.", draft, "Settings.Operation", "Settings.InitiallyLocked", "Settings.Repeat", "Settings.ReleaseOnEmptyScoop", "TargetId", "ReplacementId"))
@@ -72,14 +69,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             long selectedTarget = draft.FindPropertyRelative("TargetId").longValue;
             long selectedReplacement = draft.FindPropertyRelative("ReplacementId").longValue;
-            if (!sections.Draw("Conditions", "Apply this availability change after existing interaction events or player commands.", draft, "Settings.RequireAll", "Settings.Conditions", "SourceIds"))
+            if (!sections.Draw("Conditions", "Choose which interaction signals or button presses apply the rule.", draft, "Settings.RequireAll", "Settings.Conditions", "SourceIds"))
                 return;
             using StudioIndentScope sectionIndent = new StudioIndentScope();
             SerializedProperty conditions = settings.FindPropertyRelative("Conditions");
             SerializedProperty sources = draft.FindPropertyRelative("SourceIds");
             if (conditions.arraySize > 1)
                 ConditionLogic(settings.FindPropertyRelative("RequireAll"));
-            // Every condition owns its source or dedicated Button independently.
+            // Show either an interaction source or a button for each condition.
             for (int index = 0; index < conditions.arraySize; index++)
             {
                 SerializedProperty condition = conditions.GetArrayElementAtIndex(index);
@@ -88,7 +85,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         EditorGUILayout.LabelField("Condition " + (index + 1), EditorStyles.boldLabel);
-                        if (GUILayout.Button(new GUIContent("Remove", "Remove only this condition."), GUILayout.Width(60f)))
+                        if (GUILayout.Button(new GUIContent("Remove", "Remove this condition."), GUILayout.Width(60f)))
                         {
                             conditions.DeleteArrayElementAtIndex(index);
                             sources.DeleteArrayElementAtIndex(index);
@@ -125,7 +122,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     }
                 }
             }
-            if (StudioButton.Draw(new GUIContent("+ Add Condition", "Add an interaction event or a dedicated player input condition.")))
+            if (StudioButton.Draw(new GUIContent("+ Add Condition", "Add another signal or button the rule can count.")))
             {
                 conditions.arraySize++;
                 sources.arraySize = conditions.arraySize;
@@ -142,17 +139,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
         }
 
-        /// <summary>Shows the consumed-item alternatives only for completed consumption conditions.</summary>
+        /// <summary>Shows the optional flag filter for a consuming completion.</summary>
         /// <param name="condition">Serialized event condition.</param>
         internal static void Consumption(SerializedProperty condition)
         {
-            // Preserve inactive values for correction when the source or event moment changes.
+            // Keep an invalid filter visible so it can be turned off.
             if (condition.FindPropertyRelative("Moment").enumValueIndex != (int)InteractionMoment.Completed
                 && !condition.FindPropertyRelative("FilterConsumed").boolValue)
                 return;
             HoverControls.Field(condition, "FilterConsumed", "Consumed Filter");
             if (condition.FindPropertyRelative("FilterConsumed").boolValue)
-                ObjectFlagSelector.Draw(condition.FindPropertyRelative("ConsumedFlags"), new GUIContent("Consumed Flags", "Accept any selected flag on the item consumed by this completion."));
+                ObjectFlagSelector.Draw(condition.FindPropertyRelative("ConsumedFlags"), new GUIContent("Consumed Flags", "Count this event if the consumed item has any of these flags."));
         }
 
         #endregion

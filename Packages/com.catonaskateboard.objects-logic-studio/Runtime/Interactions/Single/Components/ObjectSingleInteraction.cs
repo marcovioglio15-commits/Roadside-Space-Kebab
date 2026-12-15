@@ -3,16 +3,16 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Identifies the mutually exclusive single-action feature cards.</summary>
+    /// <summary>Identifies the card type for each single interaction.</summary>
     public enum SingleInteractionKind { Grab, Drop, Throw, Dispenser, Container, TriggerAnimation, Eject }
 
-    /// <summary>Registers one button-triggered object feature with the shared scene observer.</summary>
+    /// <summary>Registers cards such as Grab and Eject with the scene observer.</summary>
     public abstract class ObjectSingleInteraction : ObjectInteraction
     {
         #region Serialized Fields
 
         [Header("Input")]
-        [Tooltip("Button action resolved by its stable ID in the Observer player's PlayerInput. Its map must already be enabled.")]
+        [Tooltip("Button from the player's Input Actions asset. Its map must be enabled in Player Input.")]
         [SerializeField]
         private InputActionReference action;
 
@@ -20,11 +20,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Imported button reference selected through the tool's map/action menu.</summary>
+        /// <summary>Asset reference the observer uses to find the player's button action.</summary>
         public InputActionReference Action => action;
-        /// <summary>Feature represented by this component.</summary>
+        /// <summary>Card type used by the editor and input driver.</summary>
         public abstract SingleInteractionKind Kind { get; }
-        /// <summary>Whether this feature needs a Button binding rather than automatic activation.</summary>
+        /// <summary>True when the current mode needs a button binding.</summary>
         public virtual bool UsesInput => true;
 
         #endregion
@@ -33,29 +33,28 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Assigns an existing action identifier before activating a temporary carry interaction.</summary>
-        /// <param name="binding">Imported button reference inherited from the replaced item.</param>
+        /// <summary>Copies the input binding before activating a temporary carry interaction.</summary>
+        /// <param name="binding">Button reference inherited from the item it replaces.</param>
         internal void BindAction(InputActionReference binding)
         {
-            // The Observer resolves this identifier against the player's private action asset.
+            // The observer finds this ID in the player's own copy of the input asset.
             action = binding;
         }
 
-        /// <summary>Registers this feature once when its component becomes available.</summary>
+        /// <summary>Adds this card to the observer's registry when it is enabled.</summary>
         protected virtual void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // An observer binds input later, after PlayerInput has initialized its private action copy.
+            // Bind once Player Input has created its action copy.
             SingleInteractionRegistry.Register(this);
         }
 
-        /// <summary>Removes this feature before disabled objects can consume input.</summary>
+        /// <summary>Unregisters the card when it stops accepting input.</summary>
         protected virtual void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // The registry revision invalidates cached bindings at the next observer update.
             SingleInteractionRegistry.Unregister(this);
         }
 
@@ -63,20 +62,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks the assigned action and all feature-specific configuration.</summary>
-        /// <param name="warning">Receives the first missing reference or invalid setting.</param>
-        /// <returns>True when this feature can be used at runtime.</returns>
+        /// <summary>Checks the saved button, if required, and the card's own settings.</summary>
+        /// <param name="warning">First missing reference or invalid setting.</param>
+        /// <returns>True if the card is ready for its configured mode.</returns>
         public bool TryValidate(out string warning)
         {
-            // Asset actions are only identifiers; runtime input always comes from PlayerInput.
+            // Check the asset type here. The runtime binding uses the player's copy of the action.
             warning = "Assign an imported Button action from the player's Input Actions asset.";
             return (!UsesInput || action != null && action.action != null && action.action.type == InputActionType.Button)
                 && TryValidateSettings(out warning);
         }
 
-        /// <summary>Checks the settings and authored components required by a concrete feature.</summary>
-        /// <param name="warning">Receives a feature-specific issue.</param>
-        /// <returns>True when the feature's configuration is complete.</returns>
+        /// <summary>Checks the settings and components required by the card.</summary>
+        /// <param name="warning">First problem found by the card.</param>
+        /// <returns>True if the card can use its settings.</returns>
         protected abstract bool TryValidateSettings(out string warning);
 
         #endregion

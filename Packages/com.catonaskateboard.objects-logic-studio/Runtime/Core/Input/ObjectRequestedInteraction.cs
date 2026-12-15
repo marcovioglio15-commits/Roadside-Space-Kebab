@@ -4,13 +4,13 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Shares observer input arbitration with features that request a button during a persistent process.</summary>
+    /// <summary>Lets extended interactions such as gravity and spawn request a button through the observer.</summary>
     public abstract class ObjectRequestedInteraction : ObjectExtendedInteraction
     {
         #region Fields
 
         [Header("Input")]
-        [Tooltip("Optional Button action resolved in the Observer player's private input asset when this process requests input.")]
+        [Tooltip("Button this process requests. The observer finds it in the active player's actions.")]
         [SerializeField]
         private InputActionReference action;
         private static readonly List<ObjectRequestedInteraction> registered = new List<ObjectRequestedInteraction>();
@@ -18,15 +18,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Authored button identifier; its action maps remain owned by PlayerInput.</summary>
+        /// <summary>Button reference the observer resolves in PlayerInput.</summary>
         public InputActionReference Action => action;
         /// <summary>Whether this feature configuration includes an input request.</summary>
         public abstract bool UsesInput { get; }
-        /// <summary>Range and aiming policy for the requested button.</summary>
+        /// <summary>Range and aim rules checked for this request.</summary>
         public abstract TransferTargetSettings Target { get; }
-        /// <summary>Authored geometry cached at activation.</summary>
+        /// <summary>Configured geometry cached at activation.</summary>
         internal Collider[] Colliders { get; private set; }
-        /// <summary>Active process commands participating in the common observer.</summary>
+        /// <summary>Requests registered for the observer to consider.</summary>
         internal static IReadOnlyList<ObjectRequestedInteraction> Registered => registered;
         /// <summary>Changes only when the observer must rebuild its bindings.</summary>
         internal static int Revision { get; private set; }
@@ -34,7 +34,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Methods
 
-        /// <summary>Assigns an existing project Button before a runtime interaction is activated.</summary>
+        /// <summary>Sets the requested Button while preparing an interaction for activation.</summary>
         /// <param name="binding">Action resolved later against the player's private input asset.</param>
         internal void BindAction(InputActionReference binding)
         {
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
         #region Lifecycle
 
-        /// <summary>Caches target geometry and registers once at activation.</summary>
+        /// <summary>Finds the aim colliders and registers when this interaction uses input.</summary>
         protected virtual void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -66,7 +66,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Revision++;
         }
 
-        /// <summary>Rebuilds input membership for Play sessions with retained scene objects.</summary>
+        /// <summary>Rebuilds the registered requests when Play starts, including objects already in the scene.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
@@ -83,15 +83,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Requests
 
-        /// <summary>Checks whether this process is currently waiting for a player request.</summary>
+        /// <summary>Checks if this process is currently waiting for a player request.</summary>
         /// <returns>True when its bound button may compete with other commands.</returns>
         internal abstract bool CanRequest();
 
-        /// <summary>Commits one request after the observer confirms reach and visibility.</summary>
+        /// <summary>Runs a request after the observer checks reach and visibility.</summary>
         /// <returns>True when the input changes the running process.</returns>
         internal abstract bool Request();
 
-        /// <summary>Validates a process's optional button without enabling project action maps.</summary>
+        /// <summary>Checks that an enabled input request points to a Button action.</summary>
         /// <param name="required">Whether the proposed configuration needs input.</param>
         /// <param name="reference">Proposed Button action.</param>
         /// <param name="warning">Receives a missing or incompatible input binding.</param>

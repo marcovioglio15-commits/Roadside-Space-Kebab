@@ -4,22 +4,22 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Limits concurrent objects by their own identity or an explicitly selected flag group.</summary>
+    /// <summary>Sets which flags count toward the limit and when excess objects can despawn.</summary>
     [Serializable]
     public sealed class PresenceCapSettings
     {
         #region Fields
 
         [Header("Presence Cap")]
-        [Tooltip("Maximum active independent objects sharing each selected identity flag. Offscreen excess objects are removed first.")]
+        [Tooltip("Maximum count per flag. The cap can remove excess objects once they are offscreen.")]
         public int Maximum = 20;
-        [Tooltip("Use this object's current identity flags. Disable to choose which flags define its population limit.")]
+        [Tooltip("Count this object's active flags. Turn off to choose flags directly.")]
         public bool UseOwnFlags = true;
-        [Tooltip("Allow removal of objects marked Static, or objects with no Rigidbody and no other interaction. Disabled by default to protect fixed scene geometry.")]
+        [Tooltip("Let the cap remove fixed scenery as well as movable objects.")]
         public bool IncludeFixedObjects;
-        [Tooltip("Flags counted independently when Use Own Flags is disabled. Exceeding any selected flag's cap makes this object eligible.")]
+        [Tooltip("Flags to count with Use Own Flags off. Any matching flag over the limit can make the object eligible.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Seconds continuously outside the gameplay camera frame before an excess object can despawn. Carried, reserved and player objects remain protected.")]
+        [Tooltip("Seconds the object must stay offscreen before cleanup. The player and held or reserved objects are protected.")]
         [Range(0f, 10f)]
         public float OffscreenDelay = 0.25f;
 
@@ -27,9 +27,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Validation
 
-        /// <summary>Rejects unusable limits without rewriting configured values.</summary>
-        /// <param name="warning">Receives invalid limits or flags.</param>
-        /// <returns>True for a positive cap and finite nonnegative delay.</returns>
+        /// <summary>Checks the maximum, offscreen delay, and explicitly selected flags.</summary>
+        /// <param name="warning">Explains invalid limits or flag settings.</param>
+        /// <returns>True when the configured cap can be used.</returns>
         public bool TryValidate(out string warning)
         {
             warning = "Presence Cap needs a positive maximum and finite nonnegative offscreen delay.";

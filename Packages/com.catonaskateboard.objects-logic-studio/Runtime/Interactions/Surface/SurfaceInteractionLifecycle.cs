@@ -2,15 +2,16 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Restarts retained visual interactions once per Play session without scene scans during gameplay.</summary>
+    /// <summary>Reinitializes active surface effects when Play Mode starts.</summary>
     internal static class SurfaceInteractionLifecycle
     {
         #region Methods
         #region Initialization
-        /// <summary>Rebinds only active features when domain and scene reload are disabled.</summary>
+        /// <summary>Resets active elastic, dirt and spray components, including when Editor reloads are disabled.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
+            // Scan once after the scene loads, then leave each effect to handle its own events.
             foreach (ObjectExtendedInteraction feature in Object.FindObjectsByType<ObjectExtendedInteraction>())
                 if (feature.isActiveAndEnabled)
                     switch (feature)

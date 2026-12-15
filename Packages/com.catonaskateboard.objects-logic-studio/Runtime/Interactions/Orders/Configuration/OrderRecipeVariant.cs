@@ -5,58 +5,58 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Adds a separately selectable recipe variant with parent identity and optional independent draw settings.</summary>
+    /// <summary>Adds a draw option to an order with its own ingredients and optional limits.</summary>
     [Serializable]
     public sealed class OrderRecipeVariant
     {
         #region Fields
 
         [Header("Recipe Variant")]
-        [Tooltip("Unique catalog name selected independently by Consumption dialogue filters.")]
+        [Tooltip("Unique variant name used by Consumption dialogue filters.")]
         public string Name = "Variant";
-        [Tooltip("Board suffix or replacement. Each ';' starts the next Order Paragraph. Actual line breaks and \\n stay inside that paragraph. Empty keeps base text only.")]
+        [Tooltip("Text to add to or use in place of the base order. A semicolon starts a new paragraph. Leave empty to keep the base text.")]
         [TextArea(2, 5)]
         public string Text = "Variant";
-        [Tooltip("Override the catalog typography and paragraph spacing for this variant. Combo members keep their individual overrides.")]
+        [Tooltip("Optional text style for this variant, including when it appears in a combo.")]
         public OrderTextStyle TextStyle = new OrderTextStyle();
-        [Tooltip("Display the base order text followed by this variant's text, separated by a space. Disable to use only the variant text.")]
+        [Tooltip("Show the base text followed by this variant. Turn off to show only the variant text.")]
         public bool AppendToBaseText = true;
-        [Tooltip("Independent selection weight when Available Orders uses Weighted Random. Zero excludes this variant.")]
-        [Range(0.01f, 10f)]
+        [Tooltip("Higher weights make this variant more likely in Weighted Random. Zero skips it.")]
+        [Range(0f, 10f)]
         public float Weight = 1f;
-        [Tooltip("Override quantity when this variant has independent draw limits. Combo quantity policies use this effective quantity too.")]
+        [Tooltip("Set a different ticket count when this variant has its own draw limits.")]
         public bool UseQuantity;
-        [Tooltip("Board slots occupied by one draw of this variant when its quantity override is enabled.")]
+        [Tooltip("Board slots filled by one draw of this variant.")]
         public int Quantity = 1;
         [Header("Draw Limits")]
-        [Tooltip("Give this variant independent draw limits instead of sharing the parent order's allowance. Identity still comes from the parent; quantity may then be overridden.")]
+        [Tooltip("Give this variant its own draw limits and optional ticket count.")]
         public bool UseDrawLimits;
-        [Tooltip("Randomize the required draws once per spawn within Required Draw Range.")]
+        [Tooltip("Pick the guaranteed draw count once per spawn from Required Draw Range.")]
         public bool RandomRequiredDraws;
-        [Tooltip("Guaranteed draws of this variant before optional selection. Zero makes it optional.")]
+        [Tooltip("Draws guaranteed before optional draws. Zero makes this variant optional.")]
         public int MinimumDraws;
-        [Tooltip("Inclusive range of required draws, sampled before choosing the total unit budget.")]
+        [Tooltip("Smallest and largest guaranteed draws, including both ends. Picked before the total number of tickets.")]
         public Vector2Int RequiredDrawRange = new Vector2Int(0, 1);
-        [Tooltip("Maximum draws of this variant, including required draws. Zero excludes it from extraction.")]
+        [Tooltip("Draw limit for this variant, including guaranteed draws. Zero leaves it out.")]
         public int MaximumDraws = 1;
         [Header("Recipe Modifiers")]
-        [Tooltip("Ingredient and sauce flags, including nested bases retained through cooking and packaging.")]
+        [Tooltip("Accepted ingredient and sauce flags, including those from bases inside the product.")]
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
-        [Tooltip("Require every selected ingredient or sauce flag. Otherwise any selected flag qualifies.")]
+        [Tooltip("Require every selected flag. Turn off to accept any one of them.")]
         public bool RequireAllFlags = true;
-        [Tooltip("Ingredient or sauce flags that must be absent, including those retained by nested bases.")]
+        [Tooltip("Ingredient or sauce flags that must be absent, including from bases inside the product.")]
         public ObjectFlag[] ExcludedFlags = Array.Empty<ObjectFlag>();
 
         #endregion
         #region Methods
         #region Matching
 
-        /// <summary>Checks the complete ingredient snapshot captured before consuming the delivered item.</summary>
-        /// <param name="ingredients">Ingredient and sauce flags from all retained recipe levels; null for an unfinished assembly.</param>
-        /// <returns>True when the assembled recipe satisfies this variant's modifiers.</returns>
+        /// <summary>Checks required and excluded flags in the delivery receipt.</summary>
+        /// <param name="ingredients">Recipe and sauce flags captured at consumption, or null for a non-assembled item.</param>
+        /// <returns>True if the delivered recipe matches this variant.</returns>
         internal bool Matches(ObjectFlag[] ingredients)
         {
-            // Null marks a non-assembled receipt; an empty assembled receipt can still satisfy exclusions.
+            // Only a recipe receipt can match. An empty set can still meet exclusions.
             if (ingredients == null)
                 return false;
             foreach (ObjectFlag flag in ExcludedFlags)
@@ -73,17 +73,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Validation
 
-        /// <summary>Shares unique-name, display-text and weight checks with base order definitions.</summary>
+        /// <summary>Checks the catalog name, board text and weights for orders and variants.</summary>
         /// <param name="name">Candidate name used by dialogue filters.</param>
         /// <param name="text">Board display text.</param>
         /// <param name="weight">Independent selection weight.</param>
         /// <param name="names">Names already reserved in the catalog.</param>
-        /// <param name="warning">Receives invalid metadata.</param>
+        /// <param name="warning">Message shown when a candidate's details are invalid.</param>
         /// <param name="allowEmptyText">Variants may omit text and inherit their base order's display.</param>
-        /// <returns>True when this candidate has complete, unambiguous metadata.</returns>
+        /// <returns>True if the candidate is valid and its name is now reserved.</returns>
         internal static bool ValidateMetadata(string name, string text, float weight, HashSet<string> names, out string warning, bool allowEmptyText = false)
         {
-            warning = "Orders and recipe variants need unique names, board text and finite, non-negative weights.";
+            warning = "Use unique order or variant names and finite weights of 0 or more. Base orders also need board text.";
             if (string.IsNullOrWhiteSpace(name) || !names.Add(name) || !allowEmptyText && string.IsNullOrWhiteSpace(text) || !float.IsFinite(weight) || weight < 0f)
                 return false;
             warning = string.Empty;

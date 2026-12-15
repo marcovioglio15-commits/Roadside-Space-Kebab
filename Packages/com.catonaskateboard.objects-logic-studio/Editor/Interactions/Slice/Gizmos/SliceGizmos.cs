@@ -3,30 +3,36 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Shows selected Slice reach and the next cut's prefab origins without creating preview instances.</summary>
+    /// <summary>Shows the reach and output positions for the next cut in the Scene view.</summary>
     internal static class SliceGizmos
     {
         #region Methods
 
         #region Drawing
 
-        /// <summary>Draws unobtrusive range and output guides only for the selected interaction.</summary>
-        /// <param name="slice">Selected component supplying settings and runtime progress.</param>
-        /// <param name="type">Unity's selected-object gizmo context.</param>
+        /// <summary>Draws valid guides for the first cut in Edit Mode or the next cut in Play Mode.</summary>
+        /// <param name="slice">Selected Slice card.</param>
+        /// <param name="type">Selection flags supplied by Unity.</param>
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void Draw(ObjectSlice slice, GizmoType type)
         {
-            // Invalid authored values remain editable and never reach scene-view drawing matrices.
-            if (!slice.DrawGizmos || slice.Settings?.Target == null || !slice.Settings.TryValidate(out _))
+            SliceSettings settings = slice.Settings;
+            TransferTargetSettings target = settings?.Target;
+            // Check only the settings used for drawing. Full sequence validation runs before Apply.
+            if (!slice.DrawGizmos || target == null || !target.TryValidate(out _))
                 return;
             using Handles.DrawingScope scope = new Handles.DrawingScope(new Color(0.35f, 0.85f, 1f, 0.7f));
-            Vector3 point = (slice.Settings.Target.SolidHitOnly || slice.Settings.Target.Mode == HoverTargetMode.CenterCollider) ? slice.transform.position : slice.transform.TransformPoint(slice.Settings.Target.Offset);
-            Handles.DrawWireDisc(point, Vector3.up, slice.Settings.Target.Distance);
+            Vector3 point = !target.SolidHitOnly && target.Mode == HoverTargetMode.ViewCenter
+                ? slice.transform.TransformPoint(target.Offset) : slice.transform.position;
+            Handles.DrawWireDisc(point, Vector3.up, target.Distance);
             int index = Application.isPlaying ? slice.CompletedSteps : 0;
-            if (index >= slice.Settings.Steps.Length)
+            if (settings.Steps == null || index >= settings.Steps.Length || settings.Steps[index]?.Spawns == null)
                 return;
-            foreach (SliceSpawn spawn in slice.Settings.Steps[index].Spawns)
+            // A missing prefab can still have a valid output position to preview.
+            foreach (SliceSpawn spawn in settings.Steps[index].Spawns)
             {
+                if (spawn == null || !InteractionValues.Finite(spawn.Position))
+                    continue;
                 Vector3 position = slice.transform.TransformPoint(spawn.Position);
                 Handles.DrawDottedLine(point, position, 4f);
                 Handles.SphereHandleCap(0, position, Quaternion.identity, HandleUtility.GetHandleSize(position) * 0.06f, EventType.Repaint);

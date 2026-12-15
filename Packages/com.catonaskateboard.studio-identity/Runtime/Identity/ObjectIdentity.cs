@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.StudioIdentity
 {
-    /// <summary>Assigns any combination of custom object flags without string lookup or generated gameplay code.</summary>
+    /// <summary>Combines an item's saved flags with changes from inventory and contact rules.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Studio Identity/Object Identity")]
     public sealed class ObjectIdentity : MonoBehaviour
@@ -12,7 +12,7 @@ namespace CatOnASkateboard.StudioIdentity
         #region Serialized Fields
 
         [Header("Object Identity")]
-        [Tooltip("Independent flags assigned at activation. An object may belong to several categories at once.")]
+        [Tooltip("Flags this object starts with in Play. Assign all categories that apply.")]
         [SerializeField]
         private ObjectFlag[] flags = Array.Empty<ObjectFlag>();
 
@@ -34,22 +34,22 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Properties
 
-        /// <summary>Reports committed runtime membership changes so active systems can reevaluate their filters.</summary>
+        /// <summary>Lets listeners check their filters again when the item's flags are rebuilt.</summary>
         public static event Action<ObjectIdentity> Changed;
 
 #if UNITY_EDITOR
-        /// <summary>Queues editor validation after serialized asset references have finished loading.</summary>
+        /// <summary>Asks the editor to validate the flag references once assets are ready.</summary>
         public static event Action<ObjectIdentity> ValidationRequested;
 #endif
 
-        /// <summary>Authored flags used by editor tools and restored on each new Play session.</summary>
+        /// <summary>Saved flags read by the editors and used to start a new Play session.</summary>
         public IReadOnlyList<ObjectFlag> AuthoredFlags => flags;
-        /// <summary>Current runtime membership for consumption receipts and diagnostics.</summary>
+        /// <summary>Current flags, including temporary changes. Delivery receipts capture this set.</summary>
         public IReadOnlyCollection<ObjectFlag> ActiveFlags
         {
             get
             {
-                // The set is initialized on demand for inactive staging objects.
+                // Inactive objects can be checked during staging before OnEnable.
                 Initialize();
                 return temporary.Count > 0 || states.Count > 0 ? effective : current;
             }
@@ -62,44 +62,42 @@ namespace CatOnASkateboard.StudioIdentity
         #region Lifecycle
 
 #if UNITY_EDITOR
-        /// <summary>Requests editor validation after loading without changing the saved selection.</summary>
+        /// <summary>Asks the editor to validate the saved flag selection.</summary>
         private void OnValidate()
         {
-            // OnValidate may run before referenced assets are ready or on a loading thread.
+            // Defer validation because OnValidate can run during asset loading.
             ValidationRequested?.Invoke(this);
         }
 #endif
 
-        /// <summary>Registers this identity without discarding changes retained through pooling or storage.</summary>
+        /// <summary>Adds the item to active lookup and keeps changes made in this Play session.</summary>
         private void OnEnable()
         {
-            // Re-enabling within a session keeps the current flag set.
             Initialize();
             ObjectIdentityRegistry.Register(this);
         }
 
-        /// <summary>Removes the identity from active-player discovery while preserving its membership.</summary>
+        /// <summary>Removes the item from active lookup and drops its temporary contact operations.</summary>
         private void OnDisable()
         {
-            // Permanent membership survives pooling; temporary contact membership ends with activation.
+            // Keep the base changes and state layers through pooling and storage.
             ObjectIdentityRegistry.Unregister(this);
             temporary.Clear();
             RefreshTemporary();
         }
 
-        /// <summary>Invalidates retained membership before scene callbacks start a new Play session.</summary>
+        /// <summary>Starts a new flag session and clears old listeners before scene callbacks run.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
         {
-            // Lazy initialization also resets inactive objects without erasing changes made in Awake.
+            // Each object resets when first needed, including inactive scene objects.
             session++;
             Changed = null;
         }
 
-        /// <summary>Builds membership once before its first runtime query.</summary>
+        /// <summary>Starts this item's flags from the saved list once per Play session.</summary>
         private void Initialize()
         {
-            // No allocations or asset searches occur on ordinary membership checks.
             if (initializationSession == session)
                 return;
             initializationSession = session;
@@ -119,12 +117,12 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Matching
 
-        /// <summary>Checks one stable flag reference independently of its display name.</summary>
+        /// <summary>Checks for a flag by asset reference.</summary>
         /// <param name="flag">Required flag asset.</param>
         /// <returns>True when this identity contains the requested flag.</returns>
         public bool Has(ObjectFlag flag)
         {
-            // Edit-time inspection follows serialized authoring without running gameplay initialization.
+            // Editor tools check the saved flags. In Play, use the current flags after overrides.
             if (flag == null)
                 return false;
             if (!Application.isPlaying)
@@ -139,7 +137,6 @@ namespace CatOnASkateboard.StudioIdentity
         /// <returns>True when a nonempty selection satisfies the requested match mode.</returns>
         public bool Matches(IReadOnlyList<ObjectFlag> required, ObjectFlagMatch match = ObjectFlagMatch.Any)
         {
-            // Empty requirements never become implicit wildcards.
             if (required == null || required.Count == 0)
                 return false;
             foreach (ObjectFlag flag in required)
@@ -148,13 +145,13 @@ namespace CatOnASkateboard.StudioIdentity
             return match == ObjectFlagMatch.All;
         }
 
-        /// <summary>Finds an assigned flag on a collider branch or any parent object.</summary>
+        /// <summary>Looks for the nearest parent identity that has the required flag.</summary>
         /// <param name="branch">Collider or camera branch being examined.</param>
         /// <param name="flag">Required stable flag.</param>
         /// <returns>The nearest matching identity, or null.</returns>
         public static ObjectIdentity FindInParents(Transform branch, ObjectFlag flag)
         {
-            // Parent traversal supports compound surfaces without requiring Object Item components.
+            // Collider and camera children can use flags set on their parent.
             while (branch != null)
             {
                 if (branch.TryGetComponent(out ObjectIdentity identity) && identity.Has(flag))
@@ -168,13 +165,12 @@ namespace CatOnASkateboard.StudioIdentity
 
         #region Changes
 
-        /// <summary>Changes runtime membership at a successful interaction boundary.</summary>
-        /// <param name="flag">Flag to replace, add, remove or toggle; unused by Clear.</param>
-        /// <param name="operation">Requested membership operation.</param>
+        /// <summary>Changes the base flag set for the current Play session.</summary>
+        /// <param name="flag">Flag to use. Clear can pass null.</param>
+        /// <param name="operation">Change to make to the base flags.</param>
         /// <returns>True when the operation is valid and was applied.</returns>
         public bool Change(ObjectFlag flag, ObjectFlagOperation operation)
         {
-            // Authored defaults are preserved; changing a runtime identity never edits an asset or prefab.
             if (!Application.isPlaying || !ObjectFlagRules.IsValidOperation(operation) || operation != ObjectFlagOperation.Clear && flag == null)
                 return false;
             Initialize();
@@ -183,14 +179,14 @@ namespace CatOnASkateboard.StudioIdentity
             return true;
         }
 
-        /// <summary>Applies one owner's temporary membership change without overwriting permanent flags.</summary>
+        /// <summary>Adds or updates the flag change a contact owner wants while its effect is active.</summary>
         /// <param name="owner">Interaction responsible for removing this change.</param>
-        /// <param name="flag">Flag used by the operation; unused by Clear.</param>
+        /// <param name="flag">Flag to use. Clear can pass null.</param>
         /// <param name="operation">Temporary membership operation.</param>
         /// <returns>True when the operation was accepted.</returns>
         public bool SetTemporary(UnityEngine.Object owner, ObjectFlag flag, ObjectFlagOperation operation)
         {
-            // Separate owners compose in activation order; replacing an existing entry preserves its priority.
+            // Keep the original order when an active contact updates its operation.
             if (!Application.isPlaying || owner == null || !ObjectFlagRules.IsValidOperation(operation)
                 || operation != ObjectFlagOperation.Clear && flag == null)
                 return false;
@@ -207,11 +203,10 @@ namespace CatOnASkateboard.StudioIdentity
             return true;
         }
 
-        /// <summary>Removes only the specified owner's temporary membership operation.</summary>
+        /// <summary>Removes this contact owner's change and reapplies the flags from the remaining owners.</summary>
         /// <param name="owner">Interaction ending its contact or being disabled.</param>
         public void RemoveTemporary(UnityEngine.Object owner)
         {
-            // Remaining contact zones and permanent changes continue to define the visible membership.
             Initialize();
             bool removed = false;
             for (int index = temporary.Count - 1; index >= 0; index--)
@@ -224,21 +219,21 @@ namespace CatOnASkateboard.StudioIdentity
                 RefreshTemporary();
         }
 
-        /// <summary>Groups synchronous changes so listeners see only the final flag set.</summary>
-        /// <returns>A value scope to dispose at the end of the transaction.</returns>
+        /// <summary>Groups edits so listeners see the final flags after a transfer or inventory update.</summary>
+        /// <returns>Scope to dispose after the last edit in the group.</returns>
         public ObjectIdentityChangeScope GroupChanges()
         {
             Initialize();
             return new ObjectIdentityChangeScope(this);
         }
 
-        /// <summary>Begins a nested change group without allocating a notification object.</summary>
+        /// <summary>Delays change events while another flag edit group is open.</summary>
         internal void BeginChangeScope()
         {
             changeDepth++;
         }
 
-        /// <summary>Releases the group and notifies once if membership was recomputed.</summary>
+        /// <summary>Reports a change once the outermost group closes and an edit has been recorded.</summary>
         internal void EndChangeScope()
         {
             changeDepth--;
@@ -249,15 +244,14 @@ namespace CatOnASkateboard.StudioIdentity
             }
         }
 
-        /// <summary>Replaces only this owner's reversible state, ordered below contact flags.</summary>
+        /// <summary>Updates a state layer such as an inventory fill tier. Contact changes apply after it.</summary>
         /// <param name="owner">Component responsible for removing this state.</param>
         /// <param name="replace">Whether underlying membership is replaced.</param>
         /// <param name="add">Validated flags included by this state.</param>
         /// <param name="remove">Validated flags excluded by this state.</param>
-        /// <param name="priority">Stable state precedence; larger values apply later.</param>
+        /// <param name="priority">Order of this layer. Higher values apply later.</param>
         public void SetState(UnityEngine.Object owner, bool replace, ObjectFlag[] add, ObjectFlag[] remove, int priority)
         {
-            // Preserve independent permanent changes and other owners' layers.
             Initialize();
             RemoveState(owner, false);
             ObjectFlagState state = new ObjectFlagState(owner, replace, add, remove, priority);
@@ -268,8 +262,8 @@ namespace CatOnASkateboard.StudioIdentity
             RefreshTemporary();
         }
 
-        /// <summary>Withdraws one reversible state without restoring an outdated global snapshot.</summary>
-        /// <param name="owner">Component whose layer ends.</param>
+        /// <summary>Removes a state layer when its owner changes tiers or stops applying it.</summary>
+        /// <param name="owner">Component that supplied the layer.</param>
         /// <param name="notify">Whether to recompute membership immediately.</param>
         public void RemoveState(UnityEngine.Object owner, bool notify = true)
         {
@@ -281,10 +275,9 @@ namespace CatOnASkateboard.StudioIdentity
                 RefreshTemporary();
         }
 
-        /// <summary>Rebuilds effective membership only when a permanent or temporary operation changes.</summary>
+        /// <summary>Builds the final flags from the base set, ordered state layers and then contact changes.</summary>
         private void RefreshTemporary()
         {
-            // Ordinary membership queries read the cached set without allocations or owner searches.
             effective.Clear();
             if (temporary.Count > 0 || states.Count > 0)
             {
@@ -298,6 +291,7 @@ namespace CatOnASkateboard.StudioIdentity
                     effective.ExceptWith(state.Remove);
                     effective.UnionWith(state.Add);
                 }
+                // Contact operations run last so they can override an inventory state while touching.
                 foreach ((UnityEngine.Object Owner, ObjectFlag Flag, ObjectFlagOperation Operation) entry in temporary)
                     if (entry.Owner != null)
                         Apply(effective, entry.Flag, entry.Operation);
@@ -308,13 +302,12 @@ namespace CatOnASkateboard.StudioIdentity
                 Changed?.Invoke(this);
         }
 
-        /// <summary>Applies a validated operation to either base or temporary membership.</summary>
-        /// <param name="membership">Destination set.</param>
+        /// <summary>Runs the same flag operation for base changes and contact overrides.</summary>
+        /// <param name="membership">Flag set to update.</param>
         /// <param name="flag">Selected flag.</param>
         /// <param name="operation">Validated operation.</param>
         private static void Apply(HashSet<ObjectFlag> membership, ObjectFlag flag, ObjectFlagOperation operation)
         {
-            // One implementation keeps permanent and temporary operations consistent.
             switch (operation)
             {
                 case ObjectFlagOperation.Replace:

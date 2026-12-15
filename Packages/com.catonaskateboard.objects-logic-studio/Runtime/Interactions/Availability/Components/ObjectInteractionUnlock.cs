@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Changes the availability of existing interactions once its independent conditions are satisfied.</summary>
+    /// <summary>Locks, unlocks or replaces an interaction after the configured signals or actions.</summary>
     [DefaultExecutionOrder(-10000)]
     [AddComponentMenu("Objects Logic Studio/Unlock Interaction")]
     public sealed class ObjectInteractionUnlock : ObjectExtendedInteraction
@@ -10,7 +10,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Serialized Fields
 
         [Header("Availability Rule")]
-        [Tooltip("Existing targets, availability operation and event or input conditions. Re-enabling resets this rule and its owned locks.")]
+        [Tooltip("Choose the target and conditions. Re-enabling resets this rule and its locks.")]
         [SerializeField]
         private InteractionUnlockSettings settings = new InteractionUnlockSettings();
 
@@ -30,13 +30,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Saved availability operation, existing targets and conditions.</summary>
+        /// <summary>Availability settings applied by this rule.</summary>
         public InteractionUnlockSettings Settings => settings;
         /// <summary>Whether this rule has applied its Unlock, Lock or Replace operation during this activation.</summary>
         public bool IsApplied { get; private set; }
-        /// <summary>Whether this rule still owns a lock after subsequent Unlock operations.</summary>
+        /// <summary>Whether this rule's applied lock is still on the target.</summary>
         internal bool HasAppliedLock => lockedTarget != null && lockedTarget.HasRuleLock(this);
-        /// <summary>Identifies the dedicated unlock category.</summary>
+        /// <summary>Interaction type used by the workspace and action router.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.Unlock;
 
         #endregion
@@ -45,31 +45,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Lifecycle
 
-        /// <summary>Applies initial availability before ordinary interactions run and subscribes to their events.</summary>
+        /// <summary>Sets the initial locks and registers the rule for input.</summary>
         private void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Each rule has independent ownership even when several rules refer to the same target.
             Initialize();
             InteractionUnlockRegistry.Register(this);
         }
 
-        /// <summary>Removes only this rule's subscriptions and lock when it is disabled or destroyed.</summary>
+        /// <summary>Stops listening and releases the locks owned by this rule.</summary>
         private void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
                 return;
-            // Other unlock rules or passive restrictions remain active.
             ObjectInteraction.Signaled -= Observe;
             InteractionUnlockRegistry.Unregister(this);
             ReleaseLocks();
         }
 
-        /// <summary>Starts a clean rule activation, including Play sessions with scene reload disabled.</summary>
+        /// <summary>Revalidates the rule, sets its starting locks and resets its condition counts.</summary>
         internal void Initialize()
         {
-            // Clear previous ownership before reading a potentially changed target.
+            // Release old locks before finding the current target and replacement.
             ObjectInteraction.Signaled -= Observe;
             ObjectInteraction.Signaled += Observe;
             ReleaseLocks();
@@ -91,11 +89,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             buttons = new InteractionButton[settings.Conditions.Length];
         }
 
-        /// <summary>Removes only this activation's ownership before resetting or disabling the rule.</summary>
+        /// <summary>Releases rule locks from both interactions and unhooks the dispenser.</summary>
         private void ReleaseLocks()
         {
             BindSupply(null);
-            // Independent rules retain their own restrictions on the same components.
+            // Other rules can still hold their own locks on these interactions.
             if (lockedTarget != null)
             {
                 lockedTarget.SetLocked(this, false);
@@ -109,7 +107,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             lockedTarget = replacementTarget = null;
         }
 
-        /// <summary>Watches only the dispenser that currently owns this temporary lock.</summary>
+        /// <summary>Listens for this rule's active supply to run out.</summary>
         /// <param name="source">Supply whose next empty boundary releases this lock.</param>
         private void BindSupply(ObjectDispenser source)
         {
@@ -122,11 +120,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 lockingSupply.ScoopEmptied += ReleaseEmptySupply;
         }
 
-        /// <summary>Rearms this lock after the active scoop cycle ends.</summary>
+        /// <summary>Releases this lock and resets its counts when the watched supply runs out.</summary>
         /// <param name="source">Dispenser that no longer has stock or a pending transfer.</param>
         private void ReleaseEmptySupply(ObjectDispenser source)
         {
-            // Other availability rules retain their independent ownership.
             if (source != lockingSupply)
                 return;
             BindSupply(null);
@@ -136,10 +133,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             System.Array.Clear(counts, 0, counts.Length);
         }
 
-        /// <summary>Applies the initial or completed phase without changing component enabled states.</summary>
+        /// <summary>Sets the initial locks for Unlock and Replace from the rule's current phase.</summary>
         private void ApplyLocks()
         {
-            // Replacement releases the incoming feature only after blocking the outgoing one.
+            // Unlock can start with the target locked. Replace starts with the incoming interaction locked.
             if (lockedTarget != null)
                 lockedTarget.SetLocked(this, settings.Operation switch
                 {
@@ -154,31 +151,29 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Conditions
 
-        /// <summary>Checks a rule before it participates in event or player-input evaluation.</summary>
+        /// <summary>Checks the rule settings against the prefab instance that owns them.</summary>
         /// <param name="warning">Receives the first invalid reference or setting.</param>
         /// <returns>True when every condition is usable.</returns>
         public override bool TryValidate(out string warning)
         {
-            // Invalid conditions preserve the operation's initial phase instead of committing a change.
             warning = "Configure an existing target and at least one availability condition.";
             return settings != null && settings.TryValidate(transform.root, out warning);
         }
 
-        /// <summary>Captures accumulated condition counts before inventory temporarily disables this component.</summary>
+        /// <summary>Saves the condition counts before the object goes into storage.</summary>
         /// <returns>A detached progress snapshot, or null for an uninitialized rule.</returns>
         internal int[] CaptureStoredProgress()
         {
-            // Storage preserves progress without changing the normal reset-on-enable authoring policy.
             return counts != null ? (int[])counts.Clone() : null;
         }
 
-        /// <summary>Restores inventory-retained conditions after the original rule has reactivated.</summary>
+        /// <summary>Restores the condition counts and owned locks after the object leaves storage.</summary>
         /// <param name="conditions">Progress captured before storage.</param>
         /// <param name="applied">Whether this rule had already committed its availability operation.</param>
         /// <param name="locked">Whether its applied lock was still present before suspension.</param>
         internal void RestoreStoredProgress(int[] conditions, bool applied, bool locked)
         {
-            // Restoration never publishes another unlock completion or changes other rules' ownership.
+            // Restore the saved progress without sending a new completion signal.
             if (!ready || conditions == null || counts.Length != conditions.Length)
                 return;
             System.Array.Copy(conditions, counts, conditions.Length);
@@ -187,6 +182,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (locked && lockedTarget != null)
             {
                 lockedTarget.SetRuleLocked(this, true);
+                // Reattach the lock to an existing supply or reset it when no supply remains.
                 if (settings.ReleaseOnEmptyScoop)
                     foreach (InteractionUnlockCondition condition in settings.Conditions)
                         if (condition.Source is ObjectDispenser { isActiveAndEnabled: true, CanYieldSupply: false } source)
@@ -203,11 +199,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Resolves configured Buttons only when the registry or player action asset changes.</summary>
+        /// <summary>Looks up the current player actions needed by unfinished or repeatable rules.</summary>
         /// <param name="input">Observer-owned input router.</param>
         internal void Bind(InteractionInputRouter input)
         {
-            // Event-only conditions need no action subscriptions.
             if (!ready || IsApplied && !settings.Repeat)
                 return;
             for (int index = 0; index < buttons.Length; index++)
@@ -215,18 +210,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     ? input.Bind(settings.Conditions[index].Action) : null;
         }
 
-        /// <summary>Accepts availability commands only inside their independently configured ranges.</summary>
-        /// <param name="player">Observer's flagged player root.</param>
-        /// <param name="input">Router for the configured and tool actions.</param>
+        /// <summary>Counts button presses that pass each condition's range and action checks.</summary>
+        /// <param name="player">Player transform used to measure target distance.</param>
+        /// <param name="input">Router that reads the assigned action or tool action.</param>
         internal void Tick(Transform player, InteractionInputRouter input)
         {
-            // Conditions retain their progress while an active rule waits for its remaining requirements.
+            // Wait if the rule is unavailable or has already completed and cannot repeat.
             if (!ready || applying || IsApplied && !settings.Repeat || settings.Target == null || !Available(InteractionChannels.None))
                 return;
             float distance = (settings.Target.transform.position - player.position).sqrMagnitude;
             int fallback = -1;
             bool usedTool = false;
-            // A tool press can advance one fallback condition. An exact tool binding takes priority.
+            // Prefer a Tool action assigned directly to a condition before using it as a fallback.
             for (int index = 0; index < buttons.Length; index++)
             {
                 if (counts[index] >= settings.Conditions[index].Count || !InteractionProjectileInput.IgnoreRange
@@ -246,23 +241,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             TryApply();
         }
 
-        /// <summary>Records one condition and reserves its actual action for the rest of the observer pass.</summary>
+        /// <summary>Counts a press and marks its action as used for later interaction drivers.</summary>
         /// <param name="index">Condition that received the press.</param>
         /// <param name="button">Targeting or tool button that triggered it.</param>
         private void RecordPress(int index, InteractionButton button)
         {
-            // Confirm the contact before the availability operation can replace the target.
+            // Confirm a projectile contact before the rule can change the target.
             InteractionProjectileInput.Confirm(this);
             counts[index]++;
             InteractionUnlockRegistry.Consume(button.Id);
         }
 
-        /// <summary>Records the exact source component and lifecycle boundary required by each condition.</summary>
-        /// <param name="source">Interaction that successfully advanced its lifecycle.</param>
-        /// <param name="moment">Started or committed completion.</param>
+        /// <summary>Counts signals from the selected interaction, with optional dialogue or receipt filters.</summary>
+        /// <param name="source">Interaction that sent the signal.</param>
+        /// <param name="moment">Moment the source reported.</param>
         private void Observe(ObjectInteraction source, InteractionMoment moment)
         {
-            // No name matching occurs at runtime; duplicate and renamed cards keep their identity.
+            // Compare the component itself so another interaction with the same name cannot advance the rule.
             if (!ready || applying || IsApplied && !settings.Repeat || !Available(InteractionChannels.None))
                 return;
             for (int index = 0; index < counts.Length; index++)
@@ -276,11 +271,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             TryApply(source as ObjectDispenser);
         }
 
-        /// <summary>Commits this rule's operation once its any/all requirement is satisfied.</summary>
+        /// <summary>Applies the availability change when the configured AND or OR conditions are met.</summary>
         /// <param name="source">Scoop Only source when this rule is tied to its stock cycle.</param>
         private void TryApply(ObjectDispenser source = null)
         {
-            // A target with multiple rules becomes usable only after every owning rule releases it.
+            // Stop early if any required condition still needs more events.
             bool any = false;
             for (int index = 0; index < counts.Length; index++)
             {
@@ -291,6 +286,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (!any)
                 return;
+            // Make the lock changes before notifying listeners that depend on the result.
             IsApplied = true;
             ApplyLocks();
             lockedTarget.SetRuleLocked(this, settings.Operation != InteractionAvailabilityChange.Unlock);

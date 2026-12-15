@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Acquires matching bodies at pulse and spawn boundaries, restoring them independently of other generators.</summary>
+    /// <summary>Runs gravity pulses or continuous floating for eligible bodies and players.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("Objects Logic Studio/Gravity Generator")]
     public sealed class ObjectGravityGenerator : ObjectRequestedInteraction, IPlayerSuspensionSource
@@ -14,11 +14,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Fields
 
         [Header("Gravity Generator")]
-        [Tooltip("Pulse interval, body filters, restoration policy and physical impulse.")]
+        [Tooltip("Field mode, affected bodies, motion, and when gravity returns.")]
         [SerializeField]
         private GravitySettings settings = new GravitySettings();
 
-        /// <summary>Retains sampled forces while temporary motion ownership delays physics.</summary>
+        /// <summary>Keeps one body's sampled force and motion state while this field affects it.</summary>
         private sealed class AffectedBody
         {
             #region Fields
@@ -35,11 +35,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             #endregion
             #region Methods
 
-            /// <summary>Captures one pulse's immutable force choices.</summary>
+            /// <summary>Saves the force a body will use when it is free to move.</summary>
             /// <param name="body">Selected active body.</param>
             /// <param name="force">Sampled world-space impulse or acceleration.</param>
             /// <param name="duration">Duration of acceleration, or zero for one impulse.</param>
-            /// <param name="item">Optional item whose reservation controls the physical handoff.</param>
+            /// <param name="item">Object item, if present, used to check carry and reservation state.</param>
             internal AffectedBody(Rigidbody body, Vector3 force, float duration, ObjectItem item)
             {
                 Body = body;
@@ -64,22 +64,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Properties
 
-        /// <summary>Locally imported pulse configuration.</summary>
+        /// <summary>Applied gravity and motion settings for this generator.</summary>
         public GravitySettings Settings => settings;
-        /// <summary>Whether this generator currently owns a suspension pulse.</summary>
+        /// <summary>Whether this generator is running a pulse or continuous field.</summary>
         public bool IsSuspending { get; private set; }
-        /// <summary>Whether restoration accepts a player request.</summary>
+        /// <summary>Whether the player can end a pulse with input.</summary>
         public override bool UsesInput => settings.UsesRestoreInput;
-        /// <summary>Targeting used by the shared observer for restoration requests.</summary>
+        /// <summary>Aim and reach settings for ending a pulse by input.</summary>
         public override TransferTargetSettings Target => settings.Target;
-        /// <summary>Passive feature identifier retained by presets.</summary>
+        /// <summary>Interaction type used to match presets and filters.</summary>
         public override ExtendedInteractionKind Kind => ExtendedInteractionKind.GravityGenerator;
 
         #endregion
         #region Methods
         #region Lifecycle
 
-        /// <summary>Clears pulse discovery when entering Play without a domain reload.</summary>
+        /// <summary>Clears active generators and their identity listener on Play entry.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetActive()
         {
@@ -87,7 +87,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             active.Clear();
         }
 
-        /// <summary>Validates once and schedules the first pulse when activated.</summary>
+        /// <summary>Checks the settings when enabled and prepares the generator to start.</summary>
         protected override void OnEnable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -104,7 +104,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Schedule();
         }
 
-        /// <summary>Restores all owned bodies when disabled, destroyed or stored.</summary>
+        /// <summary>Releases affected bodies and players when this generator turns off.</summary>
         protected override void OnDisable()
         {
             if (InteractionRuntimeState.IsStaging)
@@ -114,7 +114,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             base.OnDisable();
         }
 
-        /// <summary>Recovers pulse scheduling when entering Play with retained scene objects.</summary>
+        /// <summary>Restarts enabled scene generators when Play begins.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Rebuild()
         {
@@ -126,7 +126,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
         }
 
-        /// <summary>Waits without scanning the scene between pulse boundaries.</summary>
+        /// <summary>Starts a continuous field or waits for the next pulse to become due.</summary>
         private void Update()
         {
             if (ready && !IsSuspending && Time.timeScale > 0f && (settings.Continuous || Time.time >= nextPulse)
@@ -134,7 +134,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Begin();
         }
 
-        /// <summary>Applies sustained acceleration only to the cached active body set.</summary>
+        /// <summary>Updates affected bodies, checks for entries and exits, and ends timed pulses.</summary>
         private void FixedUpdate()
         {
             if (!IsSuspending || Time.timeScale <= 0f)
@@ -146,12 +146,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             }
             bool scan = settings.Area.Enabled && (continuous || settings.Area.TrackEntries) && elapsed >= nextAreaQuery;
+            // Look for new overlaps only at the area's scan interval.
             if (scan)
             {
                 areaQuery.Scan(this);
                 nextAreaQuery = elapsed + settings.Area.QueryInterval;
             }
-            // Deactivated or destroyed bodies release their lease immediately; no scene search occurs here.
+            // Remove bodies that left, were disabled, or no longer match the continuous field.
             for (int index = affected.Count - 1; index >= 0; index--)
             {
                 AffectedBody entry = affected[index];
@@ -173,6 +174,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (entry.Started && !entry.Body.isKinematic && !BlackHoleRun.Contains(entry.Body) && elapsed < entry.ForceUntil
                     && (entry.Item == null || !entry.Item.IsReserved && !entry.Item.IsCarried))
                 {
+                    // Apply only the part of this physics step before the force or pulse ends.
                     float remaining = settings.Restore == GravityRestoreMode.Interaction ? entry.ForceUntil - elapsed
                         : Mathf.Min(entry.ForceUntil - elapsed, settings.Duration - elapsed);
                     float fraction = Mathf.Min(Time.fixedDeltaTime, remaining) / Time.fixedDeltaTime;
@@ -188,7 +190,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     players.RemoveAt(index);
                 }
             elapsed += Time.fixedDeltaTime;
-            // Timer restoration remains available even if a later lock prevents new pulses or player input.
+            // A timer still restores gravity if the generator is locked after the pulse starts.
             if (!continuous && settings.Restore != GravityRestoreMode.Interaction && elapsed >= settings.Duration)
                 Restore(true);
         }
@@ -196,13 +198,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Pulses
 
-        /// <summary>Samples the interval once after restoration, never on ordinary frames.</summary>
+        /// <summary>Chooses the next pulse time after enable or restoration.</summary>
         private void Schedule()
         {
             nextPulse = Time.time + (settings.RandomInterval ? Random.Range(settings.IntervalRange.x, settings.IntervalRange.y) : settings.Interval);
         }
 
-        /// <summary>Acquires matching dynamic bodies and samples each body's force once.</summary>
+        /// <summary>Starts the field and registers the bodies and players it can affect.</summary>
         private void Begin()
         {
             elapsed = 0f;
@@ -212,19 +214,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 ObjectIdentity.Changed += IdentityChanged;
             active.Add(this);
             PlayerSuspendedBodyPush.Register(this, settings.Player);
+            // Continuous mode starts inside its area. Pulses check the available scene bodies once.
             if (settings.Continuous)
                 areaQuery.Scan(this);
             else if (settings.AffectObjects)
                 foreach (Rigidbody body in FindObjectsByType<Rigidbody>())
                     Include(body);
-            // Player motors integrate their own cached forces through the existing controller's Move call.
+            // Give each eligible player motor its own force and restore time.
             if (settings.AffectPlayer && !settings.Continuous)
                 foreach (PlayerCharacterControllerMotor player in FindObjectsByType<PlayerCharacterControllerMotor>())
                     IncludePlayer(player);
             Signal(InteractionMoment.Started);
         }
 
-        /// <summary>Admits an eligible player once while keeping the current pulse's restoration deadline.</summary>
+        /// <summary>Checks whether the player can join and applies the remaining effect.</summary>
         /// <param name="player">Motor discovered at pulse start or by a local area overlap.</param>
         internal void IncludePlayer(PlayerCharacterControllerMotor player)
         {
@@ -233,13 +236,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || settings.FilterPlayer && !settings.Filter.Matches(player, transform))
                 return;
             Vector3 force = settings.SampleForce(transform, out float duration);
+            // A player joining late shares the original timer instead of starting a new one.
             if (!settings.Continuous && settings.Restore != GravityRestoreMode.Interaction)
                 duration = Mathf.Min(duration, settings.Duration - elapsed);
             if (player.SuspendGravity(this, settings.Player, force, duration))
                 players.Add(player);
         }
 
-        /// <summary>Admits newly active items to ongoing pulses without a per-frame scene scan.</summary>
+        /// <summary>Offers bodies from a spawned or reactivated object to active fields.</summary>
         /// <param name="root">Newly spawned or restored hierarchy.</param>
         internal static void IncludeSpawn(GameObject root)
         {
@@ -250,7 +254,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     generator.Include(body);
         }
 
-        /// <summary>Reevaluates changed identities only while at least one pulse is active.</summary>
+        /// <summary>Offers an object and its liquid source again after its flags change.</summary>
         /// <param name="identity">Object whose permanent or temporary flags just changed.</param>
         private static void IdentityChanged(ObjectIdentity identity)
         {
@@ -258,7 +262,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             LiquidPool.IncludeSource(identity.transform);
         }
 
-        /// <summary>Releases pooled liquid before the same body is reused by a different emitter.</summary>
+        /// <summary>Removes a pooled body from active fields before it is reused.</summary>
         /// <param name="body">Body leaving its current physical lifetime.</param>
         internal static void Forget(Rigidbody body)
         {
@@ -271,7 +275,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
         }
 
-        /// <summary>Samples one late participant once, retaining the existing pulse's restoration deadline.</summary>
+        /// <summary>Checks one body, saves its sampled force, and suspends gravity.</summary>
         /// <param name="body">Dynamic body selected at a pulse or spawn boundary.</param>
         internal void Include(Rigidbody body)
         {
@@ -279,7 +283,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || GravitySuspension.Contains(body, this) || !settings.Area.Contains(transform, body.worldCenterOfMass)
                 || !settings.Filter.Matches(body, transform, filterBuffer))
                 return;
-            // Recipe ownership and magnet placement take priority over pending gravity transitions.
+            // Leave docked ingredients and table products in their assembly. A carried or reserved item can wait.
             body.TryGetComponent(out ObjectItem item);
             if (item != null && (!item.isActiveAndEnabled || item.IsConsumed || item.IsFloatingSupply)
                 || body.TryGetComponent(out ObjectAssemblyProduct product) && product.Table != null
@@ -294,11 +298,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Activate(entry);
         }
 
-        /// <summary>Hands off a retained product only after its current transaction permits physical motion.</summary>
-        /// <param name="entry">Participant whose force choices must not be resampled.</param>
+        /// <summary>Starts the saved pulse force when the body is free to move.</summary>
+        /// <param name="entry">Body and force saved when it joined the pulse.</param>
         private void Activate(AffectedBody entry)
         {
-            // Ownership transfers to stations and magnets remove the entry before this point.
+            // Wait while another interaction carries, reserves, or drives the body.
             if (entry.Item != null && (entry.Item.IsReserved || entry.Item.IsCarried))
                 return;
             if (entry.Started || entry.Body.isKinematic || BlackHoleRun.Contains(entry.Body))
@@ -309,11 +313,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 entry.Body.AddForce(entry.Force, ForceMode.Impulse);
         }
 
-        /// <summary>Advances continuous motion only while this generator owns the active physical body.</summary>
-        /// <param name="entry">Suspended participant that may be temporarily controlled elsewhere.</param>
+        /// <summary>Steers a floating body when this generator has control of its path.</summary>
+        /// <param name="entry">Body and path state saved by this generator.</param>
         private void Float(AffectedBody entry)
         {
-            // A returning body starts a new path from its current location after carrying or attraction.
+            // Give up steering while another interaction controls the body.
             if (entry.Body.isKinematic || BlackHoleRun.Contains(entry.Body)
                 || entry.Item != null && (entry.Item.IsReserved || entry.Item.IsCarried || entry.Item.IsFloatingSupply))
             {
@@ -324,6 +328,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             if (!entry.Floating)
             {
+                // Start a new path from the current pose when the body becomes free again.
                 if (!GravitySuspension.OwnMotion(entry.Body, this))
                     return;
                 entry.Motion = new GravityFloatMotion(entry.Body, transform, settings.Float);
@@ -332,20 +337,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             entry.Motion.Tick(entry.Body, transform, settings.Float);
         }
 
-        /// <summary>Exposes shared active-body membership to the player's independent collision simulation.</summary>
-        /// <param name="body">Body contacted by the suspended player.</param>
-        /// <returns>True when any active generator currently suspends this body.</returns>
+        /// <summary>Lets player push assistance check whether this field suspends the hit body.</summary>
+        /// <param name="body">Rigidbody hit by the player controller.</param>
+        /// <returns>True when this generator currently suspends the body.</returns>
         public bool IsBodySuspended(Rigidbody body)
         {
             return GravitySuspension.Contains(body, this);
         }
 
-        /// <summary>Releases this generator's ownership and schedules its next pulse.</summary>
-        /// <param name="completed">Publish completion for a timer or player restoration, not for cancellation.</param>
+        /// <summary>Releases the field's participants and prepares the next pulse.</summary>
+        /// <param name="completed">Whether a timer or player request completed the pulse.</param>
         private void Restore(bool completed)
         {
             if (!IsSuspending)
                 return;
+            // Release this field's share so overlapping fields can keep affecting the same body.
             PlayerSuspendedBodyPush.Release(this);
             foreach (AffectedBody entry in affected)
                 GravitySuspension.Release(entry.Body, this);
@@ -363,7 +369,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Signal(InteractionMoment.Completed);
         }
 
-        /// <summary>Offers the restoration button only during an eligible active pulse.</summary>
+        /// <summary>Checks whether input can end the current pulse.</summary>
         /// <returns>True when a player request may restore this generator's bodies.</returns>
         internal override bool CanRequest()
         {
@@ -383,19 +389,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Validation
 
-        /// <summary>Validates the applied pulse and optional input binding.</summary>
+        /// <summary>Checks the generator's saved settings and restore action before enabling it.</summary>
         /// <param name="warning">Receives missing or invalid settings.</param>
-        /// <returns>True when this generator may schedule pulses.</returns>
+        /// <returns>True when the selected gravity mode can run.</returns>
         public override bool TryValidate(out string warning)
         {
             return TryValidate(settings, Action, out warning);
         }
 
-        /// <summary>Validates a detached generator proposal before Apply.</summary>
-        /// <param name="configuration">Proposed pulse settings.</param>
-        /// <param name="button">Proposed restoration action.</param>
-        /// <param name="warning">Receives invalid settings or a missing Button.</param>
-        /// <returns>True when the proposal is complete.</returns>
+        /// <summary>Checks gravity settings and the optional restore button for editor Apply.</summary>
+        /// <param name="configuration">Gravity settings in the draft.</param>
+        /// <param name="button">Action assigned to restore gravity by input.</param>
+        /// <param name="warning">Explains invalid settings or a missing button.</param>
+        /// <returns>True when the requested mode and restore settings can be used.</returns>
         public bool TryValidate(GravitySettings configuration, InputActionReference button, out string warning)
         {
             warning = "Configure gravity generator settings.";

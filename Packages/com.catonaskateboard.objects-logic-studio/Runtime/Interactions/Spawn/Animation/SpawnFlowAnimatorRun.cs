@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
-    /// <summary>Coordinates controller and transform roles with movement, payment and self-ejection.</summary>
+    /// <summary>Chooses the visitor's Walk, Idle, Talk, Pay and Death animation as the visit changes.</summary>
     internal sealed class SpawnFlowAnimatorRun : IDisposable
     {
         #region State
@@ -32,9 +32,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Whether a payment or death state still needs to finish.</summary>
+        /// <summary>True while a one-shot animation is holding departure.</summary>
         internal bool Busy => action != null;
-        /// <summary>Whether death has taken priority for the remainder of this visit.</summary>
+        /// <summary>True once Death takes over the rest of the visit.</summary>
         internal bool Dying { get; private set; }
 
         #endregion
@@ -42,13 +42,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Methods
         #region Lifecycle
 
-        /// <summary>Maps the prefab Animator once and subscribes only to this clone's collectors.</summary>
-        /// <param name="settings">Validated optional role selections.</param>
-        /// <param name="prefab">Original visitor prefab.</param>
-        /// <param name="instance">Inactive visitor clone before interaction activation.</param>
+        /// <summary>Binds the visitor's Animator or tracks and listens for payment and dialogue.</summary>
+        /// <param name="settings">Animation roles from the visit step.</param>
+        /// <param name="prefab">Visitor prefab that supplies the saved references.</param>
+        /// <param name="instance">Inactive visitor that will play these roles.</param>
         internal SpawnFlowAnimatorRun(SpawnFlowAnimatorSettings settings, GameObject prefab, GameObject instance)
         {
-            // Matching component order also supports nested models and duplicate transform names.
+            // Match prefab and instance components by order so duplicate names still work.
             this.settings = settings;
             root = instance.transform;
             if (settings.UsesAnimator)
@@ -57,7 +57,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Animator[] generated = instance.GetComponentsInChildren<Animator>(true);
                 target = index >= 0 && index < generated.Length ? generated[index] : null;
             }
-            // Controller-only visitors need no transform catalogs or track buffers.
+            // Find transform targets only when a role uses tracks.
             if (settings.UsesTransforms)
             {
                 transforms = new Dictionary<SpawnFlowAnimatorState, SpawnFlowTransformRun>();
@@ -74,7 +74,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 rootMotion = target.applyRootMotion;
                 keepState = target.keepAnimatorStateOnDisable;
                 culling = target.cullingMode;
-                // Day Flow owns root travel; offscreen actions still need to release departure.
+                // Day Flow moves the root. Keep the Animator running offscreen so actions can finish.
                 target.applyRootMotion = false;
                 target.keepAnimatorStateOnDisable = true;
                 target.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -90,12 +90,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
         }
 
-        /// <summary>Releases collector callbacks and restores only this run's Animator overrides.</summary>
+        /// <summary>Unsubscribes from the visit and restores the Animator settings it changed.</summary>
         public void Dispose()
         {
             transformAnimation?.Restore();
             DialogueHud.TalkingChanged -= Talk;
-            // Unsubscribe before lifetime settlement can publish a final pending balance.
+            // Stop listening before the visitor's cleanup can release another payment.
             foreach (ObjectContactModifier collector in collectors)
                 if (collector != null)
                     collector.PriceCollected -= Pay;
@@ -110,22 +110,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #endregion
         #region Playback
 
-        /// <summary>Changes the neutral role once at each path boundary.</summary>
-        /// <param name="moving">Whether a walk path is currently active.</param>
+        /// <summary>Chooses Talk, Walk or Idle while no one-shot role owns playback.</summary>
+        /// <param name="moving">True while the visitor is moving along its path.</param>
         internal void Move(bool moving)
         {
-            // A missing role leaves the controller's current behavior intact.
+            // If that role is empty, hand the layer back to its starting state.
             walking = moving;
             if (!Busy && !Dying && !Play(speakers is { Count: > 0 } ? settings.Talk : walking ? settings.Walk : settings.Idle))
                 RestoreLayer();
         }
 
-        /// <summary>Changes this visitor's speaking role when its dialogue's Talk requirement changes.</summary>
-        /// <param name="source">Dialogue owning the HUD presentation.</param>
-        /// <param name="talking">Whether text reveal, speech or box visibility requires Talk.</param>
+        /// <summary>Updates Talk when one of this visitor's dialogues starts or stops speaking.</summary>
+        /// <param name="source">Dialogue driving the HUD.</param>
+        /// <param name="talking">True if the dialogue requests Talk.</param>
         private void Talk(ObjectDialogue source, bool talking)
         {
-            // Unrelated visitors and observers never change this clone's animation.
+            // Only dialogues under the current visitor can change its animation.
             if (source == null || !source.transform.IsChildOf(root))
                 return;
             if (talking)
@@ -135,22 +135,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Move(walking);
         }
 
-        /// <summary>Updates the gait from actual travel and selects Idle during path delays or stationary turns.</summary>
-        /// <param name="speed">World travel per scaled second measured by the path sampler.</param>
+        /// <summary>Matches Walk to path speed and switches to Idle while the visitor is stopped.</summary>
+        /// <param name="speed">World metres per game second measured along the path.</param>
         internal void Travel(float speed)
         {
-            // Only real movement changes the locomotion role; repeated frames do not restart a state.
+            // Change the movement role only when the visitor starts or stops moving.
             playback?.Apply(speed);
             bool moving = speed > 0.001f;
             if (walking != moving)
                 Move(moving);
         }
 
-        /// <summary>Advances transform tracks and releases completed one-shots from either playback mode.</summary>
-        /// <param name="delta">Scaled seconds available for transform playback.</param>
+        /// <summary>Steps active tracks and clears the departure hold when Pay or Death finishes.</summary>
+        /// <param name="delta">Seconds of game time since the last update.</param>
         internal void Tick(float delta)
         {
-            // Only the active transform role advances; unused roles retain their cached bindings.
             transformAnimation?.Tick(delta);
             if (!Busy)
                 return;
@@ -161,13 +160,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 CompleteAction();
                 return;
             }
-            if (target == null || !target.isActiveAndEnabled)
+            if (target == null || !target.isActiveAndEnabled || action.Layer < 0 || action.Layer >= target.layerCount)
             {
                 CompleteAction();
                 return;
             }
             AnimatorStateInfo state = target.GetCurrentAnimatorStateInfo(action.Layer);
-            // A blended action may still be the destination state while the previous state fades out.
+            // Look at the next state too while the Animator blends into the action.
             if (state.fullPathHash != actionHash && target.IsInTransition(action.Layer))
                 state = target.GetNextAnimatorStateInfo(action.Layer);
             if (state.fullPathHash == actionHash && state.normalizedTime < 1f)
@@ -175,21 +174,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             CompleteAction();
         }
 
-        /// <summary>Removes last frame's offsets before the visitor's travel path advances.</summary>
+        /// <summary>Takes off the previous track pose before the path moves the visitor.</summary>
         internal void RestoreTransforms()
         {
-            // The next travel sample starts from the underlying visitor pose.
             transformAnimation?.Restore();
         }
 
-        /// <summary>Composes the current offsets after Unity evaluates controller animation.</summary>
+        /// <summary>Adds the current track pose after the Animator has finished writing.</summary>
         internal void ApplyTransforms()
         {
-            // LateUpdate keeps controller evaluation from replacing the sampled offsets.
             transformAnimation?.Apply();
         }
 
-        /// <summary>Releases departure and resumes the current neutral role after payment.</summary>
+        /// <summary>Lets departure continue and returns to normal playback after Pay.</summary>
         private void CompleteAction()
         {
             // Death keeps its final pose until the visitor is removed.
@@ -198,12 +195,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Move(walking);
         }
 
-        /// <summary>Starts death only after a successful self-impulse on this visitor.</summary>
-        /// <param name="source">Interaction publishing its successful start.</param>
-        /// <param name="moment">Boundary emitted after applying the effect.</param>
+        /// <summary>Starts Death when this visitor actually launches with Self Eject.</summary>
+        /// <param name="source">Interaction that published the signal.</param>
+        /// <param name="moment">Signal type, which must be Started for Death.</param>
         internal void Observe(ObjectInteraction source, InteractionMoment moment)
         {
-            // Death interrupts payment and never resumes a neutral controller role.
+            // Accept only this visitor's self-launch impulse. Death can interrupt Pay.
             if (Dying || moment != InteractionMoment.Started || source is not ObjectEject eject
                 || !source.transform.IsChildOf(root) || eject.Settings is not { SelfEject: true, Behavior: EjectBehavior.Impulse }
                 || settings.Death is not { Selected: true })
@@ -211,21 +208,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Dying = StartAction(settings.Death, true);
         }
 
-        /// <summary>Plays one payment only when this collector publishes real earnings.</summary>
+        /// <summary>Starts Pay when one of this visitor's collectors releases a payment.</summary>
         private void Pay()
         {
-            // Pending, discarded and zero-price receipts never reach this callback.
             if (!Dying)
                 StartAction(settings.Pay, false);
         }
 
-        /// <summary>Tracks a one-shot only after its controller state accepts playback.</summary>
-        /// <param name="state">Optional Pay or Death binding.</param>
-        /// <param name="immediate">Whether an impulse requires an immediate death pose.</param>
-        /// <returns>True when this action owns the departure hold.</returns>
+        /// <summary>Starts and tracks a one-shot if its animation can play.</summary>
+        /// <param name="state">Pay or Death animation to start.</param>
+        /// <param name="immediate">True when Death must start without a blend.</param>
+        /// <returns>True if the new animation now holds departure.</returns>
         private bool StartAction(SpawnFlowAnimatorState state, bool immediate)
         {
-            // Shared tracking keeps death interruption and repeated payments consistent.
             if (state is not { Selected: true } || !Play(state, true, immediate))
                 return false;
             action = state;
@@ -233,14 +228,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Switches the active playback source without allocating per-frame state.</summary>
-        /// <param name="state">Optional role to play from its beginning.</param>
-        /// <param name="restart">Whether a repeated action should start a fresh cycle.</param>
-        /// <param name="immediate">Whether blending must be bypassed.</param>
-        /// <returns>True when the active clone accepted the state.</returns>
+        /// <summary>Plays the selected role from its tracks or Animator state.</summary>
+        /// <param name="state">Role to play, if configured.</param>
+        /// <param name="restart">True to restart an action even if its role is already playing.</param>
+        /// <param name="immediate">True to switch without a blend.</param>
+        /// <returns>True if the visitor can play the role.</returns>
         private bool Play(SpawnFlowAnimatorState state, bool restart = false, bool immediate = false)
         {
-            // Mode changes release the previous offsets without restarting a repeated neutral role.
+            // Keep a loop that is already playing. Remove its offsets before switching roles.
             if (!restart && activeRole == state && state is { Selected: true })
                 return true;
             transformAnimation?.Restore();
@@ -251,7 +246,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (state.Mode == SpawnFlowAnimationMode.TransformKeyframes)
             {
                 RestoreLayer();
-                if (!transforms.TryGetValue(state, out transformAnimation))
+                if (transforms == null || !transforms.TryGetValue(state, out transformAnimation))
                     return false;
                 transformAnimation.Begin(state == settings.Walk || state == settings.Idle || state == settings.Talk);
                 activeRole = state;
@@ -263,20 +258,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Requests one controller state after releasing any transform role.</summary>
-        /// <param name="state">Selected Animator state.</param>
-        /// <param name="restart">Whether repeated actions begin another cycle.</param>
-        /// <param name="immediate">Whether death bypasses blending.</param>
-        /// <returns>True when the active clone accepts the controller state.</returns>
+        /// <summary>Plays a state on the visitor's Animator layer.</summary>
+        /// <param name="state">Saved state, clip and layer.</param>
+        /// <param name="restart">True to restart a state that is already playing.</param>
+        /// <param name="immediate">True to play without blending.</param>
+        /// <returns>True if the Animator has the state and can play it.</returns>
         private bool PlayController(SpawnFlowAnimatorState state, bool restart, bool immediate)
         {
-            // A removed controller state must not lock the visitor in an unfinished action.
             if (state?.Clip == null || target == null || !target.isActiveAndEnabled)
                 return false;
             CaptureLayers();
             int hash = Animator.StringToHash(state.Path);
             if (!restart && activeLayer == state.Layer && activeHash == hash)
                 return true;
+            // A missing state cannot claim a departure hold.
             if (state.Layer < 0 || state.Layer >= target.layerCount || !target.HasState(state.Layer, hash))
             {
                 Debug.LogWarning("Day Flow animation state is missing: " + state.Path, target);
@@ -294,10 +289,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
-        /// <summary>Captures controller defaults once after the inactive clone becomes visible.</summary>
+        /// <summary>Saves each layer's starting state before Day Flow replaces it.</summary>
         private void CaptureLayers()
         {
-            // Unselected roles can return to prefab behavior without requiring an Idle assignment.
             if (initialStates != null)
                 return;
             target.Update(0f);
@@ -306,14 +300,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 initialStates[layer] = target.GetCurrentAnimatorStateInfo(layer).fullPathHash;
         }
 
-        /// <summary>Releases the previous layer when a role is empty or uses another layer.</summary>
+        /// <summary>Restores the last layer's starting state when a role releases it.</summary>
         private void RestoreLayer()
         {
-            // Optional roles must not leave walking or payment stuck on a previous layer.
             if (activeLayer < 0 || target == null || !target.isActiveAndEnabled)
                 return;
-            target.Play(initialStates[activeLayer], activeLayer, 0f);
-            target.Update(0f);
+            if (activeLayer < target.layerCount && activeLayer < initialStates.Length)
+            {
+                target.Play(initialStates[activeLayer], activeLayer, 0f);
+                target.Update(0f);
+            }
             activeLayer = -1;
             activeHash = 0;
         }
