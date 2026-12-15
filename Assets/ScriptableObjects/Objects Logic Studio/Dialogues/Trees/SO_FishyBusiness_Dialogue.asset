@@ -16,6 +16,16 @@ MonoBehaviour:
   ArrivalBlock: order
   StartPosition: {x: 0, y: 0}
   HasStartPosition: 0
+  HasStartColor: 0
+  StartColor: {r: 0, g: 0, b: 0, a: 0}
+  StartPin:
+    Enabled: 0
+    Value: {r: 0, g: 0, b: 0, a: 0}
+  HasStartBlockColor: 0
+  StartBlockColor: {r: 0, g: 0, b: 0, a: 0}
+  StartRoute:
+    Edited: 0
+    Points: []
   Nodes:
   - Id: flow
     Name: Conversation Begin
@@ -23,8 +33,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 0
     Type: 1
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 0
     Policy:
+      RangeMode: 0
       Distance: 3
       ExitDistance: 4
       Priority: 0
@@ -39,6 +63,8 @@ MonoBehaviour:
       Interruption: 0
       ReplayOnReturn: 1
       ReplayOnInput: 0
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 0
         Mode: 1
@@ -57,12 +83,30 @@ MonoBehaviour:
       Entry: {fileID: 0}
       Trigger: {fileID: 11400000, guid: b67c44f3f332128587e7e63e58726790, type: 2}
       Next: order
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: route-ask-order
       Name: Ask Order First
       Entry: {fileID: 0}
       Trigger: {fileID: 11400000, guid: 999f6183061f35103d35870bfe8c643d, type: 2}
       Next: ask-order
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
   - Id: order
     Name: Order
@@ -70,8 +114,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 0
     Type: 0
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 0
     Policy:
+      RangeMode: 0
       Distance: 3
       ExitDistance: 4
       Priority: 0
@@ -86,6 +144,8 @@ MonoBehaviour:
       Interruption: 2
       ReplayOnReturn: 1
       ReplayOnInput: 1
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 3
         Mode: 1
@@ -104,18 +164,45 @@ MonoBehaviour:
       Entry: {fileID: 11400000, guid: 6e8704ca69cf405dbab7bd9b1b08a87d, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: 25b2590e96eb433c834a89a547fe8e46
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: a258067e3e7bdd522797e74a186109b2
       Name: Fishy Business Random Intro 2
       Entry: {fileID: 11400000, guid: 8f7cc85398b441f4b41af4ab3ef3c50e, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: 25b2590e96eb433c834a89a547fe8e46
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: 48a14f17597435c91f14c23109a0a9f8
       Name: Fishy Business Random Intro 3
       Entry: {fileID: 11400000, guid: fa54d2787dc0482bad381321f4f8dd8b, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: 25b2590e96eb433c834a89a547fe8e46
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
   - Id: wrong
     Name: Wrong Delivery
@@ -123,8 +210,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 0
     Type: 0
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 31
     Policy:
+      RangeMode: 0
       Distance: 15
       ExitDistance: 20
       Priority: 1
@@ -139,6 +240,8 @@ MonoBehaviour:
       Interruption: 0
       ReplayOnReturn: 1
       ReplayOnInput: 0
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 3
         Mode: 1
@@ -157,6 +260,15 @@ MonoBehaviour:
       Entry: {fileID: 11400000, guid: 23957724899d4dfb9f31f4944091d895, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
   - Id: correct
     Name: Correct Delivery
@@ -164,8 +276,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 0
     Type: 0
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 31
     Policy:
+      RangeMode: 0
       Distance: 15
       ExitDistance: 20
       Priority: 1
@@ -180,6 +306,8 @@ MonoBehaviour:
       Interruption: 0
       ReplayOnReturn: 1
       ReplayOnInput: 0
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 3
         Mode: 1
@@ -198,18 +326,45 @@ MonoBehaviour:
       Entry: {fileID: 11400000, guid: 29febe91035b4d6e97dccfafc07311a0, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: b6943ad8da8e34947a8f3dfb5b54599f
       Name: Fishy Business Order Correct 2
       Entry: {fileID: 11400000, guid: 3315c9162ba24fe4a27e30f7a8551351, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: 0d7a68a690d84a539fe47a503a79f527
       Name: Fishy Business Order Correct 3
       Entry: {fileID: 11400000, guid: 3eaf01b300c54504916bdb9dc5a792d9, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
   - Id: ask-order
     Name: Ask Order First
@@ -217,8 +372,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 0
     Type: 0
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 0
     Policy:
+      RangeMode: 0
       Distance: 15
       ExitDistance: 20
       Priority: 0
@@ -233,6 +402,8 @@ MonoBehaviour:
       Interruption: 0
       ReplayOnReturn: 1
       ReplayOnInput: 0
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 3
         Mode: 1
@@ -247,10 +418,19 @@ MonoBehaviour:
     Selection: 0
     Entries:
     - Id: b269df7ab431221943a299f643320db0
-      Name: FishyBusiness_AwaitingToOrder
+      Name: Fishy Business Awaiting To Order
       Entry: {fileID: 11400000, guid: 6db2d56831f1593498c339ce1104944b, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
   - Id: end
     Name: End
@@ -258,8 +438,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 1
     Type: 0
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 0
     Policy:
+      RangeMode: 0
       Distance: 3
       ExitDistance: 4
       Priority: 0
@@ -274,6 +468,8 @@ MonoBehaviour:
       Interruption: 0
       ReplayOnReturn: 1
       ReplayOnInput: 0
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 0
         Mode: 1
@@ -293,8 +489,22 @@ MonoBehaviour:
     HasPosition: 1
     End: 0
     Type: 1
+    AlwaysInterrupt: 0
+    Interruptions: []
+    InputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionInputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    InterruptionOutputPin:
+      Enabled: 0
+      Value: {r: 0, g: 0, b: 0, a: 0}
+    HasColor: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
     Overrides: 0
     Policy:
+      RangeMode: 0
       Distance: 3
       ExitDistance: 4
       Priority: 0
@@ -309,6 +519,8 @@ MonoBehaviour:
       Interruption: 0
       ReplayOnReturn: 1
       ReplayOnInput: 0
+      AllowSelfInterruption: 0
+      InterruptionCooldown: 0
       Audio:
         Voice: 0
         Mode: 1
@@ -327,16 +539,43 @@ MonoBehaviour:
       Entry: {fileID: 0}
       Trigger: {fileID: 11400000, guid: b7f4cf57a622a40f8722d626c03597b4, type: 2}
       Next: correct
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: ce3ff94555444837a98341ed1e9aa3d1
       Name: Wrong Delivery
       Entry: {fileID: 0}
       Trigger: {fileID: 11400000, guid: ab85c4e63b5a67b6403066964faad6e3, type: 2}
       Next: wrong
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
     - Id: 7fb76846166a4f46af90a911be8cc93f
       Name: Reorder
       Entry: {fileID: 0}
       Trigger: {fileID: 11400000, guid: b67c44f3f332128587e7e63e58726790, type: 2}
       Next: order
+      OpenReturnImmediately: 1
+      HasColor: 0
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Route:
+        Edited: 0
+        Points: []
+      OutputPin:
+        Enabled: 0
+        Value: {r: 0, g: 0, b: 0, a: 0}
       Weight: 1
