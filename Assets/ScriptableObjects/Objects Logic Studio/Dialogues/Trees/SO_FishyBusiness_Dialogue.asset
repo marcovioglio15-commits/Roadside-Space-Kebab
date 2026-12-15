@@ -247,7 +247,7 @@ MonoBehaviour:
     Selection: 0
     Entries:
     - Id: b269df7ab431221943a299f643320db0
-      Name: FishyBusiness_AwaitingToOrder
+      Name: Fishy Business Awaiting To Order 1
       Entry: {fileID: 11400000, guid: 6db2d56831f1593498c339ce1104944b, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
@@ -289,7 +289,7 @@ MonoBehaviour:
     Entries: []
   - Id: 25b2590e96eb433c834a89a547fe8e46
     Name: Awaiting Consumtion
-    Position: {x: 968.60736, y: -73.366554}
+    Position: {x: 958.0133, y: 46.195}
     HasPosition: 1
     End: 0
     Routing: 1

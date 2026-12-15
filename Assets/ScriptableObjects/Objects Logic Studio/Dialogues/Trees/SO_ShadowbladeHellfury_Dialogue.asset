@@ -119,7 +119,7 @@ MonoBehaviour:
       Weight: 1
   - Id: wrong
     Name: Wrong Delivery
-    Position: {x: 1401.5087, y: 116.21857}
+    Position: {x: 1406.049, y: 193.40387}
     HasPosition: 1
     End: 0
     Routing: 0
@@ -247,8 +247,8 @@ MonoBehaviour:
     Selection: 0
     Entries:
     - Id: b269df7ab431221943a299f643320db0
-      Name: FoshyBusiness_AwaitingToOrder
-      Entry: {fileID: 11400000, guid: 6db2d56831f1593498c339ce1104944b, type: 2}
+      Name: Shadowblade Hellfury Waiting To Order 1
+      Entry: {fileID: 11400000, guid: a6c7e928a11b39a418867959182c3b22, type: 2}
       Trigger: {fileID: 11400000, guid: f918906422542da429c64f990c9c3ef1, type: 2}
       Next: end
       Weight: 1
@@ -289,7 +289,7 @@ MonoBehaviour:
     Entries: []
   - Id: 25b2590e96eb433c834a89a547fe8e46
     Name: Awaiting Consumtion
-    Position: {x: 968.60736, y: -73.366554}
+    Position: {x: 965.5805, y: 65.86968}
     HasPosition: 1
     End: 0
     Routing: 1
