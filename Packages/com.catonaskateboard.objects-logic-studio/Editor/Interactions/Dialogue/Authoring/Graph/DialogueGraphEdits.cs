@@ -41,15 +41,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return block;
         }
 
-        /// <summary>Adds an entry with a link to the first End block, if present.</summary>
+        /// <summary>Adds a trigger to a routing block or an entry to a block that shows text.</summary>
         /// <param name="tree">Dialogue tree draft.</param>
         /// <param name="block">Block receiving the row.</param>
-        /// <returns>New row ready for a trigger and an entry preset.</returns>
+        /// <returns>New row ready for a trigger and, where applicable, an entry preset.</returns>
         internal static DialogueRow AddEntry(DialogueTree tree, DialogueNode block)
         {
-            Undo.RecordObject(tree, "Add dialogue entry");
+            bool routing = block.Type == DialogueBlockType.Routing;
+            Undo.RecordObject(tree, routing ? "Add routing trigger" : "Add dialogue entry");
             DialogueNode end = block.Type == DialogueBlockType.Dialogue ? Array.Find(tree.Nodes, candidate => candidate is { End: true }) : null;
-            DialogueRow row = new DialogueRow { Id = Guid.NewGuid().ToString("N"), Name = "New Entry", Next = end?.Id ?? string.Empty };
+            DialogueRow row = new DialogueRow { Id = Guid.NewGuid().ToString("N"), Name = routing ? "New Trigger" : "New Entry",
+                Next = end?.Id ?? string.Empty };
             List<DialogueRow> entries = new List<DialogueRow>(block.Entries ?? Array.Empty<DialogueRow>()) { row };
             block.Entries = entries.ToArray();
             EditorUtility.SetDirty(tree);

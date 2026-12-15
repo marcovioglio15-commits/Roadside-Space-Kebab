@@ -51,7 +51,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Interruptions(property.FindPropertyRelative("Interruptions"), tree);
             bool weighted = !routing && property.FindPropertyRelative("Selection").enumValueIndex == (int)DialogueSelection.WeightedRandom;
             SerializedProperty entries = property.FindPropertyRelative("Entries");
-            EditorGUILayout.LabelField("Entries", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(routing ? "Triggers" : "Entries", EditorStyles.boldLabel);
             using StudioIndentScope indent = new StudioIndentScope();
             // Routing rows only need a trigger and a destination.
             for (int index = 0; index < entries.arraySize; index++)

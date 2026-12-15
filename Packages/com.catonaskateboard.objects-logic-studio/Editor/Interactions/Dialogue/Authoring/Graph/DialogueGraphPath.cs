@@ -67,6 +67,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 Vector2 b = looseEnd ? anchors[index] : to;
                 Sections[index] = DialogueGraphRoute.Find(a, b, obstacles, hints[index], out hints[index], looseEnd, looseStart);
             }
+            for (int index = 0; index < anchors.Length; index++)
+                DialogueGraphRoute.SmoothWaypoint(ref Sections[index], ref Sections[index + 1], obstacles);
             Handles = edited ? anchors : DialogueGraphRoute.AutomaticPoints(obstacles, hints[0]);
         }
 

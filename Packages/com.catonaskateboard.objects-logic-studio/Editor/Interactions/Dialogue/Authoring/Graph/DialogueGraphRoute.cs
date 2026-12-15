@@ -12,6 +12,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private const float Clearance = 14f;
         private const float NarrowClearance = 2f;
         private const float NarrowRouteCost = 64f;
+        private const float WaypointBlend = 80f;
 
         /// <summary>Stores the block corners used by the last valid detour.</summary>
         internal readonly struct Hint
@@ -101,6 +102,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Vector2 a = looseStart ? Vector2.Lerp(from, to, 0.35f) : from + Vector2.right * handle;
             Vector2 b = looseEnd ? Vector2.Lerp(from, to, 0.65f) : to - Vector2.right * handle;
             int steps = Mathf.Clamp(Mathf.CeilToInt((Vector2.Distance(from, to) + 2f * handle) / 18f), 12, 72);
+            return SampleCubic(from, a, b, to, steps);
+        }
+
+        /// <summary>Samples a cubic Bézier including both endpoints.</summary>
+        /// <param name="from">First endpoint.</param>
+        /// <param name="a">Control point for the departure direction.</param>
+        /// <param name="b">Control point for the arrival direction.</param>
+        /// <param name="to">Last endpoint.</param>
+        /// <param name="steps">Number of segments to sample.</param>
+        /// <returns>Sampled polyline.</returns>
+        private static Vector2[] SampleCubic(Vector2 from, Vector2 a, Vector2 b, Vector2 to, int steps)
+        {
             Vector2[] points = new Vector2[steps + 1];
             for (int index = 0; index <= steps; index++)
             {
@@ -271,6 +284,79 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (ClearPath(rounded, blocks, from, to))
                 return rounded;
             return ClearPath(path, blocks, from, to) ? path : Array.Empty<Vector2>();
+        }
+
+        #endregion
+
+        #region Manual Waypoints
+
+        /// <summary>Joins the curves on either side of a fixed waypoint with a shared tangent.</summary>
+        /// <param name="before">Routed section ending at the fixed point.</param>
+        /// <param name="after">Routed section starting at the fixed point.</param>
+        /// <param name="blocks">Block rectangles that the joined curves must clear.</param>
+        internal static void SmoothWaypoint(ref Vector2[] before, ref Vector2[] after, IReadOnlyList<Rect> blocks)
+        {
+            if (before.Length < 2 || after.Length < 2)
+                return;
+            Vector2 point = before[^1];
+            // Leave room for the pin or the next waypoint's own curve.
+            float reach = Mathf.Min(WaypointBlend, Mathf.Min(Length(before), Length(after)) * 0.38f);
+            for (; reach >= 1f; reach *= 0.5f)
+            {
+                int head = CutAtDistance(before, reach, -1, out Vector2 entry, out Vector2 enterDirection);
+                int tail = CutAtDistance(after, reach, 1, out Vector2 exit, out Vector2 exitDirection);
+                Vector2 incoming = (point - entry).normalized;
+                Vector2 outgoing = (exit - point).normalized;
+                Vector2 bisector = incoming + outgoing;
+                if (bisector.sqrMagnitude < 0.001f)
+                    continue;
+
+                float lead = Vector2.Distance(entry, point) * 0.36f;
+                float leave = Vector2.Distance(point, exit) * 0.36f;
+                Vector2 tangent = bisector.normalized * Mathf.Min(lead, leave);
+                Vector2[] entryCurve = SampleCubic(entry, entry + enterDirection * lead, point - tangent, point, 16);
+                Vector2[] exitCurve = SampleCubic(point, point + tangent, exit - exitDirection * leave, exit, 16);
+                if (!ClearPath(entryCurve, blocks, before[0], point) || !ClearPath(exitCurve, blocks, point, after[^1]))
+                    continue;
+
+                Vector2[] joinedBefore = new Vector2[head + 1 + entryCurve.Length];
+                Vector2[] joinedAfter = new Vector2[exitCurve.Length + after.Length - tail];
+                Array.Copy(before, joinedBefore, head + 1);
+                Array.Copy(entryCurve, 0, joinedBefore, head + 1, entryCurve.Length);
+                Array.Copy(exitCurve, joinedAfter, exitCurve.Length);
+                Array.Copy(after, tail, joinedAfter, exitCurve.Length, after.Length - tail);
+                before = joinedBefore;
+                after = joinedAfter;
+                return;
+            }
+        }
+
+        /// <summary>Finds where a waypoint curve joins the existing section.</summary>
+        /// <param name="path">Section with the waypoint at one end.</param>
+        /// <param name="distance">Distance along the section from the waypoint.</param>
+        /// <param name="step">Direction to walk from the waypoint, either forward or backward.</param>
+        /// <param name="cut">Position at the measured distance along the section.</param>
+        /// <param name="direction">Direction from the source toward the destination at the cut.</param>
+        /// <returns>Index of the first sample outside the replacement curve.</returns>
+        private static int CutAtDistance(Vector2[] path, float distance, int step, out Vector2 cut, out Vector2 direction)
+        {
+            int current = step > 0 ? 0 : path.Length - 1;
+            for (int next = current + step; next >= 0 && next < path.Length; next += step)
+            {
+                Vector2 delta = path[next] - path[current];
+                float length = delta.magnitude;
+                if (distance < length)
+                {
+                    cut = path[current] + delta * (distance / length);
+                    direction = delta * (step / length);
+                    return next;
+                }
+                distance -= length;
+                current = next;
+            }
+            cut = path[current];
+            direction = Vector2.zero;
+            return current;
         }
 
         #endregion

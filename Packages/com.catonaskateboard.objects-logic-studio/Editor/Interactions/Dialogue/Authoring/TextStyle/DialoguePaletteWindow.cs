@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 {
-    /// <summary>Edits a text color palette in its own Apply and Discard window.</summary>
+    /// <summary>Edits a text effect preset collection in its own Apply and Discard window.</summary>
     internal sealed class DialoguePaletteWindow : StudioAssetWindow
     {
         #region Properties
@@ -19,22 +19,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Window
 
-        /// <summary>Opens the selected palette for editing.</summary>
-        /// <param name="preset">Palette asset to edit.</param>
+        /// <summary>Opens the selected preset collection for editing.</summary>
+        /// <param name="preset">Collection asset to edit.</param>
         internal static void Open(DialoguePalettePreset preset)
         {
-            DialoguePaletteWindow window = GetWindow<DialoguePaletteWindow>("Text Colors");
+            DialoguePaletteWindow window = GetWindow<DialoguePaletteWindow>("Text Effect Presets");
             window.Select(preset);
             window.minSize = new Vector2(380f, 300f);
         }
 
-        /// <summary>Checks color names and values before Apply.</summary>
-        /// <param name="proposal">Palette draft to check.</param>
-        /// <param name="issue">First name or color to fix.</param>
-        /// <returns>True when this palette can be saved.</returns>
+        /// <summary>Checks effect names and values before Apply.</summary>
+        /// <param name="proposal">Collection draft to check.</param>
+        /// <param name="issue">First preset or color to fix.</param>
+        /// <returns>True when the collection can be saved.</returns>
         protected override bool Validate(ScriptableObject proposal, out string issue)
         {
-            return DialogueNamedColors.TryValidate(((DialoguePalettePreset)proposal).Colors, out issue);
+            return ((DialoguePalettePreset)proposal).TryValidate(out issue);
         }
 
         #endregion
@@ -42,7 +42,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #endregion
     }
 
-    /// <summary>Draws the editor for a text color palette.</summary>
+    /// <summary>Draws the editor for a text effect preset collection.</summary>
     [CustomEditor(typeof(DialoguePalettePreset))]
     internal sealed class DialoguePaletteEditor : UnityEditor.Editor
     {
@@ -50,17 +50,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
 
         #region Drawing
 
-        /// <summary>Opens the window from an asset and draws the color list on its draft.</summary>
+        /// <summary>Opens the window from an asset and draws its effect categories on the draft.</summary>
         public override void OnInspectorGUI()
         {
             if (EditorUtility.IsPersistent(target))
             {
-                if (StudioButton.Draw(new GUIContent("Open Palette", "Edit this palette in its own window.")))
+                if (StudioButton.Draw(new GUIContent("Open Presets", "Edit this collection in its own window.")))
                     DialoguePaletteWindow.Open((DialoguePalettePreset)target);
                 return;
             }
             serializedObject.Update();
-            DialoguePaletteControls.Rows(serializedObject.FindProperty("Colors"));
+            DialoguePaletteControls.Rows(serializedObject.FindProperty("Colors"), serializedObject.FindProperty("Presets"));
             serializedObject.ApplyModifiedProperties();
         }
 

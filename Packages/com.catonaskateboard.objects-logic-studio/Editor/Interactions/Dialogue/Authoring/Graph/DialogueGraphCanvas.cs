@@ -493,7 +493,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     ? "Connect to a return block, or leave empty to resume the interrupted block."
                     : "Drag to the next block's input, or click this pin and then the block header.", false, readOnly);
             }
-            if (!readOnly && GUI.Button(viewport.ToScreen(new Rect(rect.x + 24f, rect.yMax - 30f, rect.width - 36f, 24f)), new GUIContent("+ Add Entry", "Add a row to this block."), EditorStyles.miniButton))
+            GUIContent add = block.Type == DialogueBlockType.Routing
+                ? new GUIContent("+ Add Trigger", "Add a trigger and destination to this routing block.")
+                : new GUIContent("+ Add Entry", "Add a dialogue entry to this block.");
+            if (!readOnly && GUI.Button(viewport.ToScreen(new Rect(rect.x + 24f, rect.yMax - 30f, rect.width - 36f, 24f)), add, EditorStyles.miniButton))
             {
                 Selected = block.Id;
                 SelectedRow = DialogueGraphEdits.AddEntry(tree, block).Id;
