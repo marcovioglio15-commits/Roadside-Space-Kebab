@@ -50,6 +50,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal float Elapsed => playing ? Time.time - started + offset : frozen;
         /// <summary>Number of visible letters and punctuation marks shown so far. The voice uses this count.</summary>
         internal int PrintedCharacters { get; private set; }
+        /// <summary>True when the page types a span or waits before revealing text.</summary>
+        internal bool HasTimedReveal { get; private set; }
         /// <summary>True while playback still has characters to show.</summary>
         internal bool IsRevealing => playing && revealed < count;
 
@@ -102,6 +104,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             text = null;
             playing = false;
             PrintedCharacters = revealed = count = 0;
+            HasTimedReveal = false;
         }
 
         /// <summary>Shows all remaining letters and finishes their drop animation.</summary>
@@ -155,10 +158,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Array.Copy(mesh.vertices, vertices[material], mesh.vertices.Length);
                 Array.Copy(mesh.colors32, colors[material], mesh.colors32.Length);
             }
-            float time = 0f;
+            float time = settings.Pause ? settings.PauseDuration : 0f;
             rotation.Apply(info, document, vertices);
             int previousSource = 0;
             motion = false;
+            HasTimedReveal = false;
             revealEnd = arrivalEnd = 0f;
             // Use each TextMeshPro character's source index to find its tags.
             for (int index = 0; index < count; index++)
@@ -166,27 +170,30 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 TMP_CharacterInfo character = info.characterInfo[index];
                 int source = character.index;
                 DialogueGlyphStyle style = document.Styles[source];
-                // Include pauses that fell inside rich-text markup before this letter.
-                if (settings.Typewriter)
-                    for (int marker = previousSource; marker <= source; marker++)
-                        time += document.Styles[marker].Pause;
+                // Include pause tokens that fell inside rich-text markup before this letter.
+                for (int marker = previousSource; marker <= source; marker++)
+                {
+                    DialogueGlyphStyle markerStyle = document.Styles[marker];
+                    time += markerStyle.Pause + (style.Typewriter ? markerStyle.TypingPause : 0f);
+                }
                 previousSource = source + 1;
                 Glyph glyph = new Glyph { Style = style, Material = character.materialReferenceIndex, Vertex = character.vertexIndex,
                     Visible = character.isVisible, Character = character.elementType == TMP_TextElementType.Character,
-                    Time = settings.Typewriter ? time : 0f, Height = Mathf.Max(0.001f, character.ascender - character.descender) };
+                    Time = time, Height = Mathf.Max(0.001f, character.ascender - character.descender) };
                 glyphs[index] = glyph;
+                HasTimedReveal |= style.Typewriter || time > 0f;
                 revealEnd = glyph.Time;
                 if (glyph.Visible)
                 {
-                    motion |= style.Shake || style.Wave || style.Rainbow;
-                    if (style.Slam)
-                        arrivalEnd = Mathf.Max(arrivalEnd, glyph.Time + settings.SlamDuration);
+                    motion |= style.Shake != null || style.Wave != null || style.Rainbow != null;
+                    if (style.Slam != null)
+                        arrivalEnd = Mathf.Max(arrivalEnd, glyph.Time + style.Slam.SlamDuration);
                 }
-                if (settings.Typewriter)
+                if (style.Typewriter)
                 {
                     time += 1f / style.Speed;
                     if (character.character is '.' or ',' or '!' or '?' or ':' or ';')
-                        time += settings.PunctuationPause;
+                        time += style.PunctuationPause;
                 }
             }
         }
@@ -228,21 +235,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Vector3 center = (vertices[glyph.Material][glyph.Vertex] + vertices[glyph.Material][glyph.Vertex + 2]) * 0.5f;
                 Vector3 displacement = Vector3.zero;
                 float scale = 1f;
-                if (glyph.Style.Slam)
+                if (glyph.Style.Slam is DialogueTextEffectValues slam)
                 {
-                    float progress = Mathf.Clamp01((elapsed - glyph.Time) / settings.SlamDuration);
+                    float progress = Mathf.Clamp01((elapsed - glyph.Time) / slam.SlamDuration);
                     float remaining = (1f - progress) * (1f - progress) * (1f - progress);
-                    scale += (settings.SlamScale - 1f) * remaining - Mathf.Sin(progress * Mathf.PI) * 0.12f;
-                    displacement.y += glyph.Height * settings.SlamHeight * remaining;
+                    scale += (slam.SlamScale - 1f) * remaining - Mathf.Sin(progress * Mathf.PI) * slam.SlamOvershoot;
+                    displacement.y += glyph.Height * slam.SlamHeight * remaining;
                 }
-                if (glyph.Style.Shake)
+                if (glyph.Style.Shake is DialogueTextEffectValues shake)
                 {
-                    float phase = Mathf.Floor(elapsed * settings.ShakeRate) + index * 31f;
-                    displacement += new Vector3(Noise(phase), Noise(phase + 37f)) * (glyph.Height * settings.ShakeAmount);
+                    float phase = Mathf.Floor(elapsed * shake.ShakeRate) + index * 31f;
+                    displacement += new Vector3(Noise(phase), Noise(phase + 37f)) * (glyph.Height * shake.ShakeAmount);
                 }
-                if (glyph.Style.Wave)
-                    displacement.y += Mathf.Sin(elapsed * settings.WaveRate * Mathf.PI * 2f + index * 0.55f) * glyph.Height * settings.WaveAmount;
-                Color tint = glyph.Style.Rainbow ? Color.HSVToRGB(Mathf.Repeat(elapsed * settings.RainbowRate + index * 0.025f, 1f), 0.75f, 1f)
+                if (glyph.Style.Wave is DialogueTextEffectValues wave)
+                    displacement.y += Mathf.Sin(elapsed * wave.WaveRate * Mathf.PI * 2f + index * wave.WaveSpacing) * glyph.Height * wave.WaveAmount;
+                DialogueTextEffectValues rainbow = glyph.Style.Rainbow;
+                bool colored = glyph.Style.Colored || rainbow != null;
+                Color32 tint = rainbow != null
+                    ? Color.HSVToRGB(Mathf.Repeat(rainbow.RainbowHue + elapsed * rainbow.RainbowRate + index * rainbow.RainbowSpacing, 1f),
+                        rainbow.RainbowSaturation, rainbow.RainbowBrightness)
                     : glyph.Style.Color;
                 // Hide unrevealed letters by setting their opacity to zero.
                 for (int corner = 0; corner < 4; corner++)
@@ -250,8 +261,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     int vertex = glyph.Vertex + corner;
                     mesh.vertices[vertex] = center + (vertices[glyph.Material][vertex] - center) * scale + displacement;
                     Color32 original = colors[glyph.Material][vertex];
-                    Color32 color = glyph.Style.Colored || glyph.Style.Rainbow ? (Color32)tint : original;
-                    color.a = elapsed < glyph.Time ? (byte)0 : glyph.Style.Colored || glyph.Style.Rainbow
+                    Color32 color = colored ? tint : original;
+                    color.a = elapsed < glyph.Time ? (byte)0 : colored
                         ? (byte)(original.a * color.a / 255) : original.a;
                     mesh.colors32[vertex] = color;
                 }

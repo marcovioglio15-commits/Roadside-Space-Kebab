@@ -5,53 +5,32 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 {
     /// <summary>Sets typing, color and letter effects for the pages of one entry.</summary>
     [Serializable]
-    public sealed class DialogueTextSettings
+    public sealed class DialogueTextSettings : DialogueTextEffectValues
     {
         #region Fields
 
-        [Header("Text Reveal")]
         [Tooltip("Show one letter at a time. Press once to finish typing, then again to advance.")]
         public bool Typewriter;
-        [Tooltip("Letters per game second. Speed tags can change the pace within a page.")]
-        [Range(1f, 120f)]
-        public float LettersPerSecond = 35f;
-        [Tooltip("Extra seconds to wait after punctuation.")]
-        [Range(0f, 1f)]
-        public float PunctuationPause = 0.12f;
-        [Header("Letter Arrival")]
-        [Tooltip("Drop every letter into place. Slam tags can also apply the effect to selected words.")]
+        [Tooltip("Drop every letter into place.")]
         public bool Slam;
-        [Tooltip("Size of a falling letter before it lands. One is normal size.")]
-        [Range(1f, 5f)]
-        public float SlamScale = 2.5f;
-        [Tooltip("How high the fall starts, in letter heights.")]
-        [Range(0f, 3f)]
-        public float SlamHeight = 0.75f;
-        [Tooltip("Game seconds for each letter to fall into place.")]
-        [Range(0.01f, 1f)]
-        public float SlamDuration = 0.15f;
-        [Header("Word Effects")]
-        [Tooltip("How far letters shake, as a fraction of their height.")]
-        [Range(0f, 0.5f)]
-        public float ShakeAmount = 0.07f;
-        [Tooltip("Shake steps per game second.")]
-        [Range(1f, 60f)]
-        public float ShakeRate = 20f;
-        [Tooltip("How far letters wave, as a fraction of their height.")]
-        [Range(0f, 0.5f)]
-        public float WaveAmount = 0.1f;
-        [Tooltip("Wave cycles per game second.")]
-        [Range(0.1f, 12f)]
-        public float WaveRate = 2f;
-        [Tooltip("Rainbow color cycles per game second.")]
-        [Range(0.1f, 5f)]
-        public float RainbowRate = 0.4f;
-        [Tooltip("Counterclockwise angle used when a rotate tag has no angle of its own.")]
-        [Range(-180f, 180f)]
-        public float RotationDegrees = 15f;
-        [Header("Text Colors")]
-        [Tooltip("Named colors available to tags on each page of this entry.")]
+        [Tooltip("Shake all letters on the entry's pages.")]
+        public bool Shake;
+        [Tooltip("Move all letters in a wave.")]
+        public bool Wave;
+        [Tooltip("Cycle the colors of all letters.")]
+        public bool Rainbow;
+        [Tooltip("Rotate the text on each line by the selected angle.")]
+        public bool Rotation;
+        [Tooltip("Wait once before the first letter of each page, even when Typewriter is off.")]
+        public bool Pause;
+        [Tooltip("Apply the selected color to the whole entry. A local color or rainbow token can change it.")]
+        public bool Tint;
+        [Tooltip("Default text color and opacity for the entry.")]
+        public Color DefaultColor = Color.white;
+        [Tooltip("Named colors available to color tokens on each page.")]
         public DialogueNamedColor[] Colors = Array.Empty<DialogueNamedColor>();
+        [Tooltip("Named effect settings available to text tokens on each page.")]
+        public DialogueTextPresets Presets = new DialogueTextPresets();
 
         #endregion
 
@@ -59,25 +38,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Validation
 
-        /// <summary>Checks typing speed, effect amounts and the palette before text is parsed.</summary>
-        /// <param name="warning">First text effect or palette entry to fix.</param>
-        /// <returns>True if the text effects and named colors can be used.</returns>
+        /// <summary>Checks entry defaults and named token presets before the pages are parsed.</summary>
+        /// <param name="warning">First default or preset to fix.</param>
+        /// <returns>True when all effect values can be used.</returns>
         public bool TryValidate(out string warning)
         {
-            // Text tags can use these values on any page in the entry.
-            warning = "Use finite text effect values, positive speeds, and a slam scale of at least one.";
-            if (!InteractionValues.Positive(LettersPerSecond) || !float.IsFinite(PunctuationPause) || PunctuationPause < 0f
-                || !float.IsFinite(SlamScale) || SlamScale < 1f || !float.IsFinite(SlamHeight) || SlamHeight < 0f
-                || !InteractionValues.Positive(SlamDuration) || !float.IsFinite(ShakeAmount) || ShakeAmount < 0f
-                || !InteractionValues.Positive(ShakeRate) || !float.IsFinite(WaveAmount) || WaveAmount < 0f
-                || !InteractionValues.Positive(WaveRate) || !InteractionValues.Positive(RainbowRate))
-                return false;
-            if (!float.IsFinite(RotationDegrees) || RotationDegrees < -180f || RotationDegrees > 180f)
+            // A bare token may read defaults even when its effect is off for the entry.
+            foreach (DialogueTextEffect effect in DialogueTextPresets.Categories)
+                if (!TryValidate(effect, out warning))
+                    return false;
+            if (!DialogueNamedColors.ValidColor(DefaultColor))
             {
-                warning = "Rotation Degrees must be finite and between -180 and 180.";
+                warning = "Default Color channels must be finite and between zero and one.";
                 return false;
             }
-            return DialogueNamedColors.TryValidate(Colors, out warning);
+            return DialogueNamedColors.TryValidate(Colors, out warning) && (Presets == null || Presets.TryValidate(out warning));
         }
 
         #endregion

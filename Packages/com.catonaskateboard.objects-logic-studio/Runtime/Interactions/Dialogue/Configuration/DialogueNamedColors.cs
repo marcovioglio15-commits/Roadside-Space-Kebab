@@ -38,7 +38,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when the palette can be used by color tokens.</returns>
         public static bool TryValidate(DialogueNamedColor[] colors, out string warning)
         {
-            warning = "Text Colors must contain a valid color list.";
+            warning = "Text Effect Presets must contain a valid color list.";
             if (colors == null)
                 return false;
             HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -46,11 +46,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (DialogueNamedColor color in colors)
             {
                 warning = "Text colors need unique names without outer spaces, brackets, slashes or equals signs.";
-                if (string.IsNullOrWhiteSpace(color.Name) || color.Name != color.Name.Trim()
-                    || color.Name.IndexOfAny(delimiters) >= 0 || !names.Add(color.Name))
+                if (!ValidName(color.Name) || !names.Add(color.Name))
                     return false;
                 warning = color.Name + ": color channels must be finite and between zero and one.";
-                if (!Channel(color.Color.r) || !Channel(color.Color.g) || !Channel(color.Color.b) || !Channel(color.Color.a))
+                if (!ValidColor(color.Color))
                     return false;
             }
             warning = string.Empty;
@@ -60,10 +59,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Checks a color channel before it is written to a text tag.</summary>
         /// <param name="value">Color or opacity channel.</param>
         /// <returns>True for finite values between zero and one.</returns>
-        private static bool Channel(float value)
+        internal static bool Channel(float value)
         {
             return float.IsFinite(value) && value >= 0f && value <= 1f;
         }
+
+        /// <summary>Checks that a named preset can be written inside a text token.</summary>
+        /// <param name="name">Name stored on the preset.</param>
+        /// <returns>True for nonempty names without delimiters or outer spaces.</returns>
+        internal static bool ValidName(string name) =>
+            !string.IsNullOrWhiteSpace(name) && name == name.Trim() && name.IndexOfAny(delimiters) < 0;
+
+        /// <summary>Checks all four channels used to tint the text.</summary>
+        /// <param name="color">Tint and opacity to check.</param>
+        /// <returns>True when each channel can be sent to the mesh.</returns>
+        internal static bool ValidColor(Color color) => Channel(color.r) && Channel(color.g) && Channel(color.b) && Channel(color.a);
 
         #endregion
 

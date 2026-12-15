@@ -372,7 +372,7 @@ MonoBehaviour:
       Route:
         Edited: 1
         Points:
-        - {x: 2095.7625, y: 54.324127}
+        - {x: 2061.4387, y: 49.239132}
         - {x: 2496.6042, y: -8.192589}
       OutputPin:
         Enabled: 0
@@ -446,7 +446,7 @@ MonoBehaviour:
       Route:
         Edited: 1
         Points:
-        - {x: 2215.7844, y: -454.99496}
+        - {x: 2231.1746, y: -459.61218}
         - {x: 2531.8804, y: -278.09982}
       OutputPin:
         Enabled: 0
@@ -607,7 +607,7 @@ MonoBehaviour:
       Weight: 1
   - Id: 86861a94893048199b8d5df41fe070c9
     Name: Sauced Interruption - Resume
-    Position: {x: 1342.9612, y: -288.9876}
+    Position: {x: 1342.9612, y: -290.01483}
     HasPosition: 1
     End: 0
     Type: 2

@@ -5,14 +5,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     /// <summary>Stores the effects active at one character in the page text.</summary>
     internal struct DialogueGlyphStyle
     {
-        internal bool Shake;
-        internal bool Wave;
-        internal bool Slam;
-        internal bool Rainbow;
+        internal DialogueTextEffectValues Shake;
+        internal DialogueTextEffectValues Wave;
+        internal DialogueTextEffectValues Slam;
+        internal DialogueTextEffectValues Rainbow;
+        internal bool RainbowTagged;
         internal bool Colored;
         internal Color Color;
+        internal bool Typewriter;
         internal float Speed;
+        internal float PunctuationPause;
         internal float Pause;
+        internal float TypingPause;
         internal float Rotation;
         internal int RotationGroup;
     }

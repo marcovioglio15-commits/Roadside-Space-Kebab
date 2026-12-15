@@ -95,7 +95,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Fade(1f, transition.FadeIn);
             textRun.Begin(body, line, effects, elapsed);
             // Count already visible letters without requesting their voices again.
-            dialogue.ResetCharacterVoice(elapsed > 0f || !effects.Typewriter ? textRun.PrintedCharacters : 0);
+            dialogue.ResetCharacterVoice(elapsed > 0f || !textRun.HasTimedReveal ? textRun.PrintedCharacters : 0);
             if (speaker != null)
             {
                 speaker.text = line.Speaker;
