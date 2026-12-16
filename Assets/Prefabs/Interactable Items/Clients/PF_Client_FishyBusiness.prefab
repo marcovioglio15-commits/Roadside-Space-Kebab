@@ -333,6 +333,7 @@ MonoBehaviour:
   completionBindings: []
   drawGizmos: 1
   settings:
+    RangeMode: 1
     Distance: 3
     ExitDistance: 4
     Priority: 0
@@ -347,6 +348,8 @@ MonoBehaviour:
     Interruption: 2
     ReplayOnReturn: 1
     ReplayOnInput: 1
+    AllowSelfInterruption: 0
+    InterruptionCooldown: 0
     Audio:
       Voice: 3
       Mode: 1

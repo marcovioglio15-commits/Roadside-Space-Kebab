@@ -53,7 +53,7 @@ MonoBehaviour:
       CompletionSteps:
       - Block: correct
         Entry: 
-      - Block: wrong
+      - Block: 6c6e3eb6df3046b08cbef035028ec714
         Entry: 
       RequireAll: 0
       ArrivalDialogueEnabled: 0

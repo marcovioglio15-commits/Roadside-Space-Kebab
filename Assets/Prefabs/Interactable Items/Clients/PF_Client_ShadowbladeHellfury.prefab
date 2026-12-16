@@ -243,6 +243,7 @@ MonoBehaviour:
   completionBindings: []
   drawGizmos: 1
   settings:
+    RangeMode: 1
     Distance: 3
     ExitDistance: 4
     Priority: 0
