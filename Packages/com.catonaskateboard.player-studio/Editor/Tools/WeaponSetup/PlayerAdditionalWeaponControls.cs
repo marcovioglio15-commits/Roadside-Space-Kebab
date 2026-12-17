@@ -24,6 +24,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 return;
             StudioInputActionMenu.Draw(data, entry.FindPropertyRelative("SwitchWeapon").propertyPath,
                 "PlayerStudio.SwitchAdditional", PlayerAdditionalTool.SupportsSwitch);
+            EditorGUILayout.PropertyField(entry.FindPropertyRelative("Capacity"));
             SerializedProperty fixedSlots = entry.FindPropertyRelative("FixedSlots");
             EditorGUILayout.PropertyField(fixedSlots);
             // Fixed slots use explicit parked positions. The other layout spaces them by radius.
@@ -38,10 +39,7 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                     PlayerToolFields.Vector(slots.GetArrayElementAtIndex(index), -2f, 2f);
             }
             else
-            {
-                EditorGUILayout.PropertyField(entry.FindPropertyRelative("Capacity"));
                 EditorGUILayout.PropertyField(entry.FindPropertyRelative("Radius"));
-            }
             // Smoothing adds a response speed and a limit on how far rotation can lag.
             EditorGUILayout.PropertyField(entry.FindPropertyRelative("SwitchDuration"));
             SerializedProperty smoothing = entry.FindPropertyRelative("SmoothRotation");

@@ -365,8 +365,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal bool Begin(HoverObserver observer, Transform source = null, float duration = 0f)
         {
             // A second object can enter only if the active weapon wheel accepts it.
-            if (!Available(InteractionChannels.Grab) || IsHeld || observer == null || observer.Player == null || observer.View == null
-                || observer.HeldObject is ObjectGrab occupied && !occupied.CanRack(gameObject))
+            if (!Available(InteractionChannels.Grab) || IsHeld || observer == null || observer.Player == null || observer.View == null)
+                return false;
+            ObjectGrab occupied = observer.HeldObject;
+            if (occupied != null && !occupied.CanRack(this))
                 return false;
             if (!ValidateBody(gameObject, out string warning))
             {
@@ -422,6 +424,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // Start listeners can release the object while the weapon equips or Grab signals.
             if (!IsHeld)
                 return false;
+            if (occupied != null && carryTools == null)
+            {
+                Cancel();
+                return false;
+            }
             Signal(InteractionMoment.Started);
             if (IsHeld && pickupDuration <= 0f && (weapon == null || !weapon.UsesRackClearance))
                 Follow();
@@ -429,11 +436,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
         /// <summary>Asks the active weapon wheel whether it can carry a second object.</summary>
-        /// <param name="candidate">Object that wants another weapon slot.</param>
+        /// <param name="candidate">Active pickup that wants another weapon slot.</param>
         /// <returns>True if its weapon is available and the player can add it.</returns>
-        internal bool CanRack(GameObject candidate) => carryTools != null && candidate != null
-            && candidate.TryGetComponent(out ObjectTemporaryWeapon next) && next.isActiveAndEnabled
-            && next.Available(InteractionChannels.Continuous, next.Settings.Tool) && carryTools.CanAddAdditionalWeapon(next.Settings.Tool);
+        internal bool CanRack(ObjectGrab candidate) => carryTools != null && candidate.TryGetComponent(out ObjectTemporaryWeapon next)
+            && HasWeaponSlot(next) && next.Available(InteractionChannels.Continuous, next.Settings.Tool);
+
+        /// <summary>Checks the active wheel against a weapon from live, prefab or stored supply.</summary>
+        /// <param name="candidate">Weapon whose tool defines its wheel.</param>
+        /// <returns>True when the same wheel has space for this tool.</returns>
+        internal bool HasWeaponSlot(ObjectTemporaryWeapon candidate) => carryTools != null && candidate != null
+            && candidate.Settings?.Tool != null && carryTools.CanAddAdditionalWeapon(candidate.Settings.Tool);
 
         /// <summary>Connects a Temporary Weapon card to the current player's Tools component.</summary>
         /// <param name="observer">Observer that supplied the player for this pickup.</param>

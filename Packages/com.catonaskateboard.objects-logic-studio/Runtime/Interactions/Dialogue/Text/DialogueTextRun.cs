@@ -13,8 +13,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private struct Glyph
         {
             internal DialogueGlyphStyle Style;
+            internal DialogueGlyphSubstitution.Slot Substitution;
             internal int Material;
             internal int Vertex;
+            internal int Layer;
             internal float Time;
             internal float Height;
             internal bool Visible;
@@ -26,7 +28,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region State
 
         private TMP_Text text;
+        private readonly Func<double> clock;
         private readonly DialogueRotationLayout rotation = new DialogueRotationLayout();
+        private readonly DialogueGlyphLayers layers = new DialogueGlyphLayers();
+        private readonly DialogueGlyphSubstitution substitution = new DialogueGlyphSubstitution();
         private DialogueTextDocument document;
         private DialogueTextSettings settings;
         private Glyph[] glyphs = Array.Empty<Glyph>();
@@ -34,11 +39,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private Color32[][] colors = Array.Empty<Color32[]>();
         private int count;
         private int revealed;
-        private float started;
+        private double started;
         private float offset;
         private float frozen;
         private float revealEnd;
         private float arrivalEnd;
+        private float sampledElapsed;
         private bool motion;
         private bool playing;
 
@@ -47,7 +53,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Properties
 
         /// <summary>Elapsed game time for this page, including any saved time from before an interruption.</summary>
-        internal float Elapsed => playing ? Time.time - started + offset : frozen;
+        internal float Elapsed => playing ? (float)(Now - started) + offset : frozen;
+        private double Now => clock == null ? Time.timeAsDouble : clock();
+        /// <summary>Whether the page still has effects that change over time.</summary>
+        internal bool IsAnimating => playing && (motion || sampledElapsed < Mathf.Max(revealEnd, arrivalEnd));
         /// <summary>Number of visible letters and punctuation marks shown so far. The voice uses this count.</summary>
         internal int PrintedCharacters { get; private set; }
         /// <summary>True when the page types a span or waits before revealing text.</summary>
@@ -61,32 +70,38 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Ownership
 
+        /// <summary>Creates a page player using game time or an editor preview clock.</summary>
+        /// <param name="clock">Optional time source in seconds. Null uses scaled game time.</param>
+        internal DialogueTextRun(Func<double> clock = null)
+        {
+            this.clock = clock;
+        }
+
         /// <summary>Parses and lays out a page, then starts or resumes its reveal.</summary>
         /// <param name="target">TextMeshPro object that shows the page.</param>
         /// <param name="line">Page text with any effect tags.</param>
         /// <param name="configuration">Typing and effect settings from the entry.</param>
         /// <param name="elapsed">Saved game time for a resumed page, or zero for a fresh page.</param>
-        internal void Begin(TMP_Text target, DialogueLine line, DialogueTextSettings configuration, float elapsed)
+        /// <param name="warning">First invalid token, or an empty string on success.</param>
+        /// <returns>True when the page is ready to display.</returns>
+        internal bool TryBegin(TMP_Text target, DialogueLine line, DialogueTextSettings configuration, float elapsed, out string warning)
         {
             Stop();
-            if (!DialogueTextParser.TryParse(line.Text, configuration, out document, out string warning))
-            {
-                Debug.LogWarning(warning, target);
-                return;
-            }
+            if (!DialogueTextParser.TryParse(line.Text, configuration, out document, out warning))
+                return false;
             text = target;
             settings = configuration;
-            started = Time.time;
+            started = Now;
             offset = elapsed;
             playing = true;
             text.text = document.Text;
             text.maxVisibleCharacters = int.MaxValue;
             // Lay out all the text once so words stay put as letters appear.
             text.ForceMeshUpdate(true, true);
-            Capture(text.textInfo);
+            bool uploadLayers = Capture(text.textInfo);
             text.OnPreRenderText += Regenerated;
-            Apply(Elapsed);
-            Upload();
+            Upload(Apply(Elapsed), uploadLayers);
+            return true;
         }
 
         /// <summary>Freezes typing and effects so the page can resume from the same time.</summary>
@@ -100,9 +115,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void Stop()
         {
             if (text != null)
+            {
                 text.OnPreRenderText -= Regenerated;
+                layers.Restore(text.textInfo);
+            }
             text = null;
             playing = false;
+            substitution.Reset();
             PrintedCharacters = revealed = count = 0;
             HasTimedReveal = false;
         }
@@ -116,8 +135,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (text == null || elapsed >= end)
                 return false;
             offset += end - elapsed;
-            Apply(Elapsed);
-            Upload();
+            Upload(Apply(Elapsed));
             return true;
         }
 
@@ -135,7 +153,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Saves the base mesh and works out when each character should appear.</summary>
         /// <param name="info">Full TextMeshPro layout before letter effects.</param>
-        private void Capture(TMP_TextInfo info)
+        /// <returns>True when the page added atlas coordinates for echo or halo geometry.</returns>
+        private bool Capture(TMP_TextInfo info)
         {
             count = info.characterCount;
             PrintedCharacters = revealed = 0;
@@ -150,16 +169,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             for (int material = 0; material < info.materialCount; material++)
             {
                 TMP_MeshInfo mesh = info.meshInfo[material];
-                if (vertices[material] == null || vertices[material].Length < mesh.vertices.Length)
+                if (vertices[material] == null || vertices[material].Length < mesh.vertexCount)
                 {
-                    vertices[material] = new Vector3[mesh.vertices.Length];
-                    colors[material] = new Color32[mesh.colors32.Length];
+                    vertices[material] = new Vector3[mesh.vertexCount];
+                    colors[material] = new Color32[mesh.vertexCount];
                 }
-                Array.Copy(mesh.vertices, vertices[material], mesh.vertices.Length);
-                Array.Copy(mesh.colors32, colors[material], mesh.colors32.Length);
+                Array.Copy(mesh.vertices, vertices[material], mesh.vertexCount);
+                Array.Copy(mesh.colors32, colors[material], mesh.vertexCount);
             }
             float time = settings.Pause ? settings.PauseDuration : 0f;
             rotation.Apply(info, document, vertices);
+            layers.Begin(info);
             int previousSource = 0;
             motion = false;
             HasTimedReveal = false;
@@ -179,13 +199,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 previousSource = source + 1;
                 Glyph glyph = new Glyph { Style = style, Material = character.materialReferenceIndex, Vertex = character.vertexIndex,
                     Visible = character.isVisible, Character = character.elementType == TMP_TextElementType.Character,
-                    Time = time, Height = Mathf.Max(0.001f, character.ascender - character.descender) };
+                    Time = time, Height = Mathf.Max(0.001f, character.ascender - character.descender), Layer = -1 };
+                if (glyph.Visible && glyph.Character)
+                {
+                    glyph.Layer = layers.Reserve(glyph.Material, HasEcho(style), HasHalo(style));
+                    if (style.Glitch is { GlitchAmount: > 0f })
+                        glyph.Substitution = substitution.Capture(character, info.meshInfo[glyph.Material]);
+                }
                 glyphs[index] = glyph;
                 HasTimedReveal |= style.Typewriter || time > 0f;
                 revealEnd = glyph.Time;
                 if (glyph.Visible)
                 {
-                    motion |= style.Shake != null || style.Wave != null || style.Rainbow != null;
+                    motion |= style.Shake != null || style.Wave != null || style.Rainbow != null || style.Jumpy != null
+                        || glyph.Substitution.Choices != null || style.Ghost != null || style.Crawl != null || glyph.Layer >= 0 && HasEcho(style);
                     if (style.Slam != null)
                         arrivalEnd = Mathf.Max(arrivalEnd, glyph.Time + style.Slam.SlamDuration);
                 }
@@ -196,6 +223,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         time += style.PunctuationPause;
                 }
             }
+            if (!layers.Prepare(info))
+                return false;
+            for (int index = 0; index < count; index++)
+            {
+                Glyph glyph = glyphs[index];
+                if (glyph.Layer >= 0)
+                    DialogueGlyphLayers.CopyUvs(info.meshInfo[glyph.Material], glyph.Vertex, glyph.Layer, HasEcho(glyph.Style), HasHalo(glyph.Style));
+            }
+            return true;
         }
 
         #endregion
@@ -203,21 +239,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         #region Animation
 
         /// <summary>Updates the mesh while typing, letter drops or moving effects are active.</summary>
-        internal void Tick()
+        /// <param name="delta">Seconds since the previous frame on the selected clock.</param>
+        internal void Tick(float delta)
         {
-            if (!playing || text == null || Time.deltaTime <= 0f)
+            if (!IsAnimating || text == null || delta <= 0f)
                 return;
-            float elapsed = Elapsed;
-            if (!motion && elapsed > Mathf.Max(revealEnd, arrivalEnd) + Time.deltaTime)
-                return;
-            Apply(elapsed);
-            Upload();
+            Upload(Apply(Elapsed));
         }
 
-        /// <summary>Applies this frame's visibility, motion and color to each visible glyph.</summary>
+        /// <summary>Applies this frame's visibility, motion, color and atlas substitutions to each visible glyph.</summary>
         /// <param name="elapsed">Current game time elapsed on the page.</param>
-        private void Apply(float elapsed)
+        /// <returns>True when a glitch flash changed atlas coordinates.</returns>
+        private bool Apply(float elapsed)
         {
+            sampledElapsed = elapsed;
+            bool atlasChanged = false;
             // Count each newly revealed character once for the voice.
             while (revealed < count && elapsed >= glyphs[revealed].Time)
             {
@@ -228,7 +264,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             // Start each glyph from its saved mesh to avoid accumulating changes.
             for (int index = 0; index < count; index++)
             {
-                Glyph glyph = glyphs[index];
+                ref Glyph glyph = ref glyphs[index];
                 if (!glyph.Visible)
                     continue;
                 TMP_MeshInfo mesh = text.textInfo.meshInfo[glyph.Material];
@@ -249,38 +285,115 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
                 if (glyph.Style.Wave is DialogueTextEffectValues wave)
                     displacement.y += Mathf.Sin(elapsed * wave.WaveRate * Mathf.PI * 2f + index * wave.WaveSpacing) * glyph.Height * wave.WaveAmount;
+                float shear = ApplyMotion(glyph, index, elapsed, ref displacement);
                 DialogueTextEffectValues rainbow = glyph.Style.Rainbow;
                 bool colored = glyph.Style.Colored || rainbow != null;
                 Color32 tint = rainbow != null
                     ? Color.HSVToRGB(Mathf.Repeat(rainbow.RainbowHue + elapsed * rainbow.RainbowRate + index * rainbow.RainbowSpacing, 1f),
                         rainbow.RainbowSaturation, rainbow.RainbowBrightness)
                     : glyph.Style.Color;
-                // Hide unrevealed letters by setting their opacity to zero.
+                // Hide unrevealed letters and inherit the page color's opacity before the ghost fade.
+                bool visible = elapsed >= glyph.Time;
+                float opacity = visible ? GhostOpacity(glyph.Style.Ghost, index, elapsed) : 0f;
+                if (visible && DialogueGlyphSubstitution.Apply(ref glyph.Substitution, mesh, glyph.Vertex, glyph.Style.Glitch, index, elapsed))
+                {
+                    atlasChanged = true;
+                    if (glyph.Layer >= 0)
+                        DialogueGlyphLayers.CopyUvs(mesh, glyph.Vertex, glyph.Layer, HasEcho(glyph.Style), HasHalo(glyph.Style));
+                }
                 for (int corner = 0; corner < 4; corner++)
                 {
                     int vertex = glyph.Vertex + corner;
-                    mesh.vertices[vertex] = center + (vertices[glyph.Material][vertex] - center) * scale + displacement;
+                    Vector3 position = center + (vertices[glyph.Material][vertex] - center) * scale + displacement;
+                    position.x += corner is 1 or 2 ? shear : -shear;
+                    mesh.vertices[vertex] = position;
                     Color32 original = colors[glyph.Material][vertex];
                     Color32 color = colored ? tint : original;
-                    color.a = elapsed < glyph.Time ? (byte)0 : colored
-                        ? (byte)(original.a * color.a / 255) : original.a;
+                    color.a = (byte)((colored ? original.a * color.a / 255 : original.a) * opacity);
                     mesh.colors32[vertex] = color;
                 }
+                if (glyph.Layer >= 0)
+                    DrawLayers(mesh, glyph, elapsed);
             }
+            return atlasChanged;
         }
 
-        /// <summary>Produces a repeatable shake offset without using gameplay randomness.</summary>
-        /// <param name="phase">Shake step for this letter.</param>
+        /// <summary>Adds jumps and the traveling crawl to the letter's motion.</summary>
+        /// <param name="glyph">Letter and its active effect settings.</param>
+        /// <param name="index">Letter position within the page.</param>
+        /// <param name="elapsed">Game time elapsed on the page.</param>
+        /// <param name="displacement">Current offset to extend.</param>
+        /// <returns>Horizontal shear for the corners of the letter.</returns>
+        private static float ApplyMotion(in Glyph glyph, int index, float elapsed, ref Vector3 displacement)
+        {
+            float shear = 0f;
+            if (glyph.Style.Jumpy is DialogueTextEffectValues jump)
+            {
+                float hop = Mathf.Clamp01(Mathf.Repeat(elapsed * jump.JumpRate, 1f) * 1.8f);
+                displacement.y += 4f * hop * (1f - hop) * glyph.Height * jump.JumpHeight;
+            }
+            if (glyph.Style.Crawl is DialogueTextEffectValues crawl)
+            {
+                float phase = (elapsed * crawl.CrawlRate - index * 0.19f) * Mathf.PI * 2f;
+                float amount = glyph.Height * crawl.CrawlAmount;
+                displacement.y -= Mathf.Max(0f, Mathf.Sin(phase)) * amount;
+                displacement.x += Mathf.Cos(phase) * amount * 0.35f;
+                shear += Mathf.Cos(phase) * amount * 0.55f;
+            }
+            return shear;
+        }
+
+        /// <summary>Computes the ghost fade for a revealed letter.</summary>
+        /// <param name="ghost">Active ghost settings, or null for full opacity.</param>
+        /// <param name="index">Letter position within the page.</param>
+        /// <param name="elapsed">Game time elapsed on the page.</param>
+        /// <returns>Fraction of the source opacity to render.</returns>
+        private static float GhostOpacity(DialogueTextEffectValues ghost, int index, float elapsed) => ghost == null ? 1f
+            : Mathf.Lerp(ghost.GhostOpacity, 1f, 0.5f + 0.5f * Mathf.Sin(elapsed * ghost.GhostRate * Mathf.PI * 2f - index * 0.8f));
+
+        /// <summary>Checks whether a letter needs a tremble echo quad.</summary>
+        /// <param name="style">Style resolved for the letter.</param>
+        /// <returns>True when the echo can move away from the glyph.</returns>
+        private static bool HasEcho(DialogueGlyphStyle style) => style.Tremble is { TrembleAmount: > 0f };
+
+        /// <summary>Checks whether a letter needs quads for its highlight halo.</summary>
+        /// <param name="style">Style resolved for the letter.</param>
+        /// <returns>True when the halo extends outside the glyph and has visible strength.</returns>
+        private static bool HasHalo(DialogueGlyphStyle style) => style.Highlight is { HighlightRadius: > 0f, HighlightIntensity: > 0f } highlight
+            && (!highlight.HighlightUseCustomColor || highlight.HighlightColor.a > 0f);
+
+        /// <summary>Positions the echo and halo around the letter's animated quad.</summary>
+        /// <param name="mesh">TextMeshPro mesh for the original glyph and its layers.</param>
+        /// <param name="glyph">Letter with reserved layers.</param>
+        /// <param name="elapsed">Game time elapsed on the page.</param>
+        private static void DrawLayers(TMP_MeshInfo mesh, in Glyph glyph, float elapsed)
+        {
+            DialogueTextEffectValues tremble = glyph.Style.Tremble;
+            DialogueTextEffectValues highlight = HasHalo(glyph.Style) ? glyph.Style.Highlight : null;
+            bool echo = HasEcho(glyph.Style);
+            float echoOffset = echo ? Mathf.Sin(elapsed * tremble.TrembleRate * Mathf.PI * 2f) * glyph.Height * tremble.TrembleAmount : 0f;
+            DialogueGlyphLayers.Draw(mesh, glyph.Vertex, glyph.Layer, echo, echoOffset, glyph.Height, highlight);
+        }
+
+        /// <summary>Produces a repeatable animation offset without using gameplay randomness.</summary>
+        /// <param name="phase">Animation step for this letter.</param>
         /// <returns>Offset between minus one and one.</returns>
         private static float Noise(float phase)
         {
             return Mathf.Repeat(Mathf.Sin(phase * 12.9898f) * 43758.5453f, 1f) * 2f - 1f;
         }
 
-        /// <summary>Sends the updated vertices and colors to TextMeshPro without rebuilding the layout.</summary>
-        private void Upload()
+        /// <summary>Sends the updated mesh data to TextMeshPro without rebuilding the layout.</summary>
+        /// <param name="atlasChanged">Whether a Glitch flash changed which glyph the mesh samples.</param>
+        /// <param name="includeLayers">Whether new echo or halo geometry needs both UV channels uploaded.</param>
+        private void Upload(bool atlasChanged, bool includeLayers = false)
         {
-            text.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices | TMP_VertexDataUpdateFlags.Colors32);
+            TMP_VertexDataUpdateFlags flags = TMP_VertexDataUpdateFlags.Vertices | TMP_VertexDataUpdateFlags.Colors32;
+            if (atlasChanged || includeLayers)
+                flags |= TMP_VertexDataUpdateFlags.Uv0;
+            if (includeLayers)
+                flags |= TMP_VertexDataUpdateFlags.Uv2;
+            text.UpdateVertexData(flags);
         }
 
         #endregion

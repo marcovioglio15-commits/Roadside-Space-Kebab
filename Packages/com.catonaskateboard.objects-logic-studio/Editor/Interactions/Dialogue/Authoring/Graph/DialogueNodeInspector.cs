@@ -71,19 +71,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 if (weighted)
                     HoverControls.Field(row, "Weight");
                 SerializedProperty next = row.FindPropertyRelative("Next");
+                SerializedProperty route = row.FindPropertyRelative("Route");
                 switch (type)
                 {
                     case DialogueBlockType.Routing:
-                        Connection(next, tree, "Next Block", block => !block.End && block.Type == DialogueBlockType.Dialogue);
+                        Connection(next, tree, "Next Block", block => !block.End && block.Type == DialogueBlockType.Dialogue, route: route);
                         break;
                     case DialogueBlockType.Interruption:
                         DialogueNode target = Connection(next, tree, "Return Block", block => block.Id != property.FindPropertyRelative("Id").stringValue,
-                            "Resume Interrupted Block");
+                            "Resume Interrupted Block", route);
                         if (string.IsNullOrEmpty(next.stringValue) || target is { End: false, Type: not DialogueBlockType.Routing })
                             HoverControls.Field(row, "OpenReturnImmediately", "Open Return Immediately");
                         break;
                     default:
-                        Connection(next, tree, "After Final Page", block => block.End || block.Type != DialogueBlockType.Interruption);
+                        Connection(next, tree, "After Final Page", block => block.End || block.Type != DialogueBlockType.Interruption, route: route);
                         break;
                 }
             }
@@ -107,7 +108,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     break;
                 if (link.isExpanded)
                     Connection(target, tree, "Interruption Block", node => !node.End && node.Type == DialogueBlockType.Interruption
-                        && !node.IsGlobalInterruption);
+                        && !node.IsGlobalInterruption, route: link.FindPropertyRelative("Route"));
             }
         }
 
@@ -131,9 +132,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="label">Label shown by the picker.</param>
         /// <param name="allowed">Filter for available destinations.</param>
         /// <param name="empty">Text shown for the empty destination.</param>
+        /// <param name="route">Waypoints to clear when the destination changes, if the link displays an arrow.</param>
         /// <returns>Selected destination or null if no valid block is selected.</returns>
         internal static DialogueNode Connection(SerializedProperty property, DialogueTree tree, string label, Predicate<DialogueNode> allowed,
-            string empty = "Choose Block")
+            string empty = "Choose Block", SerializedProperty route = null)
         {
             List<string> names = new List<string> { empty };
             List<DialogueNode> choices = new List<DialogueNode> { null };
@@ -155,8 +157,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             EditorGUI.BeginChangeCheck();
             selected = StudioFieldGUI.Popup(new GUIContent(label, property.tooltip), selected, names.ToArray());
-            if (EditorGUI.EndChangeCheck())
+            if (EditorGUI.EndChangeCheck() && property.stringValue != (choices[selected]?.Id ?? string.Empty))
+            {
                 property.stringValue = choices[selected]?.Id ?? string.Empty;
+                if (route != null)
+                {
+                    route.FindPropertyRelative("Edited").boolValue = false;
+                    route.FindPropertyRelative("Points").ClearArray();
+                }
+            }
             return choices[selected];
         }
 

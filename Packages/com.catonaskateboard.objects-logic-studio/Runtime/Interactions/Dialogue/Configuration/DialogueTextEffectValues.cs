@@ -42,6 +42,46 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Tooltip("Wave phase difference between neighboring letters, in radians. Negative values reverse the direction.")]
         [Range(-3.14f, 3.14f)]
         public float WaveSpacing = 0.55f;
+        [Tooltip("Height of each hop as a fraction of the letter height.")]
+        [Range(0f, 0.75f)]
+        public float JumpHeight = 0.26f;
+        [Tooltip("Hops per game second, including the rest between hops.")]
+        [Range(0.1f, 5f)]
+        public float JumpRate = 1.6f;
+        [Tooltip("Maximum distance of the trembling echo as a fraction of the letter height.")]
+        [Range(0f, 0.5f)]
+        public float TrembleAmount = 0.17f;
+        [Tooltip("Vertical shivers per game second.")]
+        [Range(0.1f, 24f)]
+        public float TrembleRate = 7f;
+        [Tooltip("Chance from zero to one that a visible letter changes during each glitch step.")]
+        [Range(0f, 1f)]
+        public float GlitchAmount = 0.16f;
+        [Tooltip("Glitch steps per game second. Each step briefly swaps a different set of letters.")]
+        [Range(1f, 40f)]
+        public float GlitchRate = 16f;
+        [Tooltip("Minimum letter opacity during the ghost fade, from zero to one.")]
+        [Range(0f, 1f)]
+        public float GhostOpacity = 0.28f;
+        [Tooltip("Fade cycles per game second.")]
+        [Range(0.1f, 8f)]
+        public float GhostRate = 1.2f;
+        [Tooltip("Halo radius as a fraction of the letter height.")]
+        [Range(0f, 0.5f)]
+        public float HighlightRadius = 0.16f;
+        [Tooltip("Halo strength from zero to one. Zero hides the halo.")]
+        [Range(0f, 1f)]
+        public float HighlightIntensity = 0.8f;
+        [Tooltip("Give the halo its own color. Turn this off to follow the current letter color.")]
+        public bool HighlightUseCustomColor;
+        [Tooltip("Tint of the halo. Its alpha scales the halo strength.")]
+        public Color HighlightColor = Color.white;
+        [Tooltip("Depth of the crawling motion as a fraction of the letter height.")]
+        [Range(0f, 0.5f)]
+        public float CrawlAmount = 0.14f;
+        [Tooltip("Crawl cycles per game second.")]
+        [Range(0.1f, 8f)]
+        public float CrawlRate = 1.3f;
         [Tooltip("Rainbow color cycles per game second.")]
         [Range(0.1f, 5f)]
         public float RainbowRate = 0.4f;
@@ -87,6 +127,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     => "Shake needs a finite, nonnegative amount and a positive rate.",
                 DialogueTextEffect.Wave when !Nonnegative(WaveAmount) || !InteractionValues.Positive(WaveRate) || !float.IsFinite(WaveSpacing)
                     => "Wave needs a finite, nonnegative amount, a positive rate and finite spacing.",
+                DialogueTextEffect.Jumpy when !Nonnegative(JumpHeight) || !InteractionValues.Positive(JumpRate)
+                    => "Jump Height must be finite and nonnegative. Jump Rate must be finite and positive.",
+                DialogueTextEffect.Tremble when !Nonnegative(TrembleAmount) || !InteractionValues.Positive(TrembleRate)
+                    => "Tremble Amount must be finite and nonnegative. Tremble Rate must be finite and positive.",
+                DialogueTextEffect.Glitch when !DialogueNamedColors.Channel(GlitchAmount) || !InteractionValues.Positive(GlitchRate)
+                    => "Glitch Amount must be between zero and one. Glitch Rate must be finite and positive.",
+                DialogueTextEffect.Ghost when !DialogueNamedColors.Channel(GhostOpacity) || !InteractionValues.Positive(GhostRate)
+                    => "Ghost Opacity must be between zero and one. Ghost Rate must be finite and positive.",
+                DialogueTextEffect.Highlight when !Nonnegative(HighlightRadius) || !DialogueNamedColors.Channel(HighlightIntensity)
+                    => "Highlight Radius must be finite and nonnegative. Highlight Intensity must be between zero and one.",
+                DialogueTextEffect.Highlight when HighlightUseCustomColor && !DialogueNamedColors.ValidColor(HighlightColor)
+                    => "Highlight Color channels must be finite and between zero and one.",
+                DialogueTextEffect.Crawl when !Nonnegative(CrawlAmount) || !InteractionValues.Positive(CrawlRate)
+                    => "Crawl Amount must be finite and nonnegative. Crawl Rate must be finite and positive.",
                 DialogueTextEffect.Rainbow when !InteractionValues.Positive(RainbowRate) || !float.IsFinite(RainbowHue)
                     || !float.IsFinite(RainbowSpacing) || !DialogueNamedColors.Channel(RainbowSaturation)
                     || !DialogueNamedColors.Channel(RainbowBrightness)

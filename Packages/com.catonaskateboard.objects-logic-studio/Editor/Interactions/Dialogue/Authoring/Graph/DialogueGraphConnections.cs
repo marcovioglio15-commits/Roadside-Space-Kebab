@@ -609,7 +609,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     EditorUtility.SetDirty(tree);
                     changed();
                 });
-                if (arrow.Interruption != null || arrow.Row != null && arrow.Block.Type == DialogueBlockType.Interruption)
+                if (arrow.Interruption != null || arrow.Row != null)
                     menu.AddItem(new GUIContent(prefix + "Disconnect"), false, () =>
                     {
                         if (tree == null)

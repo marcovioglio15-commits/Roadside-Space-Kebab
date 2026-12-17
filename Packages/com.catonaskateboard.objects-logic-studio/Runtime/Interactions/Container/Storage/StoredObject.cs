@@ -15,6 +15,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Grab component on the original stored object.</summary>
         internal ObjectGrab Grab { get; }
+        /// <summary>Temporary weapon that was enabled when the item entered storage.</summary>
+        internal ObjectTemporaryWeapon Weapon { get; }
 
         #endregion
 
@@ -28,6 +30,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Keep the same snapshot if a failed withdrawal puts the item back.
             Grab = grab;
+            if (grab.TryGetComponent(out ObjectTemporaryWeapon weapon) && weapon.enabled)
+                Weapon = weapon;
             state = new SuspendedItemState(grab.gameObject);
         }
 

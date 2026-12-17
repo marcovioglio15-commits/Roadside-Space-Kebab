@@ -54,6 +54,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 Typewriter = settings.Typewriter, Speed = settings.LettersPerSecond, PunctuationPause = settings.PunctuationPause,
                 Slam = settings.Slam ? settings : null, Shake = settings.Shake ? settings : null, Wave = settings.Wave ? settings : null,
+                Jumpy = settings.Jumpy ? settings : null, Tremble = settings.Tremble ? settings : null,
+                Glitch = settings.Glitch ? settings : null, Ghost = settings.Ghost ? settings : null,
+                Highlight = settings.Highlight ? settings : null, Crawl = settings.Crawl ? settings : null,
                 Rainbow = settings.Rainbow ? settings : null, Rotation = settings.Rotation ? settings.RotationDegrees : 0f,
                 Colored = settings.Tint, Color = settings.DefaultColor
             };
@@ -176,6 +179,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 "slam" => DialogueTextEffect.Slam,
                 "shake" => DialogueTextEffect.Shake,
                 "wave" => DialogueTextEffect.Wave,
+                "jumpy" => DialogueTextEffect.Jumpy,
+                "tremble" => DialogueTextEffect.Tremble,
+                "glitch" => DialogueTextEffect.Glitch,
+                "ghost" => DialogueTextEffect.Ghost,
+                "highlight" => DialogueTextEffect.Highlight,
+                "crawl" => DialogueTextEffect.Crawl,
                 "rainbow" => DialogueTextEffect.Rainbow,
                 "rotate" => DialogueTextEffect.Rotation,
                 "pause" => DialogueTextEffect.Pause,
@@ -227,6 +236,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     break;
                 case DialogueTextEffect.Wave:
                     style.Wave = values;
+                    break;
+                case DialogueTextEffect.Jumpy:
+                    style.Jumpy = values;
+                    break;
+                case DialogueTextEffect.Tremble:
+                    style.Tremble = values;
+                    break;
+                case DialogueTextEffect.Glitch:
+                    style.Glitch = values;
+                    break;
+                case DialogueTextEffect.Ghost:
+                    style.Ghost = values;
+                    break;
+                case DialogueTextEffect.Highlight:
+                    style.Highlight = values;
+                    break;
+                case DialogueTextEffect.Crawl:
+                    style.Crawl = values;
                     break;
                 case DialogueTextEffect.Rainbow:
                     style.Rainbow = values;

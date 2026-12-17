@@ -561,21 +561,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (Pending(pair, requested, allowed) is not InteractionButton button || pair.Key.transform.IsChildOf(observer.Player)
                     || competing != null && (pair.Key is not ObjectGrab || !button.SharesPress(competing)))
                     continue;
-                // An occupied slot permits only objects that fit another slot on the weapon wheel.
                 float score = float.PositiveInfinity;
-                if (held != null && !held.CanRack(pair.Key switch
-                    {
-                        ObjectGrab other when !other.IsHeld => other.gameObject,
-                        ObjectDispenser supply => supply.Settings.Prefab,
-                        _ => null
-                    }))
-                    continue;
                 bool eligible = pair.Key switch
                 {
-                    ObjectGrab grab => retrieval.Contains(grab) ? retrieval.Eligible(grab, observer, targeting, out score)
-                        : grab.Available(InteractionChannels.Grab) && !grab.IsHeld && targeting.Eligible(observer, grab, retrieval, out score),
-                    ObjectDispenser dispenser => dispenser.OutputMode(button.Id) == DispenseMode.ToHand && dispenser.CanTake() && targeting.Eligible(observer, dispenser, out score),
-                    ObjectAssemblyProduct product => product.Pickup.Eligible(observer, targeting, out score),
+                    ObjectGrab grab => !grab.IsHeld && (Held == null || Held.CanRack(grab))
+                        && (retrieval.Contains(grab) ? retrieval.Eligible(grab, observer, targeting, out score)
+                            : grab.Available(InteractionChannels.Grab) && targeting.Eligible(observer, grab, retrieval, out score)),
+                    ObjectDispenser dispenser => dispenser.OutputMode(button.Id) == DispenseMode.ToHand
+                        && dispenser.CanTakeToHand(observer) && targeting.Eligible(observer, dispenser, out score),
+                    ObjectAssemblyProduct product => Held == null && product.Pickup.Eligible(observer, targeting, out score),
                     _ => false
                 };
                 if (eligible && score < maximumDistance && PreferPickup(pair.Key, selected, score, distance))

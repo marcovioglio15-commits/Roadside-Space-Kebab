@@ -48,6 +48,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Time already spent revealing this page, saved when it is interrupted.</summary>
         internal float PageTime => textRun.Elapsed;
+        /// <summary>Text style used by this HUD and by the entry preview.</summary>
+        internal TMP_Text Body => body;
 
         #endregion
 
@@ -93,7 +95,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             visible = true;
             fadeOut = transition.FadeOut;
             Fade(1f, transition.FadeIn);
-            textRun.Begin(body, line, effects, elapsed);
+            if (!textRun.TryBegin(body, line, effects, elapsed, out string warning))
+                Debug.LogWarning(warning, body);
             // Count already visible letters without requesting their voices again.
             dialogue.ResetCharacterVoice(elapsed > 0f || !textRun.HasTimedReveal ? textRun.PrintedCharacters : 0);
             if (speaker != null)
@@ -153,7 +156,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Reveal letters before updating the voice and Talk animation.
             if (visible)
-                textRun.Tick();
+                textRun.Tick(Time.deltaTime);
             if (fading && Time.deltaTime > 0f)
             {
                 float progress = Mathf.Clamp01((Time.time - fadeStarted) / fadeDuration);

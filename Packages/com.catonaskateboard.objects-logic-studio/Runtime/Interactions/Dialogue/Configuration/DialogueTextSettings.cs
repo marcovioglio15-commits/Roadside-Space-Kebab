@@ -17,6 +17,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool Shake;
         [Tooltip("Move all letters in a wave.")]
         public bool Wave;
+        [Tooltip("Bounce the text in short hops with a rest between jumps.")]
+        public bool Jumpy;
+        [Tooltip("Leave a translucent vertical echo that shivers behind each letter.")]
+        public bool Tremble;
+        [Tooltip("Briefly replace scattered letters with other letters from the font.")]
+        public bool Glitch;
+        [Tooltip("Fade letters in and out at different points in the cycle.")]
+        public bool Ghost;
+        [Tooltip("Add a soft halo that follows the text motion and can use its own color.")]
+        public bool Highlight;
+        [Tooltip("Move a low wriggle through the letters from left to right.")]
+        public bool Crawl;
         [Tooltip("Cycle the colors of all letters.")]
         public bool Rainbow;
         [Tooltip("Rotate the text on each line by the selected angle.")]

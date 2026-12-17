@@ -294,6 +294,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     || !settings.StoredSupply && (settings.Unlimited || dispensed < settings.Stock));
         }
 
+        /// <summary>Checks To Hand stock against the actual supply and the player's carry slots.</summary>
+        /// <param name="observer">Player receiving the output.</param>
+        /// <returns>True when an item can be offered to the hand or the active weapon wheel.</returns>
+        internal bool CanTakeToHand(HoverObserver observer)
+        {
+            if (observer == null || settings.ScoopOnly || !CanWithdraw())
+                return false;
+            ObjectGrab held = observer.HeldObject;
+            if (UsesStored && Container != null && Container.HasStoredItem())
+                return Container.FitsHand(held);
+            // Prefab components are configured here. Grab checks runtime availability after instantiation.
+            GameObject prefab = settings.Prefab;
+            return !settings.StoredSupply && (settings.Unlimited || dispensed < settings.Stock)
+                && prefab != null && (held == null || prefab.activeSelf
+                && prefab.TryGetComponent(out ObjectTemporaryWeapon weapon) && weapon.enabled && held.HasWeaponSlot(weapon));
+        }
+
         /// <summary>Checks availability before taking or restocking supply.</summary>
         /// <returns>True when the Transfer channel is available and the item is free.</returns>
         private bool CanWithdraw()
@@ -358,7 +375,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (mode == DispenseMode.ScoopOnly)
                 return false;
             bool carry = mode == DispenseMode.ToHand;
-            if (carry && (observer == null || observer.HeldObject is ObjectGrab occupied && !occupied.CanRack(settings.Prefab)) || !CanTake())
+            if (carry ? !CanTakeToHand(observer) : !CanTake())
                 return false;
             transferring = true;
             try

@@ -216,6 +216,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 && !Item.IsBlocked(InteractionChannels.Transfer) && stored.Count > 0;
         }
 
+        /// <summary>Checks whether the last stored original fits the hand or the player's occupied weapon wheel.</summary>
+        /// <param name="held">Currently held object, or null when the hand is free.</param>
+        /// <returns>True when the available original can be offered for pickup.</returns>
+        internal bool FitsHand(ObjectGrab held) => stored.Count > 0
+            && (held == null || held.HasWeaponSlot(stored[stored.Count - 1].Weapon));
+
         /// <summary>Returns the last stored original and puts it back if pickup fails.</summary>
         /// <param name="observer">Player receiving the stored object.</param>
         /// <param name="position">World output position.</param>
@@ -227,9 +233,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when the original is held or was released at the outlet.</returns>
         internal bool TryTake(HoverObserver observer, Vector3 position, Quaternion rotation, out ObjectGrab grab, Transform source, float duration, bool carry)
         {
-            // Check the carry slot only when direct pickup is requested.
             grab = null;
-            if (!HasStoredItem() || carry && (observer == null || observer.HeldObject != null))
+            if (!HasStoredItem() || carry && (observer == null || !FitsHand(observer.HeldObject)))
                 return false;
             transferring = true;
             StoredObject entry = stored[stored.Count - 1];

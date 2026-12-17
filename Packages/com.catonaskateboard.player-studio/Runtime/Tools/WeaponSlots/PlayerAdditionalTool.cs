@@ -49,7 +49,7 @@ namespace CatOnASkateboard.PlayerStudio
         [Tooltip("Parked slot positions in metres, relative to the active pose.")]
         public Vector3[] ParkedPositions = { Vector3.right * 0.12f };
 
-        [Tooltip("Maximum number of objects on the wheel, including the active one.")]
+        [Tooltip("Maximum number of carried objects, including the active one. Fixed slots also need a parked position for each extra object.")]
         [Range(2, 12)]
         public int Capacity = 4;
 
@@ -96,20 +96,29 @@ namespace CatOnASkateboard.PlayerStudio
             if (WeaponRotation)
             {
                 // Rotating several objects needs a separate switch action and a valid layout.
-                warning = "Choose a separate switch Button or Axis, valid slots and a positive switch duration.";
+                warning = "Choose a separate switch Button or Axis and a positive switch duration.";
                 if (SwitchWeapon == null || !SupportsSwitch(SwitchWeapon.action)
                     || SwitchWeapon.action.id == Fire.action.id || !float.IsFinite(SwitchDuration) || SwitchDuration <= 0f)
                     return false;
+                if (Capacity < 2 || Capacity > 12)
+                {
+                    warning = "Capacity must be between 2 and 12, including the active weapon.";
+                    return false;
+                }
                 if (FixedSlots)
                 {
+                    warning = "Parked Slots needs at least one position with finite offsets.";
                     if (ParkedPositions == null || ParkedPositions.Length == 0)
                         return false;
                     foreach (Vector3 position in ParkedPositions)
                         if (!float.IsFinite(position.sqrMagnitude))
                             return false;
                 }
-                else if (Capacity < 2 || Capacity > 12 || !float.IsFinite(Radius) || Radius <= 0f)
+                else if (!float.IsFinite(Radius) || Radius <= 0f)
+                {
+                    warning = "Radius must be finite and greater than zero.";
                     return false;
+                }
                 warning = "Wheel smoothing needs a positive response and an angular delay up to 30 degrees.";
                 if (SmoothRotation && !PlayerToolArmSettings.ValidRotation(RotationResponse, MaximumRotationLag))
                     return false;
