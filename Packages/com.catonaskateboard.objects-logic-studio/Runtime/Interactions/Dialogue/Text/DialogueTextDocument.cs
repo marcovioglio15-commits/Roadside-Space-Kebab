@@ -7,6 +7,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         internal DialogueTextEffectValues Shake;
         internal DialogueTextEffectValues Wave;
+        internal DialogueTextEffectValues Jumpy;
+        internal DialogueTextEffectValues Tremble;
+        internal DialogueTextEffectValues Glitch;
+        internal DialogueTextEffectValues Ghost;
+        internal DialogueTextEffectValues Highlight;
+        internal DialogueTextEffectValues Crawl;
         internal DialogueTextEffectValues Slam;
         internal DialogueTextEffectValues Rainbow;
         internal bool RainbowTagged;

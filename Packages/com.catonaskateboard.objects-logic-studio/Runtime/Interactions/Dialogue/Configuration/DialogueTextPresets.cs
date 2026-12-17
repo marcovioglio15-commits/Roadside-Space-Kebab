@@ -25,6 +25,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public DialogueNamedTextEffect[] Shake = Array.Empty<DialogueNamedTextEffect>();
         [Tooltip("Named wave amounts, rates and letter spacing.")]
         public DialogueNamedTextEffect[] Wave = Array.Empty<DialogueNamedTextEffect>();
+        [Tooltip("Named jump heights and rates.")]
+        public DialogueNamedTextEffect[] Jumpy = Array.Empty<DialogueNamedTextEffect>();
+        [Tooltip("Named distances and rates for the trembling echo.")]
+        public DialogueNamedTextEffect[] Tremble = Array.Empty<DialogueNamedTextEffect>();
+        [Tooltip("Named chances and rates for brief letter swaps.")]
+        public DialogueNamedTextEffect[] Glitch = Array.Empty<DialogueNamedTextEffect>();
+        [Tooltip("Named ghost opacities and fade rates.")]
+        public DialogueNamedTextEffect[] Ghost = Array.Empty<DialogueNamedTextEffect>();
+        [Tooltip("Named halo radii, strengths and colors.")]
+        public DialogueNamedTextEffect[] Highlight = Array.Empty<DialogueNamedTextEffect>();
+        [Tooltip("Named crawl depths and rates.")]
+        public DialogueNamedTextEffect[] Crawl = Array.Empty<DialogueNamedTextEffect>();
         [Tooltip("Named rainbow speeds and color settings.")]
         public DialogueNamedTextEffect[] Rainbow = Array.Empty<DialogueNamedTextEffect>();
         [Tooltip("Named rotation angles.")]
@@ -47,6 +59,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             DialogueTextEffect.Slam => Slam,
             DialogueTextEffect.Shake => Shake,
             DialogueTextEffect.Wave => Wave,
+            DialogueTextEffect.Jumpy => Jumpy,
+            DialogueTextEffect.Tremble => Tremble,
+            DialogueTextEffect.Glitch => Glitch,
+            DialogueTextEffect.Ghost => Ghost,
+            DialogueTextEffect.Highlight => Highlight,
+            DialogueTextEffect.Crawl => Crawl,
             DialogueTextEffect.Rainbow => Rainbow,
             DialogueTextEffect.Rotation => Rotation,
             DialogueTextEffect.Pause => Pause,

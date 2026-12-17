@@ -11,7 +11,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         #region State
 
         private readonly DialogueTextSelection selection = new DialogueTextSelection();
+        private readonly DialogueTextPreview preview = new DialogueTextPreview();
         private DialoguePalettePreset presets;
+        private int previewPage = -1;
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>Whether the preview needs a new frame from the entry window.</summary>
+        internal bool PreviewAnimating => preview.IsAnimating;
 
         #endregion
 
@@ -34,21 +43,64 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             DialogueTextControls.Draw(settings);
             DialoguePaletteControls.Draw(settings, ref presets);
             SerializedProperty pages = serializedObject.FindProperty("Lines");
-            // Draw the text selection and its token menu together for each open page.
+            bool previewVisible = false;
+            // Only one expanded page can use the preview at a time.
             for (int index = 0; index < pages.arraySize; index++)
             {
                 if (StudioArrayGUI.Header(pages, index, new GUIContent("Page " + (index + 1), pages.tooltip)))
+                {
+                    previewPage = -1;
+                    previewVisible = false;
                     break;
+                }
                 SerializedProperty page = pages.GetArrayElementAtIndex(index);
                 if (!page.isExpanded)
                     continue;
                 using StudioIndentScope indent = new StudioIndentScope();
                 HoverControls.Field(page, "Speaker");
-                selection.Draw(page.FindPropertyRelative("Text"));
-                DialogueTextControls.Tokens(page.FindPropertyRelative("Text"), selection, settings);
+                bool showing = index == previewPage;
+                if (StudioButton.Draw(new GUIContent(showing ? "Hide Preview" : "Show Preview", "Switch between editing this page and playing its text effects.")))
+                {
+                    GUI.FocusControl(null);
+                    previewPage = showing ? -1 : index;
+                    showing = !showing;
+                }
+                if (showing)
+                {
+                    previewVisible = true;
+                    preview.Draw((DialogueEntry)target, index);
+                }
+                else
+                {
+                    selection.Draw(page.FindPropertyRelative("Text"));
+                    DialogueTextControls.Tokens(page.FindPropertyRelative("Text"), selection, settings);
+                }
             }
             StudioArrayGUI.Add(pages, "Add Page", () => new DialogueLine());
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties())
+                preview.Refresh();
+            if (!previewVisible)
+                preview.Dispose();
+        }
+
+        /// <summary>Listens for Play Mode transitions even when domain reload is disabled.</summary>
+        private void OnEnable() => EditorApplication.playModeStateChanged += PlayModeChanged;
+
+        /// <summary>Closes the temporary scene when the draft editor is replaced or closed.</summary>
+        private void OnDisable()
+        {
+            EditorApplication.playModeStateChanged -= PlayModeChanged;
+            preview.Dispose();
+        }
+
+        /// <summary>Closes the editor preview before the game starts.</summary>
+        /// <param name="state">Current Play Mode transition.</param>
+        private void PlayModeChanged(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.ExitingEditMode)
+                return;
+            previewPage = -1;
+            preview.Dispose();
         }
 
         #endregion

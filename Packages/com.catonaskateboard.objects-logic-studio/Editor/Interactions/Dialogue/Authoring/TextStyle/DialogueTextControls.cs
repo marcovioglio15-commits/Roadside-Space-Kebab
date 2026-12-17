@@ -17,6 +17,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             (DialogueTextEffect.Slam, "Slam", "slam", new[] { "SlamScale", "SlamHeight", "SlamDuration", "SlamOvershoot" }),
             (DialogueTextEffect.Shake, "Shake", "shake", new[] { "ShakeAmount", "ShakeRate" }),
             (DialogueTextEffect.Wave, "Wave", "wave", new[] { "WaveAmount", "WaveRate", "WaveSpacing" }),
+            (DialogueTextEffect.Jumpy, "Jumpy", "jumpy", new[] { "JumpHeight", "JumpRate" }),
+            (DialogueTextEffect.Tremble, "Tremble", "tremble", new[] { "TrembleAmount", "TrembleRate" }),
+            (DialogueTextEffect.Glitch, "Glitch", "glitch", new[] { "GlitchAmount", "GlitchRate" }),
+            (DialogueTextEffect.Ghost, "Ghost", "ghost", new[] { "GhostOpacity", "GhostRate" }),
+            (DialogueTextEffect.Highlight, "Highlight", "highlight",
+                new[] { "HighlightRadius", "HighlightIntensity", "HighlightUseCustomColor", "HighlightColor" }),
+            (DialogueTextEffect.Crawl, "Crawl", "crawl", new[] { "CrawlAmount", "CrawlRate" }),
             (DialogueTextEffect.Rotation, "Rotation", "rotate", new[] { "RotationDegrees" }),
             (DialogueTextEffect.Rainbow, "Rainbow", "rainbow",
                 new[] { "RainbowRate", "RainbowHue", "RainbowSpacing", "RainbowSaturation", "RainbowBrightness" })
@@ -63,7 +70,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal static void DrawValues(SerializedProperty values, string[] fields)
         {
             foreach (string field in fields)
-                HoverControls.Field(values, field);
+            {
+                if (field == nameof(DialogueTextEffectValues.HighlightColor)
+                    && !values.FindPropertyRelative(nameof(DialogueTextEffectValues.HighlightUseCustomColor)).boolValue)
+                    continue;
+                HoverControls.Field(values, field, field == nameof(DialogueTextEffectValues.HighlightUseCustomColor) ? "Use Custom Color" : null);
+            }
         }
 
         #endregion

@@ -9,6 +9,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         Wave,
         Rainbow,
         Rotation,
-        Pause
+        Pause,
+        Jumpy,
+        Tremble,
+        Glitch,
+        Ghost,
+        Highlight,
+        Crawl
     }
 }

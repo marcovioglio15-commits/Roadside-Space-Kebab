@@ -63,8 +63,8 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Number of carried objects on the rack.</summary>
         internal int Count => slots.Count;
         /// <summary>Whether the rack can accept another carried object.</summary>
-        internal bool HasSpace => Count == 0 || settings.WeaponRotation
-            && Count < (settings.FixedSlots ? settings.ParkedPositions.Length + 1 : settings.Capacity);
+        internal bool HasSpace => Count == 0 || settings.WeaponRotation && Count < settings.Capacity
+            && (!settings.FixedSlots || Count <= settings.ParkedPositions.Length);
         /// <summary>Current eased progress for moving between slot poses.</summary>
         private float Progress => settings.WeaponRotation ? Mathf.SmoothStep(0f, 1f, (Time.time - started) / settings.SwitchDuration) : 1f;
 

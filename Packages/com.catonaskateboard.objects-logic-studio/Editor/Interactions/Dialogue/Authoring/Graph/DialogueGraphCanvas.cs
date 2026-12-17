@@ -172,7 +172,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         changed();
                     });
                     menu.AddItem(new GUIContent("Copy Block"), false,
-                        () => DialogueGraphClipboard.CopyBlock(hovered, layout.Blocks[hovered.Id].position));
+                        () => DialogueGraphClipboard.CopyBlock(hovered));
                     AddPasteBlock(menu, tree, point, changed);
                     menu.AddItem(new GUIContent("Delete Block"), false, () =>
                     {

@@ -58,14 +58,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return row;
         }
 
-        /// <summary>Saves a row's connection by ID so the target can be renamed.</summary>
+        /// <summary>Changes or clears a row's destination and resets the previous route.</summary>
         /// <param name="tree">Dialogue tree draft.</param>
         /// <param name="row">Source entry.</param>
-        /// <param name="destination">ID of the target block.</param>
+        /// <param name="destination">ID of the target block, or empty to disconnect.</param>
         internal static void Connect(DialogueTree tree, DialogueRow row, string destination)
         {
-            Undo.RecordObject(tree, "Connect dialogue entry");
+            if (row.Next == destination)
+                return;
+            Undo.RecordObject(tree, string.IsNullOrEmpty(destination) ? "Disconnect dialogue row" : "Connect dialogue row");
             row.Next = destination;
+            row.Route = default;
             EditorUtility.SetDirty(tree);
         }
 

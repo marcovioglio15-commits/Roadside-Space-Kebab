@@ -15,19 +15,100 @@ MonoBehaviour:
   Name: ShadowbladeHellfury_AwaitingToOrder
   Lines:
   - Speaker: FishyBusiness
-    Text: 'You clearly overestimate your abilities. Your third eye has yet to open! '
+    Text: 'You clearly overestimate your abilities. Your [glitch][highlight=Purple Aura]third eye[/highlight][/glitch] has yet to open! '
   TextEffects:
-    Typewriter: 1
     LettersPerSecond: 35
     PunctuationPause: 0.12
-    Slam: 1
     SlamScale: 2.5
     SlamHeight: 0.75
     SlamDuration: 0.15
+    SlamOvershoot: 0.12
     ShakeAmount: 0.07
     ShakeRate: 20
     WaveAmount: 0.1
     WaveRate: 2
+    WaveSpacing: 0.55
+    JumpHeight: 0.26
+    JumpRate: 1.6
+    TrembleAmount: 0.17
+    TrembleRate: 7
+    GlitchAmount: 0.16
+    GlitchRate: 16
+    GhostOpacity: 0.28
+    GhostRate: 1.2
+    HighlightRadius: 0.16
+    HighlightIntensity: 0.8
+    HighlightUseCustomColor: 0
+    HighlightColor: {r: 1, g: 1, b: 1, a: 1}
+    CrawlAmount: 0.14
+    CrawlRate: 1.3
     RainbowRate: 0.4
+    RainbowHue: 0
+    RainbowSpacing: 0.025
+    RainbowSaturation: 0.75
+    RainbowBrightness: 1
     RotationDegrees: 15
+    PauseDuration: 0.3
+    Typewriter: 1
+    Slam: 1
+    Shake: 0
+    Wave: 0
+    Jumpy: 0
+    Tremble: 0
+    Glitch: 0
+    Ghost: 0
+    Highlight: 0
+    Crawl: 0
+    Rainbow: 0
+    Rotation: 0
+    Pause: 0
+    Tint: 0
+    DefaultColor: {r: 1, g: 1, b: 1, a: 1}
     Colors: []
+    Presets:
+      Typewriter: []
+      Slam: []
+      Shake: []
+      Wave: []
+      Jumpy: []
+      Tremble: []
+      Glitch: []
+      Ghost: []
+      Highlight:
+      - LettersPerSecond: 35
+        PunctuationPause: 0.12
+        SlamScale: 2.5
+        SlamHeight: 0.75
+        SlamDuration: 0.15
+        SlamOvershoot: 0.12
+        ShakeAmount: 0.07
+        ShakeRate: 20
+        WaveAmount: 0.1
+        WaveRate: 2
+        WaveSpacing: 0.55
+        JumpHeight: 0.26
+        JumpRate: 1.6
+        TrembleAmount: 0.17
+        TrembleRate: 7
+        GlitchAmount: 0.16
+        GlitchRate: 16
+        GhostOpacity: 0.28
+        GhostRate: 1.2
+        HighlightRadius: 0.16
+        HighlightIntensity: 0.8
+        HighlightUseCustomColor: 1
+        HighlightColor: {r: 1, g: 0, b: 0.970881, a: 1}
+        CrawlAmount: 0.14
+        CrawlRate: 1.3
+        RainbowRate: 0.4
+        RainbowHue: 0
+        RainbowSpacing: 0.025
+        RainbowSaturation: 0.75
+        RainbowBrightness: 1
+        RotationDegrees: 15
+        PauseDuration: 0.3
+        Name: Purple Aura
+      Crawl: []
+      Rainbow: []
+      Rotation: []
+      Pause: []
