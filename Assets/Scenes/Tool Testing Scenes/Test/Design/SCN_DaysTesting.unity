@@ -2842,7 +2842,15 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3596827793600545347, guid: 1001cc9fddc73ac46abe62d64f5596bd, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 74df6cb63fec8524c85eed1ba60553db, type: 2}
+    - target: {fileID: 3596827793600545347, guid: 1001cc9fddc73ac46abe62d64f5596bd, type: 3}
       propertyPath: m_TextWrappingMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3596827793600545347, guid: 1001cc9fddc73ac46abe62d64f5596bd, type: 3}
+      propertyPath: m_hasFontAssetChanged
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3708504246687095788, guid: 1001cc9fddc73ac46abe62d64f5596bd, type: 3}
