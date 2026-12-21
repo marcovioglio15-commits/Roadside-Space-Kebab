@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdefb0b7ac16e545a3f53f641b7f0e5, type: 3}
+  m_Name: Tween
+  m_EditorClassIdentifier: CatOnASkateboard.TweeningStudio.Runtime::CatOnASkateboard.TweeningStudio.TweenPreset
+  schema: 1
+  Duration: 1
+  Loop: 2
+  Clock: 0
+  FramesPerSecond: 30
+  Tracks:
+  - Slot: Root
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points:
+      - Location: 0
+        Position: {x: 0.52245575, y: 0.78268754, z: 1.57418}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0.11469984, y: 0, z: 0}
+        Interpolation: 2
+      - Location: 0.5017522
+        Position: {x: 2.009895, y: 0.898103, z: 0.5552724}
+        Incoming: {x: -0.39096117, y: 0.018011808, z: 0.32309443}
+        Outgoing: {x: 0.38823056, y: -0.017886043, z: -0.32083786}
+        Interpolation: 2
+      - Location: 1
+        Position: {x: 2.4134493, y: 0.7108909, z: 0.28629965}
+        Incoming: {x: -0.21826649, y: 0, z: 0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 0
+      Timing:
+      - Time: 0
+        Wait: 0
+        Location: 0
+      - Time: 1
+        Wait: 0
+        Location: 1
+  - Slot: Root
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 2, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []

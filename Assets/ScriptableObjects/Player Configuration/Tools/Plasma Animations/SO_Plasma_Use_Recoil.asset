@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c99460e8178c52f44a29ddc119173a20, type: 3}
   m_Name: SO_Plasma_Use_Recoil
   m_EditorClassIdentifier: CatOnASkateboard.PlayerStudio.Runtime::CatOnASkateboard.PlayerStudio.PlayerToolAnimationPreset
+  Tween: {fileID: 11400000, guid: 09b497a9287d6c846a4b61539ca9c852, type: 2}
   Duration: 0.18
   Tracks:
   - Path: 

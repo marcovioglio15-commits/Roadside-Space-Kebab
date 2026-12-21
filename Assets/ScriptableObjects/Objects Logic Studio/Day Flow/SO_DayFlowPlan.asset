@@ -53,6 +53,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -65,6 +66,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -131,6 +133,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -143,6 +146,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -209,6 +213,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -221,6 +226,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -287,6 +293,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -299,6 +306,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -365,6 +373,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -377,6 +386,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -443,6 +453,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -455,6 +466,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -521,6 +533,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -533,6 +546,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -599,6 +613,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -611,6 +626,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -677,6 +693,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -689,6 +706,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -755,6 +773,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -767,6 +786,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -833,6 +853,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -845,6 +866,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -911,6 +933,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -923,6 +946,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -989,6 +1013,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1001,6 +1026,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1090,6 +1116,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1102,6 +1129,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1168,6 +1196,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1180,6 +1209,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1246,6 +1276,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1258,6 +1289,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1324,6 +1356,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1336,6 +1369,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1402,6 +1436,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1414,6 +1449,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1480,6 +1516,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1492,6 +1529,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1558,6 +1596,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1570,6 +1609,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1636,6 +1676,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1648,6 +1689,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1714,6 +1756,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1726,6 +1769,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1792,6 +1836,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: f6795c29c4dedf74facb1d3a8deb692d, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:
@@ -1804,6 +1849,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: 91ba2f4bc7230224a9d4e6d98e1c199f, type: 2}
         Interpolation: 0
         Keyframes:
         - Pose:

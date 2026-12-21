@@ -2,6 +2,7 @@
   "name": "CatOnASkateboard.PlayerStudio.Editor",
   "rootNamespace": "CatOnASkateboard.PlayerStudio.Editor",
   "references": [
+    "CatOnASkateboard.TweeningStudio.Runtime",
     "CatOnASkateboard.StudioInput.Editor",
     "CatOnASkateboard.PlayerStudio.Runtime",
     "CatOnASkateboard.StudioIdentity.Runtime",

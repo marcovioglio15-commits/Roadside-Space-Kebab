@@ -75,7 +75,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 return;
             // Skip full loops after a long frame and keep only the time in the current loop.
             elapsed += delta;
-            if (looping && elapsed >= duration)
+            if (looping && duration > 0f && elapsed >= duration)
                 elapsed %= duration;
             foreach (Track track in tracks)
                 track.Tick(delta, looping);

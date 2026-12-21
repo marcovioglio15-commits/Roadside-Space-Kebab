@@ -2,6 +2,7 @@
   "name": "CatOnASkateboard.MenuStudio.Editor",
   "rootNamespace": "CatOnASkateboard.MenuStudio.Editor",
   "references": [
+    "CatOnASkateboard.TweeningStudio.Runtime",
     "CatOnASkateboard.MenuStudio.Runtime",
     "CatOnASkateboard.StudioColors.Editor",
     "UnityEngine.UI",

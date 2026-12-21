@@ -1,5 +1,6 @@
 using System;
 using CatOnASkateboard.PlayerStudio;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
@@ -20,6 +21,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool started;
         private bool completed;
         private bool disposed;
+        private readonly TweenPlayback tween;
+        private readonly float tweenStart;
+        private readonly float tweenEnd;
 
         #endregion
 
@@ -44,6 +48,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             destination = source.Settings.StartAtB ? source.Settings.StateB : source.Settings.StateA;
             direction = source.Settings.AutoReturnRotation;
             duration = source.Settings.AutoReturnDuration;
+            if (source.TryBindTween(target, out tween))
+            {
+                tweenStart = source.TweenProgress * tween.Duration;
+                tweenEnd = source.Settings.StartAtB ? tween.Duration : 0f;
+            }
         }
 
         /// <summary>Moves the target back to its starting pose as part of the day transition.</summary>
@@ -66,8 +75,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (Quaternion.Angle(Quaternion.Euler(from.Rotation), Quaternion.Euler(endpoint.Rotation)) < 0.001f)
                     from.Rotation = endpoint.Rotation;
                 started = true;
+                tween?.Capture();
                 // Skip the move when the target already matches the starting pose.
-                completed = (from.Position - destination.Position).sqrMagnitude < 0.00000001f
+                completed = tween != null ? Mathf.Approximately(tweenStart, tweenEnd)
+                    : (from.Position - destination.Position).sqrMagnitude < 0.00000001f
                     && (from.Scale - destination.Scale).sqrMagnitude < 0.00000001f
                     && Quaternion.Angle(Quaternion.Euler(from.Rotation), Quaternion.Euler(destination.Rotation)) < 0.001f;
             }
@@ -75,10 +86,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             completed |= elapsed >= duration;
             if (completed)
             {
-                destination.Apply(target);
+                if (tween != null)
+                    tween.Sample(tweenEnd);
+                else
+                    destination.Apply(target);
                 item.Release(source);
                 source.CompleteReset(this);
             }
+            else if (tween != null)
+                tween.Sample(Mathf.Lerp(tweenStart, tweenEnd, elapsed / duration));
             else
                 PlayerToolPose.Interpolate(from, destination, Mathf.SmoothStep(0f, 1f, elapsed / duration), direction).Apply(target);
             return completed;

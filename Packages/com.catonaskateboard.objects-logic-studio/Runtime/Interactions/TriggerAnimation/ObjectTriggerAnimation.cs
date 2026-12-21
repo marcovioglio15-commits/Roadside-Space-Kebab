@@ -1,4 +1,5 @@
 using CatOnASkateboard.PlayerStudio;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
@@ -46,6 +47,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool requestedCycle;
         private TriggerAnimationPlayback playback;
         private TriggerAnimationReset reset;
+        private TweenPlayback tween;
+        private float tweenFrom;
 
         #endregion
 
@@ -62,11 +65,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Interaction type used by the workspace and action router.</summary>
         public override SingleInteractionKind Kind => SingleInteractionKind.TriggerAnimation;
         /// <summary>Whether the trigger uses a player button.</summary>
-        public override bool UsesInput => settings.UsesInput;
+        public override bool UsesInput => Settings.UsesInput;
         /// <summary>Reach and aiming configuration used by the shared input driver.</summary>
-        public override TransferTargetSettings Target => settings.Target;
+        public override TransferTargetSettings Target => Settings.Target;
         /// <summary>Duration used to time the effect for the current movement.</summary>
-        internal override float VfxDuration => automatic ? settings.AutoReturnDuration : settings.Duration;
+        internal override float VfxDuration => automatic ? Settings.AutoReturnDuration : Settings.ToggleDuration;
         /// <summary>Whether a start effect still belongs to an active transition.</summary>
         internal override bool VfxRunning => running || paused;
         /// <summary>Whether tool or interaction locks temporarily pause the current transition.</summary>
@@ -117,22 +120,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void Initialize(bool preservePose = false)
         {
             // Leave the animation idle until its settings and target pass.
-            if (!TryValidate(settings, out string warning))
+            if (!TryValidate(Settings, out string warning))
             {
                 Debug.LogWarning(warning, this);
                 return;
             }
-            animated = PlayerHierarchy.Resolve(transform, settings.Path);
+            animated = PlayerHierarchy.Resolve(transform, Settings.Path);
             original = PlayerToolPose.Read(animated);
-            atB = settings.StartAtB;
+            atB = Settings.StartAtB;
+            if (TryBindTween(animated, out tween))
+                tween.Capture(atB);
             if (!preservePose)
-                (atB ? settings.StateB : settings.StateA).Apply(animated);
+                ApplyEndpoint(atB);
             initialized = true;
             SceneAnimationRegistry.Register(this);
             // Look up the source on activation so event handling compares the component directly.
-            if (settings.Activation == TriggerAnimationActivation.Interaction)
+            if (Settings.Activation == TriggerAnimationActivation.Interaction)
             {
-                source = settings.Source.Resolve(gameObject);
+                source = Settings.Source.Resolve(gameObject);
                 Signaled -= Observe;
                 Signaled += Observe;
             }
@@ -149,7 +154,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             playback = null;
             // Leave the pose under the day manager's control while a reset is active.
             if (initialized && animated != null && reset == null)
-                original.Apply(animated);
+            {
+                if (tween != null)
+                    tween.Stop(TweenStop.Restore);
+                else
+                    original.Apply(animated);
+            }
+            tween = null;
             Item?.Release(this);
             initialized = running = false;
             returnPending = automatic = false;
@@ -165,7 +176,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when runtime input can bind this animation.</returns>
         protected override bool TryValidateSettings(out string warning)
         {
-            return TryValidate(settings, out warning);
+            return TryValidate(Settings, out warning);
         }
 
         /// <summary>Checks the animation's settings, source and transform on this item.</summary>
@@ -202,8 +213,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (reset != null)
                 return reset;
             // Day Flow uses Auto Return settings even when Auto Return is off.
-            if (!TryValidate(settings, out string warning) || !float.IsFinite(settings.AutoReturnDuration)
-                || settings.AutoReturnDuration < 0f || !TransformRotation.IsValid(settings.AutoReturnRotation))
+            if (!TryValidate(Settings, out string warning) || !float.IsFinite(Settings.AutoReturnDuration)
+                || Settings.AutoReturnDuration < 0f || Settings.Tween == null && !TransformRotation.IsValid(Settings.AutoReturnRotation))
             {
                 Debug.LogWarning("Day Flow could not reset Trigger Animation. " + (warning.Length > 0 ? warning
                     : "Check Auto Return Rotation and use a duration of zero or more."), this);
@@ -217,7 +228,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             request?.Cancel();
             Item?.Release(this);
             elapsed = returnWait = 0f;
-            Transform target = initialized && animated != null ? animated : PlayerHierarchy.Resolve(transform, settings.Path);
+            Transform target = initialized && animated != null ? animated : PlayerHierarchy.Resolve(transform, Settings.Path);
             reset = new TriggerAnimationReset(this, target);
             return reset;
         }
@@ -227,7 +238,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal void CompleteReset(TriggerAnimationReset request)
         {
             if (reset == request)
-                atB = destinationAtB = settings.StartAtB;
+                atB = destinationAtB = Settings.StartAtB;
         }
 
         /// <summary>Lets ordinary triggers run again once Day Flow releases the reset.</summary>
@@ -268,25 +279,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Reject requests while another cycle, pause or hold is active.
             request = null;
-            if (paused || (playback?.available ?? false) || returnPending && atB == settings.StartAtB || !CanExecute())
+            if (paused || (playback?.available ?? false) || returnPending && atB == Settings.StartAtB || !CanExecute())
                 return false;
             playback = request = new TriggerAnimationPlayback(this, waitForReturn, forceAutoReturn && !waitForReturn);
             requestedCycle = true;
             interactionPending = false;
             // If the target is already at the outward pose, reuse it and handle any requested return.
-            if (atB != settings.StartAtB)
+            if (atB != Settings.StartAtB)
             {
                 if (request.HoldEndpoint)
                 {
                     returnPending = false;
                     request.Complete(false);
                 }
-                else if (waitForReturn && settings.AutoReturn)
+                else if (waitForReturn && Settings.AutoReturn)
                 {
                     if (!returnPending)
-                        returnWait = settings.ReturnDelay;
+                        returnWait = Settings.ReturnDelay;
                     returnPending = true;
-                    request.Advance(settings.Duration + settings.ReturnDelay - returnWait);
+                    request.Advance(Settings.ToggleDuration + Settings.ReturnDelay - returnWait);
                     request.Complete(true);
                 }
                 else
@@ -306,7 +317,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void Observe(ObjectInteraction interaction, InteractionMoment moment)
         {
             // Ignore the start signal from an Eject that already requests this animation.
-            if (reset != null || interaction != source || moment != settings.Moment || !initialized || running || paused || returnPending || requestedCycle
+            if (reset != null || interaction != source || moment != Settings.Moment || !initialized || running || paused || returnPending || requestedCycle
                 || !isActiveAndEnabled || IsLocked || !ToolAllowed || interaction is ObjectEject eject && eject.Settings.AnimateBeforeEject && eject.Prerequisite == this)
                 return;
             interactionPending = true;
@@ -315,7 +326,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         }
 
         /// <summary>Reserves the item and begins a toggle or automatic return from the current pose.</summary>
-        /// <param name="returning">Whether to use the independent automatic return settings.</param>
+        /// <param name="returning">Whether to use the independent automatic return Settings.</param>
         /// <returns>True when the target was acquired and the transition started.</returns>
         private bool Begin(bool returning)
         {
@@ -326,12 +337,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             interactionPending = false;
             returnPending = false;
             from = PlayerToolPose.Read(animated);
-            if (Quaternion.Angle(Quaternion.Euler(from.Rotation), Quaternion.Euler((atB ? settings.StateB : settings.StateA).Rotation)) < 0.001f)
-                from.Rotation = (atB ? settings.StateB : settings.StateA).Rotation;
-            destinationAtB = returning ? settings.StartAtB : !atB;
-            destination = destinationAtB ? settings.StateB : settings.StateA;
-            direction = automatic ? settings.AutoReturnRotation : atB ? settings.ReturnRotation : settings.ForwardRotation;
-            duration = automatic ? settings.AutoReturnDuration : settings.Duration;
+            if (Quaternion.Angle(Quaternion.Euler(from.Rotation), Quaternion.Euler((atB ? Settings.StateB : Settings.StateA).Rotation)) < 0.001f)
+                from.Rotation = (atB ? Settings.StateB : Settings.StateA).Rotation;
+            destinationAtB = returning ? Settings.StartAtB : !atB;
+            destination = destinationAtB ? Settings.StateB : Settings.StateA;
+            direction = automatic ? Settings.AutoReturnRotation : atB ? Settings.ReturnRotation : Settings.ForwardRotation;
+            duration = automatic ? Settings.AutoReturnDuration : Settings.ToggleDuration;
+            tweenFrom = tween?.Time ?? 0f;
             elapsed = 0f;
             running = true;
             Signal(InteractionMoment.Started);
@@ -352,10 +364,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Release();
                 return;
             }
-            if (initialized && !requestedCycle && settings.Activation == TriggerAnimationActivation.Proximity && Time.deltaTime > 0f)
+            if (initialized && !requestedCycle && Settings.Activation == TriggerAnimationActivation.Proximity && Time.deltaTime > 0f)
                 UpdateProximity();
-            if (!requestedCycle && settings.Activation == TriggerAnimationActivation.Proximity
-                && !proximityInside && settings.OnExit is TriggerAnimationExit.Pause or TriggerAnimationExit.Reset)
+            if (!requestedCycle && Settings.Activation == TriggerAnimationActivation.Proximity
+                && !proximityInside && Settings.OnExit is TriggerAnimationExit.Pause or TriggerAnimationExit.Reset)
                 return;
             // Locks and paused game time suspend movement and return timing.
             if (animated == null || !Available(InteractionChannels.Animation) || Time.deltaTime <= 0f)
@@ -377,6 +389,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             elapsed += Time.deltaTime;
             if (elapsed >= duration)
                 Complete();
+            else if (tween != null)
+                tween.Sample(Mathf.Lerp(tweenFrom, destinationAtB ? tween.Duration : 0f, elapsed / duration));
             else
                 PlayerToolPose.Interpolate(from, destination, Mathf.SmoothStep(0f, 1f, elapsed / duration), direction).Apply(animated);
         }
@@ -385,17 +399,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void Complete()
         {
             // Snap to the endpoint to keep repeated toggles from drifting.
-            destination.Apply(animated);
+            if (tween != null)
+                tween.Sample(destinationAtB ? tween.Duration : 0f);
+            else
+                destination.Apply(animated);
             atB = destinationAtB;
             running = false;
-            returnPending = settings.AutoReturn && atB != settings.StartAtB && !(playback?.HoldEndpoint ?? false);
-            returnWait = settings.ReturnDelay;
+            returnPending = Settings.AutoReturn && atB != Settings.StartAtB && !(playback?.HoldEndpoint ?? false);
+            returnWait = Settings.ReturnDelay;
             Item.Release(this);
             playback?.Complete(returnPending);
             if (!returnPending && !(playback?.AwaitingEffect ?? false))
                 requestedCycle = false;
-            if (settings.Activation == TriggerAnimationActivation.Proximity && !returnPending)
-                proximityCompleted = !settings.Loop || !proximityInside;
+            if (Settings.Activation == TriggerAnimationActivation.Proximity && !returnPending)
+                proximityCompleted = !Settings.Loop || !proximityInside;
             Signal(InteractionMoment.Completed);
         }
 
@@ -406,7 +423,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             if (playback != request)
                 return;
-            if (forceReturn && (running || atB != settings.StartAtB))
+            if (forceReturn && (running || atB != Settings.StartAtB))
             {
                 // End the current move at its live pose and queue the return immediately.
                 running = false;
@@ -431,7 +448,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void UpdateProximity()
         {
             Transform player = HoverObserver.ActivePlayer;
-            float distance = proximityInside ? settings.ExitDistance : settings.ProximityDistance;
+            float distance = proximityInside ? Settings.ExitDistance : Settings.ProximityDistance;
             bool inside = player != null && (player.position - transform.position).sqrMagnitude <= distance * distance;
             if (inside != proximityInside)
             {
@@ -443,8 +460,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 }
                 proximityCompleted = false;
                 // Keep a finishing cycle or a pause configured to resume. Otherwise restart the pose.
-                if (!running && !(returnPending && settings.OnExit is TriggerAnimationExit.Finish or TriggerAnimationExit.ReturnToStart)
-                    && (settings.OnExit != TriggerAnimationExit.Pause || !settings.ResumeOnReentry || !paused && !returnPending))
+                if (!running && !(returnPending && Settings.OnExit is TriggerAnimationExit.Finish or TriggerAnimationExit.ReturnToStart)
+                    && (Settings.OnExit != TriggerAnimationExit.Pause || !Settings.ResumeOnReentry || !paused && !returnPending))
                     resetPending = true;
             }
             if (resetPending)
@@ -469,12 +486,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void ExitProximity()
         {
             // Keep the starting pose if the animation never acquired the item.
-            if (!running && !paused && !returnPending && atB == settings.StartAtB)
+            if (!running && !paused && !returnPending && atB == Settings.StartAtB)
             {
                 resetPending = false;
                 return;
             }
-            switch (settings.OnExit)
+            switch (Settings.OnExit)
             {
                 case TriggerAnimationExit.Pause:
                     paused = running;
@@ -503,19 +520,42 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             running = paused = returnPending = resetPending = false;
             Item.Release(this);
-            atB = settings.StartAtB;
-            (atB ? settings.StateB : settings.StateA).Apply(animated);
+            atB = Settings.StartAtB;
+            ApplyEndpoint(atB);
+        }
+
+        /// <summary>Binds a configured tween to the card's target for ordinary playback or a day reset.</summary>
+        /// <param name="target">Resolved transform owned by this card.</param>
+        /// <param name="play">Independent evaluator for the selected target.</param>
+        /// <returns>True when a tween is assigned and binds to the target.</returns>
+        internal bool TryBindTween(Transform target, out TweenPlayback play)
+        {
+            return TweenPlayback.TryBind(Settings.Tween, slot => slot == TweenPreset.Root ? target : null, out play, out _);
+        }
+
+        /// <summary>Finds the current normalized progress for a day reset.</summary>
+        /// <returns>Time between State A at zero and State B at one.</returns>
+        internal float TweenProgress => tween != null && tween.Duration > 0f ? tween.Time / tween.Duration : atB ? 1f : 0f;
+
+        /// <summary>Applies an endpoint using the card's current animation format.</summary>
+        /// <param name="end">True for State B.</param>
+        private void ApplyEndpoint(bool end)
+        {
+            if (tween != null)
+                tween.Sample(end ? tween.Duration : 0f);
+            else
+                (end ? Settings.StateB : Settings.StateA).Apply(animated);
         }
 
         /// <summary>Draws the entry and exit radii for the selected proximity animation.</summary>
         private void OnDrawGizmosSelected()
         {
-            if (settings == null || settings.Activation != TriggerAnimationActivation.Proximity)
+            if (Settings == null || Settings.Activation != TriggerAnimationActivation.Proximity)
                 return;
             Gizmos.color = new Color(0.25f, 0.85f, 0.65f, 0.8f);
-            Gizmos.DrawWireSphere(transform.position, settings.ProximityDistance);
+            Gizmos.DrawWireSphere(transform.position, Settings.ProximityDistance);
             Gizmos.color = new Color(1f, 0.7f, 0.2f, 0.45f);
-            Gizmos.DrawWireSphere(transform.position, settings.ExitDistance);
+            Gizmos.DrawWireSphere(transform.position, Settings.ExitDistance);
         }
 
         #endregion

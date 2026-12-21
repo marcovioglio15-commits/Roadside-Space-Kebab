@@ -9,6 +9,7 @@ namespace CatOnASkateboard.StudioColors.Editor
         #region State
 
         private int control;
+        private int releasedControl;
         private int button = -1;
         private bool orbiting;
         private bool dolly;
@@ -21,6 +22,9 @@ namespace CatOnASkateboard.StudioColors.Editor
         private bool down;
         private float speed = 2f;
         private double lastUpdate;
+        private double pressedAt;
+        private bool rightClick;
+        private Vector2 pendingDrag;
 
         #endregion
 
@@ -28,6 +32,14 @@ namespace CatOnASkateboard.StudioColors.Editor
 
         /// <summary>Whether the preview is handling a camera drag.</summary>
         public bool Active => button >= 0;
+        /// <summary>Whether this GUI pass completed a short click on a context item.</summary>
+        public bool ContextClick { get; private set; }
+        /// <summary>Flight speed in scene units per second.</summary>
+        public float Speed
+        {
+            get => speed;
+            set => speed = Mathf.Clamp(value, 0.01f, 1000f);
+        }
 
         #endregion
 
@@ -41,11 +53,18 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <param name="pivot">Point the view orbits or pans around.</param>
         /// <param name="distance">Camera distance from that point.</param>
         /// <param name="mode">Move, rotate, scale or hand tool index.</param>
+        /// <param name="planar">Use pan and zoom with a fixed orthographic view.</param>
+        /// <param name="rightButtonNavigation">Whether an unmodified right drag flies the camera.</param>
+        /// <param name="rightClickMenu">Whether this right press hit an item that offers context actions.</param>
+        /// <param name="scaleMouseSpeed">Whether camera speed also scales mouse movement.</param>
         /// <returns>True when F asks the caller to frame the selection.</returns>
-        public bool Handle(Rect rect, ref Vector2 orbit, ref Vector3 pivot, ref float distance, ref int mode)
+        public bool Handle(Rect rect, ref Vector2 orbit, ref Vector3 pivot, ref float distance, ref int mode, bool planar = false,
+            bool rightButtonNavigation = true, bool rightClickMenu = false, bool scaleMouseSpeed = false)
         {
             // Keep an active drag when the pointer leaves the preview. Leave keystrokes to an active text field.
             Event current = Event.current;
+            ContextClick = false;
+            ClearReleasedControl();
             int identifier = GUIUtility.GetControlID(FocusType.Passive);
             bool inside = rect.Contains(current.mousePosition);
             if (!inside && !Active || current.isKey && EditorGUIUtility.editingTextField && !Active)
@@ -54,28 +73,47 @@ namespace CatOnASkateboard.StudioColors.Editor
             switch (current.type)
             {
                 case EventType.MouseDown when GUIUtility.hotControl == 0
-                    && (current.button is 1 or 2 || current.button == 0 && (current.alt || mode == 3)):
+                    && (current.button == 2 || current.button == 1 && (rightButtonNavigation || current.alt)
+                        || current.button == 0 && (current.alt || mode == 3)):
                     control = identifier;
                     GUIUtility.hotControl = control;
                     GUIUtility.keyboardControl = 0;
                     EditorGUIUtility.editingTextField = false;
                     button = current.button;
-                    orbiting = current.alt && button == 0;
+                    orbiting = !planar && current.alt && button == 0;
                     dolly = current.alt && button == 1;
-                    lastUpdate = EditorApplication.timeSinceStartup;
+                    rightClick = rightClickMenu && button == 1 && !current.alt;
+                    pendingDrag = Vector2.zero;
+                    pressedAt = lastUpdate = EditorApplication.timeSinceStartup;
                     current.Use();
                     break;
                 case EventType.MouseUp when Active && current.button == button:
+                    ContextClick = rightClick && inside && !current.alt && EditorApplication.timeSinceStartup - pressedAt <= 0.65d;
                     Release();
-                    current.Use();
+                    ClearReleasedControl();
+                    if (!ContextClick)
+                        current.Use();
                     break;
                 case EventType.MouseDrag when Active:
-                    Drag(current.delta, ref orbit, ref pivot, ref distance);
+                    Vector2 drag = current.delta;
+                    if (rightClick)
+                    {
+                        pendingDrag += drag;
+                        if (pendingDrag.sqrMagnitude < 9f)
+                        {
+                            current.Use();
+                            break;
+                        }
+                        rightClick = false;
+                        drag = pendingDrag;
+                    }
+                    Drag(drag, ref orbit, ref pivot, ref distance, planar, scaleMouseSpeed ? Mathf.Sqrt(speed / 2f) : 1f);
                     current.Use();
                     break;
                 case EventType.ScrollWheel:
-                    if (button == 1 && !dolly)
-                        speed = Mathf.Clamp(speed * Mathf.Exp(-current.delta.y * 0.12f), 0.01f, 1000f);
+                    rightClick = false;
+                    if (!planar && button == 1 && !dolly)
+                        Speed *= Mathf.Exp(-current.delta.y * 0.12f);
                     else
                         distance = Mathf.Clamp(distance * Mathf.Exp(current.delta.y * 0.06f), 0.02f, 10000f);
                     current.Use();
@@ -85,10 +123,14 @@ namespace CatOnASkateboard.StudioColors.Editor
                     if (current.keyCode == KeyCode.Escape && Active)
                     {
                         Release();
+                        ClearReleasedControl();
                         current.Use();
                     }
-                    else if (button == 1 && !dolly && SetKey(current.keyCode, current.type == EventType.KeyDown))
+                    else if (!planar && button == 1 && !dolly && SetKey(current.keyCode, current.type == EventType.KeyDown))
+                    {
+                        rightClick = false;
                         current.Use();
+                    }
                     else if (!Active && current.type == EventType.KeyDown && !current.alt && !current.control && !current.command)
                         return Shortcut(current, ref mode);
                     break;
@@ -119,11 +161,21 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <summary>Clears the drag and flight keys when the mouse is released, focus is lost or the window closes.</summary>
         public void Release()
         {
-            if (control != 0 && GUIUtility.hotControl == control)
-                GUIUtility.hotControl = 0;
+            if (control != 0)
+                releasedControl = control;
             control = 0;
             button = -1;
+            rightClick = false;
+            pendingDrag = Vector2.zero;
             forward = backward = left = right = up = down = false;
+        }
+
+        /// <summary>Clears a cancelled drag during this preview's own GUI pass.</summary>
+        private void ClearReleasedControl()
+        {
+            if (releasedControl != 0 && GUIUtility.hotControl == releasedControl)
+                GUIUtility.hotControl = 0;
+            releasedControl = 0;
         }
 
         #endregion
@@ -135,13 +187,16 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <param name="orbit">Camera pitch and yaw.</param>
         /// <param name="pivot">Camera focus.</param>
         /// <param name="distance">Distance to the focus.</param>
-        private void Drag(Vector2 delta, ref Vector2 orbit, ref Vector3 pivot, ref float distance)
+        /// <param name="planar">Whether the camera stays aligned with its view plane.</param>
+        /// <param name="sensitivity">Multiplier for mouse movement.</param>
+        private void Drag(Vector2 delta, ref Vector2 orbit, ref Vector3 pivot, ref float distance, bool planar, float sensitivity)
         {
             // Free look turns in place. Orbit keeps the focus still and moves the camera around it.
+            delta *= sensitivity;
             Quaternion rotation = Quaternion.Euler(orbit.x, orbit.y, 0f);
             if (dolly)
                 distance = Mathf.Clamp(distance * Mathf.Exp((delta.x + delta.y) * 0.01f), 0.02f, 10000f);
-            else if (orbiting || button == 1)
+            else if (!planar && (orbiting || button == 1))
             {
                 Vector3 position = pivot - rotation * Vector3.forward * distance;
                 orbit.x = Mathf.Clamp(orbit.x + delta.y * 0.3f, -89.9f, 89.9f);

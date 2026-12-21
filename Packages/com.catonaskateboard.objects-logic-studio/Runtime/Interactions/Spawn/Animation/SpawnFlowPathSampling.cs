@@ -13,6 +13,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>Seconds of game time to reach the final pose.</returns>
         internal static float Duration(SpawnFlowAnimation path)
         {
+            if (path.Tween != null)
+                return path.Tween.Duration;
             float duration = 0f;
             // Include the delay before each move as well as the move itself.
             foreach (SpawnFlowKeyframe frame in path.Keyframes)

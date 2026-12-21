@@ -40,6 +40,16 @@ namespace CatOnASkateboard.PlayerStudio.Editor
                 PlayerToolAnimationWindow.Open((PlayerToolAnimationPreset)target, hierarchySource != null ? hierarchySource.transform : null);
             using EditorGUI.DisabledScope editing = new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode);
             serializedObject.Update();
+            SerializedProperty tween = serializedObject.FindProperty("Tween");
+            StudioGUI.PropertyField(tween);
+            if (tween.objectReferenceValue != null)
+            {
+                StudioFields.Draw(serializedObject, "TweenBindings");
+                serializedObject.ApplyModifiedProperties();
+                if (!((PlayerToolAnimationPreset)target).TryValidate(out string problem))
+                    EditorGUILayout.HelpBox(problem, MessageType.Warning);
+                return;
+            }
             if (PlayerToolFields.Section(ref setupOpen, "Animation Setup", "Set the clip length and choose a hierarchy to browse."))
             {
                 using StudioFieldLayout.SectionScope indent = new StudioFieldLayout.SectionScope(1);
@@ -50,6 +60,8 @@ namespace CatOnASkateboard.PlayerStudio.Editor
             if (PlayerToolFields.Section(ref tracksOpen, "Tracks", "Pick the objects to animate and add their keys."))
                 DrawTracks(serializedObject.FindProperty("Tracks"));
             serializedObject.ApplyModifiedProperties();
+            if (EditorUtility.IsPersistent(target) && StudioFields.Button("Create Tween Preset", "Copy supported tracks into a new Tween Preset."))
+                PlayerToolTweenConversion.Create((PlayerToolAnimationPreset)target);
             if (!((PlayerToolAnimationPreset)target).TryValidate(out string warning))
                 EditorGUILayout.LabelField(warning, EditorStyles.wordWrappedMiniLabel);
         }

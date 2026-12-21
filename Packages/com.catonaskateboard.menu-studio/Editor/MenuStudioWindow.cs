@@ -283,9 +283,13 @@ namespace CatOnASkateboard.MenuStudio.Editor
                 using StudioFieldLayout.SectionScope entryIndent = new StudioFieldLayout.SectionScope(1);
                 if (transforms)
                 {
-                    StudioVectorControls.Draw(state.FindPropertyRelative("Scale"), 0.1f, 3f);
-                    StudioVectorControls.Draw(state.FindPropertyRelative("Offset"), -100f, 100f);
-                    StudioVectorControls.Draw(state.FindPropertyRelative("Rotation"), -180f, 180f);
+                    StudioFields.Draw(state, "Tween");
+                    if (state.FindPropertyRelative("Tween").objectReferenceValue == null)
+                    {
+                        StudioVectorControls.Draw(state.FindPropertyRelative("Scale"), 0.1f, 3f);
+                        StudioVectorControls.Draw(state.FindPropertyRelative("Offset"), -100f, 100f);
+                        StudioVectorControls.Draw(state.FindPropertyRelative("Rotation"), -180f, 180f);
+                    }
                 }
                 if (clips)
                     StudioFields.Draw(state, "Clip");

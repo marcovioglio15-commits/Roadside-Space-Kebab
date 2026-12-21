@@ -43,6 +43,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="offsets">True to label the poses as local offsets and scale multipliers.</param>
         private static void Frames(SerializedProperty animation, bool offsets)
         {
+            HoverControls.Field(animation, "Tween");
+            if (animation.FindPropertyRelative("Tween").objectReferenceValue != null)
+                return;
             HoverControls.Field(animation, "Interpolation");
             SerializedProperty frames = animation.FindPropertyRelative("Keyframes");
             // Stop drawing old entries after a keyframe moves or is removed.

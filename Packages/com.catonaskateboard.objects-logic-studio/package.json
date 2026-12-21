@@ -8,6 +8,7 @@
     "name": "Cat On A Skateboard"
   },
   "dependencies": {
+    "com.catonaskateboard.tweening-studio": "0.1.0",
     "com.catonaskateboard.menu-studio": "1.0.0",
     "com.catonaskateboard.player-studio": "0.17.0",
     "com.catonaskateboard.studio-input": "0.1.0",

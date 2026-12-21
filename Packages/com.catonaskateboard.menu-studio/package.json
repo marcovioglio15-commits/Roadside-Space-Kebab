@@ -8,6 +8,7 @@
     "name": "Cat On A Skateboard"
   },
   "dependencies": {
+    "com.catonaskateboard.tweening-studio": "0.1.0",
     "com.catonaskateboard.studio-colors": "1.0.0",
     "com.unity.ugui": "2.0.0",
     "com.unity.inputsystem": "1.11.2"

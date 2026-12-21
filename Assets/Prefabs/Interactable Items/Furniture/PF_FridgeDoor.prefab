@@ -166,6 +166,7 @@ MonoBehaviour:
     OnExit: 0
     ResumeOnReentry: 0
     Path: SM_Fridge_Door
+    Tween: {fileID: 11400000, guid: fce40e1c3ca000f4085e7c929160a3b4, type: 2}
     StateA:
       Position: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}

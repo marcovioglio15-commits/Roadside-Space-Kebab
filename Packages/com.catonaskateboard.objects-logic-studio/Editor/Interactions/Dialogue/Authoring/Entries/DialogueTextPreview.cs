@@ -168,12 +168,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private void CreateViewport()
         {
             TextMeshProUGUI reference = FindBody();
-            viewport = new PreviewRenderUtility();
+            Image panel = reference != null ? reference.GetComponentInParent<Image>(true) : null;
+            viewport = StudioLayoutViewport.CreateRenderer(panel != null ? panel.color : null);
             Camera camera = viewport.camera;
             camera.orthographic = true;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            Image panel = reference != null ? reference.GetComponentInParent<Image>(true) : null;
-            camera.backgroundColor = panel != null ? panel.color : new Color(0.095f, 0.1f, 0.12f);
 
             GameObject root = EditorUtility.CreateGameObjectWithHideFlags("Dialogue Preview", HideFlags.HideAndDontSave, typeof(RectTransform), typeof(Canvas));
             // Keep the layout canvas out of the preview camera's draw pass.

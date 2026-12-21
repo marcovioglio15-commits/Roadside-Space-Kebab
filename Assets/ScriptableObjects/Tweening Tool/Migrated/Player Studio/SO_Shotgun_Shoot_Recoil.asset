@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdefb0b7ac16e545a3f53f641b7f0e5, type: 3}
+  m_Name: SO_Shotgun_Shoot_Recoil
+  m_EditorClassIdentifier: CatOnASkateboard.TweeningStudio.Runtime::CatOnASkateboard.TweeningStudio.TweenPreset
+  schema: 1
+  Duration: 0.29
+  Loop: 0
+  Clock: 0
+  FramesPerSecond: 30
+  Tracks:
+  - Slot: Root
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.04
+      Value: {x: 0.006, y: 0.032, z: -0.35}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.093
+      Value: {x: 0.004, y: 0.015, z: -0.1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.195
+      Value: {x: -0.002, y: -0.006, z: 0.012}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.29
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: Root
+    Channel: 1
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.04
+      Value: {x: -12, y: 1.6, z: -3.2}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.093
+      Value: {x: -6.1, y: 0.7, z: -1.7}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.195
+      Value: {x: 1.7, y: -0.4, z: 0.45}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.29
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: Root
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.04
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.093
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.195
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.29
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0

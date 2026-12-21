@@ -47,7 +47,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             if (settings.FindPropertyRelative("Activation").enumValueIndex == (int)TriggerAnimationActivation.Action)
                 TransferInteractionControls.Target(settings.FindPropertyRelative("Target"), sections);
-            if (!sections.Draw("Transform Animation", "Set the two poses and how the target moves between them.", settings, "Path", "StateA", "StateB", "StartAtB", "Duration", "ForwardRotation", "ReturnRotation", "AutoReturn", "ReturnDelay", "AutoReturnDuration", "AutoReturnRotation"))
+            if (!sections.Draw("Transform Animation", "Choose the tween or poses and set the return behaviour.", settings, "Path", "Tween", "StateA", "StateB", "StartAtB", "Duration", "ForwardRotation", "ReturnRotation", "AutoReturn", "ReturnDelay", "AutoReturnDuration", "AutoReturnRotation"))
                 return;
             using StudioIndentScope indent = new StudioIndentScope();
             GameObject source = HierarchyPathMenu.Source(settings);
@@ -55,14 +55,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             if (ObjectGroupScope.Allows(path))
                 HierarchyPathMenu.Draw(path, source, false, transforms: true);
             Transform target = source != null ? PlayerHierarchy.Resolve(source.transform, path.stringValue) : null;
-            Pose(settings.FindPropertyRelative("StateA"), target, "Read State A");
-            Pose(settings.FindPropertyRelative("StateB"), target, "Read State B");
+            HoverControls.Field(settings, "Tween");
+            bool tween = settings.FindPropertyRelative("Tween").objectReferenceValue != null;
             HoverControls.Field(settings, "StartAtB");
-            HoverControls.Field(settings, "Duration");
-            if (settings.FindPropertyRelative("Duration").floatValue > 0f)
+            if (!tween)
             {
-                HoverControls.Field(settings, "ForwardRotation");
-                HoverControls.Field(settings, "ReturnRotation");
+                Pose(settings.FindPropertyRelative("StateA"), target, "Read State A");
+                Pose(settings.FindPropertyRelative("StateB"), target, "Read State B");
+                HoverControls.Field(settings, "Duration");
+                if (settings.FindPropertyRelative("Duration").floatValue > 0f)
+                {
+                    HoverControls.Field(settings, "ForwardRotation");
+                    HoverControls.Field(settings, "ReturnRotation");
+                }
             }
             HoverControls.Field(settings, "AutoReturn");
             bool autoReturn = settings.FindPropertyRelative("AutoReturn").boolValue;
@@ -70,7 +75,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 HoverControls.Field(settings, "ReturnDelay");
             // Day Flow can use the return time even with Auto Return off.
             HoverControls.Field(settings, "AutoReturnDuration");
-            if (settings.FindPropertyRelative("AutoReturnDuration").floatValue > 0f)
+            if (!tween && settings.FindPropertyRelative("AutoReturnDuration").floatValue > 0f)
                 HoverControls.Field(settings, "AutoReturnRotation");
         }
 

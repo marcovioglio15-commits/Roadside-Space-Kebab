@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
@@ -14,6 +15,8 @@ namespace CatOnASkateboard.PlayerStudio
         private readonly PlayerToolPose[] initial;
         private readonly PlayerToolPose[] restore;
         private readonly int[] order;
+        private readonly TweenPlayback tween;
+        private readonly bool tweenBindingValid;
         private bool captured;
 
         #endregion
@@ -21,7 +24,7 @@ namespace CatOnASkateboard.PlayerStudio
         #region Properties
 
         /// <summary>Duration of the optional animation.</summary>
-        internal float Duration => preset != null ? preset.Duration : 0f;
+        internal float Duration => preset != null ? preset.PlaybackDuration : 0f;
 
         #endregion
 
@@ -35,8 +38,21 @@ namespace CatOnASkateboard.PlayerStudio
         internal PlayerToolAnimationRun(PlayerToolAnimationPreset source, Transform model)
         {
             preset = source;
+            if (source != null && source.Tween != null)
+            {
+                List<Transform> moved = new List<Transform>();
+                tweenBindingValid = TweenPlayback.TryBind(source.Tween, slot =>
+                {
+                    Transform target = PlayerHierarchy.Resolve(model, source.TweenPath(slot));
+                    if (target != null && !moved.Contains(target))
+                        moved.Add(target);
+                    return target;
+                }, out tween, out _);
+                targets = moved.ToArray();
+                return;
+            }
             targets = source != null ? new Transform[source.Tracks.Length] : Array.Empty<Transform>();
-            initial = source != null ? new PlayerToolPose[targets.Length] : Array.Empty<PlayerToolPose>();
+            initial = new PlayerToolPose[targets.Length];
             restore = new PlayerToolPose[targets.Length];
             order = new int[targets.Length];
             for (int index = 0; index < targets.Length; index++)
@@ -54,6 +70,8 @@ namespace CatOnASkateboard.PlayerStudio
         /// <returns>True when every animated child exists outside the player root.</returns>
         internal bool CollectTargets(HashSet<Transform> moved, Transform player)
         {
+            if (preset != null && preset.Tween != null && !tweenBindingValid)
+                return false;
             foreach (Transform target in targets)
             {
                 if (target == null || target == player)
@@ -70,6 +88,13 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Saves the starting and restore poses when a track begins.</summary>
         internal void Begin()
         {
+            if (tween != null)
+            {
+                tween.Capture();
+                return;
+            }
+            if (order == null)
+                return;
             // Read in track space for sampling and in local space for cleanup.
             for (int index = 0; index < targets.Length; index++)
                 if (targets[index] != null)
@@ -84,6 +109,13 @@ namespace CatOnASkateboard.PlayerStudio
         /// <param name="time">Seconds since this animation began.</param>
         internal void Sample(float time)
         {
+            if (tween != null)
+            {
+                tween.Sample(time);
+                return;
+            }
+            if (order == null)
+                return;
             foreach (int index in order)
                 if (targets[index] != null)
                 {
@@ -103,6 +135,11 @@ namespace CatOnASkateboard.PlayerStudio
         /// <summary>Puts back the local poses recorded before this animation.</summary>
         internal void Restore()
         {
+            if (tween != null)
+            {
+                tween.Stop(TweenStop.Restore);
+                return;
+            }
             if (!captured)
                 return;
             for (int index = 0; index < targets.Length; index++)

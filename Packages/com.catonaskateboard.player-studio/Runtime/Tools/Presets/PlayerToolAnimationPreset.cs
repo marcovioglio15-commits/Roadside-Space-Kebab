@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.PlayerStudio
@@ -76,11 +77,22 @@ namespace CatOnASkateboard.PlayerStudio
         #region Fields
 
         [Header("Animation")]
+        [Tooltip("Tween preset used for this animation.")]
+        public TweenPreset Tween;
+        [Tooltip("Optional slot remaps. Without a remap, Root uses the hierarchy root and other slots use child paths.")]
+        public PlayerTweenBinding[] TweenBindings = Array.Empty<PlayerTweenBinding>();
         [Tooltip("Clip length in seconds. All keys must fit within it.")]
         [Range(0.01f, 10f)]
         public float Duration = 0.3f;
         [Tooltip("Animation tracks, with one track for each target transform.")]
         public PlayerToolTrack[] Tracks = Array.Empty<PlayerToolTrack>();
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>Length of the active animation data.</summary>
+        public float PlaybackDuration => Tween != null ? Tween.Duration : Duration;
 
         #endregion
 
@@ -100,6 +112,20 @@ namespace CatOnASkateboard.PlayerStudio
         /// <returns>True when the clip can be bound and sampled.</returns>
         public bool TryValidate(out string warning)
         {
+            if (Tween != null)
+            {
+                if (!Tween.TryValidate(out warning))
+                    return false;
+                HashSet<string> slots = new HashSet<string>(StringComparer.Ordinal);
+                if (TweenBindings != null)
+                    foreach (PlayerTweenBinding binding in TweenBindings)
+                        if (string.IsNullOrWhiteSpace(binding.Slot) || binding.Path == null || !slots.Add(binding.Slot))
+                        {
+                            warning = "Use unique slot names and valid hierarchy paths for the tween bindings.";
+                            return false;
+                        }
+                return true;
+            }
             warning = "Use a positive animation duration and unique tracks with ordered, finite keys inside that duration.";
             if (!float.IsFinite(Duration) || Duration <= 0f || Tracks == null)
                 return false;
@@ -121,6 +147,18 @@ namespace CatOnASkateboard.PlayerStudio
             }
             warning = string.Empty;
             return true;
+        }
+
+        /// <summary>Gets the hierarchy path for a tween slot.</summary>
+        /// <param name="slot">Slot declared in the preset.</param>
+        /// <returns>Overridden path or the default path for the slot.</returns>
+        internal string TweenPath(string slot)
+        {
+            if (TweenBindings != null)
+                foreach (PlayerTweenBinding binding in TweenBindings)
+                    if (binding.Slot == slot)
+                        return binding.Path;
+            return TweenPreset.HierarchyPath(slot) ?? slot;
         }
 
         #endregion
