@@ -37,25 +37,25 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 bySlot.Add(slot, targets.Count);
                 targets.Add(index);
             }
-            using (new EditorGUILayout.HorizontalScope())
+            foreach (int index in targets)
             {
-                if (targets.Count > 0)
-                {
-                    GUIContent[] labels = new GUIContent[targets.Count];
-                    for (int index = 0; index < labels.Length; index++)
-                        labels[index] = new GUIContent(TargetLabel(tracks[targets[index]].Slot));
-                    int selected = Mathf.Max(0, targets.IndexOf(trackIndex));
-                    int next = targets[EditorGUILayout.Popup(selected, labels)];
-                    if (next != trackIndex)
-                        window.SelectTrack(trackIndex = next);
-                }
-                if (EditorGUILayout.DropdownButton(new GUIContent("Add Track", "Choose another object in the animated hierarchy."),
-                    FocusType.Passive, GUILayout.Width(84f)))
-                    ShowTrackTargets(window, root, null, trackIndex);
+                string path = TargetLabel(tracks[index].Slot);
+                Rect row = EditorGUILayout.GetControlRect(false);
+                if (GUI.Toggle(row, index == trackIndex, new GUIContent(TargetName(path), path), EditorStyles.miniButton) && index != trackIndex)
+                    window.SelectTrack(trackIndex = index);
             }
-            if (window.Track != null && EditorGUILayout.DropdownButton(new GUIContent("Target   " + TargetLabel(window.Track.Slot),
-                "Choose Root or a descendant of the animated prefab."), FocusType.Passive))
-                ShowTrackTargets(window, root, window.Track, trackIndex);
+            if (targets.Count > 0 && !targets.Contains(trackIndex))
+                window.SelectTrack(trackIndex = targets[0]);
+            if (EditorGUILayout.DropdownButton(new GUIContent("Add Track", "Choose another object in the animated hierarchy."), FocusType.Passive))
+                ShowTrackTargets(window, root, null, trackIndex);
+            if (window.Track != null)
+            {
+                string path = TargetLabel(window.Track.Slot);
+                Rect row = EditorGUILayout.GetControlRect(false);
+                if (EditorGUI.DropdownButton(row, new GUIContent("Target   " + TargetName(path), path
+                    + "\nChoose Root or a descendant of the animated prefab."), FocusType.Passive))
+                    ShowTrackTargets(window, root, window.Track, trackIndex);
+            }
         }
 
         /// <summary>Lets a track choose its target from the same hierarchical menu used by Objects Logic Studio.</summary>
@@ -96,6 +96,11 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <returns>Caption for the track selector.</returns>
         private static string TargetLabel(string slot) => string.IsNullOrEmpty(slot) ? "Unbound" : TweenPreset.HierarchyPath(slot) is { Length: > 0 } path
             ? path : slot;
+
+        /// <summary>Shows the target name in narrow controls and leaves the full path for the tooltip.</summary>
+        /// <param name="path">Binding caption or relative hierarchy path.</param>
+        /// <returns>Last part of the path.</returns>
+        private static string TargetName(string path) => path.Substring(path.LastIndexOf('/') + 1);
 
         #endregion
     }

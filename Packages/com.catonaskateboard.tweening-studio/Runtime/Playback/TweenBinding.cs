@@ -57,12 +57,13 @@ namespace CatOnASkateboard.TweeningStudio
         /// <returns>False when the track conflicts in axes or space.</returns>
         internal bool Add(TweenTrack source)
         {
-            if (source.Space != space || (axes & source.Axes) != 0)
+            TweenAxes enabled = source.EnabledAxes;
+            if (source.Space != space || (axes & enabled) != 0)
                 return false;
-            axes |= source.Axes;
+            axes |= enabled;
             tracks.Add(new TweenTrack
             {
-                Axes = source.Axes,
+                Axes = enabled,
                 Channel = channel,
                 Keys = source.HasSpline ? System.Array.Empty<TweenKey>() : (TweenKey[])source.Keys.Clone(),
                 Spline = source.HasSpline ? source.Spline.Copy() : null,

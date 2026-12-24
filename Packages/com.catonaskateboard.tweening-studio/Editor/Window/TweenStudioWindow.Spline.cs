@@ -16,6 +16,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private Vector2 menuScreenPoint;
         private int menuIndex = -1;
         private int poseStep;
+        private float selectedPoseTime = -1f;
 
         #endregion
 
@@ -24,42 +25,56 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <summary>Clears the scene editing selection after a source or track change.</summary>
         private void ClearSelection()
         {
-            Point = Timing = PosePoint = -1;
+            PosePoint = -1;
+            SelectedLocation = -1f;
+            selectedPoseTime = -1f;
             pathMenu.Clear();
         }
 
         /// <summary>Selects a spatial point and samples the time at its location.</summary>
         /// <param name="index">Index of the selected point.</param>
-        internal void SelectPoint(int index)
+        private void SelectPoint(int index) => SelectPin(path.Points[index].Location);
+
+        /// <summary>Selects a numbered spline pin and previews its arrival time.</summary>
+        /// <param name="location">Location shared by the point and arrival settings.</param>
+        internal void SelectPin(float location)
         {
-            Point = index;
+            SelectedLocation = location;
+            selectedPoseTime = -1f;
             selectionExpanded = true;
-            Timing = PosePoint = -1;
-            if (path != null && index >= 0 && index < path.Points.Length)
-                Seek(path.PlaybackTimeAt(path.Points[index].Location));
+            PosePoint = -1;
+            Seek(TweenSplineEditing.ArrivalAt(path, location));
         }
 
-        /// <summary>Selects an arrival marker and samples the pose at that time.</summary>
-        /// <param name="index">Index of the selected marker.</param>
-        internal void SelectTiming(int index)
+        /// <summary>Checks whether the given point is selected, using location for position and time for pose-only points.</summary>
+        /// <param name="point">Numbered point to compare with the current selection.</param>
+        /// <returns>True when the editor is showing this point's settings.</returns>
+        internal bool IsSelected(TweenEditorPoint point) => point.HasPosition
+            ? point.Location == SelectedLocation : point.Time == selectedPoseTime;
+
+        /// <summary>Selects a numbered point and samples the original channels at its time.</summary>
+        /// <param name="point">Picked point.</param>
+        internal void SelectEditorPoint(TweenEditorPoint point)
         {
-            Timing = index;
+            if (point.HasPosition)
+            {
+                SelectPin(point.Location);
+                return;
+            }
+            SelectedLocation = -1f;
+            selectedPoseTime = point.Time;
             selectionExpanded = true;
-            Point = PosePoint = -1;
-            if (path != null && index >= 0 && index < path.Timing.Length)
-                Seek(path.PlaybackTimeAt(path.Timing[index].Location));
+            PosePoint = -1;
+            Seek(point.Time);
         }
 
         /// <summary>Selects the stationary pose sequence attached to a control point.</summary>
         /// <param name="index">Index of the point owning the pose key.</param>
         internal void SelectPoseKey(int index)
         {
+            SelectPoint(index);
             PosePoint = index;
-            selectionExpanded = true;
-            Point = Timing = -1;
             poseStep = 0;
-            if (path != null && index >= 0 && index < path.Points.Length)
-                Seek(path.PlaybackTimeAt(path.Points[index].Location));
         }
 
         /// <summary>Commits a point edit to the transient preset.</summary>
@@ -71,44 +86,90 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             if (recordUndo)
                 Undo.RegisterCompleteObjectUndo(Draft, "Edit spline point");
             Track.Spline = spline;
-            spline.Points[Point] = point;
+            int index = TweenSplineEditing.InsertPoint(spline, point.Location);
+            spline.Points[index] = point;
             Changed(retain: GUIUtility.hotControl == 0);
         }
 
-        /// <summary>Edits optional local pose overrides and the selected point's outgoing segment.</summary>
+        /// <summary>Edits all channels attached to the selected point.</summary>
+        /// <param name="point">Numbered point in the preview.</param>
+        private void DrawSelectedPoint(TweenEditorPoint point)
+        {
+            if (point.HasPosition)
+                DrawTiming(path, point);
+            else
+                DrawPoseTime(point);
+            if (savedPoseKeys.Draw(Draft, point))
+            {
+                Seek(point.HasPosition ? TweenSplineEditing.ArrivalAt(path, point.Location) : selectedPoseTime);
+                Changed();
+            }
+            if (point.HasPosition)
+                DrawPoint(path);
+        }
+
+        /// <summary>Sets the time for a point containing only saved rotation or scale keys.</summary>
+        /// <param name="point">Point owning the keys being edited.</param>
+        private void DrawPoseTime(TweenEditorPoint point)
+        {
+            float requested = StudioFieldGUI.FloatField(new GUIContent("Time (s)",
+                "Playback time of this point's rotation and scale keys."), point.Time, 0f, Mathf.Max(2f, Draft.Duration * 2f));
+            if (requested == point.Time)
+                return;
+            if (!point.CanRetime(Draft, requested))
+            {
+                warning = "This time must stay between the neighboring rotation and scale keys.";
+                return;
+            }
+            Undo.RegisterCompleteObjectUndo(Draft, "Change tween point time");
+            point.Retime(Draft, requested);
+            Draft.Duration = Mathf.Max(Draft.Duration, requested);
+            selectedPoseTime = requested;
+            Seek(requested);
+            Changed();
+        }
+
+        /// <summary>Edits pose overrides, stationary steps and the outgoing geometry of a spline point.</summary>
         /// <param name="spline">Spline containing the point.</param>
         private void DrawPoint(TweenSpline spline)
         {
-            TweenSplinePoint point = spline.Points[Point];
+            TweenSplinePoint point = TweenSplineEditing.PointAt(spline, SelectedLocation, out int index);
             EditorGUI.BeginChangeCheck();
             DrawPointPose(spline, ref point);
             if (EditorGUI.EndChangeCheck())
                 SetPoint(spline, point, true);
             bool hasKey = point.PoseSteps is { Length: > 0 };
-            if (StudioFields.Button(hasKey ? "Edit Pose Key" : "Add Pose Key", "Change rotation or scale while holding position at this point."))
+            if (hasKey)
             {
-                if (hasKey)
-                    SelectPoseKey(Point);
-                else
-                    AddPoseKey(spline, Point);
+                bool open = EditorGUILayout.Foldout(PosePoint >= 0, "Stationary Pose Key", true);
+                PosePoint = open ? index : -1;
+                if (open)
+                    DrawPoseKey(spline);
+            }
+            else if (StudioFields.Button("Add Pose Key", "Change rotation or scale while holding position at this point."))
+            {
+                AddPoseKey(spline, SelectedLocation);
                 return;
             }
-            if (Point + 1 >= spline.Points.Length)
+            if (SelectedLocation == spline.Points[spline.Points.Length - 1].Location)
                 return;
             TweenInterpolation next = (TweenInterpolation)StudioFieldGUI.EnumPopup(
                 new GUIContent("Segment", "Shape of the spline as it leaves this point."), point.Interpolation);
             if (next == point.Interpolation)
                 return;
-            TweenSplinePoint end = spline.Points[Point + 1];
-            if (next == TweenInterpolation.Cubic && point.Outgoing == Vector3.zero && end.Incoming == Vector3.zero)
+            EditPath(spline, "Change spline interpolation", () =>
             {
-                point.Outgoing = (end.Position - point.Position) / 3f;
-                end.Incoming = -point.Outgoing;
-            }
-            point.Interpolation = next;
-            Undo.RegisterCompleteObjectUndo(Draft, "Change spline interpolation");
-            spline.Points[Point + 1] = end;
-            SetPoint(spline, point, false);
+                int start = TweenSplineEditing.InsertPoint(spline, SelectedLocation);
+                TweenSplinePoint end = spline.Points[start + 1];
+                if (next == TweenInterpolation.Cubic && point.Outgoing == Vector3.zero && end.Incoming == Vector3.zero)
+                {
+                    point.Outgoing = (end.Position - point.Position) / 3f;
+                    end.Incoming = -point.Outgoing;
+                }
+                point.Interpolation = next;
+                spline.Points[start] = point;
+                spline.Points[start + 1] = end;
+            });
         }
 
         /// <summary>Shows the values and transitions only for the enabled pose overrides.</summary>
@@ -116,7 +177,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <param name="point">Point being edited.</param>
         private void DrawPointPose(TweenSpline spline, ref TweenSplinePoint point)
         {
-            bool rotate = EditorGUILayout.ToggleLeft(new GUIContent("Override Rotation", "Reach a specific local rotation at this point."), point.OverrideRotation);
+            bool rotate = EditorGUILayout.ToggleLeft(new GUIContent("Override Rotation",
+                "Use spline poses for this target's rotation and reach a specific local orientation at this point."), point.OverrideRotation);
             if (rotate && !point.OverrideRotation && !point.HasRotationValue)
             {
                 Seek(spline.PlaybackTimeAt(point.Location));
@@ -136,7 +198,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                     point.RotationEasing = DrawTravelEasing(point.RotationEasing);
             }
 
-            bool scale = EditorGUILayout.ToggleLeft(new GUIContent("Override Scale", "Reach a specific local scale at this point."), point.OverrideScale);
+            bool scale = EditorGUILayout.ToggleLeft(new GUIContent("Override Scale",
+                "Use spline poses for this target's scale and reach a specific local scale at this point."), point.OverrideScale);
             if (scale && !point.OverrideScale && !point.HasScaleValue)
             {
                 Seek(spline.PlaybackTimeAt(point.Location));
@@ -195,7 +258,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 TweenPoseStep[] updated = new TweenPoseStep[steps.Length + 1];
                 Array.Copy(steps, updated, steps.Length);
                 updated[steps.Length] = CapturePoseStep(PoseStepStart(spline, point, steps.Length));
-                if (SetPoseSteps(spline, point, updated))
+                if (SetPoseSteps(spline, spline.Points[point].Location, updated))
                     poseStep = steps.Length;
             }
         }
@@ -216,7 +279,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             {
                 TweenPoseStep[] updated = (TweenPoseStep[])steps.Clone();
                 updated[index] = edited;
-                if (SetPoseSteps(spline, point, updated))
+                if (SetPoseSteps(spline, spline.Points[point].Location, updated))
                     Seek(PoseStepStart(spline, point, index) + edited.Duration);
             }
             using (new EditorGUILayout.HorizontalScope())
@@ -230,7 +293,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             }
             TweenPoseStep[] remaining = (TweenPoseStep[])steps.Clone();
             TweenSplineEditing.Remove(ref remaining, index);
-            if (SetPoseSteps(spline, point, remaining))
+            if (SetPoseSteps(spline, spline.Points[point].Location, remaining))
             {
                 if (remaining.Length == 0)
                     SelectPoint(point);
@@ -282,14 +345,14 @@ namespace CatOnASkateboard.TweeningStudio.Editor
 
         /// <summary>Adds the first stationary step at the selected point.</summary>
         /// <param name="spline">Spline containing the point.</param>
-        /// <param name="index">Point to receive the new pose key.</param>
-        private void AddPoseKey(TweenSpline spline, int index)
+        /// <param name="location">Point to receive the new pose key.</param>
+        private void AddPoseKey(TweenSpline spline, float location)
         {
-            if (spline.Points[index].PoseSteps is { Length: > 0 })
+            if (TweenSplineEditing.PointAt(spline, location, out _).PoseSteps is { Length: > 0 })
                 return;
-            TweenPoseStep initial = CapturePoseStep(spline.PlaybackTimeAt(spline.Points[index].Location));
-            if (SetPoseSteps(spline, index, new[] { initial }))
-                SelectPoseKey(index);
+            TweenPoseStep initial = CapturePoseStep(spline.PlaybackTimeAt(location));
+            if (SetPoseSteps(spline, location, new[] { initial }))
+                SelectPoseKey(spline.PointAtOrBefore(location));
         }
 
         /// <summary>Seeds a new step from the preview pose at the given time.</summary>
@@ -309,10 +372,10 @@ namespace CatOnASkateboard.TweeningStudio.Editor
 
         /// <summary>Saves a stationary sequence and expands or shrinks its playback time.</summary>
         /// <param name="spline">Spline being edited.</param>
-        /// <param name="index">Point receiving the steps.</param>
+        /// <param name="location">Point receiving the steps.</param>
         /// <param name="steps">Replacement step sequence.</param>
         /// <returns>True when the change was recorded.</returns>
-        private bool SetPoseSteps(TweenSpline spline, int index, TweenPoseStep[] steps)
+        private bool SetPoseSteps(TweenSpline spline, float location, TweenPoseStep[] steps)
         {
             foreach (TweenPoseStep step in steps)
                 if (!float.IsFinite(step.Duration) || !float.IsFinite(step.Wait) || step.Duration < 0f || step.Wait < 0f)
@@ -320,7 +383,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                     warning = "Stationary step duration and wait need finite values of zero or more.";
                     return false;
                 }
-            TweenSplinePoint next = spline.Points[index];
+            TweenSplinePoint next = TweenSplineEditing.PointAt(spline, location, out _);
             float previous = next.PoseDuration;
             next.PoseSteps = steps;
             if (!float.IsFinite(spline.EndTime - previous + next.PoseDuration))
@@ -331,6 +394,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             float padding = Mathf.Max(0f, Draft.Duration - TweenDurationEdit.LatestEnd(Draft));
             EditPath(spline, "Edit stationary pose key", () =>
             {
+                int index = TweenSplineEditing.InsertPoint(spline, location);
                 spline.Points[index] = next;
                 Draft.Duration = TweenDurationEdit.LatestEnd(Draft) + padding;
             });
@@ -363,118 +427,113 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 + "From Spline Start: blend from the beginning, or from the last override of this property to preserve that pose."), transition);
         }
 
-        /// <summary>Retimes the selected arrival within its neighboring keys.</summary>
-        /// <param name="spline">Spline containing the marker.</param>
-        private void DrawTiming(TweenSpline spline)
+        /// <summary>Shows the selected point's arrival and wait, including implied arrivals from older presets.</summary>
+        /// <param name="spline">Spline containing the point.</param>
+        /// <param name="point">Selected point and its saved rotation and scale keys.</param>
+        private void DrawTiming(TweenSpline spline, TweenEditorPoint point)
         {
-            TweenTimingKey key = spline.Timing[Timing];
-            bool last = Timing == spline.Timing.Length - 1;
-            TweenTimingKey previousKey = Timing > 0 ? spline.Timing[Timing - 1] : new TweenTimingKey { Time = -1f };
+            float location = point.Location;
+            int index = TweenSplineEditing.ArrivalIndex(spline, location);
+            bool exact = spline.Timing[index].Location == location;
+            TweenTimingKey key = exact ? spline.Timing[index] : new TweenTimingKey { Location = location, Time = spline.TimeAt(location) };
+            bool last = exact && index == spline.Timing.Length - 1;
+            TweenTimingKey previousKey = index > 0 ? spline.Timing[index - 1] : new TweenTimingKey { Time = -1f };
             float previous = previousKey.Time + previousKey.Wait;
-            float next = last ? float.PositiveInfinity : spline.Timing[Timing + 1].Time;
+            float next = last ? float.PositiveInfinity : spline.Timing[exact ? index + 1 : index].Time;
             float inserted = spline.PoseDelay(key.Location);
             float low = Mathf.Max(0f, previous);
             float high = last ? Mathf.Max(2f, Mathf.Max(Draft.Duration * 2f, key.Time)) : Mathf.Min(Draft.Duration, next - key.Wait);
             EditorGUI.BeginChangeCheck();
             float shownArrival = key.Time + inserted;
             float arrival = StudioFieldGUI.FloatField(new GUIContent(last && spline.Timing.Length > 1 ? "End Arrival (s)" : "Arrival (s)",
-                "Time when the target reaches this spot. Moving the final arrival can change the animation's end."),
+                "Time when the target reaches this point. Rotation and scale keys on this point move with it."),
                 shownArrival, low + inserted, high + inserted);
             float requested = arrival == shownArrival ? key.Time : arrival - inserted;
-            float wait = last ? key.Wait : StudioFieldGUI.FloatField(new GUIContent("Wait (s)", "Time to hold after any stationary steps at this location."),
-                key.Wait, 0f, Mathf.Max(0f, next - requested));
+            float maxWait = last ? Mathf.Max(2f, Draft.Duration, key.Wait) : Mathf.Max(key.Wait, next - requested);
+            float wait = StudioFieldGUI.FloatField(new GUIContent("Wait (s)", "Time to hold after any stationary steps at this point."),
+                key.Wait, 0f, maxWait);
             if (!EditorGUI.EndChangeCheck())
                 return;
             if (!float.IsFinite(requested) || !float.IsFinite(wait) || !float.IsFinite(requested + wait)
+                || !float.IsFinite(requested + wait + spline.PoseDelay(float.PositiveInfinity))
                 || requested < 0f || wait < 0f || requested <= previous || requested + wait >= next)
             {
                 warning = "The arrival must follow the previous wait and leave time to reach the next key.";
                 return;
             }
+            float playbackTime = requested + inserted;
+            if (requested != key.Time && !point.CanRetime(Draft, playbackTime))
+            {
+                warning = "The arrival must stay between the neighboring rotation and scale keys.";
+                return;
+            }
             Undo.RegisterCompleteObjectUndo(Draft, "Change spline arrival or wait");
             Track.Spline = spline;
-            spline.Timing[Timing].Time = requested;
-            spline.Timing[Timing].Wait = wait;
+            TweenSplineEditing.SetArrival(spline, location, requested, wait);
+            if (requested != key.Time)
+                point.Retime(Draft, playbackTime);
             if (last)
                 Draft.Duration = TweenDurationEdit.LatestEnd(Draft);
-            Seek(requested + inserted);
+            Seek(playbackTime);
             Changed();
         }
 
-        /// <summary>Offers spatial and arrival operations at the picked viewport location.</summary>
+        /// <summary>Offers point, pose and segment operations at the picked viewport location.</summary>
         /// <param name="spline">Path displayed in the viewport.</param>
-        /// <param name="point">Picked spatial marker or minus one.</param>
-        /// <param name="timing">Picked arrival marker or minus one.</param>
-        /// <param name="pose">Picked stationary pose marker or minus one.</param>
+        /// <param name="pin">Picked point location or minus one.</param>
         /// <param name="curveLocation">Coordinate of a curve hit, or minus one.</param>
         /// <param name="segment">Segment hit under the pointer, or minus one.</param>
-        internal void ShowPathMenu(TweenSpline spline, int point, int timing, int pose, float curveLocation, int segment)
+        internal void ShowPathMenu(TweenSpline spline, float pin, float curveLocation, int segment)
         {
             pathMenu.Clear();
             TweenPreset expected = Draft;
             int expectedIndex = trackIndex;
-            float location = pose >= 0 ? spline.Points[pose].Location : timing >= 0 ? spline.Timing[timing].Location
-                : point >= 0 ? spline.Points[point].Location : curveLocation;
+            float location = pin >= 0f ? pin : curveLocation;
             int last = spline.Points.Length - 1;
             float end = spline.Points[last].Location;
-            if (point >= 0)
-                pathMenu.Add(("Select Spline Point", () => SelectPoint(point)));
-            int poseIndex = pose >= 0 ? pose : point;
-            if (poseIndex >= 0)
+            int knot = -1;
+            if (pin >= 0f)
             {
-                if (spline.Points[poseIndex].PoseSteps is { Length: > 0 })
+                pathMenu.Add(("Select Spline Point", () => SelectPin(pin)));
+                TweenSplinePoint point = TweenSplineEditing.PointAt(spline, pin, out knot);
+                if (point.PoseSteps is { Length: > 0 })
                 {
-                    pathMenu.Add(("Edit Pose Key", () => SelectPoseKey(poseIndex)));
+                    pathMenu.Add(("Edit Pose Key", () => SelectPoseKey(knot)));
                     pathMenu.Add(("Remove Pose Key", () =>
                     {
-                        if (Draft == expected && trackIndex == expectedIndex && SetPoseSteps(spline, poseIndex, Array.Empty<TweenPoseStep>()))
-                            SelectPoint(poseIndex);
+                        if (Draft == expected && trackIndex == expectedIndex && SetPoseSteps(spline, pin, Array.Empty<TweenPoseStep>()))
+                            SelectPin(pin);
                     }));
                 }
                 else
                     pathMenu.Add(("Add Pose Key", () =>
                     {
                         if (Draft == expected && trackIndex == expectedIndex)
-                            AddPoseKey(spline, poseIndex);
+                            AddPoseKey(spline, pin);
                     }));
             }
             if (last > 0)
             {
-                int knot = pose >= 0 ? pose : point;
                 int selectedSegment = knot >= 0 ? Mathf.Min(knot, last - 1)
                     : segment >= 0 ? segment : Mathf.Min(spline.PointAtOrBefore(location), last - 1);
                 pathMenu.Add(("Straighten Segment", () => Straighten(selectedSegment)));
                 if (knot > 0 && knot < last)
                     pathMenu.Add(("Straighten Incoming Segment", () => Straighten(knot - 1)));
             }
-            if (point >= 0 && last > 0)
+            if (pin >= 0f && last > 0)
                 pathMenu.Add(("Remove Spline Point", () => Edit("Remove spline point", () =>
                 {
                     float padding = Mathf.Max(0f, Draft.Duration - TweenDurationEdit.LatestEnd(Draft));
-                    TweenSplineEditing.RemovePoint(spline, point);
+                    float selected = TweenSplineEditing.RemovePin(spline, pin);
                     Draft.Duration = TweenDurationEdit.LatestEnd(Draft) + padding;
-                    SelectPoint(Mathf.Min(point, spline.Points.Length - 1));
+                    SelectPin(selected);
                 })));
-            if (spline.Points.Length == 1 || point == spline.Points.Length - 1)
+            if (spline.Points.Length == 1 || pin == end)
                 pathMenu.Add(("Extend Path", () => ExtendPath(spline)));
-            if (location > 0f && location < end && !Array.Exists(spline.Points, knot => Mathf.Abs(knot.Location - location) < 0.0001f))
+            if (pin < 0f && location > 0f && location < end && !Array.Exists(spline.Points, point => Mathf.Abs(point.Location - location) < 0.0001f))
                 pathMenu.Add(("Insert Spline Point", () => Edit("Insert spline point", () =>
                     SelectPoint(TweenSplineEditing.InsertPoint(spline, location)))));
-            int existing = Array.FindIndex(spline.Timing, key => Mathf.Abs(key.Location - location) < 0.001f);
-            if (existing >= 0)
-                pathMenu.Add(("Edit Arrival Key", () => SelectTiming(existing)));
-            else if (location > 0f && location < end)
-                pathMenu.Add(("Add Arrival Key", () => Edit("Add spline arrival", () =>
-                    SelectTiming(TweenSplineEditing.InsertTiming(spline, location)))));
-            if (existing > 0 && existing + 1 < spline.Timing.Length)
-                pathMenu.Add(("Remove Arrival Key", () => Edit("Remove spline arrival", () =>
-                {
-                    TweenSplineEditing.Remove(ref spline.Timing, existing);
-                    ClearSelection();
-                })));
-            menuScreenPoint = Preview.HandleToScreenPoint(Event.current.mousePosition);
-            menuIndex = -1;
-            Repaint();
+            OpenPathMenu();
 
             void Edit(string label, Action change)
             {
@@ -487,6 +546,23 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 if (spline.Points[index].Interpolation != TweenInterpolation.Linear)
                     Edit("Straighten spline segment", () => spline.Points[index].Interpolation = TweenInterpolation.Linear);
             }
+        }
+
+        /// <summary>Shows the selection action for a point containing only saved rotation or scale.</summary>
+        /// <param name="point">Picked point.</param>
+        internal void ShowPosePointMenu(TweenEditorPoint point)
+        {
+            pathMenu.Clear();
+            pathMenu.Add(("Select Spline Point", () => SelectEditorPoint(point)));
+            OpenPathMenu();
+        }
+
+        /// <summary>Places the spline context menu at the current pointer.</summary>
+        private void OpenPathMenu()
+        {
+            menuScreenPoint = Preview.HandleToScreenPoint(Event.current.mousePosition);
+            menuIndex = -1;
+            Repaint();
         }
 
         /// <summary>Keeps the spline menu inside the tool window.</summary>
@@ -576,8 +652,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 int last = spline.Points.Length - 1;
                 TweenSplinePoint start = spline.Points[last];
                 Vector3 chord = Vector3.right * 2f;
-                if ((Track.Axes & TweenAxes.X) == 0)
-                    chord = (Track.Axes & TweenAxes.Y) != 0 ? Vector3.up * 2f : Vector3.forward * 2f;
+                if ((Track.EnabledAxes & TweenAxes.X) == 0)
+                    chord = (Track.EnabledAxes & TweenAxes.Y) != 0 ? Vector3.up * 2f : Vector3.forward * 2f;
                 if (last > 0)
                 {
                     Vector3 direction = start.Position - spline.Points[last - 1].Position;

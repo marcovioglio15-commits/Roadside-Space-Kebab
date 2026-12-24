@@ -2,7 +2,9 @@ using System;
 using CatOnASkateboard.StudioColors.Editor;
 using UnityEditor;
 using UnityEditor.Callbacks;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CatOnASkateboard.TweeningStudio.Editor
 {
@@ -18,22 +20,21 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         [Tooltip("Whether the XY workspace is open.")]
         [SerializeField]
         private bool planar;
+        [Tooltip("Aligns the spline and drag handles to the center of a child renderer.")]
+        [SerializeField]
+        private bool useChildMeshCenter = true;
         [Tooltip("Prefab placements in the 3D gym.")]
         [SerializeField]
         private TweenGymContext spatialContext;
         [Tooltip("Prefab placements in the 2D gym.")]
         [SerializeField]
         private TweenGymContext planarContext;
-        [Tooltip("Linked prefab object selected when the scene workspace opened.")]
+        [Tooltip("Linked prefab object whose scene supplies visual context for the gym.")]
         [SerializeField]
         private GameObject sceneTarget;
-        [Tooltip("Unsaved preset initialized for the selected scene object.")]
+        [Tooltip("Pending scene draft restored from an earlier version of Tweening Studio.")]
         [SerializeField]
         private TweenPreset sceneDraft;
-        [Tooltip("Hide scene objects on these layers from the preview.")]
-        [SerializeField]
-        private LayerMask excludedLayers;
-        private const string sceneLayerPreference = "CatOnASkateboard.TweeningStudio.ExcludedSceneLayers";
         private const HideFlags sceneDraftFlags = HideFlags.HideInHierarchy | HideFlags.DontSave;
 
         private static readonly GUIContent[] modes =
@@ -42,8 +43,13 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             new GUIContent("2D", "Use the orthographic XY preview.")
         };
         private readonly TweenSceneHandles handles = new TweenSceneHandles();
+        private readonly TweenGymEnvironment environment = new TweenGymEnvironment();
+        private readonly TweenSettingsSplitter settingsSplitter = new TweenSettingsSplitter();
+        private readonly TweenSavedPoseKeys savedPoseKeys = new TweenSavedPoseKeys();
         private TweenGymPreview spatialPreview;
         private TweenGymPreview planarPreview;
+        private GameObject animatedPrefab;
+        private bool animateSceneInstance;
         private Vector2 settingsScroll;
         private string warning = string.Empty;
         private string previewWarning = string.Empty;
@@ -51,14 +57,13 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private int contextIndex = -1;
         private int contextUndoControl;
         private static readonly string[] panels = { "Spline", "Prefabs" };
+        private static readonly string[] axisLabels = { "X", "Y", "XY", "Z", "XZ", "YZ", "XYZ" };
         private int panel;
-        private bool contextExpanded = true;
         private bool playbackExpanded = true;
         private bool tracksExpanded = true;
         private bool coordinatesExpanded;
         private bool selectionExpanded = true;
         private TweenSpline path;
-        private TweenSpline viewedPath;
         private bool playing;
         private bool reverse;
         private float time;
@@ -91,11 +96,11 @@ namespace CatOnASkateboard.TweeningStudio.Editor
 
         #endregion
 
-        /// <summary>Selected geometric control point.</summary>
-        internal int Point { get; private set; } = -1;
-        /// <summary>Selected arrival marker.</summary>
-        internal int Timing { get; private set; } = -1;
-        /// <summary>Point whose stationary pose key is selected.</summary>
+        /// <summary>Selected pin location, including points originally saved as timing keys.</summary>
+        internal float SelectedLocation { get; private set; } = -1f;
+        /// <summary>Numbered position and pose points for the selected target.</summary>
+        internal TweenEditorPoint[] EditorPoints { get; private set; } = Array.Empty<TweenEditorPoint>();
+        /// <summary>Point whose stationary pose steps are expanded.</summary>
         internal int PosePoint { get; private set; } = -1;
         /// <summary>Whether the current right press is over a spline item that offers actions.</summary>
         internal bool PathMenuHit { get; set; }
@@ -108,7 +113,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         [MenuItem("Tools/Tweening Studio")]
         private static void Open() => GetWindow<TweenStudioWindow>();
 
-        /// <summary>Opens a ready-to-edit scene workspace without replacing another draft.</summary>
+        /// <summary>Opens the standard preset workspace with a scene-backed gym.</summary>
         /// <param name="target">Selected object linked to a prefab in an open scene.</param>
         internal static void OpenSceneTarget(GameObject target)
         {
@@ -116,11 +121,9 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             {
                 if (existing.sceneTarget != target)
                     continue;
-                existing.panel = 0;
+                existing.ReleasePreviews();
                 existing.frameSubject = true;
                 existing.contextStale = true;
-                if (existing.Draft == null)
-                    existing.BeginSceneDraft(target);
                 existing.Focus();
                 existing.Repaint();
                 return;
@@ -128,24 +131,9 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             TweenStudioWindow window = CreateWindow<TweenStudioWindow>();
             window.sceneTarget = target;
             window.planar = SceneView.lastActiveSceneView != null && SceneView.lastActiveSceneView.in2DMode;
-            window.BeginSceneDraft(target);
             window.frameSubject = true;
-            window.Changed();
             window.Show();
             window.Focus();
-        }
-
-        /// <summary>Starts an editable scene draft without creating a project asset.</summary>
-        /// <param name="target">Scene object assigned to the root track.</param>
-        private void BeginSceneDraft(GameObject target)
-        {
-            sceneDraft = CreateInstance<TweenPreset>();
-            sceneDraft.name = target.name + " Tween";
-            sceneDraft.hideFlags = sceneDraftFlags;
-            sceneDraft.Tracks = new[] { TweenSplineEditing.Create(planar, TweenPreset.Root, sceneDraft.Duration) };
-            SelectTrack(0);
-            SelectPoint(0);
-            Changed();
         }
 
         /// <summary>Opens a Tween Preset from the Project window.</summary>
@@ -167,7 +155,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             titleContent = new GUIContent(string.Empty, EditorGUIUtility.ObjectContent(null, typeof(AnimationClip)).image, "Tweening Studio");
             minSize = new Vector2(640f, 470f);
             wantsMouseMove = true;
-            excludedLayers = EditorPrefs.GetInt(sceneLayerPreference);
+            environment.Restore();
+            settingsSplitter.Restore();
             if (sceneDraft != null)
                 sceneDraft.hideFlags = sceneDraftFlags;
             session.Restore();
@@ -183,18 +172,23 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             Undo.undoRedoPerformed += HandleUndo;
             StudioFieldMenu.Changed += HandleFieldEdit;
             EditorApplication.update += Tick;
+            EditorApplication.projectChanged += RefreshPrefabMatches;
             EditorApplication.playModeStateChanged += PlayModeChanged;
+            EditorSceneManager.sceneClosed += HandleSceneClosed;
             contextStale = true;
         }
 
         /// <summary>Retains the draft before releasing preview resources and callbacks.</summary>
         private void OnDisable()
         {
+            settingsSplitter.Release();
             session.Retain();
             Undo.undoRedoPerformed -= HandleUndo;
             StudioFieldMenu.Changed -= HandleFieldEdit;
             EditorApplication.update -= Tick;
+            EditorApplication.projectChanged -= RefreshPrefabMatches;
             EditorApplication.playModeStateChanged -= PlayModeChanged;
+            EditorSceneManager.sceneClosed -= HandleSceneClosed;
             ReleasePreviews();
         }
 
@@ -213,6 +207,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <summary>Releases pointer capture when focus moves to another window.</summary>
         private void OnLostFocus()
         {
+            settingsSplitter.Release();
             pathMenu.Clear();
             handles.Release();
             Preview?.Release();
@@ -224,6 +219,14 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             ClearSelection();
             contextStale = true;
             Changed();
+        }
+
+        /// <summary>Refreshes automatic prefab binding when project assets change.</summary>
+        private void RefreshPrefabMatches()
+        {
+            environment.InvalidateMatches();
+            contextStale = true;
+            Repaint();
         }
 
         /// <summary>Refreshes visual bindings after a path menu updates the gym draft.</summary>
@@ -249,6 +252,25 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 ReleasePreviews();
                 contextStale = true;
             }
+            Repaint();
+        }
+
+        /// <summary>Drops copied scene geometry when its source scene closes.</summary>
+        /// <param name="closed">Scene that Unity closed.</param>
+        private void HandleSceneClosed(Scene closed)
+        {
+            bool hasScenePreview = spatialPreview?.UsesScene == true || planarPreview?.UsesScene == true;
+            if (sceneTarget != null ? sceneTarget.scene == closed : hasScenePreview)
+                ClearSceneContext();
+        }
+
+        /// <summary>Returns the gym to its bundled environment while keeping the animated prefab and preset.</summary>
+        private void ClearSceneContext()
+        {
+            if (Context.SubjectPrefab == null)
+                Context.SubjectPrefab = animatedPrefab;
+            sceneTarget = null;
+            contextStale = frameSubject = true;
             Repaint();
         }
 
@@ -292,52 +314,30 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 }
             }
             DrawPresetBar();
-            if (Preview == null || contextStale || draftStale)
+            if (Preview == null || contextStale || draftStale || Preview.UsesScene && sceneTarget == null)
                 RefreshPreview();
-            path = Track?.HasSpline == true ? Track.Spline : viewedPath;
-
+            float settingsWidth = settingsSplitter.Width(position.width);
+            int splitterControl = GUIUtility.GetControlID(FocusType.Passive);
             using (new EditorGUILayout.HorizontalScope(GUILayout.ExpandHeight(true)))
             {
-                using (new EditorGUILayout.VerticalScope(GUILayout.Width(284f), GUILayout.ExpandHeight(true)))
-                {
-                    if (sceneTarget == null)
-                    {
-                        int activePanel = GUILayout.Toolbar(panel, panels, EditorStyles.toolbarButton);
-                        if (activePanel != panel)
-                        {
-                            panel = activePanel;
-                            playing = false;
-                            Preview.Release();
-                            draftStale = true;
-                        }
-                    }
-                    using EditorGUILayout.ScrollViewScope settings = new EditorGUILayout.ScrollViewScope(settingsScroll);
-                    settingsScroll = settings.scrollPosition;
-                    using StudioFieldLayout.WidthScope fieldWidth = new StudioFieldLayout.WidthScope(268f);
-                    GUILayout.Space(4f);
-                    if (panel == 1)
-                    {
-                        if (TweenGymControls.Draw(Context, Draft, ref contextIndex))
-                            contextStale = true;
-                        Preview.DrawPlacementTools();
-                    }
-                    else
-                    {
-                        DrawContextPanel();
-                        if (Draft != null)
-                            DrawSplinePanel();
-                        else
-                            EditorGUILayout.LabelField("Select or create a preset to edit its spline.", EditorStyles.wordWrappedMiniLabel);
-                    }
-                }
+                DrawSettingsPane(settingsWidth);
+                Rect divider = GUILayoutUtility.GetRect(TweenSettingsSplitter.HandleWidth, 0f,
+                    GUILayout.Width(TweenSettingsSplitter.HandleWidth), GUILayout.ExpandHeight(true));
+                if (settingsSplitter.Draw(divider, splitterControl, position.width))
+                    Repaint();
                 using (new EditorGUILayout.VerticalScope(GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true)))
                 {
-                    Transform target = panel == 1 ? Preview.Instance(contextIndex) : Track != null ? Preview.Target(Track.Slot) : null;
+                    Transform target = panel == 1 ? Preview.Instance(contextIndex) : Preview.Target(Track?.Slot);
+                    if (target == null)
+                        target = Preview.Target(TweenPreset.Root);
                     using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-                        Preview.DrawNavigation(target);
+                        Preview.DrawNavigation(target, position.width - settingsWidth - TweenSettingsSplitter.HandleWidth);
                     Rect rect = GUILayoutUtility.GetRect(200f, 220f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
                     PathMenuHit = false;
                     Preview.Draw(rect, target, DrawSceneHandles, OwnsPreviewInput, CanOpenPathMenu);
+                    if (Event.current.type == EventType.Repaint && panel == 0 && EditorPoints.Length > 0
+                        && Preview.Target(Track?.Slot) != null)
+                        handles.DrawPinOverlay(Preview.ViewportRect);
                 }
             }
             string message = warning.Length > 0 ? warning : previewWarning;
@@ -347,55 +347,48 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             DrawPathMenu();
         }
 
+        /// <summary>Fits the settings and their vertical scroll view between the window edge and divider.</summary>
+        /// <param name="width">Width assigned to the pane in GUI points.</param>
+        private void DrawSettingsPane(float width)
+        {
+            using EditorGUILayout.VerticalScope pane = new EditorGUILayout.VerticalScope(GUILayout.Width(width), GUILayout.ExpandHeight(true));
+            int activePanel = GUILayout.Toolbar(panel, panels, EditorStyles.toolbarButton);
+            if (activePanel != panel)
+            {
+                panel = activePanel;
+                playing = false;
+                Preview.Release();
+                draftStale = true;
+            }
+            GUIStyle scrollbar = GUI.skin.verticalScrollbar;
+            const float edgePadding = 6f;
+            float contentWidth = width - scrollbar.fixedWidth - scrollbar.margin.horizontal - 2f * edgePadding;
+            using EditorGUILayout.ScrollViewScope settings = new EditorGUILayout.ScrollViewScope(new Vector2(0f, settingsScroll.y),
+                false, false, GUIStyle.none, scrollbar, GUIStyle.none, GUILayout.Width(width), GUILayout.ExpandHeight(true));
+            settingsScroll = settings.scrollPosition;
+            using EditorGUILayout.HorizontalScope padded = new EditorGUILayout.HorizontalScope();
+            GUILayout.Space(edgePadding);
+            using EditorGUILayout.VerticalScope content = new EditorGUILayout.VerticalScope(GUILayout.Width(contentWidth));
+            using StudioFieldLayout.WidthScope fieldWidth = new StudioFieldLayout.WidthScope(contentWidth);
+            GUILayout.Space(4f);
+            contextStale |= environment.Draw(Context, sceneTarget, animatedPrefab, out bool clearScene);
+            if (clearScene)
+                ClearSceneContext();
+            if (panel == 1)
+            {
+                if (TweenGymControls.Draw(Context, Draft, animatedPrefab != null || sceneTarget != null, ref contextIndex))
+                    contextStale = true;
+                Preview.DrawPlacementTools();
+            }
+            else if (Draft != null)
+                DrawSplinePanel();
+            else
+                EditorGUILayout.LabelField("Select or create a preset to edit its spline.", EditorStyles.wordWrappedMiniLabel);
+        }
+
         /// <summary>Reports whether the right press hit the focused spline preview.</summary>
         /// <returns>True when the pointer is over a compatible spline item.</returns>
         private bool CanOpenPathMenu() => PathMenuHit;
-
-        /// <summary>Updates the mask in the active preview and remembers it for scene workspaces.</summary>
-        /// <param name="mask">Unity layer bits to hide from the scene context.</param>
-        private void SetExcludedLayers(int mask)
-        {
-            if (mask == excludedLayers.value)
-                return;
-            excludedLayers = mask;
-            EditorPrefs.SetInt(sceneLayerPreference, mask);
-            contextStale = true;
-            Repaint();
-        }
-
-        /// <summary>Shows the preview source and its controls away from the workspace tabs.</summary>
-        private void DrawContextPanel()
-        {
-            contextExpanded = EditorGUILayout.Foldout(contextExpanded, sceneTarget != null ? "Scene Context" : "Gym Context", true);
-            if (!contextExpanded)
-                return;
-            using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
-            if (sceneTarget != null)
-            {
-                string sceneName = sceneTarget.scene.name;
-                EditorGUILayout.LabelField("Scene", string.IsNullOrEmpty(sceneName) ? "Untitled Scene" : sceneName);
-                EditorGUILayout.LabelField(new GUIContent("Animated Object", "Scene object used as Root."),
-                    new GUIContent(sceneTarget.name, sceneTarget.name));
-                SetExcludedLayers(TweenSceneLayerField.Draw(excludedLayers));
-                if (StudioFields.Button("Use Gym", "Open the gym with the same tween draft."))
-                {
-                    sceneTarget = null;
-                    frameSubject = true;
-                    ReleasePreviews();
-                    RefreshPreview();
-                }
-                return;
-            }
-            UnityEngine.Object subject = StudioFieldGUI.ObjectField(new GUIContent("Animated Prefab", "Prefab animated as Root in this gym."),
-                Context.SubjectPrefab, typeof(GameObject), false);
-            if (subject != Context.SubjectPrefab && (subject == null || subject is GameObject))
-            {
-                Undo.RecordObject(Context, "Change tween preview prefab");
-                Context.SubjectPrefab = subject as GameObject;
-                contextStale = frameSubject = true;
-                Repaint();
-            }
-        }
 
         /// <summary>Draws the asset picker and preset creation actions.</summary>
         private void DrawPresetBar()
@@ -433,7 +426,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                     DiscardChanges();
         }
 
-        /// <summary>Shows transport and the controls for the currently selected scene marker.</summary>
+        /// <summary>Shows transport, track settings and the selected spline point.</summary>
         private void DrawSplinePanel()
         {
             playbackExpanded = EditorGUILayout.Foldout(playbackExpanded, "Playback", true);
@@ -458,31 +451,25 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             }
 
             GUILayout.Space(4f);
-            if (path != null)
+            if (EditorPoints.Length > 0)
             {
-                bool pose = PosePoint >= 0 && PosePoint < path.Points.Length && path.Points[PosePoint].PoseSteps is { Length: > 0 };
-                string section = pose ? "Stationary Pose Key" : Timing >= 0 ? "Arrival Key" : Point >= 0 ? "Spline Point" : "Spline";
+                int selected = Array.FindIndex(EditorPoints, IsSelected);
+                string section = selected >= 0 ? $"Spline Point {selected + 1}" : "Spline";
                 selectionExpanded = EditorGUILayout.Foldout(selectionExpanded, section, true);
                 if (!selectionExpanded)
                     return;
                 using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
-                if (pose)
-                    DrawPoseKey(path);
-                else if (Timing >= 0 && Timing < path.Timing.Length)
-                    DrawTiming(path);
-                else if (Point >= 0 && Point < path.Points.Length)
-                    DrawPoint(path);
+                if (selected >= 0)
+                    DrawSelectedPoint(EditorPoints[selected]);
                 else
-                    EditorGUILayout.LabelField("Select a point or right-click the spline to add keys.", EditorStyles.wordWrappedMiniLabel);
-                if (path.Points.Length == 1 && StudioFields.Button("Extend Path", "Add a movable endpoint to this single-pose preset."))
+                    EditorGUILayout.LabelField("Select a numbered point.", EditorStyles.wordWrappedMiniLabel);
+                if (path?.Points.Length == 1 && StudioFields.Button("Extend Path", "Add a movable endpoint to this single-pose preset."))
                     ExtendPath(path);
             }
-            else if (Track is { Channel: not TweenChannel.Position } legacyTrack)
+            if (path == null && Track is { Channel: not TweenChannel.Position } legacyTrack
+                && StudioFields.Button("Add Spline", "Add a position spline to this target."))
             {
-                EditorGUILayout.LabelField("This target has saved pose keys. Add a spline to edit its transform at spline points.",
-                    EditorStyles.wordWrappedMiniLabel);
-                if (StudioFields.Button("Add Spline", "Keep the old pose keys and add a stationary spline for this target."))
-                    AddTrack(legacyTrack.Slot, true);
+                AddTrack(legacyTrack.Slot, true);
             }
         }
 
@@ -503,7 +490,11 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                     if (coordinatesExpanded)
                     {
                         using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
-                        StudioFields.Draw(property, "Space", "Relative", "Axes");
+                        StudioFields.Draw(property, "Space", "Relative");
+                        DrawAxes(property.FindPropertyRelative(nameof(TweenTrack.Axes)), Track.EnabledAxes);
+                        if (Track.Slot != TweenPreset.Root && Preview.Pose(Track.Slot).HasMeshCenter)
+                            useChildMeshCenter = EditorGUILayout.Toggle(new GUIContent("Mesh Center",
+                                "Align the spline and gizmos to this child's renderer. Clear to edit at its Transform pivot."), useChildMeshCenter);
                         if (Track.HasSpline)
                             StudioFields.Draw(property.FindPropertyRelative(nameof(TweenTrack.Spline)), nameof(TweenSpline.Start));
                     }
@@ -522,6 +513,17 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 SelectTrack(0);
                 Changed();
             }
+        }
+
+        /// <summary>Offers only the nonempty combinations of the three position axes.</summary>
+        /// <param name="property">Serialized axis mask in the draft.</param>
+        /// <param name="axes">Axes interpreted by playback.</param>
+        private static void DrawAxes(SerializedProperty property, TweenAxes axes)
+        {
+            int current = axes >= TweenAxes.X && axes <= TweenAxes.XYZ ? (int)axes - 1 : -1;
+            int selected = StudioFieldGUI.Popup(new GUIContent("Axes", property.tooltip), current, axisLabels);
+            if (selected >= 0 && selected != current)
+                property.intValue = selected + 1;
         }
 
         /// <summary>Scales every track's clock when the entire animation is resized.</summary>
@@ -552,6 +554,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             ClearSelection();
             draftStale = true;
             path = Track?.Channel == TweenChannel.Position ? TweenSplineEditing.FromTrack(Track) : null;
+            EditorPoints = TweenEditorPoint.Collect(Draft, Track, path);
         }
 
         /// <summary>Assigns the target chosen from the hierarchy to the current track.</summary>
@@ -611,10 +614,12 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 return;
             }
             TweenTrack track = Track;
-            if (path == null || track?.Channel != TweenChannel.Position || Preview.Target(track.Slot) is not Transform target)
+            if (EditorPoints.Length == 0 || Preview.Target(track?.Slot) is not Transform target)
                 return;
-            bool editable = (OwnsPreviewInput || Event.current.isMouse) && !playing && !Preview.Navigating;
-            handles.Draw(this, track, path, target, Preview.Pose(track.Slot), planar, editable, Preview.ContextClick);
+            bool editable = (OwnsPreviewInput || Event.current.isMouse || Event.current.type == EventType.Layout)
+                && !playing && !Preview.Navigating;
+            bool meshCenter = useChildMeshCenter && track.Slot != TweenPreset.Root;
+            handles.Draw(this, track, path, target, Preview.Pose(track.Slot), Preview.ViewportRect.size, meshCenter, planar, editable, Preview.ContextClick);
         }
 
         /// <summary>Moves the selected prop without changing any animation track.</summary>
@@ -639,7 +644,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             switch (tool)
             {
                 case 0:
-                    position = TweenSceneHandles.MoveHandle(position, Quaternion.identity, planar ? TweenAxes.XY : TweenAxes.XYZ);
+                    position = TweenSceneHandles.MoveHandle(position, position, Matrix4x4.identity, planar ? TweenAxes.XY : TweenAxes.XYZ);
                     break;
                 case 1:
                     rotation = Handles.RotationHandle(Quaternion.Euler(rotation), position).eulerAngles;
@@ -854,16 +859,26 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <summary>Refreshes the active gym and samples the current playhead.</summary>
         private void RefreshPreview()
         {
+            bool usesScene = sceneTarget != null && sceneTarget.scene.IsValid() && sceneTarget.scene.isLoaded;
+            if (Preview != null && Preview.UsesScene != usesScene)
+                ReleasePreviews();
             if (Preview == null)
             {
                 if (planar)
-                    planarPreview = new TweenGymPreview(true, sceneTarget, excludedLayers);
+                    planarPreview = new TweenGymPreview(true, sceneTarget, environment.ExcludedLayers);
                 else
-                    spatialPreview = new TweenGymPreview(false, sceneTarget, excludedLayers);
+                    spatialPreview = new TweenGymPreview(false, sceneTarget, environment.ExcludedLayers);
                 contextStale = true;
             }
+            GameObject requested = environment.Resolve(Context, usesScene ? sceneTarget : null, Draft, out bool useSceneInstance);
+            if (animatedPrefab != requested || animateSceneInstance != useSceneInstance)
+            {
+                animatedPrefab = requested;
+                animateSceneInstance = useSceneInstance;
+                contextStale = frameSubject = true;
+            }
             if (contextStale)
-                Preview.Rebuild(Context, excludedLayers);
+                Preview.Rebuild(Context, useSceneInstance ? null : requested, environment.ExcludedLayers);
             if (frameSubject)
             {
                 Preview.Frame(Preview.Target(TweenPreset.Root));
@@ -871,7 +886,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             }
             if (Draft != null)
                 time = Mathf.Clamp(time, 0f, Mathf.Max(0f, Draft.Duration));
-            viewedPath = Track?.Channel == TweenChannel.Position ? TweenSplineEditing.FromTrack(Track) : null;
+            path = Track?.Channel == TweenChannel.Position ? TweenSplineEditing.FromTrack(Track) : null;
+            EditorPoints = TweenEditorPoint.Collect(Draft, Track, path);
             Preview.Refresh(panel == 0 ? Draft : null, time, out previewWarning);
             contextStale = draftStale = false;
         }

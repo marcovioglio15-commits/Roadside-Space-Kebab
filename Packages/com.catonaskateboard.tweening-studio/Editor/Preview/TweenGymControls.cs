@@ -15,11 +15,12 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <summary>Shows props, binding fields and context asset actions.</summary>
         /// <param name="context">Temporary layout receiving the edits.</param>
         /// <param name="preset">Preset providing any reusable named slots.</param>
+        /// <param name="hasSubject">Whether a separate animated prefab already owns Root.</param>
         /// <param name="selection">Index selected in the context list.</param>
         /// <returns>True when the gym proxies need rebuilding.</returns>
-        internal static bool Draw(TweenGymContext context, TweenPreset preset, ref int selection)
+        internal static bool Draw(TweenGymContext context, TweenPreset preset, bool hasSubject, ref int selection)
         {
-            EditorGUILayout.LabelField("Gym Context", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Placed Prefabs", EditorStyles.boldLabel);
             bool changed = Drop(context, ref selection);
             for (int index = 0; index < context.Objects.Length; index++)
             {
@@ -39,7 +40,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 SerializedProperty entry = entries.GetArrayElementAtIndex(selection);
                 StudioFields.Draw(entry, "Prefab");
                 GameObject prefab = entry.FindPropertyRelative("Prefab").objectReferenceValue as GameObject;
-                DrawBinding(entry, prefab, preset, context.SubjectPrefab != null);
+                DrawBinding(entry, prefab, preset, hasSubject);
                 StudioVectorControls.Draw(entry.FindPropertyRelative("Position"), -20f, 20f);
                 StudioVectorControls.Draw(entry.FindPropertyRelative("Rotation"), -180f, 180f);
                 StudioVectorControls.Draw(entry.FindPropertyRelative("Scale"), 0.1f, 10f);

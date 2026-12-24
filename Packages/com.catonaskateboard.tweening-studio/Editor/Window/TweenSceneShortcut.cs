@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CatOnASkateboard.TweeningStudio.Editor
 {
-    /// <summary>Opens a scene-based workspace for the selected prefab instance.</summary>
+    /// <summary>Opens Tweening Studio's gym with the selected prefab instance and its scene context.</summary>
     [InitializeOnLoad]
     internal sealed class TweenSceneShortcut : IShortcutContext
     {

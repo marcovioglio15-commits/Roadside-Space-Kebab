@@ -26,6 +26,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private readonly GameObject sceneTarget;
         private int sceneLayers;
         private Transform demo;
+        private bool demoActive = true;
         private GameObject subject;
         private Vector2 orbit;
         private Vector3 pivot;
@@ -44,6 +45,10 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         internal bool Navigating => navigation.Active;
         /// <summary>Whether a short right click completed on a context item.</summary>
         internal bool ContextClick => navigation.ContextClick;
+        /// <summary>Whether the gym includes visual context from an open scene.</summary>
+        internal bool UsesScene => usesScene;
+        /// <summary>Area shared by the preview texture, handle input and pin overlay.</summary>
+        internal Rect ViewportRect { get; private set; }
 
         #endregion
 
@@ -64,10 +69,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 this.sceneTarget = sceneTarget;
                 CopyScene(excludedLayers);
                 if (demo != null)
-                {
-                    Frame(demo);
                     return;
-                }
             }
             string path = "Packages/com.catonaskateboard.tweening-studio/Editor/Gyms/Tween Gym " + (planar ? "2D" : "3D") + ".unity";
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null)
@@ -103,25 +105,30 @@ namespace CatOnASkateboard.TweeningStudio.Editor
 
         /// <summary>Rebuilds prefab visual proxies and resolves their named targets.</summary>
         /// <param name="context">Saved or temporary gym layout.</param>
-        /// <param name="excludedLayers">Layers hidden in a scene workspace.</param>
-        internal void Rebuild(TweenGymContext context, int excludedLayers = 0)
+        /// <param name="subjectPrefab">Prefab used for Root when a separate subject is required.</param>
+        /// <param name="excludedLayers">Layers hidden in the gym's imported scene.</param>
+        internal void Rebuild(TweenGymContext context, GameObject subjectPrefab, int excludedLayers)
         {
             playback?.Stop(TweenStop.Restore);
             playback = null;
-            if (usesScene)
-            {
-                if (sceneTarget != null && sceneLayers != excludedLayers)
-                    CopyScene(excludedLayers);
-                bindings[TweenPreset.Root] = demo;
-                return;
-            }
             if (subject != null)
                 Object.DestroyImmediate(subject);
-            if (context.SubjectPrefab != null)
+            if (usesScene && sceneTarget != null && sceneLayers != excludedLayers)
+                CopyScene(excludedLayers);
+            if (subjectPrefab != null)
             {
-                subject = TweenPreviewPrefab.Copy(context.SubjectPrefab);
+                subject = TweenPreviewPrefab.Copy(subjectPrefab);
                 viewport.AddPreviewObject(subject);
-                subject.transform.localPosition = demo.localPosition;
+                if (usesScene)
+                {
+                    subject.transform.SetParent(demo.parent, false);
+                    subject.transform.SetLocalPositionAndRotation(demo.localPosition, demo.localRotation);
+                    subject.transform.localScale = demo.localScale;
+                }
+                else
+                {
+                    subject.transform.localPosition = demo.localPosition;
+                }
             }
             foreach (GameObject instance in instances)
                 if (instance != null)
@@ -143,11 +150,11 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                         bindings[entry.Slot] = null;
                 }
             }
-            if (!bindings.ContainsKey(TweenPreset.Root))
-                bindings.Add(TweenPreset.Root, demo);
             if (subject != null)
                 bindings[TweenPreset.Root] = subject.transform;
-            demo.gameObject.SetActive(bindings[TweenPreset.Root] == demo);
+            else if (usesScene || !bindings.ContainsKey(TweenPreset.Root))
+                bindings[TweenPreset.Root] = demo;
+            demo.gameObject.SetActive(bindings[TweenPreset.Root] == demo && demoActive);
         }
 
         /// <summary>Updates a preview prop in place so a gizmo can keep its drag target.</summary>
@@ -176,7 +183,10 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 viewport.AddPreviewObject(visual);
                 sceneInstances.Add(visual);
                 if (selectedCopy != null)
+                {
                     demo = selectedCopy;
+                    demoActive = selectedCopy.gameObject.activeSelf;
+                }
             }
         }
 
@@ -244,6 +254,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         internal void Draw(Rect rect, Transform selection, Action<int> handles, bool focused, Func<bool> hasContextAction)
         {
             rect = viewport.ResolveRect(rect);
+            ViewportRect = rect;
             Event current = Event.current;
             bool pointer = current.isMouse && rect.Contains(current.mousePosition);
             bool probe = pointer && current.type == EventType.MouseDown && current.button == 1
@@ -266,7 +277,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
 
         /// <summary>Draws camera actions independently from prefab manipulation.</summary>
         /// <param name="selection">Target framed by the camera.</param>
-        internal void DrawNavigation(Transform selection)
+        /// <param name="width">Width available for the viewport toolbar.</param>
+        internal void DrawNavigation(Transform selection, float width)
         {
             if (GUILayout.Button(new GUIContent("Frame", "Frame the selected target (F)."), EditorStyles.toolbarButton))
                 Frame(selection);
@@ -283,7 +295,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 EditorPrefs.SetFloat(cameraSpeedPreference, navigation.Speed);
             }
             GUILayout.FlexibleSpace();
-            GUILayout.Label(planar ? "Middle drag · Scroll" : "RMB + WASD/QE · Alt + drag · Middle drag", EditorStyles.miniLabel);
+            if (width >= 565f)
+                GUILayout.Label(planar ? "Middle drag · Scroll" : "RMB + WASD/QE · Alt + drag · Middle drag", EditorStyles.miniLabel);
         }
 
         /// <summary>Shows clickable markers over props while editing context placement.</summary>

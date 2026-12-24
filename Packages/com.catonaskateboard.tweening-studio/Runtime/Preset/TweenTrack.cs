@@ -30,6 +30,8 @@ namespace CatOnASkateboard.TweeningStudio
 
         /// <summary>Whether this track samples a spatial path.</summary>
         public bool HasSpline => Channel == TweenChannel.Position && Spline?.Points != null && Spline.Points.Length > 0;
+        /// <summary>Axes written by this track, including the Everything value saved by older editors.</summary>
+        public TweenAxes EnabledAxes => (int)Axes == -1 ? TweenAxes.XYZ : Axes;
 
         #endregion
     }

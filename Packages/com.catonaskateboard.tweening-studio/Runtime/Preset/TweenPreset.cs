@@ -101,22 +101,27 @@ namespace CatOnASkateboard.TweeningStudio
             for (int index = 0; index < Tracks.Length; index++)
             {
                 TweenTrack track = Tracks[index];
-                warning = $"Track {index + 1} needs a slot, a supported channel and space, active axes and at least one key.";
+                warning = $"Track {index + 1} needs a slot, a supported channel and space, and at least one key.";
                 if (track == null || string.IsNullOrWhiteSpace(track.Slot)
                     || !track.HasSpline && (track.Keys == null || track.Keys.Length == 0)
                     || track.Channel is < TweenChannel.Position or > TweenChannel.Scale || track.Space is < TweenSpace.Local or > TweenSpace.Anchored
                     || track.Rotation is < TweenRotation.Quaternion or > TweenRotation.Euler
                     || track.Channel == TweenChannel.Scale && track.Space != TweenSpace.Local
-                    || track.Space == TweenSpace.Anchored && track.Channel != TweenChannel.Position
-                    || track.Axes == 0 || (track.Axes & ~TweenAxes.XYZ) != 0
-                    || track.Channel == TweenChannel.Rotation && track.Rotation == TweenRotation.Quaternion && track.Axes != TweenAxes.XYZ)
+                    || track.Space == TweenSpace.Anchored && track.Channel != TweenChannel.Position)
                     return false;
+                TweenAxes axes = track.EnabledAxes;
+                if (axes == 0 || (axes & ~TweenAxes.XYZ) != 0
+                    || track.Channel == TweenChannel.Rotation && track.Rotation == TweenRotation.Quaternion && axes != TweenAxes.XYZ)
+                {
+                    warning = $"Track {index + 1} needs active X, Y or Z axes. Quaternion rotation needs XYZ.";
+                    return false;
+                }
                 for (int other = 0; other < index; other++)
                 {
                     TweenTrack previous = Tracks[other];
                     if (previous.Slot != track.Slot || previous.Channel != track.Channel)
                         continue;
-                    if ((previous.Axes & track.Axes) != 0 || previous.Space != track.Space)
+                    if ((previous.EnabledAxes & axes) != 0 || previous.Space != track.Space)
                     {
                         warning = $"Track {index + 1} conflicts with another {track.Channel} track on {track.Slot}.";
                         return false;

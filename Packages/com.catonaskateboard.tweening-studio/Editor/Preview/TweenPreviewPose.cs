@@ -13,6 +13,14 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private readonly Quaternion worldRotation;
         private readonly Quaternion localRotation;
         private readonly Vector3 scale;
+        private readonly Vector3 meshCenter;
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>Whether the renderer has a center distinct from the Transform pivot.</summary>
+        internal bool HasMeshCenter => meshCenter.sqrMagnitude > 0.00000001f;
 
         #endregion
 
@@ -28,7 +36,22 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             worldRotation = target.rotation;
             localRotation = target.localRotation;
             scale = target.localScale;
+            Renderer renderer = target.GetComponent<Renderer>();
+            meshCenter = renderer != null ? renderer.localBounds.center : Vector3.zero;
         }
+
+        /// <summary>Finds the world-space basis of the position channels.</summary>
+        /// <param name="track">Position track defining its coordinates.</param>
+        /// <param name="target">Bound preview transform.</param>
+        /// <returns>Parent frame for local and anchored tracks, or the world frame.</returns>
+        internal static Matrix4x4 PositionBasis(TweenTrack track, Transform target) =>
+            track.Space != TweenSpace.World && target.parent != null ? target.parent.localToWorldMatrix : Matrix4x4.identity;
+
+        /// <summary>Gets the display offset from pivot to renderer center at the current preview pose.</summary>
+        /// <param name="target">Preview transform with the sampled rotation and scale.</param>
+        /// <param name="useMeshCenter">Whether to align the spline to the renderer.</param>
+        /// <returns>World-space offset used only by the editor.</returns>
+        internal Vector3 DisplayOffset(Transform target, bool useMeshCenter) => useMeshCenter ? target.TransformVector(meshCenter) : Vector3.zero;
 
         /// <summary>Reads the starting value in a track's space.</summary>
         /// <param name="track">Channel that needs a reference value.</param>
@@ -52,32 +75,36 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <param name="track">Position track.</param>
         /// <param name="target">Currently bound preview transform.</param>
         /// <param name="value">Position in track space, or an offset for relative tracks.</param>
+        /// <param name="displayOffset">World offset from the pivot to the selected display origin.</param>
         /// <returns>Position in the preview scene.</returns>
-        internal Vector3 ToWorld(TweenTrack track, Transform target, Vector3 value)
+        internal Vector3 ToWorld(TweenTrack track, Transform target, Vector3 value, Vector3 displayOffset)
         {
             Vector3 reference = Reference(track);
             if (track.Relative)
                 value += reference;
-            if ((track.Axes & TweenAxes.X) == 0)
+            TweenAxes axes = track.EnabledAxes;
+            if ((axes & TweenAxes.X) == 0)
                 value.x = reference.x;
-            if ((track.Axes & TweenAxes.Y) == 0)
+            if ((axes & TweenAxes.Y) == 0)
                 value.y = reference.y;
-            if ((track.Axes & TweenAxes.Z) == 0)
+            if ((axes & TweenAxes.Z) == 0)
                 value.z = reference.z;
             if (track.Space == TweenSpace.World)
-                return value;
+                return value + displayOffset;
             if (track.Space == TweenSpace.Anchored)
                 value += local - anchored;
-            return target.parent != null ? target.parent.TransformPoint(value) : value;
+            return PositionBasis(track, target).MultiplyPoint3x4(value) + displayOffset;
         }
 
         /// <summary>Converts a scene handle position to the track's stored coordinates.</summary>
         /// <param name="track">Position track.</param>
         /// <param name="target">Preview transform bound to it.</param>
         /// <param name="point">Position in the gym.</param>
+        /// <param name="displayOffset">World offset from the pivot to the selected display origin.</param>
         /// <returns>Position or offset to place in the key.</returns>
-        internal Vector3 FromWorld(TweenTrack track, Transform target, Vector3 point)
+        internal Vector3 FromWorld(TweenTrack track, Transform target, Vector3 point, Vector3 displayOffset)
         {
+            point -= displayOffset;
             Vector3 value = track.Space == TweenSpace.World || target.parent == null ? point : target.parent.InverseTransformPoint(point);
             if (track.Space == TweenSpace.Anchored)
                 value -= local - anchored;
