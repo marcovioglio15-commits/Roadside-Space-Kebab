@@ -49,12 +49,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="product">Product, container or table shown in the preview.</param>
         /// <param name="settings">Magnets and guide prefabs in the current layout.</param>
         /// <param name="completed">True to show the finished product and any final appearance changes.</param>
-        internal void Refresh(GameObject product, AssemblyProductSettings settings, bool completed)
+        /// <param name="variant">Finished Products index to preview, or minus one for the default.</param>
+        internal void Refresh(GameObject product, AssemblyProductSettings settings, bool completed, int variant = -1)
         {
             // Read meshes and materials directly so previewing a prefab cannot run its scripts.
             entries.Clear();
-            Add(product, -1, false, completed ? settings.CompletedAppearance : null);
-            if (completed && settings.ReplacesIngredients)
+            ItemAppearanceSettings look = variant >= 0 && settings.FinishedProducts != null && variant < settings.FinishedProducts.Length
+                ? settings.FinishedProducts[variant]?.Appearance : settings.DefaultAppearance;
+            Add(product, -1, false, completed ? look : null);
+            if (completed && settings.HideIngredients && look?.Meshes is { Length: > 0 })
                 return;
             for (int index = 0; index < settings.Magnets.Length; index++)
                 if (settings.Magnets[index]?.PreviewPrefab != null)
@@ -121,7 +124,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 * source.transform.worldToLocalMatrix;
             // An assembled ingredient starts with its own completed look before this recipe places it.
             ItemAppearanceSettings guideAppearance = magnet >= 0 && source.TryGetComponent(out ObjectAssemblyProduct guide)
-                ? guide.Settings.CompletedAppearance : null;
+                ? guide.Settings.DefaultAppearance : null;
             Transform primaryMesh = ItemAppearanceBindings.PrimaryMesh(source.GetComponent<ObjectItem>());
             foreach (Renderer renderer in source.GetComponentsInChildren<Renderer>(true))
             {

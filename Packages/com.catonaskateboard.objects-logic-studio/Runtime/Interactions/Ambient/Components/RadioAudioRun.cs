@@ -12,6 +12,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private IStudioAudioBackend backend;
         private bool separateMusic;
         private int channel = -1;
+        private int defaultChannel = -1;
+        private int defaultCount = -1;
+        private RadioFileChannel fileChannel;
+        private uint libraryRevision;
+        private int nextTrack;
         private float retry;
 
         #endregion
@@ -25,15 +30,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="radius">Distance in metres where playback fades out.</param>
         internal void Tick(ObjectAmbient owner, RadioSettings settings, float radius)
         {
-            // A shorter station list can make a saved channel index invalid.
-            if (channel < 0 || channel >= settings.Channels.Length)
-                channel = settings.InitialChannel;
+            RefreshChannels(settings);
             RefreshMusicOwner(owner, settings.SeparateBackgroundMusic);
             // Leave playing voices alone and wait between failed starts.
-            if (settings.Channels[channel].Value <= 0f || Time.timeScale <= 0f
-                || voice != null && voice.IsPlaying || Time.unscaledTime < retry)
+            if (Time.timeScale <= 0f || voice != null && voice.IsPlaying || Time.unscaledTime < retry)
                 return;
-            voice = StudioAudio.Play("mus_radio", owner.transform, settings.Parameter, settings.Channels[channel].Value, radius);
+            if (fileChannel != null)
+            {
+                if (backend is IRadioFileBackend { RadioFilesReady: true } files)
+                {
+                    voice = files.PlayRadioFile(fileChannel.Tracks[nextTrack], owner.transform, radius, settings.SpatialBlend);
+                    nextTrack = (nextTrack + 1) % fileChannel.Tracks.Count;
+                    retry = Time.unscaledTime + 0.25f;
+                }
+                return;
+            }
+            float value = DefaultValue(settings);
+            if (value <= 0f)
+                return;
+            voice = StudioAudio.Play("mus_radio", owner.transform, settings.Parameter, value, radius);
             if (voice is ISpatialAudioVoice spatial)
                 spatial.SetSpatialBlend(settings.SpatialBlend);
             retry = Time.unscaledTime + (voice == null ? 1f : 0f);
@@ -45,20 +60,80 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="radius">Distance in metres where playback fades out.</param>
         internal void Cycle(ObjectAmbient owner, RadioSettings settings, float radius)
         {
-            int previous = channel < 0 || channel >= settings.Channels.Length ? settings.InitialChannel : channel;
-            channel = (previous + 1) % settings.Channels.Length;
-            // Stop the voice for OFF. If the parameter change fails, Tick starts a new voice.
-            if (voice != null && (settings.Channels[channel].Value <= 0f
-                || voice.IsPlaying && !voice.SetParameter(settings.Channels[channel].Value)))
+            RefreshChannels(settings);
+            int previous = channel;
+            float previousValue = DefaultValue(settings);
+            RadioFileChannel previousFile = fileChannel;
+            Select(settings, (channel + 1) % ChannelCount(settings));
+            Tick(owner, settings, radius);
+            if (settings.ChannelSound && channel != previous
+                && (previousFile != fileChannel || previousValue != DefaultValue(settings)))
+                StudioAudio.Play("sfx_radiobutton", owner.transform);
+        }
+
+        /// <summary>Keeps the selected station when an applied setting or rescan changes the station list.</summary>
+        /// <param name="settings">Configured FMOD station entries.</param>
+        private void RefreshChannels(RadioSettings settings)
+        {
+            RadioChannelMode mode = RadioLibrary.Mode;
+            if (channel >= 0 && libraryRevision == RadioLibrary.Revision && defaultCount == settings.Channels.Length)
+                return;
+            libraryRevision = RadioLibrary.Revision;
+            defaultCount = settings.Channels.Length;
+            int requested;
+            if (mode == RadioChannelMode.YourChannels)
+                requested = channel >= 0 && fileChannel == null && DefaultValue(settings) <= 0f
+                    ? 0 : Mathf.Min(1, ChannelCount(settings) - 1);
+            else
+                requested = (uint)defaultChannel < defaultCount ? defaultChannel : settings.InitialChannel;
+            if (mode != RadioChannelMode.DefaultChannels && fileChannel != null)
+                for (int index = 0; index < RadioLibrary.Channels.Count; index++)
+                    if (RadioLibrary.Channels[index].Id == fileChannel.Id)
+                    {
+                        requested = index + (mode == RadioChannelMode.Both ? defaultCount : 1);
+                        break;
+                    }
+            Select(settings, requested);
+        }
+
+        /// <summary>Counts the configured, local and Off entries available in the active mode.</summary>
+        /// <param name="settings">Configured FMOD station entries.</param>
+        /// <returns>Number of stations in the radio's cycle.</returns>
+        private static int ChannelCount(RadioSettings settings) => RadioLibrary.Mode switch
+        {
+            RadioChannelMode.YourChannels => 1 + RadioLibrary.Channels.Count,
+            RadioChannelMode.Both => settings.Channels.Length + RadioLibrary.Channels.Count,
+            _ => settings.Channels.Length
+        };
+
+        /// <summary>Switches between the FMOD event, a file playlist and Off.</summary>
+        /// <param name="settings">Configured FMOD station entries.</param>
+        /// <param name="index">Index in the active station cycle.</param>
+        private void Select(RadioSettings settings, int index)
+        {
+            int previousDefault = defaultChannel;
+            RadioFileChannel previousFile = fileChannel;
+            int startOfFiles = RadioLibrary.Mode == RadioChannelMode.YourChannels ? 1 : settings.Channels.Length;
+            channel = index;
+            defaultChannel = index < startOfFiles && RadioLibrary.Mode != RadioChannelMode.YourChannels ? index : -1;
+            fileChannel = index >= startOfFiles ? RadioLibrary.Channels[index - startOfFiles] : null;
+            if (previousDefault == defaultChannel && ReferenceEquals(previousFile, fileChannel))
+                return;
+            float value = DefaultValue(settings);
+            if (voice != null && (previousFile != null || value <= 0f || !voice.SetParameter(value)))
             {
                 voice.Stop();
                 voice = null;
             }
+            nextTrack = 0;
             retry = 0f;
-            Tick(owner, settings, radius);
-            if (settings.ChannelSound && channel != previous && settings.Channels[channel].Value != settings.Channels[previous].Value)
-                StudioAudio.Play("sfx_radiobutton", owner.transform);
         }
+
+        /// <summary>Gets the numeric parameter for a configured FMOD station.</summary>
+        /// <param name="settings">Configured FMOD station entries.</param>
+        /// <returns>Parameter value, or zero when no FMOD station is selected.</returns>
+        private float DefaultValue(RadioSettings settings) => (uint)defaultChannel < settings.Channels.Length
+            ? settings.Channels[defaultChannel].Value : 0f;
 
         /// <summary>Stops the voice and releases the radio's request to mute background music.</summary>
         /// <param name="owner">Radio that holds the mute request.</param>
@@ -72,7 +147,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 music.SetLocalMusicOwner(owner, false);
             backend = null;
             if (reset)
+            {
                 channel = -1;
+                defaultChannel = -1;
+                fileChannel = null;
+                nextTrack = 0;
+            }
         }
 
         /// <summary>Updates the mute request when the audio backend or music setting changes.</summary>

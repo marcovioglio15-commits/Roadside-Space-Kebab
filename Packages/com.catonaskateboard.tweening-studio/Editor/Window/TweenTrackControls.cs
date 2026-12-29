@@ -11,11 +11,10 @@ namespace CatOnASkateboard.TweeningStudio.Editor
     {
         #region Methods
 
-        /// <summary>Shows track selection and target assignment next to the primary spline controls.</summary>
+        /// <summary>Lists one item per animated target, using its position track when one exists.</summary>
         /// <param name="window">Open tween editor receiving the selection.</param>
-        /// <param name="root">Animated preview hierarchy.</param>
         /// <param name="trackIndex">Current selection.</param>
-        internal static void Draw(TweenStudioWindow window, Transform root, int trackIndex)
+        internal static void Draw(TweenStudioWindow window, int trackIndex)
         {
             TweenTrack[] tracks = window.Draft.Tracks;
             if (tracks == null)
@@ -37,25 +36,34 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 bySlot.Add(slot, targets.Count);
                 targets.Add(index);
             }
-            foreach (int index in targets)
+            if (targets.Count == 0)
+                return;
+            int current = targets.IndexOf(trackIndex);
+            if (current < 0)
             {
-                string path = TargetLabel(tracks[index].Slot);
-                Rect row = EditorGUILayout.GetControlRect(false);
-                if (GUI.Toggle(row, index == trackIndex, new GUIContent(TargetName(path), path), EditorStyles.miniButton) && index != trackIndex)
-                    window.SelectTrack(trackIndex = index);
+                window.SelectTrack(targets[0]);
+                current = 0;
             }
-            if (targets.Count > 0 && !targets.Contains(trackIndex))
-                window.SelectTrack(trackIndex = targets[0]);
-            if (EditorGUILayout.DropdownButton(new GUIContent("Add Track", "Choose another object in the animated hierarchy."), FocusType.Passive))
+            string[] names = new string[targets.Count];
+            for (int index = 0; index < names.Length; index++)
+                names[index] = TargetName(TargetLabel(tracks[targets[index]].Slot));
+            int picked = StudioFieldGUI.Popup(new GUIContent("Track", TargetLabel(tracks[targets[current]].Slot)), current, names);
+            if (picked >= 0 && picked != current)
+                window.SelectTrack(targets[picked]);
+        }
+
+        /// <summary>Opens the hierarchy pickers for adding a track or changing its binding.</summary>
+        /// <param name="window">Open tween editor receiving the action.</param>
+        /// <param name="root">Animated preview hierarchy.</param>
+        /// <param name="trackIndex">Index of the current target.</param>
+        internal static void DrawActions(TweenStudioWindow window, Transform root, int trackIndex)
+        {
+            using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
+            if (EditorGUILayout.DropdownButton(new GUIContent("Add Track", "Animate another object in the preview hierarchy."), FocusType.Passive))
                 ShowTrackTargets(window, root, null, trackIndex);
-            if (window.Track != null)
-            {
-                string path = TargetLabel(window.Track.Slot);
-                Rect row = EditorGUILayout.GetControlRect(false);
-                if (EditorGUI.DropdownButton(row, new GUIContent("Target   " + TargetName(path), path
-                    + "\nChoose Root or a descendant of the animated prefab."), FocusType.Passive))
-                    ShowTrackTargets(window, root, window.Track, trackIndex);
-            }
+            if (window.Track != null && EditorGUILayout.DropdownButton(new GUIContent("Change Binding",
+                "Choose a different object for the selected track."), FocusType.Passive))
+                ShowTrackTargets(window, root, window.Track, trackIndex);
         }
 
         /// <summary>Lets a track choose its target from the same hierarchical menu used by Objects Logic Studio.</summary>

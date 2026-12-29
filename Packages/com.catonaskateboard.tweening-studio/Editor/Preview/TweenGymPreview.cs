@@ -251,7 +251,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <param name="handles">Draws the track and editing handles in scene coordinates.</param>
         /// <param name="focused">Whether the Tweening Studio window owns editor input.</param>
         /// <param name="hasContextAction">Reports whether the right press hit a spline item.</param>
-        internal void Draw(Rect rect, Transform selection, Action<int> handles, bool focused, Func<bool> hasContextAction)
+        /// <param name="editPlacement">Whether the Prefabs panel can use the placement tools and Hand mode.</param>
+        internal void Draw(Rect rect, Transform selection, Action<int> handles, bool focused, Func<bool> hasContextAction, bool editPlacement)
         {
             rect = viewport.ResolveRect(rect);
             ViewportRect = rect;
@@ -262,13 +263,15 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             if (probe)
                 viewport.Draw(rect, orbit, pivot, distance, handles, (_, _) => { }, DrawOverlay, planar || orthographic);
             float previousSpeed = navigation.Speed;
-            if ((focused || pointer) && navigation.Handle(rect, ref orbit, ref pivot, ref distance, ref tool, planar,
+            int activeTool = editPlacement ? tool : 0;
+            if ((focused || pointer) && navigation.Handle(rect, ref orbit, ref pivot, ref distance, ref activeTool, planar,
                 rightClickMenu: probe && hasContextAction(), scaleMouseSpeed: true))
                 Frame(selection);
             if (navigation.Speed != previousSpeed)
                 EditorPrefs.SetFloat(cameraSpeedPreference, navigation.Speed);
-            tool = Mathf.Clamp(tool, 0, placementTools.Length - 1);
-            if (!probe && (focused || pointer || current.type == EventType.Repaint))
+            if (editPlacement)
+                tool = Mathf.Clamp(activeTool, 0, placementTools.Length - 1);
+            if (!probe && (focused || pointer || current.type is EventType.Layout or EventType.Repaint))
                 viewport.Draw(rect, orbit, pivot, distance, handles, (_, _) => { }, DrawOverlay, planar || orthographic);
         }
 

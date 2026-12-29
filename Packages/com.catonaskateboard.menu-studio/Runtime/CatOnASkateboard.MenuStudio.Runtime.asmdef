@@ -2,6 +2,7 @@
   "name": "CatOnASkateboard.MenuStudio.Runtime",
   "rootNamespace": "CatOnASkateboard.MenuStudio",
   "references": [
+    "CatOnASkateboard.AudioStudio.Runtime",
     "CatOnASkateboard.TweeningStudio.Runtime",
     "UnityEngine.UI",
     "Unity.InputSystem"

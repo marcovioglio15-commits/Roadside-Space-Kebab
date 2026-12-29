@@ -51,11 +51,13 @@ MonoBehaviour:
       WalkIn:
         Enabled: 0
         Space: 1
+        Tween: {fileID: 0}
         Interpolation: 0
         Keyframes: []
       WalkOut:
         Enabled: 0
         Space: 1
+        Tween: {fileID: 0}
         Interpolation: 0
         Keyframes: []
       CharacterAnimation:

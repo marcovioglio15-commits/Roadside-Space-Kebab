@@ -17,6 +17,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private int releasedControl;
         private Plane pointPlane;
         private Vector3 pointOffset;
+        private Vector3 dragDisplayOffset;
         private bool pointMoved;
 
         #endregion
@@ -49,6 +50,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             bool menu = editable && GUIUtility.hotControl == 0 && current.button == 1 && !current.alt
                 && (current.type == EventType.MouseDown || current.type == EventType.MouseUp && contextClick);
             bool draw = current.type == EventType.Repaint;
+            bool select = editable && GUIUtility.hotControl == 0 && current.type == EventType.MouseDown
+                && current.button == 0 && !current.alt;
             Vector3 displayOffset = pose.DisplayOffset(target, meshCenter);
             CompareFunction depth = Handles.zTest;
             Handles.zTest = CompareFunction.Always;
@@ -58,11 +61,11 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 int segment = -1;
                 if (path != null && (draw || menu))
                     DrawCurve(track, path, target, pose, displayOffset, menu, out location, out segment);
+                TweenEditorPoint pin = pins.Project(window, track, path, target, pose, displayOffset, viewportSize, menu || select);
+                DragPoint(window, track, path, target, pose, viewportSize, meshCenter, planar, editable, select ? pin : null);
                 if (path != null && editable && !track.PoseOnly && pointControl == 0 && window.SelectedLocation >= 0f)
                     DrawControls(window, track, path, target, pose, displayOffset, planar);
-                DrawMarkers(window, track, path, target, pose, displayOffset, viewportSize, editable, menu, location, segment);
-                if (path != null)
-                    DragPoint(window, track, path, target, pose, displayOffset, meshCenter, planar, editable);
+                DrawMarkers(window, track, path, target, pose, displayOffset, viewportSize, editable, menu, pin, location, segment);
             }
             finally
             {
@@ -70,57 +73,48 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             }
         }
 
-        /// <summary>Lets a knot be selected and dragged directly in the view plane.</summary>
+        /// <summary>Selects a numbered pin and lets its position key follow the pointer.</summary>
         /// <param name="window">Window holding the selection and working copy.</param>
         /// <param name="track">Position track in view.</param>
         /// <param name="path">Path in the track's authored coordinates.</param>
         /// <param name="target">Animated preview target.</param>
         /// <param name="pose">Captured binding reference.</param>
-        /// <param name="displayOffset">World offset from the pivot to the display origin.</param>
+        /// <param name="viewportSize">Size of the preview in GUI points.</param>
         /// <param name="meshCenter">Whether the display origin should follow the renderer after seeking.</param>
         /// <param name="planar">Whether the drag plane is XY.</param>
         /// <param name="editable">Whether to accept input.</param>
+        /// <param name="picked">Numbered pin pressed on this event, if any.</param>
         private void DragPoint(TweenStudioWindow window, TweenTrack track, TweenSpline path, Transform target,
-            TweenPreviewPose pose, Vector3 displayOffset, bool meshCenter, bool planar, bool editable)
+            TweenPreviewPose pose, Vector2 viewportSize, bool meshCenter, bool planar, bool editable, TweenEditorPoint picked)
         {
             int identifier = GUIUtility.GetControlID(FocusType.Passive);
             if (!editable)
                 return;
             Event current = Event.current;
-            if (current.type == EventType.MouseDown && current.button == 0 && !current.alt
-                && GUIUtility.hotControl == 0 && HandleUtility.nearestControl == 0)
+            if (picked != null)
             {
-                float picked = -1f;
-                float nearest = 64f;
-                foreach (float location in TweenSplineEditing.PinLocations(path))
-                {
-                    Vector3 candidate = track.PoseOnly ? target.position + displayOffset : pose.ToWorld(track, target, path.Evaluate(location), displayOffset);
-                    float distance = (HandleUtility.WorldToGUIPoint(candidate) - current.mousePosition).sqrMagnitude;
-                    if (distance > nearest || distance == nearest && picked == window.SelectedLocation)
-                        continue;
-                    picked = location;
-                    nearest = distance;
-                }
-                if (picked < 0)
+                GUI.FocusControl(null);
+                window.SelectEditorPoint(picked);
+                current.Use();
+                if (!picked.HasPosition || track.PoseOnly)
                     return;
-                window.SelectPin(picked);
-                if (track.PoseOnly)
-                {
-                    current.Use();
-                    return;
-                }
-                Ray ray = HandleUtility.GUIPointToWorldRay(current.mousePosition);
+                Ray ray = PointerRay(current.mousePosition, viewportSize);
                 Matrix4x4 basis = TweenPreviewPose.PositionBasis(track, target);
-                Vector3 normal = planar ? Vector3.Cross(basis.GetColumn(0), basis.GetColumn(1)) : ray.direction;
-                Vector3 world = pose.ToWorld(track, target, path.Evaluate(picked), pose.DisplayOffset(target, meshCenter));
+                Vector3 viewNormal = Camera.current.transform.forward;
+                Vector3 normal = planar ? Vector3.Cross(basis.GetColumn(0), basis.GetColumn(1)) : viewNormal;
+                dragDisplayOffset = pose.DisplayOffset(target, meshCenter);
+                Vector3 world = pose.ToWorld(track, target, path.Evaluate(picked.Location), dragDisplayOffset);
                 pointPlane = new Plane(normal, world);
                 if (!pointPlane.Raycast(ray, out float distanceAlongRay))
-                    return;
+                {
+                    pointPlane = new Plane(viewNormal, world);
+                    if (!pointPlane.Raycast(ray, out distanceAlongRay))
+                        return;
+                }
                 pointOffset = world - ray.GetPoint(distanceAlongRay);
                 pointMoved = false;
                 pointControl = identifier;
                 GUIUtility.hotControl = pointControl;
-                current.Use();
             }
             else if (pointControl != 0 && GUIUtility.hotControl == pointControl)
             {
@@ -132,19 +126,30 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 }
                 else if (current.type == EventType.MouseDrag && window.SelectedLocation >= 0f)
                 {
-                    Ray ray = HandleUtility.GUIPointToWorldRay(current.mousePosition);
+                    Ray ray = PointerRay(current.mousePosition, viewportSize);
                     if (pointPlane.Raycast(ray, out float distanceAlongRay))
                     {
                         TweenSplinePoint point = TweenSplineEditing.PointAt(path, window.SelectedLocation, out _);
-                        Vector3 moved = pose.FromWorld(track, target, ray.GetPoint(distanceAlongRay) + pointOffset, displayOffset);
-                        point.Position = Mask(point.Position, moved, planar ? track.EnabledAxes & TweenAxes.XY : track.EnabledAxes);
-                        window.SetPoint(path, point, !pointMoved);
-                        pointMoved = true;
+                        Vector3 moved = pose.FromWorld(track, target, ray.GetPoint(distanceAlongRay) + pointOffset, dragDisplayOffset);
+                        Vector3 position = Mask(point.Position, moved, planar ? track.EnabledAxes & TweenAxes.XY : track.EnabledAxes);
+                        if (position != point.Position)
+                        {
+                            point.Position = position;
+                            window.SetPoint(path, point, !pointMoved);
+                            pointMoved = true;
+                        }
                     }
                     current.Use();
                 }
             }
         }
+
+        /// <summary>Builds a ray from a pointer in the same viewport coordinates used to draw the pins.</summary>
+        /// <param name="pointer">Pointer in preview-local GUI points.</param>
+        /// <param name="size">Width and height of the preview in GUI points.</param>
+        /// <returns>World ray through the pointer.</returns>
+        private static Ray PointerRay(Vector2 pointer, Vector2 size) =>
+            Camera.current.ViewportPointToRay(new Vector3(pointer.x / size.x, 1f - pointer.y / size.y));
 
         /// <summary>Releases a direct knot drag when the window loses input.</summary>
         internal void Release()
@@ -226,21 +231,15 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <param name="viewportSize">Size used to place the numbered pins.</param>
         /// <param name="editable">Whether left clicks can select points.</param>
         /// <param name="menu">Whether to interpret a right click.</param>
+        /// <param name="picked">Numbered pin under the mouse, if any.</param>
         /// <param name="location">Coordinate picked on a curve segment, or minus one.</param>
         /// <param name="segment">Picked segment or minus one.</param>
         private void DrawMarkers(TweenStudioWindow window, TweenTrack track, TweenSpline path, Transform target,
-            TweenPreviewPose pose, Vector3 displayOffset, Vector2 viewportSize, bool editable, bool menu, float location, int segment)
+            TweenPreviewPose pose, Vector3 displayOffset, Vector2 viewportSize, bool editable, bool menu,
+            TweenEditorPoint picked, float location, int segment)
         {
             Event current = Event.current;
-            bool select = editable && GUIUtility.hotControl == 0 && current.type == EventType.MouseDown && current.button == 0 && !current.alt;
-            TweenEditorPoint picked = pins.Project(window, track, path, target, pose, displayOffset, viewportSize, menu || select);
-            if (select && picked != null)
-            {
-                window.SelectEditorPoint(picked);
-                current.Use();
-                return;
-            }
-            if (picked is { HasPosition: false })
+            if (menu && picked is { HasPosition: false })
             {
                 if (current.type == EventType.MouseDown)
                     window.PathMenuHit = true;
@@ -255,6 +254,26 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 return;
             float pin = picked?.Location ?? -1f;
             Quaternion cameraRotation = Camera.current != null ? Camera.current.transform.rotation : Quaternion.identity;
+            if (!track.PoseOnly && (current.type == EventType.Repaint || editable && current.type == EventType.MouseDown
+                && current.button == 0 && !current.alt && GUIUtility.hotControl == 0 && HandleUtility.nearestControl == 0))
+                foreach (TweenSplinePoint knot in path.Points)
+                {
+                    Vector3 world = pose.ToWorld(track, target, knot.Position, displayOffset);
+                    Vector3 projected = Camera.current.WorldToViewportPoint(world);
+                    if (projected.z <= 0f)
+                        continue;
+                    using Handles.DrawingScope marker = new Handles.DrawingScope(window.EditsCurvature(knot.Location) ? Color.white : pathColor);
+                    if (current.type == EventType.Repaint)
+                        Handles.DotHandleCap(0, world, cameraRotation, HandleUtility.GetHandleSize(world) * 0.045f, EventType.Repaint);
+                    else if ((new Vector2(projected.x * viewportSize.x, (1f - projected.y) * viewportSize.y)
+                        - current.mousePosition).sqrMagnitude <= 36f)
+                    {
+                        GUI.FocusControl(null);
+                        window.SelectCurvePoint(knot.Location);
+                        current.Use();
+                        break;
+                    }
+                }
             for (int index = 0; index < path.Points.Length; index++)
             {
                 if (path.Points[index].PoseSteps is not { Length: > 0 })
@@ -311,7 +330,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             return false;
         }
 
-        /// <summary>Moves the selected knot and its incoming and outgoing controls.</summary>
+        /// <summary>Shows move arrows for a selected pin or tangent handles for a selected curve point.</summary>
         /// <param name="window">Window accepting the edited point.</param>
         /// <param name="track">Displayed position track.</param>
         /// <param name="path">Spline containing the selected point.</param>
@@ -326,12 +345,16 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             Vector3 world = pose.ToWorld(track, target, point.Position, displayOffset);
             TweenAxes axes = planar ? track.EnabledAxes & TweenAxes.XY : track.EnabledAxes;
             EditorGUI.BeginChangeCheck();
-            point.Position = MoveHandle(world, point.Position, TweenPreviewPose.PositionBasis(track, target), axes);
-            if (index < 0 && point.Interpolation == TweenInterpolation.Cubic
-                || index > 0 && path.Points[index - 1].Interpolation == TweenInterpolation.Cubic)
-                point.Incoming = Control(track, target, pose, displayOffset, point.Position, point.Incoming, axes);
-            if (point.Location < path.Points[path.Points.Length - 1].Location && point.Interpolation == TweenInterpolation.Cubic)
-                point.Outgoing = Control(track, target, pose, displayOffset, point.Position, point.Outgoing, axes);
+            if (window.EditsCurvature(point.Location))
+            {
+                if (index < 0 && point.Interpolation == TweenInterpolation.Cubic
+                    || index > 0 && path.Points[index - 1].Interpolation == TweenInterpolation.Cubic)
+                    point.Incoming = Control(track, target, pose, displayOffset, point.Position, point.Incoming, axes);
+                if (point.Location < path.Points[path.Points.Length - 1].Location && point.Interpolation == TweenInterpolation.Cubic)
+                    point.Outgoing = Control(track, target, pose, displayOffset, point.Position, point.Outgoing, axes);
+            }
+            else
+                point.Position = MoveHandle(world, point.Position, TweenPreviewPose.PositionBasis(track, target), axes);
             if (EditorGUI.EndChangeCheck())
             {
                 window.SetPoint(path, point, undoControl == 0);

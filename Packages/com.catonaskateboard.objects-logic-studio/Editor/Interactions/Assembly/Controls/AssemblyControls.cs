@@ -106,7 +106,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     if (ObjectGroupScope.Allows(settings.FindPropertyRelative("Ingredients")))
                         FlagRequirementControls.Draw(settings.FindPropertyRelative("Ingredients"), "+ Add Ingredient", true);
                 }
-            if (sections.Draw("Magnets", "Each ingredient takes one magnet. Use Magnet Layout to place them in the preview.", settings, "Magnets"))
+            if (sections.Draw("Magnets", "Place Required and Optional ingredients. A flag-specific magnet can change an Accidental ingredient's look.", settings, "Magnets"))
                 using (new StudioIndentScope())
                 {
                     if (settings.serializedObject.targetObject is ObjectWorkspace workspace
@@ -120,15 +120,60 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 }
             RefreshIngredients(settings.FindPropertyRelative("Ingredients"));
             AssemblyFinalizationControls.Draw(settings, sections);
-            SerializedProperty completed = settings.FindPropertyRelative("CompletedAppearance");
-            if (sections.Draw("Completed appearance", "Change the product's look when assembly finishes.", settings, "CompletedAppearance", "HideIngredients"))
+            SerializedProperty products = settings.FindPropertyRelative(nameof(AssemblyProductSettings.FinishedProducts));
+            if (sections.Draw("Finished Products", "Use the first matching flagged entry, or the entry with no flags as the default.", settings,
+                nameof(AssemblyProductSettings.FinishedProducts), nameof(AssemblyProductSettings.HideIngredients)))
             {
-                using StudioIndentScope sectionContent6 = new StudioIndentScope();
-                ItemAppearanceControls.Draw(completed);
-                if (completed.isExpanded && completed.FindPropertyRelative("Meshes").arraySize > 0)
-                    using (new StudioIndentScope())
-                        HoverControls.Field(settings, "HideIngredients");
+                using StudioIndentScope indent = new StudioIndentScope();
+                if (ObjectGroupScope.Allows(products))
+                    DrawFinishedProducts(products);
+                if (products.arraySize > 0)
+                    HoverControls.Field(settings, nameof(AssemblyProductSettings.HideIngredients));
             }
+        }
+
+        /// <summary>Edits the rule and appearance for each finished product.</summary>
+        /// <param name="products">Serialized finished product entries in match order.</param>
+        private static void DrawFinishedProducts(SerializedProperty products)
+        {
+            for (int index = 0; index < products.arraySize; index++)
+            {
+                SerializedProperty variant = products.GetArrayElementAtIndex(index);
+                SerializedProperty flags = variant.FindPropertyRelative(nameof(AssemblyAppearanceVariant.Flags));
+                using EditorGUILayout.VerticalScope card = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    string title = flags.arraySize == 0 ? $"Product {index + 1} · Default" : $"Product {index + 1}";
+                    variant.isExpanded = StudioArrayGUI.Foldout(variant,
+                        new GUIContent(title, flags.tooltip));
+                    using (new EditorGUI.DisabledScope(index == 0))
+                        if (GUILayout.Button(new GUIContent("↑", "Check this look before the previous entry."), GUILayout.Width(28f)))
+                        {
+                            products.MoveArrayElement(index, index - 1);
+                            break;
+                        }
+                    if (GUILayout.Button(new GUIContent("−", "Remove this finished product."), GUILayout.Width(28f)))
+                    {
+                        products.DeleteArrayElementAtIndex(index);
+                        break;
+                    }
+                }
+                if (variant.isExpanded)
+                {
+                    ExtendedInteractionControls.Flag(flags);
+                    ItemAppearanceControls.Draw(variant.FindPropertyRelative(nameof(AssemblyAppearanceVariant.Appearance)));
+                }
+            }
+            if (!StudioButton.Draw(new GUIContent("+ Add Finished Product", "Set an appearance and leave the flags empty to use it as the default.")))
+                return;
+            products.arraySize++;
+            SerializedProperty added = products.GetArrayElementAtIndex(products.arraySize - 1);
+            added.isExpanded = true;
+            added.FindPropertyRelative(nameof(AssemblyAppearanceVariant.Flags)).arraySize = 0;
+            SerializedProperty appearance = added.FindPropertyRelative(nameof(AssemblyAppearanceVariant.Appearance));
+            appearance.FindPropertyRelative("Meshes").arraySize = 0;
+            appearance.FindPropertyRelative("Materials").arraySize = 0;
+            appearance.FindPropertyRelative("Visibility").arraySize = 0;
         }
 
         /// <summary>Shows the list of magnets that can hold ingredients on the product.</summary>

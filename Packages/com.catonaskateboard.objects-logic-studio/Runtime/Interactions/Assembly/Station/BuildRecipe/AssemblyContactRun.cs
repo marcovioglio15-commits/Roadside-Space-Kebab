@@ -17,6 +17,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly List<ObjectGrab> candidates = new List<ObjectGrab>();
         private readonly List<ObjectGrab> ready = new List<ObjectGrab>();
         private readonly List<Collider> extensions = new List<Collider>();
+        private readonly List<AssemblyContactSurface> surfaces = new List<AssemblyContactSurface>();
+        private readonly List<ObjectGrab> waiting = new List<ObjectGrab>();
+        private readonly HashSet<ObjectItem> meshContacts = new HashSet<ObjectItem>();
+        private static readonly System.Comparison<ObjectGrab> entityOrder = CompareEntities;
+        private Collider[] meshBuffer = new Collider[64];
+        private bool capturesAccidentals;
+        private static double lastMeshSync = double.NegativeInfinity;
         private float nextQuery;
 
         #endregion
@@ -32,6 +39,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Reset();
             owner = station;
             detection.Bind(station.Item);
+            capturesAccidentals = System.Array.Exists(station.Template.Settings.Ingredients,
+                ingredient => ingredient.Kind == AssemblyIngredientKind.Accidental);
         }
 
         /// <summary>Clears elapsed contact time and releases waiting pieces when the table stops.</summary>
@@ -44,6 +53,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             candidates.Clear();
             ready.Clear();
             extensions.Clear();
+            surfaces.Clear();
+            waiting.Clear();
+            meshContacts.Clear();
             nextQuery = 0f;
         }
 
@@ -62,9 +74,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Reset();
                 return;
             }
-            if (Time.timeScale <= 0f || time < nextQuery)
+            if (Time.timeScale <= 0f)
                 return;
             AssemblyStationSettings settings = station.Settings;
+            bool regular = settings.Trigger != AssemblyStationTrigger.InputAction && time >= nextQuery;
+            if (!capturesAccidentals && !regular)
+                return;
+            waiting.Clear();
+            AssemblyInteractionRegistry.CollectPending(station, waiting);
+            ObjectAssemblyProduct product = station.CurrentProduct;
+            surfaces.Clear();
+            if (product != null)
+                product.CollectContactSurfaces(surfaces);
+            if (capturesAccidentals && TryCapture(station, product))
+                return;
+            if (!regular)
+                return;
             nextQuery = time + settings.ContactQueryInterval;
             FindContacts(station, settings);
             removed.Clear();
@@ -134,22 +159,77 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private void FindContacts(ObjectAssemblyStation station, AssemblyStationSettings settings)
         {
             extensions.Clear();
-            candidates.Clear();
-            AssemblyInteractionRegistry.CollectPending(station, candidates);
-
-            // Test originals for waiting pieces and the product's carry shapes after assembly.
-            foreach (ObjectGrab ingredient in candidates)
-                extensions.AddRange(ingredient.Colliders);
+            meshContacts.Clear();
+            if (surfaces.Count > 0 || waiting.Count > 0)
+                SyncMeshTransforms();
+            foreach (ObjectGrab ingredient in waiting)
+                if (ingredient.Dock?.ContactSurface == null || !ingredient.Dock.ContactSurface.Collect(station, ref meshBuffer,
+                    meshContacts, settings.ContactTolerance, settings.IncludeTriggers))
+                    extensions.AddRange(ingredient.Colliders);
+            bool visible = false;
+            foreach (AssemblyContactSurface surface in surfaces)
+                visible |= surface.Collect(station, ref meshBuffer, meshContacts, settings.ContactTolerance, settings.IncludeTriggers);
             ObjectAssemblyProduct product = station.CurrentProduct;
-            if (product != null && product.Pickup?.Colliders != null)
+            if (!visible && product != null && product.Pickup?.Colliders != null)
                 extensions.AddRange(product.Pickup.Colliders);
 
             detection.Query(station.Item, settings.ContactTolerance, settings.IncludeTriggers, contacts, extensions);
+            contacts.UnionWith(meshContacts);
             station.Pending.Refresh(contacts);
             if (product != null)
                 contacts.Remove(product.Item);
-            foreach (ObjectGrab ingredient in candidates)
+            foreach (ObjectGrab ingredient in waiting)
                 contacts.Add(ingredient.Item);
+        }
+
+        /// <summary>Checks physical mesh contact on each physics step and captures the eligible piece with the lowest entity ID.</summary>
+        /// <param name="station">Station that can commit the captured ingredient.</param>
+        /// <param name="product">Current product, or null while ingredients wait for a recipe choice.</param>
+        /// <returns>True when a piece was captured on this step.</returns>
+        private bool TryCapture(ObjectAssemblyStation station, ObjectAssemblyProduct product)
+        {
+            if (product != null ? surfaces.Count == 0 : waiting.Count == 0)
+                return false;
+            SyncMeshTransforms();
+            meshContacts.Clear();
+            // A small gap accounts for the separation maintained by physics contacts.
+            const float tolerance = 0.002f;
+            foreach (AssemblyContactSurface surface in surfaces)
+                surface.Collect(station, ref meshBuffer, meshContacts, tolerance, false);
+            foreach (ObjectGrab ingredient in waiting)
+                ingredient.Dock?.ContactSurface?.Collect(station, ref meshBuffer, meshContacts, tolerance, false);
+            ready.Clear();
+            foreach (ObjectItem item in meshContacts)
+                if ((product == null || item != product.Item) && !AssemblyInteractionRegistry.IsWithdrawn(station, item)
+                    && item.TryGetComponent(out ObjectGrab ingredient) && ingredient.Dock == null
+                    && AssemblyIngredientDock.Allows(station, ingredient)
+                    && AssemblyIngredientSelection.Matches(station.Template.Settings, ingredient, accidental: true))
+                    ready.Add(ingredient);
+            ready.Sort(entityOrder);
+            foreach (ObjectGrab ingredient in ready)
+            {
+                waiting.Add(ingredient);
+                if (station.Capture(ingredient, waiting))
+                    return true;
+                waiting.RemoveAt(waiting.Count - 1);
+            }
+            return false;
+        }
+
+        /// <summary>Orders simultaneous physical contacts by their stable entity IDs.</summary>
+        /// <param name="first">First eligible contact.</param>
+        /// <param name="second">Second eligible contact.</param>
+        /// <returns>Comparison of the entity IDs.</returns>
+        private static int CompareEntities(ObjectGrab first, ObjectGrab second) =>
+            EntityId.ToULong(first.GetEntityId()).CompareTo(EntityId.ToULong(second.GetEntityId()));
+
+        /// <summary>Updates broad-phase collider bounds once per physics step before querying the visible meshes.</summary>
+        private static void SyncMeshTransforms()
+        {
+            if (Time.fixedTimeAsDouble == lastMeshSync)
+                return;
+            lastMeshSync = Time.fixedTimeAsDouble;
+            Physics.SyncTransforms();
         }
 
         /// <summary>Orders ready pieces by contact time and then by entity ID.</summary>

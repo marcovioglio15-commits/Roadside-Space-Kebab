@@ -41,8 +41,8 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 StudioFields.Draw(entry, "Prefab");
                 GameObject prefab = entry.FindPropertyRelative("Prefab").objectReferenceValue as GameObject;
                 DrawBinding(entry, prefab, preset, hasSubject);
-                StudioVectorControls.Draw(entry.FindPropertyRelative("Position"), -20f, 20f);
-                StudioVectorControls.Draw(entry.FindPropertyRelative("Rotation"), -180f, 180f);
+                TweenPointFields.Coordinates(entry.FindPropertyRelative("Position"), TweenAxes.XYZ);
+                TweenPointFields.Coordinates(entry.FindPropertyRelative("Rotation"), TweenAxes.XYZ, "Rotation (°)");
                 StudioVectorControls.Draw(entry.FindPropertyRelative("Scale"), 0.1f, 10f);
                 if (StudioFields.Button("Remove Prefab", "Remove this prefab from the gym."))
                 {

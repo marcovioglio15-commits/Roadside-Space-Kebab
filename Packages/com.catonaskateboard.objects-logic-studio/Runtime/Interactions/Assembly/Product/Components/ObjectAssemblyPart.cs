@@ -51,8 +51,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public float Mass { get; private set; }
         /// <summary>Original pickup binding available while ingredient interactions are suspended.</summary>
         internal ObjectGrab Grab { get; private set; }
-        /// <summary>Whether this ingredient fulfilled an optional recipe row.</summary>
+        /// <summary>Whether the finished recipe can omit this ingredient.</summary>
         internal bool IsOptional { get; private set; }
+        /// <summary>Whether this part joined at its point of contact instead of occupying a placement slot.</summary>
+        internal bool IsAccidental { get; private set; }
+        /// <summary>Query geometry kept with the displayed ingredient while it participates.</summary>
+        internal AssemblyContactSurface ContactSurface { get; private set; }
         /// <summary>Whether this is the ingredient the player can pick up from the incomplete product.</summary>
         internal bool CanRetrieve => product != null && product.RetrievalPart == this && isActiveAndEnabled
             && product.Available(InteractionChannels.Assembly) && !product.Item.IsReserved && !product.Item.IsCarried
@@ -84,7 +88,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             Grab = grab;
             IngredientFlag = flag;
             AssemblyIngredient row = AssemblyIngredientSelection.FindRow(owner.Settings, flag);
-            IsOptional = row != null && row.Optional;
+            IsOptional = row.Kind != AssemblyIngredientKind.Required;
+            IsAccidental = row.Kind == AssemblyIngredientKind.Accidental;
             // Save all recipe flags for delivery checks. One selected flag counts toward the current row.
             HashSet<ObjectFlag> flags = new HashSet<ObjectFlag>(grab.Item.Identity.ActiveFlags);
             grab.Item.CollectRecipeFlags(flags);
@@ -116,15 +121,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
 
             // Keep the visual ingredient attached and copy its shapes to the product's rigidbody.
-            AssemblyMagnet magnet = owner.Settings.Magnets[index];
-            if (magnet.CompletedAppearance.HasChanges)
+            AssemblyMagnet magnet = index >= 0 ? owner.Settings.Magnets[index] : null;
+            if (magnet?.CompletedAppearance.HasChanges == true)
                 ItemAppearanceChanges.TryPrepare(grab.Item, magnet.CompletedAppearance, out completedAppearance, out _);
             Pose incoming = new Pose(transform.position, transform.rotation);
             Vector3 incomingScale = (owner.transform.worldToLocalMatrix * transform.localToWorldMatrix).lossyScale;
-            gameObject.name = magnet.Name;
-            transform.SetParent(owner.transform, false);
-            transform.SetLocalPositionAndRotation(magnet.Position, Quaternion.Euler(magnet.Rotation));
-            transform.localScale = Vector3.Scale(originalScale, magnet.Scale);
+            transform.SetParent(owner.transform, IsAccidental);
+            if (!IsAccidental)
+            {
+                gameObject.name = magnet.Name;
+                transform.SetLocalPositionAndRotation(magnet.Position, Quaternion.Euler(magnet.Rotation));
+                transform.localScale = Vector3.Scale(originalScale, magnet.Scale);
+            }
             geometry = AssemblyGeometry.Create(transform, colliders, shapes);
             for (int entry = 0; entry < colliders.Length; entry++)
             {
@@ -139,7 +147,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             physicsSuppressed = false;
             attached = true;
             RefreshPhysics();
-            if (owner.Table != null && owner.Table.Settings.AnimatePlacement)
+            ContactSurface = new AssemblyContactSurface(transform);
+            if (!IsAccidental && owner.Table != null && owner.Table.Settings.AnimatePlacement)
                 motion = new AssemblyPartMotion(transform, geometry.transform, incoming, incomingScale, owner.Table.Settings.PlacementDuration);
         }
 
@@ -281,6 +290,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Disables and destroys the collision objects made for this ingredient.</summary>
         private void RemoveGeometry()
         {
+            ContactSurface?.Release();
+            ContactSurface = null;
             // Disable the shapes now because Destroy runs at the end of the frame.
             if (geometry == null)
                 return;

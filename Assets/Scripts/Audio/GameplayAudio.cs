@@ -6,7 +6,7 @@ namespace RoadsideSpaceKebab.Audio
 {
     /// <summary>Plays the scene's Audio Preset events through FMOD and manages its voices and background music.</summary>
     [DefaultExecutionOrder(-10000)]
-    public sealed class GameplayAudio : MonoBehaviour, IStudioAudioBackend, IStudioMusicBackend
+    public sealed class GameplayAudio : MonoBehaviour, IStudioAudioBackend, IStudioMusicBackend, IRadioFileBackend
     {
         #region Fields
 
@@ -21,11 +21,22 @@ namespace RoadsideSpaceKebab.Audio
         private readonly Dictionary<string, Queue<float>> history = new Dictionary<string, Queue<float>>();
         private readonly HashSet<string> warnings = new HashSet<string>();
         private readonly List<GameplayVoice> voices = new List<GameplayVoice>();
+        private readonly List<GameplayRadioVoice> radioVoices = new List<GameplayRadioVoice>();
+        private FMOD.Studio.Bus radioBus;
+        private FMOD.ChannelGroup radioGroup;
+        private bool radioBusLocked;
         private bool initialized;
         private float deadline;
         private IAudioVoice musicVoice;
         private float nextMusic;
         private readonly HashSet<Object> localMusicOwners = new HashSet<Object>();
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>Whether local radio files can be routed into the loaded Music bus.</summary>
+        public bool RadioFilesReady => initialized && preset.Playback.Enabled && FMODUnity.RuntimeManager.HaveAllBanksLoaded;
 
         #endregion
 
@@ -81,16 +92,27 @@ namespace RoadsideSpaceKebab.Audio
                 nextMusic = Time.unscaledTime + 1f;
             }
             // Skip the bank check when there is no voice to update.
-            if (voices.Count == 0)
+            if (voices.Count == 0 && radioVoices.Count == 0)
                 return;
             bool ready = FMODUnity.RuntimeManager.HaveAllBanksLoaded;
+            bool paused = Time.timeScale <= 0f;
+            for (int index = radioVoices.Count - 1; index >= 0; index--)
+            {
+                GameplayRadioVoice voice = radioVoices[index];
+                if (ready && preset.Playback.Enabled)
+                    voice.Tick(this, radioGroup, paused);
+                else
+                    voice.Stop();
+                if (!voice.IsPlaying)
+                    radioVoices.RemoveAt(index);
+            }
             for (int index = voices.Count - 1; index >= 0; index--)
             {
                 GameplayVoice voice = voices[index];
                 if (!preset.Playback.Enabled || !ready && Time.realtimeSinceStartup > deadline)
                     voice.Stop();
                 else
-                    voice.Tick(ready, Time.timeScale <= 0f, this);
+                    voice.Tick(ready, paused, this);
                 if (!voice.IsPlaying)
                     voices.RemoveAt(index);
             }
@@ -111,6 +133,14 @@ namespace RoadsideSpaceKebab.Audio
             foreach (GameplayVoice voice in voices)
                 voice.EndScene(this);
             voices.Clear();
+            foreach (GameplayRadioVoice voice in radioVoices)
+                voice.Stop();
+            radioVoices.Clear();
+            if (radioBusLocked && radioBus.isValid())
+                radioBus.unlockChannelGroup();
+            radioBus = default;
+            radioGroup = default;
+            radioBusLocked = false;
             musicVoice = null;
             nextMusic = 0f;
             bindings.Clear();
@@ -124,6 +154,50 @@ namespace RoadsideSpaceKebab.Audio
 
         #endregion
         #region Playback
+
+        /// <summary>Creates a file stream on the same Music bus controlled by the menus.</summary>
+        /// <param name="path">Absolute path to the local station's track.</param>
+        /// <param name="source">Radio playing the track.</param>
+        /// <param name="radius">Listening distance in metres.</param>
+        /// <param name="spatialBlend">Panning strength from zero to one.</param>
+        /// <returns>Voice tracking the stream, or null when the route or file is unavailable.</returns>
+        public IAudioVoice PlayRadioFile(string path, Transform source, float radius, float spatialBlend)
+        {
+            if (!RadioFilesReady || source == null || !BindRadioBus())
+                return null;
+            float volume = bindings.TryGetValue("mus_radio", out AudioBinding binding) ? binding.Volume : 1f;
+            GameplayRadioVoice voice = new GameplayRadioVoice(path, source, radius, spatialBlend, volume);
+            if (!voice.Open(this))
+                return null;
+            radioVoices.Add(voice);
+            return voice;
+        }
+
+        /// <summary>Pins the existing Music bus channel group while local streams can use it.</summary>
+        /// <returns>True when FMOD can route local radio audio through this group.</returns>
+        private bool BindRadioBus()
+        {
+            if (radioGroup.hasHandle())
+                return true;
+            FMOD.RESULT result;
+            if (!radioBusLocked)
+            {
+                result = FMODUnity.RuntimeManager.StudioSystem.getBus(preset.Routing.MusicBus, out radioBus);
+                if (result == FMOD.RESULT.OK)
+                    result = radioBus.lockChannelGroup();
+                if (result != FMOD.RESULT.OK)
+                {
+                    Warn("radio-file-bus", $"Radio Music bus is unavailable ({result}).");
+                    return false;
+                }
+                radioBusLocked = true;
+                FMODUnity.RuntimeManager.StudioSystem.flushCommands();
+            }
+            result = radioBus.getChannelGroup(out radioGroup);
+            if (result != FMOD.RESULT.OK)
+                Warn("radio-file-group", $"Radio Music channel group is unavailable ({result}).");
+            return result == FMOD.RESULT.OK;
+        }
 
         /// <summary>Restarts the scene track when the day flow starts a new day.</summary>
         public void RestartMusic()

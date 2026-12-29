@@ -76,12 +76,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             for (int row = 0; row < rows; row++)
             {
                 AssemblyIngredient ingredient = settings.Ingredients[row];
+                if (ingredient.Kind == AssemblyIngredientKind.Accidental)
+                    continue;
                 long remaining = ingredient.Count - Count(counts, ingredient.Flags)
                     - (flag != null && Array.IndexOf(ingredient.Flags, flag) >= 0 ? units : 0);
                 if (remaining < 0)
                     return false;
                 remainingUnits += remaining;
-                Bound(capacity, demand, 0, row + 1, !ingredient.Optional && remaining > 0 ? 1 : 0, (int)Math.Min(remaining, slots));
+                Bound(capacity, demand, 0, row + 1, ingredient.Kind == AssemblyIngredientKind.Required && remaining > 0 ? 1 : 0, (int)Math.Min(remaining, slots));
                 for (int slot = 0; slot < slots; slot++)
                     if (slot != selected && (occupied == null || !occupied[slot]) && Matches(settings.Magnets[slot], ingredient.Flags))
                         capacity[row + 1, rows + slot + 1] = 1;

@@ -52,6 +52,7 @@ MonoBehaviour:
     OverrideGraphicColors: 1
     OverrideText: 1
     Normal:
+      Tween: {fileID: 0}
       Scale: {x: 1, y: 1, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -63,6 +64,7 @@ MonoBehaviour:
       FontStyle: 0
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Hover:
+      Tween: {fileID: 0}
       Scale: {x: 1.04, y: 1.04, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -74,6 +76,7 @@ MonoBehaviour:
       FontStyle: 1
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Pressed:
+      Tween: {fileID: 0}
       Scale: {x: 0.97, y: 0.97, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -85,6 +88,7 @@ MonoBehaviour:
       FontStyle: 0
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Disabled:
+      Tween: {fileID: 0}
       Scale: {x: 1, y: 1, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -114,6 +118,7 @@ MonoBehaviour:
     OverrideGraphicColors: 1
     OverrideText: 1
     Normal:
+      Tween: {fileID: 0}
       Scale: {x: 1, y: 1, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -125,6 +130,7 @@ MonoBehaviour:
       FontStyle: 0
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Hover:
+      Tween: {fileID: 0}
       Scale: {x: 1.04, y: 1.04, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -136,6 +142,7 @@ MonoBehaviour:
       FontStyle: 1
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Pressed:
+      Tween: {fileID: 0}
       Scale: {x: 0.97, y: 0.97, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -147,6 +154,7 @@ MonoBehaviour:
       FontStyle: 0
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Disabled:
+      Tween: {fileID: 0}
       Scale: {x: 1, y: 1, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -176,6 +184,7 @@ MonoBehaviour:
     OverrideGraphicColors: 1
     OverrideText: 1
     Normal:
+      Tween: {fileID: 0}
       Scale: {x: 1, y: 1, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -187,6 +196,7 @@ MonoBehaviour:
       FontStyle: 0
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Hover:
+      Tween: {fileID: 0}
       Scale: {x: 1.04, y: 1.04, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -198,6 +208,7 @@ MonoBehaviour:
       FontStyle: 1
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Pressed:
+      Tween: {fileID: 0}
       Scale: {x: 0.97, y: 0.97, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
@@ -209,6 +220,7 @@ MonoBehaviour:
       FontStyle: 0
       TextColor: {r: 1, g: 1, b: 1, a: 1}
     Disabled:
+      Tween: {fileID: 0}
       Scale: {x: 1, y: 1, z: 1}
       Offset: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}

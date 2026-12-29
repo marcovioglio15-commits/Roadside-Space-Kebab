@@ -35,6 +35,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal ObjectGrab Ingredient { get; private set; }
         /// <summary>Original main mesh branch, which the preview can hide.</summary>
         internal Transform PrimaryMesh { get; private set; }
+        /// <summary>Query geometry that uses the ingredient's current preview mesh.</summary>
+        internal AssemblyContactSurface ContactSurface { get; private set; }
 
         #endregion
 
@@ -150,6 +152,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.position = start.position;
             body.rotation = start.rotation;
             ingredient.transform.SetPositionAndRotation(start.position, start.rotation);
+            ContactSurface = new AssemblyContactSurface(ingredient.transform);
             Tick();
         }
 
@@ -171,6 +174,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Restores the ingredient's visuals and body settings when it leaves the magnet.</summary>
         internal void Release()
         {
+            ContactSurface?.Release();
+            ContactSurface = null;
             appearance?.Restore();
             appearance = null;
             SetItemFillSuppressed(false);

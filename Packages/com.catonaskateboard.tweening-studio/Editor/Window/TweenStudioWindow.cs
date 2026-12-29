@@ -61,7 +61,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private int panel;
         private bool playbackExpanded = true;
         private bool tracksExpanded = true;
-        private bool coordinatesExpanded;
+        private bool trackSettingsExpanded;
         private bool selectionExpanded = true;
         private TweenSpline path;
         private bool playing;
@@ -334,7 +334,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                         Preview.DrawNavigation(target, position.width - settingsWidth - TweenSettingsSplitter.HandleWidth);
                     Rect rect = GUILayoutUtility.GetRect(200f, 220f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
                     PathMenuHit = false;
-                    Preview.Draw(rect, target, DrawSceneHandles, OwnsPreviewInput, CanOpenPathMenu);
+                    Preview.Draw(rect, target, DrawSceneHandles, OwnsPreviewInput, CanOpenPathMenu, editPlacement: panel == 1);
                     if (Event.current.type == EventType.Repaint && panel == 0 && EditorPoints.Length > 0
                         && Preview.Target(Track?.Slot) != null)
                         handles.DrawPinOverlay(Preview.ViewportRect);
@@ -446,15 +446,22 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             if (tracksExpanded)
             {
                 using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
-                TweenTrackControls.Draw(this, Preview.Target(TweenPreset.Root), trackIndex);
-                DrawTrackSettings();
+                TweenTrackControls.Draw(this, trackIndex);
+                trackSettingsExpanded = EditorGUILayout.Foldout(trackSettingsExpanded, "Track Settings", true);
+                if (trackSettingsExpanded)
+                {
+                    using EditorGUI.IndentLevelScope trackIndent = new EditorGUI.IndentLevelScope();
+                    TweenTrackControls.DrawActions(this, Preview.Target(TweenPreset.Root), trackIndex);
+                    DrawTrackSettings();
+                }
             }
 
             GUILayout.Space(4f);
             if (EditorPoints.Length > 0)
             {
                 int selected = Array.FindIndex(EditorPoints, IsSelected);
-                string section = selected >= 0 ? $"Spline Point {selected + 1}" : "Spline";
+                string kind = selected >= 0 && !EditorPoints[selected].HasPosition ? "Pose Point" : "Spline Point";
+                string section = selected >= 0 ? $"{kind} {selected + 1}" : "Points";
                 selectionExpanded = EditorGUILayout.Foldout(selectionExpanded, section, true);
                 if (!selectionExpanded)
                     return;
@@ -462,14 +469,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 if (selected >= 0)
                     DrawSelectedPoint(EditorPoints[selected]);
                 else
-                    EditorGUILayout.LabelField("Select a numbered point.", EditorStyles.wordWrappedMiniLabel);
-                if (path?.Points.Length == 1 && StudioFields.Button("Extend Path", "Add a movable endpoint to this single-pose preset."))
-                    ExtendPath(path);
-            }
-            if (path == null && Track is { Channel: not TweenChannel.Position } legacyTrack
-                && StudioFields.Button("Add Spline", "Add a position spline to this target."))
-            {
-                AddTrack(legacyTrack.Slot, true);
+                    EditorGUILayout.LabelField("Drag a numbered pin to move it. Select a dot to edit its curve.", EditorStyles.wordWrappedMiniLabel);
             }
         }
 
@@ -486,24 +486,23 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                         "Let this track write position. Disable it for rotation or scale without affecting position."), !stationary.boolValue);
                 if (!stationary.boolValue)
                 {
-                    coordinatesExpanded = EditorGUILayout.Foldout(coordinatesExpanded, "Coordinates", true);
-                    if (coordinatesExpanded)
-                    {
-                        using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
-                        StudioFields.Draw(property, "Space", "Relative");
-                        DrawAxes(property.FindPropertyRelative(nameof(TweenTrack.Axes)), Track.EnabledAxes);
-                        if (Track.Slot != TweenPreset.Root && Preview.Pose(Track.Slot).HasMeshCenter)
-                            useChildMeshCenter = EditorGUILayout.Toggle(new GUIContent("Mesh Center",
-                                "Align the spline and gizmos to this child's renderer. Clear to edit at its Transform pivot."), useChildMeshCenter);
-                        if (Track.HasSpline)
-                            StudioFields.Draw(property.FindPropertyRelative(nameof(TweenTrack.Spline)), nameof(TweenSpline.Start));
-                    }
+                    StudioFields.Draw(property, "Space", "Relative");
+                    DrawAxes(property.FindPropertyRelative(nameof(TweenTrack.Axes)), Track.EnabledAxes);
+                    if (Track.Slot != TweenPreset.Root && Preview.Pose(Track.Slot).HasMeshCenter)
+                        useChildMeshCenter = EditorGUILayout.Toggle(new GUIContent("Mesh Center",
+                            "Align the spline and gizmos to this child's renderer. Clear to edit at its Transform pivot."), useChildMeshCenter);
+                    if (Track.HasSpline)
+                        StudioFields.Draw(property.FindPropertyRelative(nameof(TweenTrack.Spline)), nameof(TweenSpline.Start));
                 }
                 if (data.ApplyModifiedProperties())
                     Changed();
             }
             if (Track == null)
                 return;
+            if (path?.Points.Length == 1 && StudioFields.Button("Extend Path", "Add a movable endpoint to this single-pose preset."))
+                ExtendPath(path);
+            if (path == null && Track.Channel != TweenChannel.Position && StudioFields.Button("Add Spline", "Add a position spline to this target."))
+                AddTrack(Track.Slot, true);
             string slot = Track.Slot;
             if (Array.Exists(Draft.Tracks, track => track != null && track.Slot != slot)
                 && StudioFields.Button("Remove Track", "Remove this target's spline and its pose keys."))

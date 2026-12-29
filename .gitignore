@@ -103,6 +103,9 @@ crashlytics-build.properties
 /[Aa]ssets/StreamingAssets/**/*.bank
 /[Aa]ssets/StreamingAssets/**/*.bank.meta
 
+# Local radio playlists used while testing in the editor.
+/Radio/
+
 # Log files can be ignored.
 fmod_editor.log
 

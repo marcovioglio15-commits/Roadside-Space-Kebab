@@ -56,7 +56,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 // Use the same preview-local origin during texture rendering and mouse events.
                 Vector2 anchor = new Vector2(projected.x * viewportSize.x, (1f - projected.y) * viewportSize.y);
                 float width = index < 100 ? 21f : 30f;
-                Rect display = Place(anchor, width, viewportSize.x);
+                Rect display = Place(anchor, width, viewportSize);
                 visible.Add((display, anchor, index, window.IsSelected(point)));
                 if (pick && display.Contains(Event.current.mousePosition))
                     hit = point;
@@ -83,12 +83,15 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <summary>Moves overlapping pin heads aside while keeping their stems attached to their anchors.</summary>
         /// <param name="anchor">Screen position of the spline point.</param>
         /// <param name="width">Width needed for its number.</param>
-        /// <param name="viewportWidth">Width across which the pins can spread.</param>
+        /// <param name="viewport">Available space for the pins.</param>
         /// <returns>Position of the pin head.</returns>
-        private Rect Place(Vector2 anchor, float width, float viewportWidth)
+        private Rect Place(Vector2 anchor, float width, Vector2 viewport)
         {
-            float start = Mathf.Clamp(anchor.x - width * 0.5f, gap, Mathf.Max(gap, viewportWidth - width - gap));
-            Rect display = new Rect(start, anchor.y - height - 12f, width, height);
+            float start = Mathf.Clamp(anchor.x - width * 0.5f, gap, Mathf.Max(gap, viewport.x - width - gap));
+            float above = anchor.y - height - 12f;
+            float y = above >= gap ? above : Mathf.Min(anchor.y + 12f, viewport.y - height - gap);
+            Rect display = new Rect(start, y, width, height);
+            int rows = 0;
             int index = 0;
             while (index < visible.Count)
             {
@@ -96,10 +99,16 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 if (!display.Overlaps(other))
                     continue;
                 display.x = other.xMax + gap;
-                if (display.xMax > viewportWidth - gap)
+                if (display.xMax > viewport.x - gap)
                 {
                     display.x = start;
-                    display.y -= height + gap;
+                    rows++;
+                    if (rows > visible.Count)
+                        break;
+                    float next = y - rows * (height + gap);
+                    display.y = next >= gap ? next : viewport.y - height - gap - (rows - 1) * (height + gap);
+                    if (display.y < gap)
+                        break;
                 }
                 index = 0;
             }

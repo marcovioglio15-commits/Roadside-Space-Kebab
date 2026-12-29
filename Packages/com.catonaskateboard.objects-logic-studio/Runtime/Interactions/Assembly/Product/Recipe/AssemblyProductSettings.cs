@@ -1,6 +1,8 @@
 using CatOnASkateboard.StudioIdentity;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
@@ -10,8 +12,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     {
         #region Fields
 
-        [Tooltip("Allow the recipe to finish without this row. Its quantity still limits what can be added.")]
-        public bool Optional;
+        [Tooltip("Required and Optional ingredients use magnets. Accidental ingredients join at the point where they touch an ingredient already in the recipe.")]
+        [FormerlySerializedAs("Optional")]
+        public AssemblyIngredientKind Kind;
 
         #endregion
     }
@@ -70,7 +73,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
     /// <summary>Sets the recipe, magnet layout and interactions for an assembled product.</summary>
     [Serializable]
-    public sealed class AssemblyProductSettings
+    public sealed class AssemblyProductSettings : ISerializationCallbackReceiver
     {
         #region Fields
 
@@ -88,21 +91,82 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool WaitForNextIngredient;
         [Tooltip("Ingredient rows and their unit counts. Each flag can belong to one row. All required rows must be filled.")]
         public AssemblyIngredient[] Ingredients = Array.Empty<AssemblyIngredient>();
-        [Tooltip("Slots for attaching ingredients. Each object takes one slot, regardless of its units.")]
+        [Tooltip("Placement slots for Required and Optional ingredients. For Accidental ingredients, a magnet that lists their flag can supply appearance changes.")]
         public AssemblyMagnet[] Magnets = Array.Empty<AssemblyMagnet>();
         [Tooltip("Give selected interactions their own ingredient checks. Other interactions wait until finalization.")]
         public AssemblyInteractionRule[] InteractionRules = Array.Empty<AssemblyInteractionRule>();
-        [Tooltip("Mesh and material changes used when the recipe completes. Removing a required part restores the original look.")]
-        public ItemAppearanceSettings CompletedAppearance = new ItemAppearanceSettings();
+        [Tooltip("The first entry whose flags all match wins. One entry with no flags can provide the default appearance.")]
+        public AssemblyAppearanceVariant[] FinishedProducts = Array.Empty<AssemblyAppearanceVariant>();
         [Tooltip("Hide the ingredient renderers while a completed product uses its replacement mesh.")]
         public bool HideIngredients = true;
+        // Keep the old serialized names so Unity can also read existing JSON drafts.
+        [Tooltip("Default appearance read from older recipe data.")]
+        [HideInInspector]
+        [SerializeField]
+        private ItemAppearanceSettings CompletedAppearance;
+        [Tooltip("Conditional appearances read from older recipe data.")]
+        [HideInInspector]
+        [SerializeField]
+        private AssemblyAppearanceVariant[] AppearanceVariants;
 
         #endregion
 
         #region Properties
 
-        /// <summary>Whether the finished mesh takes the place of attached ingredient renderers.</summary>
-        public bool ReplacesIngredients => HideIngredients && CompletedAppearance?.Meshes is { Length: > 0 };
+        /// <summary>Whether the default finished mesh takes the place of attached ingredient renderers.</summary>
+        public bool ReplacesIngredients => HideIngredients && DefaultAppearance?.Meshes is { Length: > 0 };
+        /// <summary>Looks up the finished appearance to use when no conditional entry matches.</summary>
+        internal ItemAppearanceSettings DefaultAppearance
+        {
+            get
+            {
+                int index = FindFinishedProduct(null);
+                return index >= 0 ? FinishedProducts[index].Appearance : null;
+            }
+        }
+
+        #endregion
+
+        #region Methods
+
+        /// <summary>Finds a flagged match, using the flagless entry only as a fallback.</summary>
+        /// <param name="flags">Flags collected from the product's ingredients. Null searches for the default only.</param>
+        /// <returns>Index in Finished Products or minus one to keep the prefab's appearance.</returns>
+        internal int FindFinishedProduct(HashSet<ObjectFlag> flags)
+        {
+            int fallback = -1;
+            if (FinishedProducts == null)
+                return fallback;
+            for (int index = 0; index < FinishedProducts.Length; index++)
+            {
+                ObjectFlag[] required = FinishedProducts[index]?.Flags;
+                if (required == null)
+                    continue;
+                if (required.Length == 0)
+                    fallback = fallback < 0 ? index : fallback;
+                else if (flags != null && flags.IsSupersetOf(required))
+                    return index;
+            }
+            return fallback;
+        }
+
+        /// <summary>Lets Unity save the current Finished Products list as-is.</summary>
+        void ISerializationCallbackReceiver.OnBeforeSerialize() { }
+
+        /// <summary>Imports older appearance lists and appends the previous default as a flagless entry.</summary>
+        void ISerializationCallbackReceiver.OnAfterDeserialize()
+        {
+            if (FinishedProducts is not { Length: > 0 } && AppearanceVariants is { Length: > 0 })
+                FinishedProducts = AppearanceVariants;
+            if (CompletedAppearance?.HasChanges == true && FindFinishedProduct(null) < 0)
+            {
+                int index = FinishedProducts?.Length ?? 0;
+                Array.Resize(ref FinishedProducts, index + 1);
+                FinishedProducts[index] = new AssemblyAppearanceVariant { Appearance = CompletedAppearance };
+            }
+            AppearanceVariants = null;
+            CompletedAppearance = null;
+        }
 
         #endregion
     }

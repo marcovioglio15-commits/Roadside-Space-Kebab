@@ -22,6 +22,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         [Tooltip("Show how the product and attached pieces look after finalization.")]
         [SerializeField]
         private bool completed;
+        private int completedVariant = -1;
+        private GUIContent[] completedLooks;
         [Tooltip("Saved camera orbit angles for this preview.")]
         [SerializeField]
         private Vector2 orbit = new Vector2(25f, 145f);
@@ -139,6 +141,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             titleContent = new GUIContent(title);
             selected = 0;
             completed = false;
+            completedVariant = -1;
             status = string.Empty;
             dirty = framePending = resolvePending = true;
             hasUnsavedChanges = false;
@@ -247,7 +250,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             }
             if (dirty || cachedRoot != root)
             {
-                geometry.Refresh(session.PreviewPrefab != null ? session.PreviewPrefab : root, settings, completed);
+                int variants = settings.FinishedProducts?.Length ?? 0;
+                if (completedVariant < 0 || completedVariant >= variants)
+                    completedVariant = variants == 0 ? -1 : Mathf.Max(0, settings.FindFinishedProduct(null));
+                completedLooks = new GUIContent[variants];
+                for (int index = 0; index < variants; index++)
+                    completedLooks[index] = new GUIContent(settings.FinishedProducts[index]?.Flags is { Length: 0 }
+                        ? $"Product {index + 1} · Default" : $"Product {index + 1}");
+                geometry.Refresh(session.PreviewPrefab != null ? session.PreviewPrefab : root, settings, completed, completedVariant);
                 RefreshMagnetLabels(settings);
                 cachedRoot = root;
                 dirty = false;
@@ -267,6 +277,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     EditorGUI.BeginChangeCheck();
                     completed = GUILayout.Toggle(completed, new GUIContent("Completed", "Preview the product and ingredients after finalization."),
                         EditorStyles.toolbarButton, GUILayout.Width(80f));
+                    if (completed && completedLooks.Length > 1)
+                        completedVariant = EditorGUILayout.Popup(completedVariant, completedLooks, EditorStyles.toolbarPopup, GUILayout.Width(120f));
                     if (EditorGUI.EndChangeCheck())
                         Refresh();
                 }

@@ -17,6 +17,14 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         private int menuIndex = -1;
         private int poseStep;
         private float selectedPoseTime = -1f;
+        private bool editCurvature;
+        private bool editPointCoordinates;
+        private bool timingExpanded = true;
+        private bool positionExpanded;
+        private bool rotationExpanded;
+        private bool scaleExpanded;
+        private bool stationaryExpanded;
+        private static readonly string[] arrivalPoseModes = { "Follow Animation", "Set Local Pose" };
 
         #endregion
 
@@ -28,6 +36,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             PosePoint = -1;
             SelectedLocation = -1f;
             selectedPoseTime = -1f;
+            editCurvature = false;
             pathMenu.Clear();
         }
 
@@ -43,8 +52,22 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             selectedPoseTime = -1f;
             selectionExpanded = true;
             PosePoint = -1;
+            editCurvature = false;
             Seek(TweenSplineEditing.ArrivalAt(path, location));
         }
+
+        /// <summary>Selects a spline point and shows the tangent handles for its adjacent curves.</summary>
+        /// <param name="location">Coordinate of the curve point in the spline.</param>
+        internal void SelectCurvePoint(float location)
+        {
+            SelectPin(location);
+            editCurvature = true;
+        }
+
+        /// <summary>Checks whether the curve point's tangent handles should be displayed.</summary>
+        /// <param name="location">Spline coordinate of the point in the preview.</param>
+        /// <returns>True while this point is selected for curvature editing.</returns>
+        internal bool EditsCurvature(float location) => editCurvature && SelectedLocation == location;
 
         /// <summary>Checks whether the given point is selected, using location for position and time for pose-only points.</summary>
         /// <param name="point">Numbered point to compare with the current selection.</param>
@@ -74,6 +97,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         {
             SelectPoint(index);
             PosePoint = index;
+            stationaryExpanded = true;
             poseStep = 0;
         }
 
@@ -95,17 +119,99 @@ namespace CatOnASkateboard.TweeningStudio.Editor
         /// <param name="point">Numbered point in the preview.</param>
         private void DrawSelectedPoint(TweenEditorPoint point)
         {
-            if (point.HasPosition)
-                DrawTiming(path, point);
-            else
-                DrawPoseTime(point);
-            if (savedPoseKeys.Draw(Draft, point))
+            timingExpanded = EditorGUILayout.Foldout(timingExpanded, "Timing", true);
+            if (timingExpanded)
             {
-                Seek(point.HasPosition ? TweenSplineEditing.ArrivalAt(path, point.Location) : selectedPoseTime);
+                using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
+                if (point.HasPosition)
+                    DrawTiming(path, point);
+                else
+                    DrawPoseTime(point);
+            }
+            if (point.HasPosition && !Track.PoseOnly)
+            {
+                positionExpanded = EditorGUILayout.Foldout(positionExpanded, "Position & Curve", true);
+                if (positionExpanded)
+                {
+                    using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
+                    DrawPointCoordinates(path);
+                    DrawSegment(path);
+                }
+            }
+            DrawPoseChannel(point, TweenChannel.Rotation, ref rotationExpanded);
+            DrawPoseChannel(point, TweenChannel.Scale, ref scaleExpanded);
+            if (point.HasPosition)
+                DrawStationarySteps(path);
+        }
+
+        /// <summary>Shows one property together with the source that drives it at the selected point.</summary>
+        /// <param name="selected">Preview point with its matching arrival and track keys.</param>
+        /// <param name="channel">Rotation or scale panel to show.</param>
+        /// <param name="expanded">Saved open state for this property.</param>
+        private void DrawPoseChannel(TweenEditorPoint selected, TweenChannel channel, ref bool expanded)
+        {
+            if (!selected.HasPosition && !HasPoseTrackKey(selected, channel))
+                return;
+            expanded = EditorGUILayout.Foldout(expanded, channel.ToString(), true);
+            if (!expanded)
+                return;
+            using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
+            if (selected.HasPosition)
+            {
+                TweenSplinePoint point = TweenSplineEditing.PointAt(path, selected.Location, out _);
+                EditorGUI.BeginChangeCheck();
+                bool localPose = DrawArrivalPose(path, ref point, channel == TweenChannel.Rotation);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    SetPoint(path, point, true);
+                    return;
+                }
+                if (localPose)
+                    return;
+            }
+            if (savedPoseKeys.Draw(Draft, selected, channel))
+            {
+                Seek(selected.HasPosition ? TweenSplineEditing.ArrivalAt(path, selected.Location) : selectedPoseTime);
                 Changed();
             }
-            if (point.HasPosition)
-                DrawPoint(path);
+        }
+
+        /// <summary>Checks whether a pose-only point needs a panel for this property.</summary>
+        /// <param name="point">Selected point with its original track keys.</param>
+        /// <param name="channel">Property to look for.</param>
+        /// <returns>True when a saved track key for the channel occurs at this time.</returns>
+        private bool HasPoseTrackKey(TweenEditorPoint point, TweenChannel channel)
+        {
+            foreach ((int track, int _) in point.PoseKeys)
+                if (Draft.Tracks[track].Channel == channel)
+                    return true;
+            return false;
+        }
+
+        /// <summary>Shows the position in track space and lets enabled axes be adjusted when editing is on.</summary>
+        /// <param name="spline">Spline containing the selected position.</param>
+        private void DrawPointCoordinates(TweenSpline spline)
+        {
+            TweenSplinePoint point = TweenSplineEditing.PointAt(spline, SelectedLocation, out _);
+            GUIContent label = new GUIContent("Position", "Position in the track's coordinate space. Relative tracks use offsets from the start pose.");
+            editPointCoordinates = EditorGUILayout.ToggleLeft(new GUIContent("Edit Position",
+                "Enable numerical edits for the track's active axes."), editPointCoordinates);
+            if (!editPointCoordinates)
+            {
+                EditorGUILayout.LabelField(label, new GUIContent(point.Position.ToString("F3")));
+                return;
+            }
+            TweenAxes axes = planar ? Track.EnabledAxes & TweenAxes.XY : Track.EnabledAxes;
+            Vector3 position = TweenPointFields.Coordinates(label, point.Position, axes);
+            if (position.Equals(point.Position))
+                return;
+            if (!float.IsFinite(position.x) || !float.IsFinite(position.y) || !float.IsFinite(position.z))
+            {
+                warning = "Position coordinates must be finite.";
+                return;
+            }
+            point.Position = position;
+            SetPoint(spline, point, true);
         }
 
         /// <summary>Sets the time for a point containing only saved rotation or scale keys.</summary>
@@ -129,30 +235,13 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             Changed();
         }
 
-        /// <summary>Edits pose overrides, stationary steps and the outgoing geometry of a spline point.</summary>
+        /// <summary>Edits the outgoing position segment of the selected spline point.</summary>
         /// <param name="spline">Spline containing the point.</param>
-        private void DrawPoint(TweenSpline spline)
+        private void DrawSegment(TweenSpline spline)
         {
-            TweenSplinePoint point = TweenSplineEditing.PointAt(spline, SelectedLocation, out int index);
-            EditorGUI.BeginChangeCheck();
-            DrawPointPose(spline, ref point);
-            if (EditorGUI.EndChangeCheck())
-                SetPoint(spline, point, true);
-            bool hasKey = point.PoseSteps is { Length: > 0 };
-            if (hasKey)
-            {
-                bool open = EditorGUILayout.Foldout(PosePoint >= 0, "Stationary Pose Key", true);
-                PosePoint = open ? index : -1;
-                if (open)
-                    DrawPoseKey(spline);
-            }
-            else if (StudioFields.Button("Add Pose Key", "Change rotation or scale while holding position at this point."))
-            {
-                AddPoseKey(spline, SelectedLocation);
-                return;
-            }
             if (SelectedLocation == spline.Points[spline.Points.Length - 1].Location)
                 return;
+            TweenSplinePoint point = TweenSplineEditing.PointAt(spline, SelectedLocation, out _);
             TweenInterpolation next = (TweenInterpolation)StudioFieldGUI.EnumPopup(
                 new GUIContent("Segment", "Shape of the spline as it leaves this point."), point.Interpolation);
             if (next == point.Interpolation)
@@ -172,43 +261,45 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             });
         }
 
-        /// <summary>Shows the values and transitions only for the enabled pose overrides.</summary>
+        /// <summary>Chooses whether this point supplies a local pose and edits its arrival transition.</summary>
         /// <param name="spline">Spline containing the selected point.</param>
         /// <param name="point">Point being edited.</param>
-        private void DrawPointPose(TweenSpline spline, ref TweenSplinePoint point)
+        /// <param name="rotate">True for rotation and false for scale.</param>
+        /// <returns>True when the selected point supplies its own arrival pose.</returns>
+        private bool DrawArrivalPose(TweenSpline spline, ref TweenSplinePoint point, bool rotate)
         {
-            bool rotate = EditorGUILayout.ToggleLeft(new GUIContent("Override Rotation",
-                "Use spline poses for this target's rotation and reach a specific local orientation at this point."), point.OverrideRotation);
-            if (rotate && !point.OverrideRotation && !point.HasRotationValue)
+            bool useLocal = (rotate ? point.OverrideRotation : point.OverrideScale);
+            int mode = StudioFieldGUI.Popup(new GUIContent("Arrival Pose",
+                "Set Local Pose enables spline control of this property for the whole target. Its saved track keys are kept and resume when no spline pose or stationary step uses the property."),
+                useLocal ? 1 : 0, arrivalPoseModes);
+            bool enabled = mode == 1;
+            bool hasValue = rotate ? point.HasRotationValue : point.HasScaleValue;
+            if (enabled && !useLocal && !hasValue)
             {
                 Seek(spline.PlaybackTimeAt(point.Location));
                 Transform target = Preview.Target(Track.Slot);
-                point.Rotation = target != null ? target.localEulerAngles : Vector3.zero;
+                if (rotate)
+                    point.Rotation = target != null ? target.localEulerAngles : Vector3.zero;
+                else
+                    point.Scale = target != null ? target.localScale : Vector3.one;
             }
-            point.OverrideRotation = rotate;
             if (rotate)
             {
+                point.OverrideRotation = enabled;
+                if (!enabled)
+                    return false;
                 point.HasRotationValue = true;
-                point.Rotation = planar
-                    ? new Vector3(point.Rotation.x, point.Rotation.y,
-                        EditorGUILayout.FloatField("Local Z (°)", point.Rotation.z))
-                    : EditorGUILayout.Vector3Field("Local Rotation (°)", point.Rotation);
+                point.Rotation = TweenPointFields.Coordinates(new GUIContent("Local Rotation (°)", "Local Euler angles to reach at this point."),
+                    point.Rotation, planar ? TweenAxes.Z : TweenAxes.XYZ);
                 point.RotationTransition = DrawPoseTransition(point.RotationTransition);
                 if (point.RotationTransition != TweenPoseTransition.Instant)
                     point.RotationEasing = DrawTravelEasing(point.RotationEasing);
             }
-
-            bool scale = EditorGUILayout.ToggleLeft(new GUIContent("Override Scale",
-                "Use spline poses for this target's scale and reach a specific local scale at this point."), point.OverrideScale);
-            if (scale && !point.OverrideScale && !point.HasScaleValue)
+            else
             {
-                Seek(spline.PlaybackTimeAt(point.Location));
-                Transform target = Preview.Target(Track.Slot);
-                point.Scale = target != null ? target.localScale : Vector3.one;
-            }
-            point.OverrideScale = scale;
-            if (scale)
-            {
+                point.OverrideScale = enabled;
+                if (!enabled)
+                    return false;
                 point.HasScaleValue = true;
                 if (planar)
                 {
@@ -221,6 +312,7 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 if (point.ScaleTransition != TweenPoseTransition.Instant)
                     point.ScaleEasing = DrawTravelEasing(point.ScaleEasing);
             }
+            return true;
         }
 
         /// <summary>Chooses the easing used while traveling to a point's pose.</summary>
@@ -230,6 +322,23 @@ namespace CatOnASkateboard.TweeningStudio.Editor
             new GUIContent("Smoothing", "Shape the change to this pose while moving along the spline."), easing);
 
         #region Stationary Pose Keys
+
+        /// <summary>Opens the sequence of pose changes that play while position stays still.</summary>
+        /// <param name="spline">Spline containing the selected point.</param>
+        private void DrawStationarySteps(TweenSpline spline)
+        {
+            TweenSplinePoint point = TweenSplineEditing.PointAt(spline, SelectedLocation, out int index);
+            string label = point.PoseSteps is { Length: > 0 } ? $"While Stopped · {point.PoseSteps.Length}" : "While Stopped";
+            stationaryExpanded = EditorGUILayout.Foldout(stationaryExpanded, label, true);
+            PosePoint = stationaryExpanded && point.PoseSteps is { Length: > 0 } ? index : -1;
+            if (!stationaryExpanded)
+                return;
+            using EditorGUI.IndentLevelScope indent = new EditorGUI.IndentLevelScope();
+            if (PosePoint >= 0)
+                DrawPoseKey(spline);
+            else if (StudioFields.Button("Add Step", "Change rotation or scale while holding position at this point."))
+                AddPoseKey(spline, SelectedLocation);
+        }
 
         /// <summary>Lists collapsible steps in the order the selected pose key plays them.</summary>
         /// <param name="spline">Spline containing the stationary pose key.</param>
@@ -324,22 +433,25 @@ namespace CatOnASkateboard.TweeningStudio.Editor
                 step.Scale = DrawStepAxes(step.Scale, false);
         }
 
-        /// <summary>Shows sliders for the axes editable in the current workspace.</summary>
+        /// <summary>Shows local angles as exact numbers and scale with its existing value controls.</summary>
         /// <param name="value">Local values to edit.</param>
         /// <param name="rotation">Whether the values are Euler degrees or scale.</param>
         /// <returns>Edited values, retaining axes outside the current workspace.</returns>
         private Vector3 DrawStepAxes(Vector3 value, bool rotation)
         {
-            float range = rotation ? 360f : 5f;
-            string tooltip = rotation ? "Local angle reached at the end of the step, in degrees." : "Local scale reached at the end of the step.";
-            EditorGUILayout.LabelField(rotation ? "Local Rotation (°)" : "Local Scale", EditorStyles.miniLabel);
-            if (!rotation || !planar)
+            if (rotation)
+                return TweenPointFields.Coordinates(new GUIContent("Local Rotation (°)", "Local angles at the end of this step."),
+                    value, planar ? TweenAxes.Z : TweenAxes.XYZ);
+            EditorGUILayout.LabelField("Local Scale", EditorStyles.miniLabel);
+            GUIContent axis = new GUIContent("X", "Local scale at the end of this step.");
+            value.x = StudioFieldGUI.FloatField(axis, value.x, -5f, 5f);
+            axis.text = "Y";
+            value.y = StudioFieldGUI.FloatField(axis, value.y, -5f, 5f);
+            if (!planar)
             {
-                value.x = StudioFieldGUI.FloatField(new GUIContent("X", tooltip), value.x, -range, range);
-                value.y = StudioFieldGUI.FloatField(new GUIContent("Y", tooltip), value.y, -range, range);
+                axis.text = "Z";
+                value.z = StudioFieldGUI.FloatField(axis, value.z, -5f, 5f);
             }
-            if (rotation || !planar)
-                value.z = StudioFieldGUI.FloatField(new GUIContent("Z", tooltip), value.z, -range, range);
             return value;
         }
 

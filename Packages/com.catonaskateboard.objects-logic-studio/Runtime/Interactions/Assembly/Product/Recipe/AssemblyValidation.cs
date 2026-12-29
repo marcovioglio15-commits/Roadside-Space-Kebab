@@ -59,9 +59,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             Dictionary<ObjectFlag, int> quantities = new Dictionary<ObjectFlag, int>();
             long total = 0;
+            long placementUnits = 0;
             foreach (AssemblyIngredient ingredient in settings.Ingredients)
             {
-                if (ingredient == null || !ingredient.TryValidate(out warning))
+                warning = "Choose Required, Optional or Accidental for every ingredient.";
+                if (ingredient == null || ingredient.Kind is < AssemblyIngredientKind.Required or > AssemblyIngredientKind.Accidental)
+                    return false;
+                if (!ingredient.TryValidate(out warning))
                     return false;
                 foreach (ObjectFlag flag in ingredient.Flags)
                     if (!quantities.TryAdd(flag, ingredient.Count))
@@ -70,6 +74,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         return false;
                     }
                 total += ingredient.Count;
+                if (ingredient.Kind != AssemblyIngredientKind.Accidental)
+                    placementUnits += ingredient.Count;
+            }
+            if (placementUnits == 0)
+            {
+                warning = "Add a Required or Optional ingredient so the recipe can start before Accidental ingredients join.";
+                return false;
             }
             // A magnet name will be used for an attached child, so check against existing children too.
             HashSet<string> names = new HashSet<string>();
@@ -90,7 +101,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     warning = "Magnet positions and rotations must be finite, with positive finite scale on each axis.";
                     return false;
                 }
-                if (magnet.Order < 0 || magnet.Order > settings.Magnets.Length || magnet.Order > total
+                if (magnet.Order < 0 || magnet.Order > settings.Magnets.Length || magnet.Order > placementUnits
                     || magnet.Order > 0 && !orders.Add(magnet.Order))
                 {
                     warning = "Magnet order must be zero or a unique insertion number within the slot and ingredient capacity.";
@@ -116,19 +127,48 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 warning = "Add compatible magnets or quantity capacity for all mandatory ingredients and numbered slots.";
                 return false;
             }
-            // With a product assigned, also check that the completed appearance can bind to its objects.
-            if (settings.CompletedAppearance == null)
-            {
-                warning = "Configure the completed appearance lists.";
+            return ValidateFinishedProducts(owner, settings, out warning) && ValidateRules(owner, settings, quantities, total, out warning);
+        }
+
+        /// <summary>Checks the finished products, including the single optional fallback entry.</summary>
+        /// <param name="owner">Product prefab, when one is available.</param>
+        /// <param name="settings">Recipe with the list of finished products.</param>
+        /// <param name="warning">First incomplete look, invalid flag or missing appearance binding.</param>
+        /// <returns>True when all finished products can be applied.</returns>
+        private static bool ValidateFinishedProducts(GameObject owner, AssemblyProductSettings settings, out string warning)
+        {
+            warning = "Configure the Finished Products list.";
+            if (settings.FinishedProducts == null)
                 return false;
-            }
-            if (!settings.CompletedAppearance.TryValidate(out warning)
-                || owner != null && !settings.CompletedAppearance.TryValidateBindings(owner.GetComponent<ObjectItem>(), out warning))
+            ObjectItem item = owner != null ? owner.GetComponent<ObjectItem>() : null;
+            bool foundDefault = false;
+            for (int index = 0; index < settings.FinishedProducts.Length; index++)
             {
-                warning = "Completed Appearance: " + warning;
-                return false;
+                AssemblyAppearanceVariant variant = settings.FinishedProducts[index];
+                warning = "Set the flags and appearance lists for this entry.";
+                if (variant == null || variant.Appearance == null || !ObjectFlagRules.TryValidate(variant.Flags, true, out warning)
+                    || !variant.Appearance.TryValidate(out warning) || owner != null && !variant.Appearance.TryValidateBindings(item, out warning))
+                {
+                    warning = $"Finished Product {index + 1}. {warning}";
+                    return false;
+                }
+                if (variant.Flags.Length == 0)
+                {
+                    if (foundDefault)
+                    {
+                        warning = $"Finished Product {index + 1}. Only one entry can have no flags.";
+                        return false;
+                    }
+                    foundDefault = true;
+                }
+                else if (!variant.Appearance.HasChanges)
+                {
+                    warning = $"Finished Product {index + 1}. Add at least one appearance change for this flag selection.";
+                    return false;
+                }
             }
-            return ValidateRules(owner, settings, quantities, total, out warning);
+            warning = string.Empty;
+            return true;
         }
 
         #endregion
