@@ -269,6 +269,7 @@ MonoBehaviour:
     Video: 1
     Controls: 1
     UseUnityAudioListener: 1
+    DefaultRadioSource: {fileID: 7931176241515346550, guid: 9c037f429ff0462418e4a1ac9458a9a7, type: 3}
     Fullscreen: 1
     Resolution: 1
     VSync: 1

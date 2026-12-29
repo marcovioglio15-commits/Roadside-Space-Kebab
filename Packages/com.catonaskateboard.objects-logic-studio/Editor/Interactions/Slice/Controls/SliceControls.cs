@@ -16,7 +16,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="sections">Saved foldout state.</param>
         internal static void Draw(SerializedProperty settings, ObjectStudioSections sections)
         {
-            if (sections.Draw("Slice Targeting", "Choose reach, aiming and priority for the next cut.", settings, "Target", "Priority", "Contact"))
+            if (sections.Draw("Slice Targeting", "Choose reach, aiming and priority for the next cut.", settings, "Target", "Priority", "WeaponHitOnly", "Contact"))
                 using (new StudioIndentScope())
                 {
                     SerializedProperty target = settings.FindPropertyRelative("Target");
@@ -25,6 +25,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     TransferInteractionControls.Aim(target, "Mode", "Offset");
                     HoverControls.Field(target, "ObstacleMask");
                     HoverControls.Field(settings, "Priority");
+                    HoverControls.Field(settings, "WeaponHitOnly");
                     FlagContactControls.Draw(settings.FindPropertyRelative("Contact"));
                 }
             if (sections.Draw("Slice Audio", "Choose the sound to play after a cut.", settings, "Sound", "SoundEvent", "Ingredient"))
@@ -65,6 +66,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                         }
                         SerializedProperty spawns = step.FindPropertyRelative("Spawns");
                         DrawSpawns(spawns);
+                        if (spawns.arraySize > 0)
+                        {
+                            HoverControls.Field(step, "OutputLaunch");
+                            if (step.FindPropertyRelative("OutputLaunch").enumValueIndex == (int)SliceOutputLaunch.DirectionalBurst)
+                            {
+                                HoverControls.Field(step, "LaunchSpeed");
+                                HoverControls.Field(step, "LaunchSpread");
+                            }
+                        }
                         // Show individual throws only when the last cut can leave several pieces in hand.
                         if (step.FindPropertyRelative("Consume").boolValue && spawns.arraySize > 0)
                         {
@@ -87,6 +97,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 added.FindPropertyRelative("Meshes").arraySize = 0;
                 added.FindPropertyRelative("Materials").arraySize = 0;
                 added.FindPropertyRelative("Spawns").arraySize = 0;
+                added.FindPropertyRelative("OutputLaunch").enumValueIndex = (int)SliceOutputLaunch.FromWeapon;
+                added.FindPropertyRelative("LaunchSpeed").floatValue = 3f;
+                added.FindPropertyRelative("LaunchSpread").floatValue = 35f;
                 added.isExpanded = true;
             }
         }

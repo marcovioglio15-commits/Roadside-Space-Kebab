@@ -9,6 +9,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
     /// <summary>Chooses the cut or bottle-opening sound for a successful step.</summary>
     public enum SliceSound { IngredientSlice, BottleOpen }
 
+    /// <summary>Chooses how a cut launches loose prefab outputs.</summary>
+    public enum SliceOutputLaunch { FromWeapon, DirectionalBurst }
+
     /// <summary>Sets the prefab and pose of one cut output.</summary>
     [Serializable]
     public sealed class SliceSpawn
@@ -45,6 +48,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public ItemMaterialReplacement[] Materials = Array.Empty<ItemMaterialReplacement>();
         [Tooltip("Prefabs to spawn when this step runs.")]
         public SliceSpawn[] Spawns = Array.Empty<SliceSpawn>();
+        [Tooltip("Use the weapon's shatter settings or set a launch speed and spread for this step.")]
+        public SliceOutputLaunch OutputLaunch;
+        [Tooltip("Speed added to each loose output in metres per second.")]
+        [Range(0f, 20f)]
+        public float LaunchSpeed = 3f;
+        [Tooltip("Maximum angle in degrees from the incoming shot or the item's forward axis.")]
+        [Range(0f, 90f)]
+        public float LaunchSpread = 35f;
 
         #endregion
     }
@@ -60,6 +71,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public TransferTargetSettings Target = new TransferTargetSettings();
         [Tooltip("Higher priority wins between eligible cuts. If tied, the closer cut wins.")]
         public int Priority;
+        [Tooltip("Advance only on a direct hit from a weapon tool.")]
+        public bool WeaponHitOnly;
         [Tooltip("If enabled, a matching object must touch the item when each cut starts.")]
         public FlagContactRequirement Contact = new FlagContactRequirement();
         [Header("Sequence")]
@@ -123,6 +136,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     warning = "Keep Outputs Held needs at least one replacement prefab on the consuming step.";
                     return false;
                 }
+                if (step.OutputLaunch is not (SliceOutputLaunch.FromWeapon or SliceOutputLaunch.DirectionalBurst)
+                    || step.OutputLaunch == SliceOutputLaunch.DirectionalBurst && (step.Spawns.Length == 0
+                        || !float.IsFinite(step.LaunchSpeed) || step.LaunchSpeed < 0f
+                        || !float.IsFinite(step.LaunchSpread) || step.LaunchSpread < 0f || step.LaunchSpread > 90f))
+                {
+                    warning = "Directional Burst needs an output, a finite non-negative speed and a spread from 0 to 90 degrees.";
+                    return false;
+                }
                 if (!step.Consume && !ItemAppearanceSettings.TryValidate(step.Meshes, step.Materials, out warning))
                     return false;
                 // Every output needs a prefab and a valid local pose.
@@ -136,6 +157,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
                     if (step.Consume && step.KeepOutputsHeld && !ObjectGrab.ValidateBody(spawn.Prefab, out warning))
                         return false;
+                    if (step.OutputLaunch == SliceOutputLaunch.DirectionalBurst
+                        && (!spawn.Prefab.TryGetComponent(out Rigidbody body) || body.isKinematic))
+                    {
+                        warning = "Directional Burst outputs need a dynamic Rigidbody on the prefab root.";
+                        return false;
+                    }
                 }
             }
             warning = string.Empty;

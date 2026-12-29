@@ -90,7 +90,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 for (int index = 0; index < RadioLibrary.Channels.Count; index++)
                     if (RadioLibrary.Channels[index].Id == fileChannel.Id)
                     {
-                        requested = index + (mode == RadioChannelMode.Both ? defaultCount : 1);
+                        requested = index + RadioLibrary.LocalChannelStart(mode, defaultCount);
                         break;
                     }
             Select(settings, requested);
@@ -99,12 +99,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Counts the configured, local and Off entries available in the active mode.</summary>
         /// <param name="settings">Configured FMOD station entries.</param>
         /// <returns>Number of stations in the radio's cycle.</returns>
-        private static int ChannelCount(RadioSettings settings) => RadioLibrary.Mode switch
+        private static int ChannelCount(RadioSettings settings)
         {
-            RadioChannelMode.YourChannels => 1 + RadioLibrary.Channels.Count,
-            RadioChannelMode.Both => settings.Channels.Length + RadioLibrary.Channels.Count,
-            _ => settings.Channels.Length
-        };
+            RadioChannelMode mode = RadioLibrary.Mode;
+            return RadioLibrary.LocalChannelStart(mode, settings.Channels.Length)
+                + (mode == RadioChannelMode.DefaultChannels ? 0 : RadioLibrary.Channels.Count);
+        }
 
         /// <summary>Switches between the FMOD event, a file playlist and Off.</summary>
         /// <param name="settings">Configured FMOD station entries.</param>
@@ -113,7 +113,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             int previousDefault = defaultChannel;
             RadioFileChannel previousFile = fileChannel;
-            int startOfFiles = RadioLibrary.Mode == RadioChannelMode.YourChannels ? 1 : settings.Channels.Length;
+            int startOfFiles = RadioLibrary.LocalChannelStart(RadioLibrary.Mode, settings.Channels.Length);
             channel = index;
             defaultChannel = index < startOfFiles && RadioLibrary.Mode != RadioChannelMode.YourChannels ? index : -1;
             fileChannel = index >= startOfFiles ? RadioLibrary.Channels[index - startOfFiles] : null;

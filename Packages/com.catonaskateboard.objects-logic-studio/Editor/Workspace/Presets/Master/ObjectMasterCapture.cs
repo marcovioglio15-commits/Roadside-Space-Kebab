@@ -87,29 +87,72 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ObjectWorkspace document = ObjectPresetCapture.Document(feature);
             try
             {
-                // Use the editor's group list so the master contains the same groups shown in the tool.
                 using SerializedObject data = new SerializedObject(document);
-                List<ObjectGroupInfo> groups = ObjectInteractionPanel.Groups(document, data);
-                ObjectGroupContext context = ObjectPresetContext.Create(document, preset);
-                List<ObjectGroupPreset> references = new List<ObjectGroupPreset>();
-                foreach (ObjectGroupInfo group in groups)
-                {
-                    ObjectGroupPreset saved = ScriptableObject.CreateInstance<ObjectGroupPreset>();
-                    saved.name = feature.InteractionName + " · " + group.Title;
-                    saved.Group = ObjectWorkspace.Copy(group);
-                    saved.Values = ObjectGroupPresetStore.Capture(document, group, root);
-                    saved.Context = context;
-                    AssetDatabase.AddObjectToAsset(saved, master);
-                    references.Add(saved);
-                }
-                preset.Groups = references.ToArray();
-                EditorUtility.SetDirty(preset);
+                SaveGroups(preset, master, document, ObjectInteractionPanel.Groups(document, data), root, false);
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(document);
             }
             return preset;
+        }
+
+        /// <summary>Saves one interaction as a reusable master with a reference for each settings group.</summary>
+        /// <param name="feature">Saved interaction card.</param>
+        /// <param name="document">Workspace that records the card's assigned group presets.</param>
+        /// <param name="groups">Settings groups available on this card.</param>
+        /// <param name="path">Project path for the new asset.</param>
+        /// <returns>The new interaction master.</returns>
+        internal static ObjectInteractionPreset CreateInteraction(ObjectInteraction feature, ObjectWorkspace document,
+            IReadOnlyList<ObjectGroupInfo> groups, string path)
+        {
+            path = AssetDatabase.GenerateUniqueAssetPath(path);
+            ObjectInteractionPreset preset = ScriptableObject.CreateInstance<ObjectInteractionPreset>();
+            Transform root = feature.transform.root;
+            preset.Configuration = ObjectPresetCapture.Component(feature, root);
+            AssetDatabase.CreateAsset(preset, path);
+            try
+            {
+                SaveGroups(preset, preset, document, groups, root, true);
+                AssetDatabase.SaveAssets();
+                return preset;
+            }
+            catch
+            {
+                AssetDatabase.DeleteAsset(path);
+                throw;
+            }
+        }
+
+        /// <summary>Links assigned presets and captures local groups as subassets.</summary>
+        /// <param name="preset">Interaction receiving the group references.</param>
+        /// <param name="container">Asset holding the generated subassets.</param>
+        /// <param name="document">Source card settings and assignments.</param>
+        /// <param name="groups">Groups to include.</param>
+        /// <param name="root">Prefab root used for local references.</param>
+        /// <param name="useAssignments">Whether to retain existing reusable group references.</param>
+        private static void SaveGroups(ObjectInteractionPreset preset, ScriptableObject container, ObjectWorkspace document,
+            IReadOnlyList<ObjectGroupInfo> groups, Transform root, bool useAssignments)
+        {
+            ObjectGroupContext context = null;
+            List<ObjectGroupPreset> references = new List<ObjectGroupPreset>(groups.Count);
+            foreach (ObjectGroupInfo group in groups)
+            {
+                ObjectGroupPreset saved = useAssignments ? ObjectGroupPresetStore.Assignment(document, group)?.Preset : null;
+                if (!ObjectGroupPresetStore.Matches(saved, group))
+                {
+                    context ??= ObjectPresetContext.Create(document, preset);
+                    saved = ScriptableObject.CreateInstance<ObjectGroupPreset>();
+                    saved.name = preset.name + " · " + group.Title;
+                    saved.Group = ObjectWorkspace.Copy(group);
+                    saved.Values = ObjectGroupPresetStore.Capture(document, group, root);
+                    saved.Context = context;
+                    AssetDatabase.AddObjectToAsset(saved, container);
+                }
+                references.Add(saved);
+            }
+            preset.Groups = references.ToArray();
+            EditorUtility.SetDirty(preset);
         }
 
         #endregion

@@ -318,13 +318,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Draws preset selection, import, save and comparison actions.</summary>
         private void DrawPreset()
         {
-            EditorGUI.BeginChangeCheck();
-            preset = (ObjectGroupPreset)StudioFieldGUI.ObjectField(new GUIContent("Preset", "Choose a preset for this group."), preset, typeof(ObjectGroupPreset), false);
-            if (EditorGUI.EndChangeCheck())
+            ObjectPresetPicker.Draw(preset, candidate => ObjectGroupPresetStore.Matches(candidate, group), chosen =>
+            {
+                preset = chosen;
                 presetBaseline = preset != null ? ObjectGroupPresetStore.AssetStamp(preset) : string.Empty;
+                RefreshChanges();
+            });
             StudioPresetActions.Draw(preset, exchangeContext);
             using EditorGUILayout.HorizontalScope row = new EditorGUILayout.HorizontalScope();
-            using (new EditorGUI.DisabledScope(preset == null))
+            using (new EditorGUI.DisabledScope(!ObjectGroupPresetStore.Matches(preset, group)))
             {
                 if (GUILayout.Button(new GUIContent("Import", "Copy this preset into the group.")))
                     Run(() => { ObjectGroupPresetStore.Import(preset, document, group); status = "Preset copied to this group."; });

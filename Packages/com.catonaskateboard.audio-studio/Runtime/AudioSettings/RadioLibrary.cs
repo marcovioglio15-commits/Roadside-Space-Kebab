@@ -29,6 +29,7 @@ namespace CatOnASkateboard.AudioStudio
         public static RadioChannelMode Mode { get { Initialize(); return mode; } }
         /// <summary>Scanned stations in button-press order.</summary>
         public static IReadOnlyList<RadioFileChannel> Channels => channels;
+
         /// <summary>Plain text summary of the last scan, including any inaccessible folders.</summary>
         public static string ScanResult { get; private set; } = string.Empty;
         /// <summary>File extensions accepted by the scanner, in the order shown in Settings.</summary>
@@ -39,6 +40,13 @@ namespace CatOnASkateboard.AudioStudio
         #endregion
 
         #region Methods
+
+        /// <summary>Counts the entries that play before the first local playlist.</summary>
+        /// <param name="mode">Source mode selected for playback or preview.</param>
+        /// <param name="defaultCount">Number of configured default entries.</param>
+        /// <returns>The configured count or the virtual Off entry in Your channels.</returns>
+        public static int LocalChannelStart(RadioChannelMode mode, int defaultCount) =>
+            mode == RadioChannelMode.YourChannels ? 1 : defaultCount;
 
         /// <summary>Resets static state when entering Play Mode without a domain reload.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

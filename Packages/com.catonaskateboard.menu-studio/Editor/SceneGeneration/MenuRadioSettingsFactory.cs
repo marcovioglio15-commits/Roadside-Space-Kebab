@@ -124,6 +124,7 @@ namespace CatOnASkateboard.MenuStudio.Editor
             UnityEventTools.AddPersistentListener(scan.onClick, radio.Scan);
             MenuElements.AddFocus(host, scan, scan.image, scan.Label);
             controls.Add(scan);
+            radio.ScanButton = scan;
 
             RectTransform viewport = MenuElements.Rect("Scan Results", local, new Vector2(510f, 96f), new Vector2(-66f, 0f));
             Image area = viewport.gameObject.AddComponent<Image>();
@@ -145,7 +146,30 @@ namespace CatOnASkateboard.MenuStudio.Editor
             radio.LocalControls = local.gameObject;
             radio.Summary = summary;
             radio.Results = scroll;
+            AddScrollbar(host, radio);
             local.gameObject.SetActive(false);
+        }
+
+        /// <summary>Adds a vertical track and draggable handle beside the clipped channel list.</summary>
+        /// <param name="host">Menu supplying the handle color.</param>
+        /// <param name="radio">Already linked radio settings controls.</param>
+        internal static void AddScrollbar(MenuHost host, MenuRadioSettings radio)
+        {
+            RectTransform panel = (RectTransform)radio.LocalControls.transform;
+            RectTransform track = MenuElements.Rect("Channel Scrollbar", panel, new Vector2(14f, 96f), new Vector2(199f, 0f));
+            track.gameObject.AddComponent<Image>().color = new Color(0.04f, 0.07f, 0.1f);
+            RectTransform handle = MenuElements.Rect("Handle", track, Vector2.zero, Vector2.zero);
+            handle.anchorMax = Vector2.one;
+            handle.offsetMin = new Vector2(2f, 2f);
+            handle.offsetMax = new Vector2(-2f, -2f);
+            Image graphic = handle.gameObject.AddComponent<Image>();
+            graphic.color = host.Preset.Navigation.SelectedText;
+            Scrollbar scrollbar = track.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle;
+            scrollbar.targetGraphic = graphic;
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.navigation = new Navigation { mode = Navigation.Mode.None };
+            radio.Results.verticalScrollbar = scrollbar;
         }
 
         #endregion

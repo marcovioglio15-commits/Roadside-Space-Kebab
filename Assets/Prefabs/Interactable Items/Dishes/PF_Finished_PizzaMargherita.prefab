@@ -459,6 +459,10 @@ MonoBehaviour:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Count: 1
       Kind: 1
+    - Flags:
+      - {fileID: 11400000, guid: d63509d4bf67ed346a04321c0bc6dc1c, type: 2}
+      Count: 4
+      Kind: 2
     Magnets:
     - Name: Magnet 1
       AnyIngredient: 0
@@ -556,6 +560,11 @@ MonoBehaviour:
         Materials: []
         Visibility: []
     HideIngredients: 1
+    CompletedAppearance:
+      Meshes: []
+      Materials: []
+      Visibility: []
+    AppearanceVariants: []
 --- !u!114 &6654021113453119442
 MonoBehaviour:
   m_ObjectHideFlags: 0

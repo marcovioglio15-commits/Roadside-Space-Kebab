@@ -225,6 +225,7 @@ namespace CatOnASkateboard.MenuStudio.Editor
             StudioFields.Draw(settings, "PreferenceKey", "Audio");
             if (settings.FindPropertyRelative("Audio").boolValue)
                 StudioFields.Draw(settings, "UseUnityAudioListener");
+                StudioFields.Draw(settings, "DefaultRadioSource");
             StudioFields.Draw(settings, "Video");
             if (settings.FindPropertyRelative("Video").boolValue)
             {
