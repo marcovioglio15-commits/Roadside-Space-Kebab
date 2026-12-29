@@ -5,7 +5,7 @@
 			<value>amb_aircon</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{2b37a496-c7ab-4bd8-afc8-b80e8019ac94}</destination>
@@ -135,6 +135,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{38777a57-bc09-43a6-823c-6928bd99613a}">
+		<property name="volume">
+			<value>-24</value>
+		</property>
 		<property name="name">
 			<value>AIRCON</value>
 		</property>
@@ -168,6 +171,7 @@
 	<object class="MixerBusEffectChain" id="{1f78474a-4a08-4ad0-847b-ef280b7d7b6b}">
 		<relationship name="effects">
 			<destination>{5c4ea67c-e0c9-473f-b467-3bc38ac88f7d}</destination>
+			<destination>{b722c291-3a65-4a67-9bea-059c1c5e9154}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{520e6683-fec8-4b64-a0e1-0ad82dda8a4d}" />
@@ -213,6 +217,11 @@
 		</relationship>
 	</object>
 	<object class="MixerBusFader" id="{5c4ea67c-e0c9-473f-b467-3bc38ac88f7d}" />
+	<object class="SpatialiserEffect" id="{b722c291-3a65-4a67-9bea-059c1c5e9154}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
 	<object class="AutomationPoint" id="{cebadf90-3cf5-4c4b-8f64-fac06353a909}">
 		<property name="position">
 			<value>0</value>

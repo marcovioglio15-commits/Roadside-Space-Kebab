@@ -5,7 +5,7 @@
 			<value>amb_neonsign</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{2b37a496-c7ab-4bd8-afc8-b80e8019ac94}</destination>
@@ -136,6 +136,7 @@
 	<object class="MixerBusEffectChain" id="{35f70183-39f6-43b9-afaa-673b409ada97}">
 		<relationship name="effects">
 			<destination>{8bca1955-9817-4d69-9591-4aa6f724c52e}</destination>
+			<destination>{9ecec517-0bbd-4efc-9f27-e7f585bf647e}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{1597d0ca-f1bc-4a35-b30a-079b7032433a}" />
@@ -148,6 +149,11 @@
 	</object>
 	<object class="MixerBusPanner" id="{c8384026-c1df-4556-b07b-3e5e30739d8e}" />
 	<object class="MixerBusFader" id="{8bca1955-9817-4d69-9591-4aa6f724c52e}" />
+	<object class="SpatialiserEffect" id="{9ecec517-0bbd-4efc-9f27-e7f585bf647e}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{94c6576a-590b-4f97-a0d1-bdddd2db1801}" />
 	<object class="ThreeEQEffect" id="{a863d97b-f043-42e7-913e-acde4337dd58}">
 		<property name="lowGain">

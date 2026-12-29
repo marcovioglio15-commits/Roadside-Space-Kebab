@@ -5,7 +5,7 @@
 			<value>vo_hellfury</value>
 		</property>
 		<property name="outputFormat">
-			<value>1</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{807a3375-aba1-4037-ab2a-aa58c7cb3e88}</destination>
@@ -96,6 +96,7 @@
 	<object class="MixerBusEffectChain" id="{1af7e94d-d553-40e3-ac4e-3a4500d57d66}">
 		<relationship name="effects">
 			<destination>{e042c413-18bb-4aac-84a7-5ef87c4f31df}</destination>
+			<destination>{26d9e79e-f751-4e90-a290-d68673b1c1da}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{10caeb7a-a215-4a59-96de-a8cfc50ae54f}" />
@@ -114,6 +115,11 @@
 	</object>
 	<object class="MixerBusFader" id="{cba7977d-d960-4ad4-99cf-cff79eaeb960}" />
 	<object class="MixerBusFader" id="{e042c413-18bb-4aac-84a7-5ef87c4f31df}" />
+	<object class="SpatialiserEffect" id="{26d9e79e-f751-4e90-a290-d68673b1c1da}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
 	<object class="SingleSound" id="{09a911ac-8909-423f-8aea-d2d4a437891e}">
 		<relationship name="audioFile">
 			<destination>{f470021f-ff7a-4e97-9720-8e3898d658be}</destination>
