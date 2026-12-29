@@ -5,7 +5,7 @@
 			<value>mus_radio_custom</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{6046bca2-ce22-470e-99df-280b0609fdf4}</destination>
@@ -76,9 +76,33 @@
 	<object class="MixerBusEffectChain" id="{f749d398-98a0-4618-afa1-accd80b3ea43}">
 		<relationship name="effects">
 			<destination>{1ab73ed9-70ed-4baa-9bfd-569d23565392}</destination>
+			<destination>{ac82bc03-f2c4-4a25-b68a-cba33a205640}</destination>
+			<destination>{69dfad84-e5ba-4676-b65a-f3eda82d13fe}</destination>
+			<destination>{a69546be-9b2e-410f-9b76-25e85711b66c}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{36bebf94-dedb-4d99-9af2-de7ba1098140}" />
 	<object class="MixerBusFader" id="{0aa2e486-7cb4-4f4b-8f0f-5072f9a813e8}" />
 	<object class="MixerBusFader" id="{1ab73ed9-70ed-4baa-9bfd-569d23565392}" />
+	<object class="SpatialiserEffect" id="{ac82bc03-f2c4-4a25-b68a-cba33a205640}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="ThreeEQEffect" id="{69dfad84-e5ba-4676-b65a-f3eda82d13fe}">
+		<property name="lowGain">
+			<value>-34</value>
+		</property>
+		<property name="highGain">
+			<value>-36</value>
+		</property>
+	</object>
+	<object class="CompressorEffect" id="{a69546be-9b2e-410f-9b76-25e85711b66c}">
+		<property name="threshold">
+			<value>-5</value>
+		</property>
+		<property name="linkChannels">
+			<value>false</value>
+		</property>
+	</object>
 </objects>
