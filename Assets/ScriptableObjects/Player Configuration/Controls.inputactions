@@ -314,7 +314,7 @@
                 {
                     "name": "",
                     "id": "75f674d0-0317-49ef-a101-b5c42dede8dc",
-                    "path": "<Mouse>/leftButton",
+                    "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -336,7 +336,7 @@
                 {
                     "name": "",
                     "id": "c434ae8b-a146-4ee0-942b-79550c247e65",
-                    "path": "<Mouse>/leftButton",
+                    "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -358,7 +358,7 @@
                 {
                     "name": "",
                     "id": "2b79b2b6-783a-4058-ade4-000a32dafb28",
-                    "path": "<Keyboard>/e",
+                    "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -424,7 +424,7 @@
                 {
                     "name": "",
                     "id": "8969e2ed-9b59-433f-b9c8-4a46c778105f",
-                    "path": "<Keyboard>/f",
+                    "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -446,7 +446,7 @@
                 {
                     "name": "",
                     "id": "43b1ffb8-dda0-44de-a702-46f7dcaf07f7",
-                    "path": "<Keyboard>/c",
+                    "path": "<Keyboard>/leftShift",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",

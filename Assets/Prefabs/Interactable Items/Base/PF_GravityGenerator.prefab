@@ -178,6 +178,7 @@ MonoBehaviour:
   drawGizmos: 1
   action: {fileID: 0}
   settings:
+    Mode: 0
     AffectObjects: 1
     Filter:
       IncludeSelf: 0
@@ -196,7 +197,7 @@ MonoBehaviour:
       Enabled: 1
       Shape: 0
       Offset: {x: 0, y: 0, z: 0}
-      Radius: 6
+      Radius: 12
       Size: {x: 10, y: 10, z: 10}
       Rotation: {x: 0, y: 0, z: 0}
       TrackEntries: 1
@@ -217,6 +218,16 @@ MonoBehaviour:
         serializedVersion: 2
         m_Bits: 4294967295
       DrawGizmos: 1
+    Float:
+      Height: 0.12
+      Frequency: 0.6
+      Acceleration: 14
+      Rotation: 0
+      SpinSpeed: 45
+      OrbitSpeed: 24
+      Centers:
+      - Position: {x: 0, y: 0, z: 0}
+        Rotation: {x: 0, y: 0, z: 0}
     Push: 1
     LocalDirection: 1
     RandomDirection: 1
