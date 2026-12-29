@@ -387,8 +387,8 @@ MonoBehaviour:
     Tool: {fileID: 0}
     Tools: []
   flagChange:
-    Enabled: 0
-    Flag: {fileID: 0}
+    Enabled: 1
+    Flag: {fileID: 11400000, guid: 9227e017029ae594baec1c2d87fe11c9, type: 2}
     Operation: 0
     Moment: 1
   visualEffect:
@@ -428,7 +428,11 @@ MonoBehaviour:
       Consume: 0
       KeepOutputsHeld: 0
       ThrowAsShuriken: 1
-      Meshes: []
+      Meshes:
+      - Path: SM_Drink_BeerBottle_Closed
+        PrimaryMesh: 0
+        Mesh: {fileID: 5407363815976327895, guid: 0b7b26fc3e78d5e488499e99aed887fc, type: 3}
+        UpdateCollider: 0
       Materials: []
       Spawns:
       - Prefab: {fileID: 6093163067606394087, guid: a8f33b8682ef6ae47a302a6a7a67dd13, type: 3}
@@ -444,8 +448,8 @@ MonoBehaviour:
         Position: {x: 0, y: 0.24, z: 0.02}
         Rotation: {x: 0, y: 0, z: 0}
       OutputLaunch: 1
-      LaunchSpeed: 4
-      LaunchSpread: 42
+      LaunchSpeed: 2.2
+      LaunchSpread: 12
     Sound: 0
     SoundEvent: 1
     Ingredient: 2

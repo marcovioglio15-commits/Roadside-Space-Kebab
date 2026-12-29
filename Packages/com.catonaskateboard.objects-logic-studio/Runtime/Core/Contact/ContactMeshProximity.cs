@@ -36,6 +36,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return false;
         }
 
+        /// <summary>Finds the first touching pose along a short approach to a visible mesh.</summary>
+        /// <param name="piece">Convex collider approaching the mesh.</param>
+        /// <param name="mesh">Query collider built from the visible renderer.</param>
+        /// <param name="direction">World direction toward the surface, normalized.</param>
+        /// <param name="reach">Maximum distance to search in metres.</param>
+        /// <param name="offset">Translation that puts the piece just outside the first overlap.</param>
+        /// <returns>True when the approach reaches the actual mesh.</returns>
+        internal static bool TryApproach(Collider piece, MeshCollider mesh, Vector3 direction, float reach, out Vector3 offset)
+        {
+            offset = Vector3.zero;
+            if (Overlaps(piece, mesh, offset))
+                return true;
+            int samples = Mathf.Max(1, Mathf.CeilToInt(reach / 0.004f));
+            float outside = 0f;
+            for (int index = 1; index <= samples; index++)
+            {
+                float inside = reach * index / samples;
+                if (!Overlaps(piece, mesh, direction * inside))
+                {
+                    outside = inside;
+                    continue;
+                }
+                // Refine from the first crossing without moving either collider in the physics scene.
+                for (int refinement = 0; refinement < 6; refinement++)
+                {
+                    float middle = (outside + inside) * 0.5f;
+                    if (Overlaps(piece, mesh, direction * middle))
+                        inside = middle;
+                    else
+                        outside = middle;
+                }
+                offset = direction * outside;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Tests overlap as if the convex shape moved by this offset.</summary>
         /// <param name="first">Convex participant.</param>
         /// <param name="second">Static or kinematic concave surface.</param>

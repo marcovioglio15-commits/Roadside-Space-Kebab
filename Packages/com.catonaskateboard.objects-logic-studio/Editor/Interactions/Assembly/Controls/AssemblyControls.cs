@@ -43,8 +43,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             using StudioIndentScope indent = new StudioIndentScope();
             SerializedProperty prefab = settings.FindPropertyRelative("ProductPrefab");
             if (ObjectGroupScope.Allows(prefab))
+            {
                 prefab.objectReferenceValue = StudioGUI.ObjectField(StudioFieldMenu.Value(prefab, new GUIContent("Product Prefab", prefab.tooltip)),
                     prefab.objectReferenceValue, typeof(GameObject), false);
+                if (prefab.objectReferenceValue is GameObject product && product.TryGetComponent(out ObjectAssemblyProduct recipe))
+                    DrawRecipeLink(recipe);
+            }
             HoverControls.Field(settings, "Trigger");
             if (settings.FindPropertyRelative("Trigger").enumValueIndex == (int)AssemblyStationTrigger.InputAction)
             {
@@ -68,6 +72,26 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             HoverControls.Field(settings, "AnimatePlacement");
             if (settings.FindPropertyRelative("AnimatePlacement").boolValue)
                 HoverControls.Field(settings, "PlacementDuration");
+        }
+
+        /// <summary>Shows the linked recipe's accidental ingredients and opens the product for editing.</summary>
+        /// <param name="recipe">Assembly Product configured on the table card.</param>
+        private static void DrawRecipeLink(ObjectAssemblyProduct recipe)
+        {
+            foreach (AssemblyIngredient row in recipe.Settings?.Ingredients ?? Array.Empty<AssemblyIngredient>())
+            {
+                if (row?.Kind != AssemblyIngredientKind.Accidental)
+                    continue;
+                string names = string.Join(" / ", Array.ConvertAll(row.Flags ?? Array.Empty<ObjectFlag>(),
+                    flag => flag != null ? flag.DisplayName : "Missing flag"));
+                EditorGUILayout.LabelField("Accidental", $"{row.Count} × {names}", EditorStyles.wordWrappedMiniLabel);
+            }
+            if (StudioButton.Draw(new GUIContent("Open Product Recipe", "Open the linked Assembly Product to edit its ingredient rows.")))
+                EditorApplication.delayCall += () =>
+                {
+                    if (recipe != null)
+                        ObjectsLogicStudioWindow.Open(recipe);
+                };
         }
 
         #endregion

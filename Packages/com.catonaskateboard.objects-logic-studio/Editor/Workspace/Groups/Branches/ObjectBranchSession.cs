@@ -66,7 +66,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             string key = session.Document.DraftKey;
             ObjectWorkspaceDraft available = state.DraftKey == key ? ObjectWorkspaceDraft.Capture(state)
                 : state.SavedDrafts.Find(draft => draft.Key == key);
-            if (available != null)
+            if (available is { Changed: true })
                 available.Restore(session.Document);
             session.Document.GroupPresets = ObjectWorkspace.Copy(state.GroupPresets);
             session.opening = ObjectWorkspaceDraft.Capture(session.Document);
@@ -90,6 +90,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             feature = ObjectWorkspaceDrafts.Selected(Document);
             groups = ObjectInteractionPanel.Groups(Document, data);
             pending = Document.PrefabChanged || importedGroups.Count > 0;
+        }
+
+        /// <summary>Reloads saved prefab values if the branch has no pending field or preset edits.</summary>
+        internal void RefreshSource()
+        {
+            if (Document == null)
+                return;
+            if (!Document.PrefabChanged && importedGroups.Count == 0)
+            {
+                ObjectWorkspaceSession.RefreshSources(Document);
+                Document.GroupPresets = ObjectWorkspace.Copy(ObjectWorkspace.instance.GroupPresets);
+                opening = ObjectWorkspaceDraft.Capture(Document);
+            }
+            Refresh();
         }
 
         /// <summary>Releases the view and destroys the branch draft.</summary>

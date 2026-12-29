@@ -14,9 +14,9 @@ namespace RoadsideSpaceKebab.Audio
         [Tooltip("Catalog the scene uses to look up sound keys and playback settings.")]
         [SerializeField]
         private AudioPreset preset;
-        [Tooltip("Background music key for this scene. Leave empty for no scene track.")]
+        [Tooltip("Optional background music key for this scene. Radio stations play from their own emitters.")]
         [SerializeField]
-        private string music = "mus_radio";
+        private string music = string.Empty;
         private readonly Dictionary<string, AudioBinding> bindings = new Dictionary<string, AudioBinding>();
         private readonly Dictionary<string, Queue<float>> history = new Dictionary<string, Queue<float>>();
         private readonly HashSet<string> warnings = new HashSet<string>();

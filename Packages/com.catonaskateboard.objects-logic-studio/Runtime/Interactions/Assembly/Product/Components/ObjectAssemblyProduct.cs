@@ -362,14 +362,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Captures an eligible piece in its contact pose while the product is still on the table.</summary>
         /// <param name="grab">Ingredient proven to touch one of the visible participants.</param>
+        /// <param name="placement">Exact pose on the supporting ingredient.</param>
         /// <returns>True when the ingredient became part of the recipe.</returns>
-        internal bool Capture(ObjectGrab grab)
+        internal bool Capture(ObjectGrab grab, AssemblyContactPlacement placement)
         {
             if (IsFinalized || parts.Count == 0 || !CanReceive(grab, false)
                 || !AssemblyIngredientSelection.TrySelectAccidental(settings, counts, grab, out int magnet, out ObjectFlag flag)
                 || !AssemblyIngredientDock.TryPrepareAppearance(grab, AppearanceFor(magnet), out ItemAppearanceChanges appearance))
                 return false;
-            AttachIngredient(grab, magnet, flag, appearance);
+            AttachIngredient(grab, magnet, flag, appearance, placement);
             return true;
         }
 
@@ -382,8 +383,10 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="ingredients">Ordered ingredients that distinguish this recipe from its alternatives.</param>
         /// <param name="contact">New Accidental ingredient that already touched a participant, if any.</param>
         /// <param name="captured">Previously captured ingredients being transferred or restored.</param>
+        /// <param name="placement">Pose for the new accidental ingredient after all bindings pass validation.</param>
         /// <returns>True if every ingredient was prepared and attached.</returns>
-        internal bool AcceptSequence(IReadOnlyList<ObjectGrab> ingredients, ObjectGrab contact = null, ISet<ObjectGrab> captured = null)
+        internal bool AcceptSequence(IReadOnlyList<ObjectGrab> ingredients, ObjectGrab contact = null,
+            ISet<ObjectGrab> captured = null, AssemblyContactPlacement placement = default)
         {
             // Prepare each insertion first so a failed binding leaves all the ingredients free.
             if (gameObject.activeInHierarchy || !CanAcceptSequence(ingredients, out _, contact: contact, captured: captured))
@@ -409,7 +412,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             }
             // Attach the sequence before activation so listeners see the entire composition.
             for (int index = 0; index < ingredients.Count; index++)
-                AttachIngredient(ingredients[index], prepared[index].Magnet, prepared[index].Flag, prepared[index].Appearance);
+                AttachIngredient(ingredients[index], prepared[index].Magnet, prepared[index].Flag, prepared[index].Appearance,
+                    ingredients[index] == contact ? placement : default);
             return true;
         }
 
@@ -418,13 +422,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="magnet">Reserved recipe slot.</param>
         /// <param name="flag">Single recipe category counted for this insertion.</param>
         /// <param name="appearance">Mesh and material changes prepared for this ingredient.</param>
-        private void AttachIngredient(ObjectGrab grab, int magnet, ObjectFlag flag, ItemAppearanceChanges appearance)
+        /// <param name="placement">Pose for an accidental ingredient relative to its support.</param>
+        private void AttachIngredient(ObjectGrab grab, int magnet, ObjectFlag flag, ItemAppearanceChanges appearance, AssemblyContactPlacement placement = default)
         {
             bool first = parts.Count == 0;
             ObjectAssemblyPart part = grab.GetComponent<ObjectAssemblyPart>();
             if (part == null)
                 part = grab.gameObject.AddComponent<ObjectAssemblyPart>();
-            part.Attach(this, grab, magnet, appearance, flag);
+            part.Attach(this, grab, magnet, appearance, flag, placement);
             parts.Add(part);
             IngredientRevision++;
             foreach (ObjectInteraction feature in features)

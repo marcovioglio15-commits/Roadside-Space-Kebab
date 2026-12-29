@@ -152,7 +152,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             body.position = start.position;
             body.rotation = start.rotation;
             ingredient.transform.SetPositionAndRotation(start.position, start.rotation);
-            ContactSurface = new AssemblyContactSurface(ingredient.transform);
+            ContactSurface = new AssemblyContactSurface(ingredient.transform, ingredient.Colliders);
             Tick();
         }
 

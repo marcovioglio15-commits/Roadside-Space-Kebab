@@ -321,16 +321,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Commits an Accidental ingredient found against the visible parts of this recipe.</summary>
         /// <param name="ingredient">Loose item in physical contact.</param>
         /// <param name="pending">Waiting participants in the order they were placed, followed by the new ingredient.</param>
+        /// <param name="placement">Exact pose on the supporting ingredient.</param>
         /// <returns>True when the contact added an ingredient to the recipe.</returns>
-        internal bool Capture(ObjectGrab ingredient, IReadOnlyList<ObjectGrab> pending)
+        internal bool Capture(ObjectGrab ingredient, IReadOnlyList<ObjectGrab> pending, AssemblyContactPlacement placement)
         {
             if (ingredient.Dock != null || !AssemblyIngredientDock.Allows(this, ingredient)
                 || !Available(InteractionChannels.Assembly) || Item.IsReserved)
                 return false;
             if (CurrentProduct == null)
-                return CanStart(pending, contactIngredient: ingredient) && Commit(ingredient, false, pending);
+                return CanStart(pending, contactIngredient: ingredient) && Commit(ingredient, false, pending, placement);
             ObjectAssemblyProduct product = CurrentProduct;
-            if (!product.Capture(ingredient))
+            if (!product.Capture(ingredient, placement))
                 return false;
             if (CurrentProduct == product)
                 Signal(InteractionMoment.Started);
@@ -341,8 +342,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="ingredient">Piece for the current product, or null when starting a sequence.</param>
         /// <param name="requireHeld">True if the single ingredient must still be in hand.</param>
         /// <param name="sequence">Starting ingredients, or null when adding to an existing product.</param>
+        /// <param name="placement">Contact pose to apply to the accidental ingredient after validation.</param>
         /// <returns>True if the product accepted the insertion.</returns>
-        private bool Commit(ObjectGrab ingredient, bool requireHeld, IReadOnlyList<ObjectGrab> sequence)
+        private bool Commit(ObjectGrab ingredient, bool requireHeld, IReadOnlyList<ObjectGrab> sequence, AssemblyContactPlacement placement = default)
         {
             // Keep a new instance inactive until it can accept every starting piece.
             bool spawned = current == null;
@@ -350,7 +352,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 current = PrepareProduct();
             // Keep a local reference because activation listeners can remove the product from the table.
             ObjectAssemblyProduct product = current;
-            if (!(sequence != null ? product.AcceptSequence(sequence, ingredient) : product.Accept(ingredient, requireHeld)))
+            if (!(sequence != null ? product.AcceptSequence(sequence, ingredient, placement: placement) : product.Accept(ingredient, requireHeld)))
             {
                 if (spawned)
                 {

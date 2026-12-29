@@ -30,6 +30,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool completed;
         private AssemblyPartVisibility visibility;
         private AssemblyPartMotion motion;
+        private AssemblyContactPlacement contactPlacement;
         private readonly Dictionary<Collider, Collider> shapes = new Dictionary<Collider, Collider>();
         private ObjectFlag[] ingredientFlags = System.Array.Empty<ObjectFlag>();
 
@@ -74,7 +75,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="index">Empty compatible magnet selected by the recipe.</param>
         /// <param name="changes">Validated ingredient appearance applied before creating collision proxies.</param>
         /// <param name="flag">Single recipe category chosen for this ingredient.</param>
-        internal void Attach(ObjectAssemblyProduct owner, ObjectGrab grab, int index, ItemAppearanceChanges changes, ObjectFlag flag)
+        /// <param name="placement">Pose on the supporting ingredient, if the part joined by contact.</param>
+        internal void Attach(ObjectAssemblyProduct owner, ObjectGrab grab, int index, ItemAppearanceChanges changes, ObjectFlag flag,
+            AssemblyContactPlacement placement)
         {
             // End carry and docking first so detachment can restore the item's usual physics.
             grab.Cancel();
@@ -120,7 +123,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 items[entry].enabled = false;
             }
 
-            // Keep the visual ingredient attached and copy its shapes to the product's rigidbody.
+            // Keep the ingredient visible and place it on the magnet or at its mesh contact.
             AssemblyMagnet magnet = index >= 0 ? owner.Settings.Magnets[index] : null;
             if (magnet?.CompletedAppearance.HasChanges == true)
                 ItemAppearanceChanges.TryPrepare(grab.Item, magnet.CompletedAppearance, out completedAppearance, out _);
@@ -133,7 +136,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 transform.SetLocalPositionAndRotation(magnet.Position, Quaternion.Euler(magnet.Rotation));
                 transform.localScale = Vector3.Scale(originalScale, magnet.Scale);
             }
-            geometry = AssemblyGeometry.Create(transform, colliders, shapes);
+            else if (placement.Support != null)
+            {
+                contactPlacement = placement;
+                placement.Place(transform);
+            }
+            // Accidental ingredients keep their mesh for contact checks without blocking new pieces.
+            if (!IsAccidental)
+                geometry = AssemblyGeometry.Create(transform, colliders, shapes);
             for (int entry = 0; entry < colliders.Length; entry++)
             {
                 enabledColliders[entry] = colliders[entry].enabled;
@@ -147,18 +157,27 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             physicsSuppressed = false;
             attached = true;
             RefreshPhysics();
-            ContactSurface = new AssemblyContactSurface(transform);
+            ContactSurface = new AssemblyContactSurface(transform, shapes.Values);
             if (!IsAccidental && owner.Table != null && owner.Table.Settings.AnimatePlacement)
                 motion = new AssemblyPartMotion(transform, geometry.transform, incoming, incomingScale, owner.Table.Settings.PlacementDuration);
         }
 
-        /// <summary>Advances the placement motion until the ingredient reaches its magnet.</summary>
+        /// <summary>Moves this part to its magnet or follows its supporting ingredient until it settles.</summary>
         private void LateUpdate()
         {
-            if (motion == null)
-                return;
-            if (!attached || product == null || geometry == null || motion.Tick())
+            if (motion != null && (!attached || product == null || geometry == null || motion.Tick()))
                 motion = null;
+            Transform support = contactPlacement.Support;
+            if (support == null || !attached)
+                return;
+            if (!support.TryGetComponent(out ObjectAssemblyPart part) || part.Product != product)
+            {
+                contactPlacement = default;
+                return;
+            }
+            contactPlacement.Place(transform);
+            if (part.motion == null && part.contactPlacement.Support == null)
+                contactPlacement = default;
         }
 
         /// <summary>Restores standalone behavior when an external operation removes this ingredient from its product.</summary>
@@ -263,6 +282,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Remove the collision copy before turning the original shapes back on.
             motion = null;
+            contactPlacement = default;
             attached = false;
             RemoveGeometry();
             product.Remove(this);
@@ -292,13 +312,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             ContactSurface?.Release();
             ContactSurface = null;
+            shapes.Clear();
             // Disable the shapes now because Destroy runs at the end of the frame.
             if (geometry == null)
                 return;
             geometry.SetActive(false);
             Destroy(geometry);
             geometry = null;
-            shapes.Clear();
         }
 
         #endregion
