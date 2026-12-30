@@ -183,6 +183,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 1
   drawGizmos: 1
 --- !u!114 &-1763852175486581062
 MonoBehaviour:
@@ -323,7 +324,6 @@ MonoBehaviour:
     Scale: {x: 1, y: 1, z: 1}
   completionBindings: []
   anchor: {fileID: 0}
-  preset: {fileID: 0}
   configuration:
     settings:
       targetMode: 2
@@ -364,6 +364,7 @@ MonoBehaviour:
       backgroundColor: {r: 0.04, g: 0.06, b: 0.08, a: 0.88}
       backgroundSprite: {fileID: 0}
       backgroundType: 0
+  interactionText: []
   drawGizmos: 1
 --- !u!114 &7182461161852162158
 MonoBehaviour:
@@ -494,6 +495,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 37dbf9a0c23872e42a9e31366a80489d, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 37dbf9a0c23872e42a9e31366a80489d, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5046549716478548127, guid: e57bce72dbf99db47bb45a6cbf625f72, type: 3}
     - target: {fileID: 919132149155446097, guid: 37dbf9a0c23872e42a9e31366a80489d, type: 3}
       propertyPath: m_Name
       value: SM_Base_PizzaDough

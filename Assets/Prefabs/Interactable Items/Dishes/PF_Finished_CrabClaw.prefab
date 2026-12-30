@@ -515,9 +515,9 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: a7939210dde959248b2f93747141a805, type: 2}
       Order: 2
-      Position: {x: 0, y: 0.166942, z: 0}
+      Position: {x: 0.016791571, y: 0.030782748, z: -0.005370494}
       Rotation: {x: 0, y: 0, z: 0}
-      Scale: {x: 1, y: 1, z: 1}
+      Scale: {x: 0.4, y: 0.4, z: 0.4}
       Appearance:
         Meshes: []
         Materials: []
@@ -533,12 +533,17 @@ MonoBehaviour:
       Appearance:
         Meshes:
         - Path: SM_Finished_CrabClaw
-          PrimaryMesh: 0
-          Mesh: {fileID: -7699838354211290264, guid: c1848a9284dc8c941b7c18bfbf2a6e7f, type: 3}
+          PrimaryMesh: 1
+          Mesh: {fileID: -9033296045004778287, guid: 5cbea0c2e81d03e4881981ca42506f57, type: 3}
           UpdateCollider: 0
         Materials: []
         Visibility: []
     HideIngredients: 1
+    CompletedAppearance:
+      Meshes: []
+      Materials: []
+      Visibility: []
+    AppearanceVariants: []
 --- !u!114 &952228046890943751
 MonoBehaviour:
   m_ObjectHideFlags: 0

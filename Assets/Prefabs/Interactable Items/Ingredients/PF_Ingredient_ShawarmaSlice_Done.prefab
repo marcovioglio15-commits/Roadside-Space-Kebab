@@ -88,8 +88,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.22331655, y: 0.06326237, z: 0.25176075}
-  m_Center: {x: -0.00084239244, y: 0.025271699, z: -0.000000074505806}
+  m_Size: {x: 0.1840752, y: 0.03569999, z: 0.25176075}
+  m_Center: {x: 0.00055907667, y: 0.016629254, z: -0.000000074505806}
 --- !u!114 &-7788740883665185058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -495,6 +495,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 1b71a62bd011fc8449540a5107924517, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 1b71a62bd011fc8449540a5107924517, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -8846340881153061670, guid: 6ebb6c11fabdd3f45b87e8454432f33c, type: 3}
     - target: {fileID: 919132149155446097, guid: 1b71a62bd011fc8449540a5107924517, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_ShawarmaSlice_Done

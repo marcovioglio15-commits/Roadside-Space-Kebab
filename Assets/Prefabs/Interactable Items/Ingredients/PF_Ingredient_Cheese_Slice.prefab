@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1149068785662170603}
   - component: {fileID: 645418709077484358}
-  - component: {fileID: 992606943081831421}
+  - component: {fileID: 3120833230064201196}
   - component: {fileID: 1603446656034753254}
   - component: {fileID: 5481061934708284384}
   - component: {fileID: 8981623826785204514}
@@ -69,7 +69,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!65 &992606943081831421
+--- !u!65 &3120833230064201196
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -88,8 +88,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.1705392, y: 0.007843323, z: 0.17155011}
-  m_Center: {x: 0.0000000037252903, y: 0.0021774583, z: -0.00059559196}
+  m_Size: {x: 0.1628584, y: 0.08219472, z: 0.13023233}
+  m_Center: {x: 0.0007957667, y: 0.040269036, z: -0.0011936426}
 --- !u!114 &1603446656034753254
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -495,6 +495,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: f49de7bb14059fc41aa830a30c1bec73, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: f49de7bb14059fc41aa830a30c1bec73, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 8428049258182063695, guid: 3e52b7a31a5621e42a17a09d0d1223fd, type: 3}
     - target: {fileID: 919132149155446097, guid: f49de7bb14059fc41aa830a30c1bec73, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_Cheese_Slice

@@ -134,7 +134,19 @@ MonoBehaviour:
       DrawGizmos: 1
     UseContainer: 0
     Prefab: {fileID: 5957975227084094838, guid: 759e1d9733ed5a94d82ee759d86d5b47, type: 3}
-    ScoopFlag: {fileID: 0}
+    ScoopDisplay:
+      Placement: 0
+      ScoopLimit: 32
+      RestockForNewContainer: 0
+      RestockPrefab: {fileID: 0}
+      RestockScale: 1
+      VisibleCount: 1
+      Magnets:
+      - {x: 0, y: 0, z: 0}
+      Drift: {x: 0.02, y: 0.015, z: 0.02}
+      Speed: 0.45
+      BobCrestPower: 1
+      Steps: 
     Unlimited: 1
     Stock: 1
     DestroyWhenEmpty: 0
@@ -228,6 +240,7 @@ MonoBehaviour:
       backgroundColor: {r: 0.04, g: 0.06, b: 0.08, a: 0.88}
       backgroundSprite: {fileID: 0}
       backgroundType: 0
+  interactionText: []
   drawGizmos: 1
 --- !u!114 &8640676104594044564
 MonoBehaviour:
@@ -332,7 +345,7 @@ MonoBehaviour:
   completionBindings: []
   drawGizmos: 1
   settings:
-    Maximum: 20
+    Maximum: 50
     UseOwnFlags: 1
     IncludeFixedObjects: 0
     Flags: []

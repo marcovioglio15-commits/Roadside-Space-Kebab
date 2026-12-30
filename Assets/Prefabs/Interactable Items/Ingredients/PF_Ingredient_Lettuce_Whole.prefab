@@ -262,6 +262,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 1
   drawGizmos: 1
 --- !u!114 &3493836189622071991
 MonoBehaviour:
@@ -309,6 +310,7 @@ MonoBehaviour:
         m_Bits: 55
       DrawGizmos: 1
     Priority: 99
+    WeaponHitOnly: 0
     Contact:
       Enabled: 0
       Flags: []
@@ -336,6 +338,9 @@ MonoBehaviour:
       - Prefab: {fileID: 5936169737003267211, guid: 139947defc322cd48bd4a20ba12d216d, type: 3}
         Position: {x: 0, y: 0.1, z: 0}
         Rotation: {x: 0, y: 0, z: 0}
+      OutputLaunch: 0
+      LaunchSpeed: 3
+      LaunchSpread: 35
     Sound: 1
     SoundEvent: 0
     Ingredient: 1
@@ -566,10 +571,18 @@ MonoBehaviour:
       ChangeFlag: 0
       Flag: {fileID: 0}
       Operation: 0
+    CollisionAudio:
+      Enabled: 0
+      WithoutDegradation: 1
+      FilterTargets: 1
+      Targets: 15
+      MinimumSpeed: 0.1
+      Cooldown: 0.1
     DestroyAtEnd: 0
     BreakSound: 1
     BreakMaterial: 0
     Fragments: []
+  prefabId: 
 --- !u!114 &2249686807839885728
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -722,6 +735,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 3ae6176a0ee6d6a4a901098abc5fe111, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 3ae6176a0ee6d6a4a901098abc5fe111, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -373913129906099297, guid: e608e677f1b0e7244bf111f5076ae5f3, type: 3}
     - target: {fileID: 919132149155446097, guid: 3ae6176a0ee6d6a4a901098abc5fe111, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_Lettuce_Whole

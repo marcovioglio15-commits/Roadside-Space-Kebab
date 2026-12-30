@@ -895,19 +895,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.70710784
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.70710576
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -915,7 +915,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: -90
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -924,7 +924,11 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: b4c54499bfa63404e83ec53945686245, type: 2}
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -1995931299857337227, guid: 941c2adf3a7155e44aec03a30f2ce010, type: 3}
     - target: {fileID: 919132149155446097, guid: 354b8d3894e22c346b6c7699cc2fa8c5, type: 3}
       propertyPath: m_Name
       value: sm_FrierBasket

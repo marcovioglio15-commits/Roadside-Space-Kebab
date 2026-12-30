@@ -429,9 +429,9 @@ MonoBehaviour:
       KeepOutputsHeld: 0
       ThrowAsShuriken: 1
       Meshes:
-      - Path: SM_Drink_BeerBottle_Closed
+      - Path: SM_Drink_Beer_Close
         PrimaryMesh: 0
-        Mesh: {fileID: 5407363815976327895, guid: 0b7b26fc3e78d5e488499e99aed887fc, type: 3}
+        Mesh: {fileID: -5482907037013064423, guid: 7a25276a6a644b040adf64208ef210a3, type: 3}
         UpdateCollider: 0
       Materials: []
       Spawns:
@@ -557,7 +557,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_LocalRotation.x
@@ -565,7 +565,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_LocalRotation.z
@@ -577,12 +577,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
     - target: {fileID: 919132149155446097, guid: 1bcd070ed8966524b938af4400b2b839, type: 3}
       propertyPath: m_Name
       value: SM_Drink_Beer_Close

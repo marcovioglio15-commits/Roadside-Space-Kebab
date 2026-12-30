@@ -89,8 +89,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.25, y: 0.09, z: 0.35}
-  m_Center: {x: 0, y: 0.05, z: 0}
+  m_Size: {x: 0.38237488, y: 0.3564362, z: 0.13499616}
+  m_Center: {x: 0.001264751, y: -0.006491214, z: -0.0004216209}
 --- !u!114 &2040451917662453746
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -415,6 +415,7 @@ MonoBehaviour:
         m_Bits: 55
       DrawGizmos: 1
     Priority: 99
+    WeaponHitOnly: 0
     Contact:
       Enabled: 0
       Flags: []
@@ -436,6 +437,9 @@ MonoBehaviour:
       - Prefab: {fileID: 4357755812359040115, guid: b337591f6f4024a40a7b3024484e4fc8, type: 3}
         Position: {x: 0, y: 0.1, z: 0}
         Rotation: {x: 0, y: 0, z: 0}
+      OutputLaunch: 0
+      LaunchSpeed: 3
+      LaunchSpread: 35
     Sound: 1
     SoundEvent: 0
     Ingredient: 2
@@ -543,19 +547,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -3.7493994e-33
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -6.123234e-17
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
-      propertyPath: m_LocalRotation.y
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 6.123234e-17
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -569,6 +573,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 1100224505127400173, guid: 6bd3ae63dd8244f4386ba38bf07dbf35, type: 3}
     - target: {fileID: 919132149155446097, guid: b8ff3d2a53d20fc4dac9fa12506c37c2, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_Cheese_Pack

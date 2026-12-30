@@ -89,10 +89,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.07
-  m_Height: 0.38
+  m_Radius: 0.093079776
+  m_Height: 0.27561656
   m_Direction: 1
-  m_Center: {x: 0, y: 0.18, z: 0}
+  m_Center: {x: -0.002098143, y: 0.12780829, z: 0}
 --- !u!114 &4352564376913863934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -431,7 +431,7 @@ MonoBehaviour:
       Meshes:
       - Path: SM_Drink_WaterBottle_Closed
         PrimaryMesh: 0
-        Mesh: {fileID: 299885629016291642, guid: 2d5bcf25636f6e74f9e70e2f308009c1, type: 3}
+        Mesh: {fileID: -2927159976510026833, guid: 7b7e9b35df67d254a885f41be1a926bf, type: 3}
         UpdateCollider: 0
       Materials: []
       Spawns:
@@ -583,6 +583,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 6bef03085b60d14418674f06ce113ef7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 6bef03085b60d14418674f06ce113ef7, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3489785233018098118, guid: 8377b2120c015c04babafa0a7710ab7d, type: 3}
     - target: {fileID: 919132149155446097, guid: 6bef03085b60d14418674f06ce113ef7, type: 3}
       propertyPath: m_Name
       value: SM_Drink_WaterBottle_Closed

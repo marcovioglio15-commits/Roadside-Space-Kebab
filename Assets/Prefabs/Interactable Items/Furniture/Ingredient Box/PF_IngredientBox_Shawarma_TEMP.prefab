@@ -136,9 +136,21 @@ MonoBehaviour:
       DrawGizmos: 1
     UseContainer: 0
     Prefab: {fileID: 3974403703203748344, guid: 536ae3a8429f3e447bb8cd6f50472260, type: 3}
-    ScoopFlag: {fileID: 0}
+    ScoopDisplay:
+      Placement: 0
+      ScoopLimit: 32
+      RestockForNewContainer: 0
+      RestockPrefab: {fileID: 0}
+      RestockScale: 1
+      VisibleCount: 1
+      Magnets:
+      - {x: 0, y: 0, z: 0}
+      Drift: {x: 0.02, y: 0.015, z: 0.02}
+      Speed: 0.45
+      BobCrestPower: 1
+      Steps: 
     Unlimited: 0
-    Stock: 10
+    Stock: 6
     DestroyWhenEmpty: 0
     DispenseSound: 1
     IndirectDispenseSound: 1
@@ -146,7 +158,7 @@ MonoBehaviour:
     SeparateToolOutput: 1
     ToolMode: 2
     Interval: 0.25
-    OutputsPerShot: 5
+    OutputsPerShot: 1
     ScatterShotOutputs: 1
     ScatterDistanceMultiplier: 0.1
     Outlets:
@@ -157,10 +169,15 @@ MonoBehaviour:
     StepCounter: 1
     FillSteps:
     - Count: 2
+      Mode: 0
+      ItemFill:
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
         Meshes:
         - Path: SM_ShawarmaStack_1Full
-          Mesh: {fileID: -5720851812767739229, guid: f48f102d2a2217149b28cfb678745073, type: 3}
+          PrimaryMesh: 0
+          Mesh: {fileID: -7205632331436016964, guid: dbf0f2d416be20c4b90fa5cc3a002e20, type: 3}
           UpdateCollider: 0
         Materials: []
         Visibility: []
@@ -168,11 +185,16 @@ MonoBehaviour:
         Mode: 0
         Flags: []
         Remove: []
-    - Count: 5
+    - Count: 4
+      Mode: 0
+      ItemFill:
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
         Meshes:
         - Path: SM_ShawarmaStack_1Full
-          Mesh: {fileID: -593475255681766224, guid: 30348a1d778fef94e85d8994875f24be, type: 3}
+          PrimaryMesh: 0
+          Mesh: {fileID: 4772971366454492357, guid: 1ab8a732c6ba8554db3382ee05d18408, type: 3}
           UpdateCollider: 0
         Materials: []
         Visibility: []
@@ -180,19 +202,11 @@ MonoBehaviour:
         Mode: 0
         Flags: []
         Remove: []
-    - Count: 8
-      Appearance:
-        Meshes:
-        - Path: SM_ShawarmaStack_1Full
-          Mesh: {fileID: -1834084389826122708, guid: 869515fad51fc994b93f5a04a8d0b0c1, type: 3}
-          UpdateCollider: 0
-        Materials: []
-        Visibility: []
-      Flags:
-        Mode: 0
-        Flags: []
-        Remove: []
-    - Count: 10
+    - Count: 6
+      Mode: 0
+      ItemFill:
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
         Meshes: []
         Materials: []
@@ -277,6 +291,7 @@ MonoBehaviour:
       backgroundColor: {r: 0.04, g: 0.06, b: 0.08, a: 0.88}
       backgroundSprite: {fileID: 0}
       backgroundType: 0
+  interactionText: []
   drawGizmos: 1
 --- !u!114 &8640676104594044564
 MonoBehaviour:
@@ -403,6 +418,7 @@ MonoBehaviour:
     Rotation: {x: 0, y: 0, z: 0}
     Spacing: {x: 0, y: 0.2, z: 0}
     InitialFill: 0
+    ScoopAmount: 1
     ScoopAnimation:
       Enabled: 0
       Mode: 0
@@ -459,7 +475,7 @@ MonoBehaviour:
   completionBindings: []
   drawGizmos: 1
   settings:
-    Maximum: 20
+    Maximum: 50
     UseOwnFlags: 0
     IncludeFixedObjects: 0
     Flags:
@@ -513,6 +529,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 68a32de64450f28448d2f16280b56456, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 68a32de64450f28448d2f16280b56456, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -8518504974844677484, guid: 0a30adf5bd8d8314495de58dcdb361ab, type: 3}
     - target: {fileID: 919132149155446097, guid: 68a32de64450f28448d2f16280b56456, type: 3}
       propertyPath: m_Name
       value: SM_Shawarma_Stick
@@ -541,7 +565,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f48f102d2a2217149b28cfb678745073, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f48f102d2a2217149b28cfb678745073, type: 3}
       propertyPath: m_LocalPosition.z
@@ -575,6 +599,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: f48f102d2a2217149b28cfb678745073, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: f48f102d2a2217149b28cfb678745073, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -3808791522308676225, guid: 63382edb5177bb74cb06afe136e8cb66, type: 3}
     - target: {fileID: 919132149155446097, guid: f48f102d2a2217149b28cfb678745073, type: 3}
       propertyPath: m_Name
       value: SM_ShawarmaStack_1Full

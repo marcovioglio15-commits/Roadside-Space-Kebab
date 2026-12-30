@@ -89,8 +89,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.1704104, y: 0.13534789, z: 0.16733874}
-  m_Center: {x: 0.0005918108, y: 0.06550061, z: -0.0015282556}
+  m_Size: {x: 0.1376985, y: 0.15272608, z: 0.14076033}
+  m_Center: {x: 0.00025105476, y: 0.07418971, z: 0.00017549098}
 --- !u!114 &-5911222076005156195
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184,6 +184,7 @@ MonoBehaviour:
       Enabled: 1
       MinimumSpeed: 1.5
       Cooldown: 0.15
+    CollisionIngredient: 1
   drawGizmos: 1
 --- !u!114 &8724383224228063122
 MonoBehaviour:
@@ -412,6 +413,7 @@ MonoBehaviour:
         m_Bits: 55
       DrawGizmos: 1
     Priority: 99
+    WeaponHitOnly: 0
     Contact:
       Enabled: 0
       Flags: []
@@ -439,6 +441,9 @@ MonoBehaviour:
       - Prefab: {fileID: 2891034634997325463, guid: 750a7a35b9d541f4b805396137f7c6b6, type: 3}
         Position: {x: 0, y: 0, z: 0}
         Rotation: {x: 0, y: 0, z: 0}
+      OutputLaunch: 0
+      LaunchSpeed: 3
+      LaunchSpread: 35
     Sound: 1
     SoundEvent: 0
     Ingredient: 2
@@ -572,6 +577,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 856690348b1fb104b980bfca50803cfb, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 856690348b1fb104b980bfca50803cfb, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 6119937692211679712, guid: bbab9ea9f35a41a499021231eff7c746, type: 3}
     - target: {fileID: 919132149155446097, guid: 856690348b1fb104b980bfca50803cfb, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_Onion_Whole

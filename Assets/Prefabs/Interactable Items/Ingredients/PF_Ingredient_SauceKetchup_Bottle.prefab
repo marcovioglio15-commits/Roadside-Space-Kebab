@@ -404,7 +404,7 @@ MonoBehaviour:
     Cooldown: 0.06
     StrongestWins: 1
     Pivot: {x: 0, y: 0, z: 0}
-    Path: 
+    Path: SM_Ingredient_SauceKetchup_Bottle
 --- !u!114 &3143485197015912780
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -477,6 +477,7 @@ MonoBehaviour:
     Mass: 0.003
     Damping: 0.1
     Lifetime: 10
+    MaximumRange: 8
     InheritVelocity: 1
     AllowGravitySuspension: 0
     Layers:
@@ -662,6 +663,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 00088c0611b4f1946882c9debf093fa7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 00088c0611b4f1946882c9debf093fa7, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 8663229502568098201, guid: 667c0ee76817f874baa754985db11cc4, type: 3}
     - target: {fileID: 919132149155446097, guid: 00088c0611b4f1946882c9debf093fa7, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_SauceKetchup_Bottle

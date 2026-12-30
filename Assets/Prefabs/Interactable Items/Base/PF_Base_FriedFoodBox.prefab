@@ -96,8 +96,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.1948232, y: 0.16546117, z: 0.18}
-  m_Center: {x: 0.0003900826, y: 0.079857804, z: 0}
+  m_Size: {x: 0.1948232, y: 0.18926975, z: 0.093098655}
+  m_Center: {x: 0.0003900826, y: 0.091762096, z: 0.0005952064}
 --- !u!114 &219864382277036034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -606,73 +606,21 @@ MonoBehaviour:
       VisualPath: 
     FillSteps:
     - Count: 1
-      Mode: 1
+      Mode: 0
       ItemFill:
-        VisualPrefab: {fileID: 3003482873436781798, guid: 41cb897d69e4ec29524fca6075973c2e, type: 3}
-        Magnets:
-        - Position: {x: 0.04266487, y: 0.13976924, z: 0.012626066}
-          Rotation: {x: 4.000003, y: 20.000011, z: 353}
-          Scale: {x: 1, y: 1, z: 1}
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
-        Meshes: []
-        Materials:
+        Meshes:
         - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: cccd50b72ea138b4da206580a258868e, type: 2}
+          PrimaryMesh: 1
+          Mesh: {fileID: -9033296045004778287, guid: 5cbea0c2e81d03e4881981ca42506f57, type: 3}
+          UpdateCollider: 0
+        Materials: []
         Visibility: []
       Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: 07d5cb887aee2ecae4c29d5c4699157c, type: 2}
-        Remove: []
-    - Count: 2
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 3003482873436781798, guid: 41cb897d69e4ec29524fca6075973c2e, type: 3}
-        Magnets:
-        - Position: {x: 0.037084665, y: 0.14367266, z: -0.012398758}
-          Rotation: {x: 4, y: 20, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.037172552, y: 0.14341576, z: 0.012692686}
-          Rotation: {x: 13, y: 200, z: 1}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: b4c54499bfa63404e83ec53945686245, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: 07d5cb887aee2ecae4c29d5c4699157c, type: 2}
-        Remove: []
-    - Count: 3
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 3003482873436781798, guid: 41cb897d69e4ec29524fca6075973c2e, type: 3}
-        Magnets:
-        - Position: {x: 0.042280775, y: 0.14373045, z: -0.0142856855}
-          Rotation: {x: 4.000003, y: 20.000011, z: 353}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.034174733, y: 0.14341576, z: -0.029702764}
-          Rotation: {x: 13, y: 140, z: 1}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.008384163, y: 0.14323062, z: 0.04469231}
-          Rotation: {x: 22, y: 260, z: 9}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: 8f3b4cdb2ddbf8349a902f156cafce5b, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: 07d5cb887aee2ecae4c29d5c4699157c, type: 2}
+        Mode: 0
+        Flags: []
         Remove: []
 --- !u!114 &799100395981022001
 MonoBehaviour:
@@ -1534,19 +1482,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -3.7493994e-33
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -6.123234e-17
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
-      propertyPath: m_LocalRotation.y
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 6.123234e-17
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -1560,6 +1508,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 8665325592908376051, guid: d68025d46d6b8e545bae31570a82c199, type: 3}
     - target: {fileID: 919132149155446097, guid: ebca7a0e6569e6847903f556aa66a1dc, type: 3}
       propertyPath: m_Name
       value: SM_Base_FriedFoodBox

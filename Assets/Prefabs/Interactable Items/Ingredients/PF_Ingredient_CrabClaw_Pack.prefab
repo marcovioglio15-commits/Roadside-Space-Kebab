@@ -495,6 +495,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 0fd7c41a83f88b844a2524ce17826edf, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 0fd7c41a83f88b844a2524ce17826edf, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2536577449256650739, guid: 991319f42b4ff3243856abbbee0c4fcf, type: 3}
     - target: {fileID: 919132149155446097, guid: 0fd7c41a83f88b844a2524ce17826edf, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_CrabClaw_Pack

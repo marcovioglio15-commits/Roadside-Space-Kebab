@@ -495,6 +495,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 7c63b3b2643b5d04da70ac0685901098, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 7c63b3b2643b5d04da70ac0685901098, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -4927162518851736558, guid: 6f41bde244e143c4db23a9b3da784359, type: 3}
     - target: {fileID: 919132149155446097, guid: 7c63b3b2643b5d04da70ac0685901098, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_FalafelBalls_Pack

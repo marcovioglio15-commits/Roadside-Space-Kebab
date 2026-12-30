@@ -469,32 +469,40 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -3.7493994e-33
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -6.123234e-17
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 1
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 6.123234e-17
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: -90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: -180
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -9062333595652114381, guid: 6e35b44b4f22d9148aafb8aaf516c774, type: 3}
     - target: {fileID: 919132149155446097, guid: 12f93614c2dbcf74cb5db4bbaf7a7cce, type: 3}
       propertyPath: m_Name
       value: SM_Ingredient_CrabClaw_Cooked

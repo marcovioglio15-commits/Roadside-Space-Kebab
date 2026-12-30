@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3036632427907856821}
   - component: {fileID: -4490105464303769233}
-  - component: {fileID: 4254063982653561723}
   - component: {fileID: 5728036283053640568}
   - component: {fileID: -8602042890492492008}
   - component: {fileID: -6886174632198542485}
@@ -19,6 +18,7 @@ GameObject:
   - component: {fileID: 2879577595651521757}
   - component: {fileID: 189187482115792289}
   - component: {fileID: 6502078170709385857}
+  - component: {fileID: 2495981662567995827}
   m_Layer: 6
   m_Name: PF_Drink_WaterBottle_Open
   m_TagString: Untagged
@@ -69,29 +69,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!136 &4254063982653561723
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3211498181490116140}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.07
-  m_Height: 0.38
-  m_Direction: 1
-  m_Center: {x: 0, y: 0.18, z: 0}
 --- !u!114 &5728036283053640568
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -449,6 +426,27 @@ MonoBehaviour:
     IncludeFixedObjects: 0
     Flags: []
     OffscreenDelay: 0.25
+--- !u!65 &2495981662567995827
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3211498181490116140}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.18530202, y: 0.17612053, z: 0.18438601}
+  m_Center: {x: 0.0015328228, y: 0.08247126, z: -0.00064634904}
 --- !u!1001 &7636092943497823644
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -497,6 +495,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 2d5bcf25636f6e74f9e70e2f308009c1, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 2d5bcf25636f6e74f9e70e2f308009c1, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2927159976510026833, guid: 7b7e9b35df67d254a885f41be1a926bf, type: 3}
     - target: {fileID: 919132149155446097, guid: 2d5bcf25636f6e74f9e70e2f308009c1, type: 3}
       propertyPath: m_Name
       value: SM_Drink_WaterBottle_Open
