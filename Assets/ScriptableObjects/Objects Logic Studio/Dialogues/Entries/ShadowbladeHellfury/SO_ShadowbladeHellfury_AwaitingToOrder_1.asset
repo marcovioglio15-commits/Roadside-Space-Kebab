@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueEntry
   Name: ShadowbladeHellfury_AwaitingToOrder
   Lines:
-  - Speaker: FishyBusiness
+  - Speaker: Shadowblade Hellfury
     Text: 'You clearly overestimate your abilities. Your [glitch][highlight=Purple Aura]third eye[/highlight][/glitch] has yet to open! '
   TextEffects:
     LettersPerSecond: 35

@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b2f4ecd80964c768b91e278a5fd5bca, type: 3}
-  m_Name: SO_Shadow_Sauced
+  m_Name: SO_ShadowbladeHellfury_ShotgunHit_1
   m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Runtime::CatOnASkateboard.ObjectsLogicStudio.DialogueEntry
-  Name: SO_Shadow_Sauced
+  Name: SO_DeathByShot
   Lines:
-  - Speaker: Shadowblade
-    Text: '[tremble][crawl]Aaaaaaaaaaghhht![/crawl][/tremble] '
+  - Speaker: 'Shadowblade Hellfury '
+    Text: Shadowblade Hellfury is blasting off again!
   TextEffects:
     LettersPerSecond: 35
     PunctuationPause: 0.12
@@ -50,7 +50,7 @@ MonoBehaviour:
     RotationDegrees: 15
     PauseDuration: 0.3
     Typewriter: 1
-    Slam: 1
+    Slam: 0
     Shake: 0
     Wave: 0
     Jumpy: 0
