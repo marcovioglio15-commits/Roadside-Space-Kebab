@@ -732,73 +732,21 @@ MonoBehaviour:
       VisualPath: 
     FillSteps:
     - Count: 1
-      Mode: 1
+      Mode: 0
       ItemFill:
-        VisualPrefab: {fileID: 7576674769820030107, guid: da1b7bc7b4ce7196a9667b388f0f253c, type: 3}
-        Magnets:
-        - Position: {x: -0.0010707394, y: 0.13743399, z: 0.000026130367}
-          Rotation: {x: 4, y: 31, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
-        Meshes: []
-        Materials:
+        Meshes:
         - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: cccd50b72ea138b4da206580a258868e, type: 2}
+          PrimaryMesh: 0
+          Mesh: {fileID: 1737709374610799851, guid: 3cd6c99e8d3a97246852327710e37f2b, type: 3}
+          UpdateCollider: 0
+        Materials: []
         Visibility: []
       Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
-        Remove: []
-    - Count: 2
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 7576674769820030107, guid: da1b7bc7b4ce7196a9667b388f0f253c, type: 3}
-        Magnets:
-        - Position: {x: 0.033566, y: 0.1399075, z: -0.020583935}
-          Rotation: {x: 4, y: 31, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.033767838, y: 0.1399893, z: 0.021639334}
-          Rotation: {x: 13, y: 211, z: 1}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: b4c54499bfa63404e83ec53945686245, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
-        Remove: []
-    - Count: 3
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 7576674769820030107, guid: da1b7bc7b4ce7196a9667b388f0f253c, type: 3}
-        Magnets:
-        - Position: {x: 0.038709003, y: 0.1399075, z: -0.023674164}
-          Rotation: {x: 4, y: 31, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.040871847, y: 0.1399893, z: -0.021332983}
-          Rotation: {x: 13, y: 151, z: 1}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: 0.0027195439, y: 0.14028995, z: 0.046764247}
-          Rotation: {x: 22, y: 271, z: 9}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: 8f3b4cdb2ddbf8349a902f156cafce5b, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
+        Mode: 0
+        Flags: []
         Remove: []
 --- !u!114 &799100395981022002
 MonoBehaviour:
@@ -910,73 +858,21 @@ MonoBehaviour:
       VisualPath: 
     FillSteps:
     - Count: 1
-      Mode: 1
+      Mode: 0
       ItemFill:
-        VisualPrefab: {fileID: 2578056937270180844, guid: 2e346e4f55b1dde43ce0a7274433952b, type: 3}
-        Magnets:
-        - Position: {x: -0.00020678391, y: 0.14261717, z: -0.0003958393}
-          Rotation: {x: 8, y: 69, z: 7}
-          Scale: {x: 0.23248526, y: 0.23248526, z: 0.23248526}
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
-        Meshes: []
-        Materials:
+        Meshes:
         - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: cccd50b72ea138b4da206580a258868e, type: 2}
+          PrimaryMesh: 0
+          Mesh: {fileID: -1296526196895688443, guid: b47ecccd6a005b841839f3febfddb27f, type: 3}
+          UpdateCollider: 0
+        Materials: []
         Visibility: []
       Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
-        Remove: []
-    - Count: 2
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 2578056937270180844, guid: 2e346e4f55b1dde43ce0a7274433952b, type: 3}
-        Magnets:
-        - Position: {x: 0.029586613, y: 0.14339617, z: -0.027031653}
-          Rotation: {x: 8, y: 69, z: 7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.02945692, y: 0.14342192, z: 0.02708144}
-          Rotation: {x: 13, y: 249, z: 7}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: b4c54499bfa63404e83ec53945686245, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
-        Remove: []
-    - Count: 3
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 2578056937270180844, guid: 2e346e4f55b1dde43ce0a7274433952b, type: 3}
-        Magnets:
-        - Position: {x: 0.034045484, y: 0.14339617, z: -0.031046437}
-          Rotation: {x: 8, y: 69, z: 7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.043888014, y: 0.14342192, z: -0.01382382}
-          Rotation: {x: 13, y: 189, z: 7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: 0.010078027, y: 0.14345968, z: 0.04483436}
-          Rotation: {x: 18, y: 309, z: 7}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: 8f3b4cdb2ddbf8349a902f156cafce5b, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
+        Mode: 0
+        Flags: []
         Remove: []
 --- !u!114 &799100395981022003
 MonoBehaviour:
@@ -1088,73 +984,21 @@ MonoBehaviour:
       VisualPath: 
     FillSteps:
     - Count: 1
-      Mode: 1
+      Mode: 0
       ItemFill:
-        VisualPrefab: {fileID: 4872291968861290408, guid: 165fadd03675918042b41667cca4bf37, type: 3}
-        Magnets:
-        - Position: {x: -0.0009005853, y: 0.14060876, z: 0.001721267}
-          Rotation: {x: 4, y: 53, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
+        VisualPrefab: {fileID: 0}
+        Magnets: []
       Appearance:
-        Meshes: []
-        Materials:
+        Meshes:
         - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: cccd50b72ea138b4da206580a258868e, type: 2}
+          PrimaryMesh: 1
+          Mesh: {fileID: -7596386314846117253, guid: b28fba32fbb9f264b8a3b65f8a9188fe, type: 3}
+          UpdateCollider: 0
+        Materials: []
         Visibility: []
       Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: 06632cf155821d249fe6b348dca4f5d2, type: 2}
-        Remove: []
-    - Count: 2
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 4872291968861290408, guid: 165fadd03675918042b41667cca4bf37, type: 3}
-        Magnets:
-        - Position: {x: 0.023466438, y: 0.14204435, z: -0.030786874}
-          Rotation: {x: 4, y: 53, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.023321224, y: 0.14190027, z: 0.031423237}
-          Rotation: {x: 13, y: 233, z: 1}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: b4c54499bfa63404e83ec53945686245, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: 06632cf155821d249fe6b348dca4f5d2, type: 2}
-        Remove: []
-    - Count: 3
-      Mode: 1
-      ItemFill:
-        VisualPrefab: {fileID: 4872291968861290408, guid: 165fadd03675918042b41667cca4bf37, type: 3}
-        Magnets:
-        - Position: {x: 0.02707733, y: 0.14204435, z: -0.035578687}
-          Rotation: {x: 4, y: 53, z: -7}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: -0.04482921, y: 0.14190027, z: -0.0052163578}
-          Rotation: {x: 13, y: 173, z: 1}
-          Scale: {x: 1, y: 1, z: 1}
-        - Position: {x: 0.018542634, y: 0.14189883, z: 0.04163296}
-          Rotation: {x: 22, y: 293, z: 9}
-          Scale: {x: 1, y: 1, z: 1}
-      Appearance:
-        Meshes: []
-        Materials:
-        - Path: SM_Base_FriedFoodBox
-          Materials:
-          - {fileID: 2100000, guid: 8f3b4cdb2ddbf8349a902f156cafce5b, type: 2}
-        Visibility: []
-      Flags:
-        Mode: 1
-        Flags:
-        - {fileID: 11400000, guid: 06632cf155821d249fe6b348dca4f5d2, type: 2}
+        Mode: 0
+        Flags: []
         Remove: []
 --- !u!114 &7726128058076309200
 MonoBehaviour:

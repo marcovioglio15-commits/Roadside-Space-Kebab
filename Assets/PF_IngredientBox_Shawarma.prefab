@@ -127,7 +127,7 @@ MonoBehaviour:
       Mode: 0
       SolidHitOnly: 0
       CenterRadius: 0.25
-      Offset: {x: 0, y: 0.1, z: 0}
+      Offset: {x: 0, y: 3, z: 0}
       ObstacleMask:
         serializedVersion: 2
         m_Bits: 3895
@@ -224,7 +224,7 @@ MonoBehaviour:
       popIn: 1
       exitDuration: 0.16
     style:
-      content: Soda Box
+      content: Shawarma Box
       font: {fileID: 0}
       fontSize: 24
       fontStyle: 0
