@@ -536,7 +536,7 @@ MonoBehaviour:
         Meshes:
         - Path: SM_Finished_Pizza
           PrimaryMesh: 0
-          Mesh: {fileID: 2233014724806348769, guid: 9745f72932edfd0439b7800d452ecd10, type: 3}
+          Mesh: {fileID: -8545279653868250006, guid: 0860d2da746fdea4ab0400a34034cc0a, type: 3}
           UpdateCollider: 0
         Materials: []
         Visibility: []
