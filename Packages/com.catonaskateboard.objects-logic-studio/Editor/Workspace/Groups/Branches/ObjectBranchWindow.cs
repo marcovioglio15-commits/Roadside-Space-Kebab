@@ -49,6 +49,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             foreach (ObjectBranchWindow existing in Resources.FindObjectsOfTypeAll<ObjectBranchWindow>())
                 if (existing.target.PrefabGuid == selection.PrefabGuid && existing.target.ObjectPath == selection.ObjectPath && existing.interactionId == id)
                 {
+                    existing.SourcesChanged();
                     existing.Focus();
                     return;
                 }
@@ -80,10 +81,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Undo.undoRedoPerformed += RefreshChanges;
             StudioFieldMenu.Changed += FieldChanged;
             ObjectFlagSelector.SelectionChanged += FieldChanged;
-            foreach (ObjectBranchSession session in sessions)
-                if (session.Document != null)
-                    session.Refresh();
-            UpdatePending();
+            EditorApplication.projectChanged += SourcesChanged;
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                RefreshChanges();
+            else
+                SourcesChanged();
+        }
+
+        /// <summary>Refreshes clean views when the branch regains focus after an external edit.</summary>
+        private void OnFocus()
+        {
+            SourcesChanged();
         }
 
         /// <summary>Unhooks editor callbacks before a close or script reload.</summary>
@@ -92,6 +100,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Undo.undoRedoPerformed -= RefreshChanges;
             StudioFieldMenu.Changed -= FieldChanged;
             ObjectFlagSelector.SelectionChanged -= FieldChanged;
+            EditorApplication.projectChanged -= SourcesChanged;
             foreach (ObjectBranchSession session in sessions)
                 session.ReleaseView();
         }
@@ -177,6 +186,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             foreach (ObjectBranchSession session in sessions)
                 if (session.Document != null)
                     session.Refresh();
+            UpdatePending();
+            Repaint();
+        }
+
+        /// <summary>Rereads imported prefab settings while keeping pending branch edits.</summary>
+        private void SourcesChanged()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                return;
+            foreach (ObjectBranchSession session in sessions)
+                session.RefreshSource();
             UpdatePending();
             Repaint();
         }

@@ -58,11 +58,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bool held = owner.TryGetComponent(out ObjectGrab carried) && carried.IsHeld;
             SliceCarryGroup group = step.Consume && step.KeepOutputsHeld && held
                 ? SliceCarryGroup.Create(carried, step.Spawns.Length, step.ThrowAsShuriken) : null;
-            PlayerToolImpactForceSettings force = group == null && step.Spawns.Length > 0 && InteractionProjectileInput.Active
-                && InteractionProjectileInput.Allows(owner) ? InteractionProjectileInput.Tool?.Weapon?.SimulatedImpactForce : null;
+            bool weaponHit = InteractionProjectileInput.Active && InteractionProjectileInput.Allows(owner)
+                && InteractionProjectileInput.Tool is { IsWeapon: true };
+            bool burst = group == null && step.OutputLaunch == SliceOutputLaunch.DirectionalBurst;
+            Collider[] sourceShapes = burst && !step.Consume ? owner.GetComponentsInChildren<Collider>() : null;
+            PlayerToolImpactForceSettings force = group == null && !burst && step.Spawns.Length > 0 && weaponHit
+                ? InteractionProjectileInput.Tool.Weapon?.SimulatedImpactForce : null;
             bool shatter = force is { Enabled: true, SliceShattering: true } && (!held || !force.IgnoreCarriedObjects);
+            Vector3 incoming = weaponHit ? InteractionProjectileInput.Velocity : Vector3.zero;
+            Vector3 burstAxis = incoming.sqrMagnitude > 0.0001f ? incoming.normalized : owner.forward;
+            Quaternion burstFrame = burst ? Quaternion.FromToRotation(Vector3.forward, burstAxis) : Quaternion.identity;
             Vector3 shotBias = shatter ? Vector3.ProjectOnPlane(InteractionProjectileInput.Velocity, Vector3.up).normalized * 0.28f : Vector3.zero;
-            float phase = shatter ? Random.Range(0f, 360f) : 0f;
+            float phase = burst || shatter ? Random.Range(0f, 360f) : 0f;
             // A square-root speed multiplier scales flight range on level ground.
             float launchScale = shatter ? Mathf.Sqrt(force.SliceDistanceMultiplier) : 1f;
             // Send loose pieces in different directions only when shattering is enabled.
@@ -77,12 +84,25 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     SceneManager.MoveGameObjectToScene(created, owner.gameObject.scene);
                 Vector3 velocity = Vector3.zero;
                 Vector3 tumble = Vector3.zero;
+                if (burst)
+                {
+                    Quaternion spread = Quaternion.AngleAxis(step.Spawns.Length > 1 ? step.LaunchSpread : 0f, Vector3.up);
+                    Quaternion aroundAxis = Quaternion.AngleAxis(phase + 360f * index / step.Spawns.Length, Vector3.forward);
+                    velocity = burstFrame * aroundAxis * spread * Vector3.forward * step.LaunchSpeed;
+                }
                 if (shatter)
                 {
                     Vector3 heading = Quaternion.AngleAxis(phase + 360f * index / step.Spawns.Length, Vector3.up) * Vector3.forward;
                     force.SampleBurst((heading + shotBias).normalized, 1f, out velocity, out tumble);
                     velocity *= launchScale;
-                    ShotBurstCollisions.Add(created.TryGetComponent(out ObjectGrab piece) ? piece.Colliders : created.GetComponentsInChildren<Collider>());
+                }
+                if (shatter || burst)
+                {
+                    Collider[] shapes = created.TryGetComponent(out ObjectGrab piece) ? piece.Colliders : created.GetComponentsInChildren<Collider>();
+                    if (weaponHit)
+                        ShotBurstCollisions.Add(shapes);
+                    if (sourceShapes != null)
+                        ShotBurstCollisions.IgnoreBriefly(shapes, sourceShapes);
                 }
                 ObjectSpawnPhysics.Protect(created, velocity, tumble);
                 ObjectGravityGenerator.IncludeSpawn(created);

@@ -23,6 +23,8 @@ namespace CatOnASkateboard.MenuStudio
         [Header("Audio")]
         [Tooltip("Apply Master volume to Unity's AudioListener. Clear this for a separate audio backend such as FMOD.")]
         public bool UseUnityAudioListener = true;
+        [Tooltip("Radio prefab component that supplies the default station names to Audio settings.")]
+        public MonoBehaviour DefaultRadioSource;
         [Header("Video")]
         [Tooltip("Let the player switch between fullscreen and windowed mode.")]
         public bool Fullscreen = true;

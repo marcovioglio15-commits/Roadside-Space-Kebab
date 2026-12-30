@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdefb0b7ac16e545a3f53f641b7f0e5, type: 3}
+  m_Name: SO_Plasma_Reload_01_Lower_Arm
+  m_EditorClassIdentifier: CatOnASkateboard.TweeningStudio.Runtime::CatOnASkateboard.TweeningStudio.TweenPreset
+  schema: 1
+  Duration: 0.24
+  Loop: 0
+  Clock: 0
+  FramesPerSecond: 30
+  Tracks:
+  - Slot: Root
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.24
+      Value: {x: 0.015, y: -0.08, z: -0.055}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: Root
+    Channel: 1
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.24
+      Value: {x: 12, y: -6, z: -10}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: Root
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.24
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0

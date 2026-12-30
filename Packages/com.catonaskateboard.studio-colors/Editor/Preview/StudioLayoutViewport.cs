@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,9 +20,14 @@ namespace CatOnASkateboard.StudioColors.Editor
         private static readonly GUIContent navigationHint = new GUIContent("RMB + WASD/QE · Alt + drag · F",
             "Right drag looks and flies. Alt + left drag orbits. Middle drag pans. F frames the selection or layout.");
 
-        private readonly PreviewRenderUtility preview = new PreviewRenderUtility();
+        private readonly PreviewRenderUtility preview;
+        // Native picking normally belongs to Scene View. Save its distance so a preview cannot change its hover search.
+        private static readonly FieldInfo pickDistance = typeof(HandleUtility).GetField("s_NearestDistance", BindingFlags.Static | BindingFlags.NonPublic);
+        private static readonly FieldInfo pickControl = typeof(HandleUtility).GetField("s_NearestControl", BindingFlags.Static | BindingFlags.NonPublic);
         private Rect lastRect;
         private int handleControl;
+        private int nearestHandle;
+        private int releasedHandle;
 
         #endregion
 
@@ -32,16 +38,42 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <summary>Creates the common camera and lighting settings for placement previews.</summary>
         public StudioLayoutViewport()
         {
-            preview.cameraFieldOfView = 35f;
-            preview.camera.clearFlags = CameraClearFlags.Color;
-            preview.camera.backgroundColor = new Color(0.12f, 0.13f, 0.15f);
-            preview.ambientColor = Color.gray;
+            preview = CreateRenderer();
+        }
+
+        /// <summary>Creates a renderer with the shared Studio background and lighting.</summary>
+        /// <param name="background">Optional background supplied by a preview such as Dialogue.</param>
+        /// <returns>Renderer owned and released by the caller.</returns>
+        public static PreviewRenderUtility CreateRenderer(Color? background = null)
+        {
+            PreviewRenderUtility renderer = new PreviewRenderUtility();
+            renderer.cameraFieldOfView = 35f;
+            renderer.camera.clearFlags = CameraClearFlags.Color;
+            renderer.camera.backgroundColor = background ?? new Color(0.12f, 0.13f, 0.15f);
+            renderer.ambientColor = Color.gray;
+            return renderer;
         }
 
         /// <summary>Destroys the private preview scene and render target when the window closes.</summary>
         public void Dispose()
         {
+            ReleaseInput();
             preview.Cleanup();
+        }
+
+        /// <summary>Moves a visual object into this viewport's private scene.</summary>
+        /// <param name="instance">Temporary game object owned by the caller.</param>
+        public void AddPreviewObject(GameObject instance)
+        {
+            preview.AddSingleGO(instance);
+        }
+
+        /// <summary>Releases native handle capture when the preview loses focus.</summary>
+        public void ReleaseInput()
+        {
+            if (handleControl != 0)
+                releasedHandle = handleControl;
+            handleControl = nearestHandle = 0;
         }
 
         #endregion
@@ -79,6 +111,11 @@ namespace CatOnASkateboard.StudioColors.Editor
             return lastRect;
         }
 
+        /// <summary>Converts a point from the handle viewport to screen coordinates.</summary>
+        /// <param name="local">Point relative to the preview's top-left corner.</param>
+        /// <returns>Position in screen GUI points.</returns>
+        public Vector2 HandleToScreenPoint(Vector2 local) => GUIUtility.GUIToScreenPoint(lastRect.position + local);
+
         /// <summary>Sets the preview camera once for this event, then renders on repaint or handles input.</summary>
         /// <typeparam name="T">Layout context shared by mesh and handle drawing.</typeparam>
         /// <param name="rect">Viewport in window GUI points.</param>
@@ -88,55 +125,101 @@ namespace CatOnASkateboard.StudioColors.Editor
         /// <param name="context">Current layout settings.</param>
         /// <param name="meshes">Callback that submits cached preview meshes.</param>
         /// <param name="handles">Callback that draws or updates the current handles.</param>
+        /// <param name="orthographic">Whether the viewport uses an orthographic projection.</param>
         public void Draw<T>(Rect rect, Vector2 orbit, Vector3 pivot, float distance, T context,
-            Action<PreviewRenderUtility, T> meshes, Action<T> handles)
+            Action<PreviewRenderUtility, T> meshes, Action<T> handles, bool orthographic = false)
         {
             if (rect.width < 2f || rect.height < 2f)
                 return;
 
+            if (releasedHandle != 0 && GUIUtility.hotControl == releasedHandle)
+                GUIUtility.hotControl = 0;
+            releasedHandle = 0;
             Camera camera = preview.camera;
             Quaternion rotation = Quaternion.Euler(orbit.x, orbit.y, 0f);
             camera.transform.SetPositionAndRotation(pivot - rotation * Vector3.forward * distance, rotation);
+            camera.orthographic = orthographic;
+            if (orthographic)
+                camera.orthographicSize = distance * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
             camera.nearClipPlane = Mathf.Max(0.001f, distance * 0.001f);
             camera.farClipPlane = Mathf.Max(100f, distance * 20f);
             camera.aspect = rect.width / rect.height;
             Camera previous = Camera.current;
+            int previousNearest = pickControl?.GetValue(null) is int control ? control : HandleUtility.nearestControl;
+            object previousDistance = pickDistance?.GetValue(null);
             Matrix4x4 matrix = GUI.matrix;
-            GUI.BeginGroup(rect);
             try
             {
-                Rect local = new Rect(0f, 0f, rect.width, rect.height);
+                pickDistance?.SetValue(null, 5f);
+                HandleUtility.nearestControl = Event.current.type == EventType.Layout ? 0 : nearestHandle;
                 if (Event.current.type == EventType.Repaint)
-                    Render(local, context, meshes, handles);
-                else
                 {
-                    // Keep the handle IDs stable. Ignore outside clicks unless a handle already owns the drag.
-                    EventType type = Event.current.type;
-                    bool ignored = Event.current.isMouse && !local.Contains(Event.current.mousePosition)
-                        && (handleControl == 0 || GUIUtility.hotControl != handleControl);
-                    int previousControl = GUIUtility.hotControl;
-                    if (ignored)
-                        Event.current.type = EventType.Ignore;
+                    GUI.BeginGroup(rect);
                     try
                     {
-                        DrawHandles(camera, context, handles);
+                        Render(new Rect(0f, 0f, rect.width, rect.height), context, meshes, handles);
                     }
                     finally
                     {
-                        if (ignored)
-                            Event.current.type = type;
-                        if (GUIUtility.hotControl == 0)
-                            handleControl = 0;
-                        else if (!ignored && previousControl == 0)
-                            handleControl = GUIUtility.hotControl;
+                        GUI.EndGroup();
                     }
                 }
+                else
+                    HandleInput(rect, camera, context, handles);
             }
             finally
             {
                 Camera.SetupCurrent(previous);
+                HandleUtility.nearestControl = previousNearest;
+                if (previousDistance != null)
+                    pickDistance.SetValue(null, previousDistance);
                 GUI.matrix = matrix;
-                GUI.EndGroup();
+            }
+        }
+
+        /// <summary>Routes picking and drag events through the same camera projection as the preview.</summary>
+        /// <typeparam name="T">Current layout context.</typeparam>
+        /// <param name="rect">Viewport in window GUI points.</param>
+        /// <param name="camera">Camera showing the preview.</param>
+        /// <param name="context">Layout passed to the handles.</param>
+        /// <param name="handles">Handle drawing and input callback.</param>
+        private void HandleInput<T>(Rect rect, Camera camera, T context, Action<T> handles)
+        {
+            Event current = Event.current;
+            EventType type = current.type;
+            bool layout = type == EventType.Layout;
+            Vector2 mouse = current.mousePosition;
+            bool inside = rect.Contains(mouse);
+            bool ignored = current.isMouse && !inside
+                && (handleControl == 0 || GUIUtility.hotControl != handleControl);
+            int previousControl = GUIUtility.hotControl;
+            if (ignored)
+                current.type = EventType.Ignore;
+            // HandleUtility expects mouse points and camera pixels to share an origin. Feed it preview-local
+            // coordinates outside a clip group so its ray conversion cannot reintroduce the viewport offset.
+            float pixels = EditorGUIUtility.pixelsPerPoint;
+            RenderTexture target = camera.targetTexture;
+            Rect previousRect = camera.pixelRect;
+            camera.targetTexture = null;
+            camera.pixelRect = new Rect(0f, 0f, rect.width * pixels, rect.height * pixels);
+            current.mousePosition = mouse - rect.position;
+            try
+            {
+                DrawHandles(camera, context, handles);
+                if (layout)
+                    nearestHandle = inside ? HandleUtility.nearestControl : 0;
+            }
+            finally
+            {
+                camera.targetTexture = target;
+                camera.pixelRect = previousRect;
+                current.mousePosition = mouse;
+                if (ignored)
+                    current.type = type;
+                if (GUIUtility.hotControl == 0)
+                    handleControl = 0;
+                else if (!ignored && previousControl == 0)
+                    handleControl = GUIUtility.hotControl;
             }
         }
 

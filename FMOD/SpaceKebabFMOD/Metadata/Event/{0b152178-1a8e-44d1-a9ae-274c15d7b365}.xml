@@ -5,7 +5,7 @@
 			<value>amb_generator</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{2b37a496-c7ab-4bd8-afc8-b80e8019ac94}</destination>
@@ -168,6 +168,7 @@
 	<object class="MixerBusEffectChain" id="{d6c4fe0c-c5e2-4bbd-9307-cc55e65e0ef3}">
 		<relationship name="effects">
 			<destination>{13f0975e-fdc0-437b-8d4b-0b392b8e106c}</destination>
+			<destination>{b1a6b2a4-917b-4a22-9198-22523c31ddbc}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{f905d360-3747-43d6-a905-d04c44d759e0}" />
@@ -213,6 +214,11 @@
 		</relationship>
 	</object>
 	<object class="MixerBusFader" id="{13f0975e-fdc0-437b-8d4b-0b392b8e106c}" />
+	<object class="SpatialiserEffect" id="{b1a6b2a4-917b-4a22-9198-22523c31ddbc}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
 	<object class="AutomationPoint" id="{c6335d48-2a62-4d35-95b7-cc97e16803a7}">
 		<property name="position">
 			<value>0</value>

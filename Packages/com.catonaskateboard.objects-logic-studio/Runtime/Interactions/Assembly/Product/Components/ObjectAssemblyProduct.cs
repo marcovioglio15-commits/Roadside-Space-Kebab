@@ -25,6 +25,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private readonly Dictionary<ObjectFlag, int> counts = new Dictionary<ObjectFlag, int>();
         private readonly List<ObjectAssemblyPart> parts = new List<ObjectAssemblyPart>();
         private readonly AssemblyIngredientSelection selection = new AssemblyIngredientSelection();
+        private readonly AssemblyCompletedLook completedLook = new AssemblyCompletedLook();
+        private static readonly ItemAppearanceSettings unchangedAppearance = new ItemAppearanceSettings();
         private bool recipeValidated;
         private ObjectInteraction[] features;
         private bool[] occupied;
@@ -38,8 +40,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         private bool pendingStart;
         private bool pendingCompletion;
         private string lastWarning;
-        private ItemAppearanceChanges completedAppearance;
-        private bool completedAppearanceApplied;
+        private int placedIngredients;
         /// <summary>Handles the empty-hand command that finishes a ready recipe.</summary>
         internal AssemblyPickup Pickup { get; private set; }
 
@@ -156,7 +157,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (initialized)
                 return;
             features = GetComponentsInChildren<ObjectInteraction>(true);
-            if (!TryValidate(out string warning) || !ItemAppearanceChanges.TryPrepare(Item, settings.CompletedAppearance, out completedAppearance, out warning))
+            if (!TryValidate(out string warning) || !completedLook.Bind(Item, settings, out warning))
             {
                 foreach (ObjectInteraction feature in features)
                     if (feature != this && feature is not ObjectInteractionUnlock)
@@ -186,10 +187,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (ObjectAssemblyPart part in parts)
                 if (part != null)
                     part.SetGeometryHidden(false);
-            if (completedAppearanceApplied)
-                completedAppearance?.Restore();
-            completedAppearance = null;
-            completedAppearanceApplied = false;
+            completedLook.Restore();
             IsFinalized = false;
             if (Pickup != null)
                 Pickup.Confirmed = false;
@@ -197,6 +195,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             recipeValidated = false;
             counts.Clear();
             IngredientUnits = 0;
+            placedIngredients = 0;
             parts.Clear();
             Table = null;
             SourcePrefab = null;
@@ -241,7 +240,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             magnet = -1;
             flag = null;
             return CanReceive(grab, requireHeld) && selection.TrySelect(settings, counts, initialized ? occupied : null,
-                parts.Count + 1, grab, out magnet, out flag);
+                placedIngredients + 1, grab, out magnet, out flag);
         }
 
         /// <summary>Checks that the product and ingredient are free for transfer before looking for a magnet.</summary>
@@ -271,30 +270,43 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="complete">Receives whether the proposal finishes this recipe.</param>
         /// <param name="previous">Unfinished product whose available ingredients participate in this proposal.</param>
         /// <param name="enforceOrder">Disable only to keep competing recipes pending until their earlier ingredients arrive.</param>
+        /// <param name="contact">New Accidental ingredient that already touched a participant, if any.</param>
+        /// <param name="captured">Previously captured ingredients being restored during a revision.</param>
         /// <returns>True when all objects fit compatible magnets without overlapping ownership.</returns>
         internal bool CanAcceptSequence(IReadOnlyList<ObjectGrab> ingredients, out bool complete, ObjectAssemblyProduct previous = null,
-            bool enforceOrder = true)
+            bool enforceOrder = true, ObjectGrab contact = null, ISet<ObjectGrab> captured = null)
         {
             complete = false;
-            if (ingredients.Count == 0 || !CanConsider(ingredients[0], previous))
+            if (ingredients.Count == 0 || contact != null && ingredients[0] == contact)
                 return false;
             selection.Begin(settings);
+            int insertion = 1;
             for (int index = 0; index < ingredients.Count; index++)
             {
                 ObjectGrab ingredient = ingredients[index];
-                if (!CanConsider(ingredient, previous))
+                bool accidental = ingredient == contact || captured?.Contains(ingredient) == true
+                    || previous != null && previous.OwnsAccidental(ingredient);
+                if (accidental ? !CanReceive(ingredient, false, previous) : !CanConsider(ingredient, previous))
                     return false;
                 // A parent and its attached child cannot count as two separate ingredients.
                 for (int earlier = 0; earlier < index; earlier++)
                     if (ingredient.transform.IsChildOf(ingredients[earlier].transform)
                         || ingredients[earlier].transform.IsChildOf(ingredient.transform))
                         return false;
-                if (!selection.Append(settings, ingredient, index + 1, out _, out _, enforceOrder))
+                if (!selection.Append(settings, ingredient, insertion, out _, out _, enforceOrder, accidental))
                     return false;
+                if (!accidental)
+                    insertion++;
             }
-            complete = selection.Completes(settings);
+            complete = insertion > 1 && selection.Completes(settings);
             return true;
         }
+
+        /// <summary>Checks whether the ingredient must keep its contact pose during a recipe revision.</summary>
+        /// <param name="ingredient">Part offered by the previous recipe.</param>
+        /// <returns>True for an Accidental ingredient attached to this product.</returns>
+        internal bool OwnsAccidental(ObjectGrab ingredient) => ingredient != null
+            && ingredient.TryGetComponent(out ObjectAssemblyPart part) && part.Product == this && part.IsAccidental;
 
         /// <summary>Validates the fixed recipe once before runtime contact polling begins.</summary>
         /// <returns>True when the current session has a usable recipe and product root.</returns>
@@ -348,13 +360,36 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return true;
         }
 
+        /// <summary>Captures an eligible piece in its contact pose while the product is still on the table.</summary>
+        /// <param name="grab">Ingredient proven to touch one of the visible participants.</param>
+        /// <param name="placement">Exact pose on the supporting ingredient.</param>
+        /// <returns>True when the ingredient became part of the recipe.</returns>
+        internal bool Capture(ObjectGrab grab, AssemblyContactPlacement placement)
+        {
+            if (IsFinalized || parts.Count == 0 || !CanReceive(grab, false)
+                || !AssemblyIngredientSelection.TrySelectAccidental(settings, counts, grab, out int magnet, out ObjectFlag flag)
+                || !AssemblyIngredientDock.TryPrepareAppearance(grab, AppearanceFor(magnet), out ItemAppearanceChanges appearance))
+                return false;
+            AttachIngredient(grab, magnet, flag, appearance, placement);
+            return true;
+        }
+
+        /// <summary>Returns the placement or appearance-only magnet's temporary look.</summary>
+        /// <param name="magnet">Selected magnet, or minus one when the ingredient keeps its look.</param>
+        /// <returns>Settings used to prepare a reversible appearance change.</returns>
+        private ItemAppearanceSettings AppearanceFor(int magnet) => magnet >= 0 ? settings.Magnets[magnet].Appearance : unchangedAppearance;
+
         /// <summary>Attaches the chosen sequence while the new product is inactive.</summary>
         /// <param name="ingredients">Ordered ingredients that distinguish this recipe from its alternatives.</param>
+        /// <param name="contact">New Accidental ingredient that already touched a participant, if any.</param>
+        /// <param name="captured">Previously captured ingredients being transferred or restored.</param>
+        /// <param name="placement">Pose for the new accidental ingredient after all bindings pass validation.</param>
         /// <returns>True if every ingredient was prepared and attached.</returns>
-        internal bool AcceptSequence(IReadOnlyList<ObjectGrab> ingredients)
+        internal bool AcceptSequence(IReadOnlyList<ObjectGrab> ingredients, ObjectGrab contact = null,
+            ISet<ObjectGrab> captured = null, AssemblyContactPlacement placement = default)
         {
             // Prepare each insertion first so a failed binding leaves all the ingredients free.
-            if (gameObject.activeInHierarchy || !CanAcceptSequence(ingredients, out _))
+            if (gameObject.activeInHierarchy || !CanAcceptSequence(ingredients, out _, contact: contact, captured: captured))
                 return false;
             Initialize();
             if (!initialized)
@@ -362,17 +397,23 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             (int Magnet, ObjectFlag Flag, ItemAppearanceChanges Appearance)[] prepared
                 = new (int, ObjectFlag, ItemAppearanceChanges)[ingredients.Count];
             selection.Begin(settings);
+            int insertion = 1;
             for (int index = 0; index < ingredients.Count; index++)
             {
-                if (!selection.Append(settings, ingredients[index], index + 1, out int magnet, out ObjectFlag flag)
-                    || !AssemblyIngredientDock.TryPrepareAppearance(ingredients[index], settings.Magnets[magnet].Appearance,
+                ObjectGrab ingredient = ingredients[index];
+                bool accidental = ingredient == contact || captured?.Contains(ingredient) == true;
+                if (!selection.Append(settings, ingredient, insertion, out int magnet, out ObjectFlag flag, accidental: accidental)
+                    || !AssemblyIngredientDock.TryPrepareAppearance(ingredient, AppearanceFor(magnet),
                         out ItemAppearanceChanges appearance))
                     return false;
                 prepared[index] = (magnet, flag, appearance);
+                if (!accidental)
+                    insertion++;
             }
             // Attach the sequence before activation so listeners see the entire composition.
             for (int index = 0; index < ingredients.Count; index++)
-                AttachIngredient(ingredients[index], prepared[index].Magnet, prepared[index].Flag, prepared[index].Appearance);
+                AttachIngredient(ingredients[index], prepared[index].Magnet, prepared[index].Flag, prepared[index].Appearance,
+                    ingredients[index] == contact ? placement : default);
             return true;
         }
 
@@ -381,19 +422,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="magnet">Reserved recipe slot.</param>
         /// <param name="flag">Single recipe category counted for this insertion.</param>
         /// <param name="appearance">Mesh and material changes prepared for this ingredient.</param>
-        private void AttachIngredient(ObjectGrab grab, int magnet, ObjectFlag flag, ItemAppearanceChanges appearance)
+        /// <param name="placement">Pose for an accidental ingredient relative to its support.</param>
+        private void AttachIngredient(ObjectGrab grab, int magnet, ObjectFlag flag, ItemAppearanceChanges appearance, AssemblyContactPlacement placement = default)
         {
             bool first = parts.Count == 0;
             ObjectAssemblyPart part = grab.GetComponent<ObjectAssemblyPart>();
             if (part == null)
                 part = grab.gameObject.AddComponent<ObjectAssemblyPart>();
-            part.Attach(this, grab, magnet, appearance, flag);
+            part.Attach(this, grab, magnet, appearance, flag, placement);
             parts.Add(part);
             IngredientRevision++;
             foreach (ObjectInteraction feature in features)
                 if (feature is ObjectOutline outline)
                     outline.AddPart(part);
-            occupied[magnet] = true;
+            if (!part.IsAccidental)
+            {
+                occupied[magnet] = true;
+                placedIngredients++;
+            }
             counts.TryGetValue(part.IngredientFlag, out int count);
             counts[part.IngredientFlag] = count + part.Units;
             IngredientUnits += part.Units;
@@ -430,7 +476,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (destroying || !parts.Remove(part))
                 return;
             IngredientRevision++;
-            occupied[part.MagnetIndex] = false;
+            if (!part.IsAccidental)
+            {
+                occupied[part.MagnetIndex] = false;
+                placedIngredients--;
+            }
             counts[part.IngredientFlag] -= part.Units;
             IngredientUnits -= part.Units;
             foreach (ObjectInteraction feature in features)
@@ -517,7 +567,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             if (features == null)
                 return;
-            RecipeReady = AssemblyIngredientSelection.Completes(settings, counts, occupied, parts.Count > 0);
+            RecipeReady = AssemblyIngredientSelection.Completes(settings, counts, occupied, placedIngredients > 0);
             if (!RecipeReady)
             {
                 Pickup.Confirmed = false;
@@ -527,14 +577,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bool finalized = RecipeReady && Pickup.Confirmed;
             pendingCompletion |= finalized && !IsFinalized;
             IsFinalized = finalized;
-            if (completedAppearanceApplied != IsFinalized)
-            {
-                if (IsFinalized)
-                    completedAppearance.Commit();
-                else
-                    completedAppearance.Restore();
-                completedAppearanceApplied = IsFinalized;
-            }
+            bool hideIngredients = completedLook.Refresh(this);
             // Before readiness, offer the newest optional ingredient first. Otherwise offer the newest part.
             RetrievalPart = null;
             foreach (ObjectAssemblyPart part in parts)
@@ -542,7 +585,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (!RecipeReady && (RetrievalPart == null || part.IsOptional || !RetrievalPart.IsOptional))
                     RetrievalPart = part;
                 part.SetCompletedAppearance(IsFinalized);
-                part.SetGeometryHidden(IsFinalized && settings.ReplacesIngredients);
+                part.SetGeometryHidden(hideIngredients);
                 part.SetPhysicsSuppressed(IsFinalized);
             }
             foreach (ObjectInteraction feature in features)
@@ -598,6 +641,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     destination.Add(part.Grab);
         }
 
+        /// <summary>Collects contact meshes for the station while the product is still being assembled.</summary>
+        /// <param name="destination">List receiving the visible ingredient surface groups.</param>
+        internal void CollectContactSurfaces(List<AssemblyContactSurface> destination)
+        {
+            if (!IsFinalized)
+                foreach (ObjectAssemblyPart part in parts)
+                    if (part != null && part.isActiveAndEnabled && part.ContactSurface != null)
+                        destination.Add(part.ContactSurface);
+        }
+
         /// <summary>Detaches all ingredients and keeps the empty product available in case a revision fails.</summary>
         internal void ReleaseIngredientsForRevision()
         {
@@ -614,10 +667,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Puts the original ingredients back when a recipe revision fails and resumes the previous product.</summary>
         /// <param name="ingredients">Original ordered ingredient roots, excluding the newly offered object.</param>
+        /// <param name="captured">Original ingredients that must keep their contact poses.</param>
         /// <returns>True when the previous recipe regained every ingredient and became active again.</returns>
-        internal bool RestoreIngredientsAfterRevision(IReadOnlyList<ObjectGrab> ingredients)
+        internal bool RestoreIngredientsAfterRevision(IReadOnlyList<ObjectGrab> ingredients, ISet<ObjectGrab> captured)
         {
-            if (!AcceptSequence(ingredients))
+            if (!AcceptSequence(ingredients, captured: captured))
                 return false;
             // The restored composition already sent its events before the failed revision.
             pendingStart = pendingCompletion = false;

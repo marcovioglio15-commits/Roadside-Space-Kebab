@@ -66,6 +66,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: c3112eb15c4ab9144b82dd9e42869a9b, type: 2}
         Interpolation: 2
         Keyframes:
         - Pose:
@@ -92,6 +93,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: a4ef3bd676c6e6e4f800810b74469e15, type: 2}
         Interpolation: 2
         Keyframes:
         - Pose:
@@ -169,6 +171,7 @@ MonoBehaviour:
       WalkIn:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: c3112eb15c4ab9144b82dd9e42869a9b, type: 2}
         Interpolation: 2
         Keyframes:
         - Pose:
@@ -195,6 +198,7 @@ MonoBehaviour:
       WalkOut:
         Enabled: 1
         Space: 1
+        Tween: {fileID: 11400000, guid: a4ef3bd676c6e6e4f800810b74469e15, type: 2}
         Interpolation: 2
         Keyframes:
         - Pose:
@@ -228,6 +232,7 @@ MonoBehaviour:
             Animation:
               Enabled: 1
               Space: 0
+              Tween: {fileID: 11400000, guid: 4022f7d57ef5cf04dba95ed5aa2ea6ba, type: 2}
               Interpolation: 1
               Keyframes:
               - Pose:
@@ -298,6 +303,7 @@ MonoBehaviour:
             Animation:
               Enabled: 1
               Space: 0
+              Tween: {fileID: 11400000, guid: fc2ad5e50a1ba354398f6f837e6288b8, type: 2}
               Interpolation: 0
               Keyframes:
               - Pose:
@@ -347,6 +353,7 @@ MonoBehaviour:
             Animation:
               Enabled: 1
               Space: 0
+              Tween: {fileID: 11400000, guid: 4ca2da9490468ba479969e785208f486, type: 2}
               Interpolation: 0
               Keyframes:
               - Pose:
@@ -396,6 +403,7 @@ MonoBehaviour:
             Animation:
               Enabled: 1
               Space: 0
+              Tween: {fileID: 11400000, guid: 8838ea0064a1a4a44958be04d11bfc9d, type: 2}
               Interpolation: 1
               Keyframes:
               - Pose:

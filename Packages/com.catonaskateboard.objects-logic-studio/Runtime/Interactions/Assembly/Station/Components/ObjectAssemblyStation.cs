@@ -80,7 +80,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             contact?.Reset();
             Pending.Release();
             contactReady = false;
-            if (settings?.Trigger != AssemblyStationTrigger.InputAction)
+            if (settings != null)
             {
                 contactReady = TryValidate(out string warning);
                 if (!contactReady && lastWarning != warning)
@@ -114,7 +114,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Runs the contact check at physics intervals for a contact-driven table.</summary>
         private void FixedUpdate()
         {
-            if (contactReady && settings?.Trigger is AssemblyStationTrigger.IngredientContact or AssemblyStationTrigger.ImmediateContact)
+            if (contactReady)
                 contact.Tick(this, Time.time);
         }
 
@@ -242,8 +242,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Checks whether the proposed ingredients let this recipe start now.</summary>
         /// <param name="ingredients">Starting ingredients in insertion order.</param>
         /// <param name="requireHeld">True if the player offered the last ingredient with a button.</param>
+        /// <param name="contactIngredient">New Accidental ingredient that already touched a participant, if any.</param>
         /// <returns>True if the sequence fits and this recipe wins the table.</returns>
-        internal bool CanStart(IReadOnlyList<ObjectGrab> ingredients, bool requireHeld = false)
+        internal bool CanStart(IReadOnlyList<ObjectGrab> ingredients, bool requireHeld = false, ObjectGrab contactIngredient = null)
         {
             // A product that asks to wait for another piece can be placed alone by a button.
             if (ingredients.Count == 0 || !CanPlan || !AssemblyInteractionRegistry.IncludesPending(this, ingredients)
@@ -252,8 +253,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             foreach (ObjectGrab ingredient in ingredients)
                 if (!requireHeld && !AssemblyIngredientDock.Allows(this, ingredient))
                     return false;
-            return Template.CanAcceptSequence(ingredients, out bool complete)
-                && !AssemblyInteractionRegistry.IsAmbiguous(this, ingredients, complete);
+            return Template.CanAcceptSequence(ingredients, out bool complete, contact: contactIngredient)
+                && !AssemblyInteractionRegistry.IsAmbiguous(this, ingredients, complete, contactIngredient);
         }
 
         /// <summary>Inserts the offered object, returns it to the table or places it on a waiting magnet.</summary>
@@ -317,12 +318,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             return CanStart(ingredients) && Commit(null, false, ingredients);
         }
 
+        /// <summary>Commits an Accidental ingredient found against the visible parts of this recipe.</summary>
+        /// <param name="ingredient">Loose item in physical contact.</param>
+        /// <param name="pending">Waiting participants in the order they were placed, followed by the new ingredient.</param>
+        /// <param name="placement">Exact pose on the supporting ingredient.</param>
+        /// <returns>True when the contact added an ingredient to the recipe.</returns>
+        internal bool Capture(ObjectGrab ingredient, IReadOnlyList<ObjectGrab> pending, AssemblyContactPlacement placement)
+        {
+            if (ingredient.Dock != null || !AssemblyIngredientDock.Allows(this, ingredient)
+                || !Available(InteractionChannels.Assembly) || Item.IsReserved)
+                return false;
+            if (CurrentProduct == null)
+                return CanStart(pending, contactIngredient: ingredient) && Commit(ingredient, false, pending, placement);
+            ObjectAssemblyProduct product = CurrentProduct;
+            if (!product.Capture(ingredient, placement))
+                return false;
+            if (CurrentProduct == product)
+                Signal(InteractionMoment.Started);
+            return true;
+        }
+
         /// <summary>Applies an insertion and enables a new product once it owns the starting pieces.</summary>
         /// <param name="ingredient">Piece for the current product, or null when starting a sequence.</param>
         /// <param name="requireHeld">True if the single ingredient must still be in hand.</param>
         /// <param name="sequence">Starting ingredients, or null when adding to an existing product.</param>
+        /// <param name="placement">Contact pose to apply to the accidental ingredient after validation.</param>
         /// <returns>True if the product accepted the insertion.</returns>
-        private bool Commit(ObjectGrab ingredient, bool requireHeld, IReadOnlyList<ObjectGrab> sequence)
+        private bool Commit(ObjectGrab ingredient, bool requireHeld, IReadOnlyList<ObjectGrab> sequence, AssemblyContactPlacement placement = default)
         {
             // Keep a new instance inactive until it can accept every starting piece.
             bool spawned = current == null;
@@ -330,7 +352,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 current = PrepareProduct();
             // Keep a local reference because activation listeners can remove the product from the table.
             ObjectAssemblyProduct product = current;
-            if (!(sequence != null ? product.AcceptSequence(sequence) : product.Accept(ingredient, requireHeld)))
+            if (!(sequence != null ? product.AcceptSequence(sequence, ingredient, placement: placement) : product.Accept(ingredient, requireHeld)))
             {
                 if (spawned)
                 {

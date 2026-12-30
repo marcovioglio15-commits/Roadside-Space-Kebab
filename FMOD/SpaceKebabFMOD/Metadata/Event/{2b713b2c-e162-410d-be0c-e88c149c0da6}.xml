@@ -5,10 +5,10 @@
 			<value>sfx_newcostumer</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
-			<destination>{42f686ac-3834-4e89-8e5a-6897bc0e9bd1}</destination>
+			<destination>{807a3375-aba1-4037-ab2a-aa58c7cb3e88}</destination>
 		</relationship>
 		<relationship name="mixer">
 			<destination>{cbe3f4fa-d2fa-43e8-a43c-97999714e96b}</destination>
@@ -96,6 +96,7 @@
 	<object class="MixerBusEffectChain" id="{55a68bff-fc1b-437c-a673-2f9c67a88584}">
 		<relationship name="effects">
 			<destination>{91d194dc-8fb6-4e1c-9412-2105ed193afe}</destination>
+			<destination>{c71c27ea-542f-49c6-acf0-3cd863a8b1cb}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{9531218f-2449-4f24-95b6-115e52e85709}" />
@@ -106,6 +107,11 @@
 	</object>
 	<object class="MixerBusFader" id="{4cc4d071-4c32-4f4e-8bc6-5cebf3ab520f}" />
 	<object class="MixerBusFader" id="{91d194dc-8fb6-4e1c-9412-2105ed193afe}" />
+	<object class="SpatialiserEffect" id="{c71c27ea-542f-49c6-acf0-3cd863a8b1cb}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
 	<object class="SingleSound" id="{2aff59fc-6c05-463a-81b3-2ae989981a9f}">
 		<relationship name="audioFile">
 			<destination>{3124aff2-382f-466b-9d5a-433ec19b6248}</destination>

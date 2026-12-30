@@ -1,0 +1,524 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdefb0b7ac16e545a3f53f641b7f0e5, type: 3}
+  m_Name: SO_Shotgun_Reload
+  m_EditorClassIdentifier: CatOnASkateboard.TweeningStudio.Runtime::CatOnASkateboard.TweeningStudio.TweenPreset
+  schema: 1
+  Duration: 1.38
+  Loop: 0
+  Clock: 0
+  FramesPerSecond: 30
+  Tracks:
+  - Slot: Root
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.28
+      Value: {x: -0.071, y: 0.1, z: 0.031}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.66
+      Value: {x: -0.078, y: 0.108, z: 0.035}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.99
+      Value: {x: -0.07, y: 0.095, z: 0.025}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.17
+      Value: {x: -0.039, y: 0.049, z: -0.01}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.23
+      Value: {x: -0.022, y: 0.023, z: -0.015}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.38
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: Root
+    Channel: 1
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.28
+      Value: {x: -4.5, y: -3.5, z: -10.5}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.66
+      Value: {x: -5.3, y: -3, z: -8.5}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.99
+      Value: {x: -4.3, y: -3, z: -9}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.17
+      Value: {x: 2.7, y: -1.8, z: -4}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.23
+      Value: {x: 3.2, y: -0.5, z: -2.4}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.38
+      Value: {x: 0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: Root
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 1
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.28
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.66
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.99
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.17
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.23
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.38
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels'
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.055
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.28
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.99
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.17
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.21
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.28
+      Value: {x: 0, y: 0.106, z: 0.493}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels'
+    Channel: 1
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 1
+    Keys:
+    - Time: 0
+      Value: {x: -88.17587, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.055
+      Value: {x: -88.17587, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.28
+      Value: {x: 0, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.99
+      Value: {x: 0, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.17
+      Value: {x: -88.17587, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.21
+      Value: {x: -88.975876, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.28
+      Value: {x: -88.17587, y: 0.00091184245, z: -90.00079}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels'
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.055
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.28
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.99
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.17
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.21
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 1.28
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels/SM_ShotgunSlug'
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: -0.6531631, y: 1.1898929, z: 0.0174823}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.3
+      Value: {x: -0.6531631, y: 1.1898929, z: 0.0174823}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.42000002
+      Value: {x: -0.42315096, y: 0.30989712, z: -0.047531705}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.5
+      Value: {x: -0.318146, y: -0.050102174, z: 0.0004625658}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.63
+      Value: {x: -0.13314602, y: -0.05009965, z: 0.002462566}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels/SM_ShotgunSlug'
+    Channel: 1
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 12, y: 14, z: 24}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.3
+      Value: {x: 12, y: 14, z: 24}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.42000002
+      Value: {x: 8, y: 5, z: 15}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.5
+      Value: {x: -0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.63
+      Value: {x: -0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels/SM_ShotgunSlug'
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.3
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.42000002
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.5
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.63
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels/SM_ShotgunSlug (1)'
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: -0.65316284, y: 1.2881929, z: 0.017482359}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.48
+      Value: {x: -0.65316284, y: 1.2881929, z: 0.017482359}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.624
+      Value: {x: -0.42315072, y: 0.4081971, z: -0.047531646}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.72
+      Value: {x: -0.31814575, y: 0.048197825, z: 0.0004626254}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.9
+      Value: {x: -0.13314576, y: 0.04820035, z: 0.0024626255}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels/SM_ShotgunSlug (1)'
+    Channel: 1
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 12, y: 14, z: 24}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.48
+      Value: {x: 12, y: 14, z: 24}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.624
+      Value: {x: 8, y: 5, z: 15}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.72
+      Value: {x: -0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.9
+      Value: {x: -0, y: 0, z: 0}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0
+  - Slot: '@Hierarchy/PF_ShotgunBlockout/SM_ShotgunBarrels/SM_ShotgunSlug (1)'
+    Channel: 2
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys:
+    - Time: 0
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.48
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.624
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.72
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    - Time: 0.9
+      Value: {x: 1, y: 1, z: 1}
+      Interpolation: 2
+      InTangent: {x: 0, y: 0, z: 0}
+      OutTangent: {x: 0, y: 0, z: 0}
+    Spline:
+      Points: []
+      Timing: []
+      Start: 0
+    PoseOnly: 0

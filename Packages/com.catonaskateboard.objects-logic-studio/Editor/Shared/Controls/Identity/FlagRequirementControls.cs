@@ -15,11 +15,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Draws flag requirements and the quantity needed for each.</summary>
         /// <param name="requirements">Rows with a flag list and unit count.</param>
         /// <param name="addLabel">Label for adding a requirement.</param>
-        /// <param name="optional">True if a recipe ingredient can be marked optional.</param>
+        /// <param name="showKind">True to show the recipe ingredient's kind.</param>
         /// <param name="drawFlag">Custom flag picker. Null uses the Studio Identity picker.</param>
-        internal static void Draw(SerializedProperty requirements, string addLabel, bool optional, Action<SerializedProperty> drawFlag = null)
+        internal static void Draw(SerializedProperty requirements, string addLabel, bool showKind, Action<SerializedProperty> drawFlag = null)
         {
-            DrawRows(requirements, addLabel, "Flags", optional, drawFlag ?? ExtendedInteractionControls.Flag);
+            DrawRows(requirements, addLabel, "Flags", showKind, drawFlag ?? ExtendedInteractionControls.Flag);
         }
 
         /// <summary>Draws named group requirements and the quantity needed for each.</summary>
@@ -34,9 +34,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <param name="requirements">Serialized requirement rows.</param>
         /// <param name="addLabel">Caption for adding another row.</param>
         /// <param name="identityField">Name of the flag list or group field in each row.</param>
-        /// <param name="optional">True to show the Optional checkbox.</param>
+        /// <param name="showKind">True to show the Required, Optional and Accidental choices.</param>
         /// <param name="drawIdentity">Picker for a flag list or a group name.</param>
-        private static void DrawRows(SerializedProperty requirements, string addLabel, string identityField, bool optional,
+        private static void DrawRows(SerializedProperty requirements, string addLabel, string identityField, bool showKind,
             Action<SerializedProperty> drawIdentity)
         {
             for (int index = 0; index < requirements.arraySize; index++)
@@ -55,8 +55,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     }
                     SerializedProperty count = requirement.FindPropertyRelative("Count");
                     ObjectNumericFields.Draw(count, new GUIContent("Quantity", count.tooltip));
-                    if (optional)
-                        HoverControls.Field(requirement, "Optional");
+                    if (showKind)
+                        HoverControls.Field(requirement, nameof(AssemblyIngredient.Kind));
                     if (count.intValue <= 0)
                         EditorGUILayout.LabelField("Quantity must be a positive whole number.", EditorStyles.miniLabel);
                 }
@@ -72,8 +72,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 else
                     identity.stringValue = string.Empty;
                 added.FindPropertyRelative("Count").intValue = 1;
-                if (optional)
-                    added.FindPropertyRelative("Optional").boolValue = false;
+                if (showKind)
+                    added.FindPropertyRelative(nameof(AssemblyIngredient.Kind)).enumValueIndex = (int)AssemblyIngredientKind.Required;
             }
         }
 

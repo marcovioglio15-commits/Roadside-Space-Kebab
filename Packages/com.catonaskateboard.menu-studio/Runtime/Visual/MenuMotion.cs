@@ -17,6 +17,7 @@ namespace CatOnASkateboard.MenuStudio
         private Vector3 fromScale;
         private Quaternion fromRotation;
         private float elapsed;
+        private readonly MenuTweenRun tween = new MenuTweenRun();
         #endregion
 
         #region Methods
@@ -26,6 +27,8 @@ namespace CatOnASkateboard.MenuStudio
         public void Initialize(RectTransform motionTarget)
         {
             target = motionTarget;
+            if (target == null)
+                return;
             baselinePosition = target.localPosition;
             baselineScale = target.localScale;
             baselineRotation = target.localRotation;
@@ -48,6 +51,8 @@ namespace CatOnASkateboard.MenuStudio
             fromPosition = target.localPosition;
             fromScale = target.localScale;
             fromRotation = target.localRotation;
+            tween.Begin(target, style.Motion is MenuMotionMode.Transform or MenuMotionMode.TransformAndClips ? state.Tween : null,
+                baselinePosition, baselineRotation, baselineScale);
             if (instant || style.Motion == MenuMotionMode.None)
             {
                 Apply(1f, 0f);
@@ -76,8 +81,9 @@ namespace CatOnASkateboard.MenuStudio
                 }
                 return;
             }
-            float progress = style.TransitionSeconds > 0f ? Mathf.Clamp01(elapsed / style.TransitionSeconds) : 1f;
-            Apply(progress * progress * (3f - 2f * progress), elapsed);
+            float duration = tween.Active ? tween.Duration : style.TransitionSeconds;
+            float progress = duration > 0f ? Mathf.Clamp01(elapsed / duration) : 1f;
+            Apply(tween.Active ? progress : progress * progress * (3f - 2f * progress), elapsed);
             if (progress >= 1f && (state.Clip == null || elapsed >= state.Clip.length))
                 enabled = false;
         }
@@ -87,12 +93,18 @@ namespace CatOnASkateboard.MenuStudio
         /// <param name="seconds">Elapsed clip time.</param>
         private void Apply(float weight, float seconds)
         {
+            tween.RemoveOffset();
             // In combined mode, apply the explicit pose last so it wins on the motion target.
             if ((style.Motion == MenuMotionMode.Clips || style.Motion == MenuMotionMode.TransformAndClips) && state.Clip != null)
                 state.Clip.SampleAnimation(target.gameObject, Mathf.Min(seconds, state.Clip.length));
             if (style.Motion != MenuMotionMode.Transform && style.Motion != MenuMotionMode.TransformAndClips)
                 return;
             bool pulse = phase == MenuVisualPhase.Hover && style.HoverPulse;
+            if (tween.Active)
+            {
+                tween.Sample(weight, pulse);
+                return;
+            }
             target.localPosition = Vector3.LerpUnclamped(pulse ? baselinePosition : fromPosition, baselinePosition + state.Offset, weight);
             target.localScale = Vector3.LerpUnclamped(pulse ? baselineScale : fromScale, Vector3.Scale(baselineScale, state.Scale), weight);
             target.localRotation = Quaternion.SlerpUnclamped(pulse ? baselineRotation : fromRotation, baselineRotation * Quaternion.Euler(state.Rotation), weight);

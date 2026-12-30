@@ -143,7 +143,7 @@ namespace RoadsideSpaceKebab.Editor
                     Undo.DestroyObjectImmediate(duplicate);
         }
 
-        /// <summary>Sets the player's audio preset, radio event, and camera listener.</summary>
+        /// <summary>Sets the player's audio preset and camera listener while keeping any configured scene track.</summary>
         /// <param name="player">Prefab contents or scene player receiving the configured components.</param>
         /// <returns>The player's enabled gameplay audio component.</returns>
         private static GameplayAudio Configure(PlayerHost player)
@@ -154,7 +154,6 @@ namespace RoadsideSpaceKebab.Editor
             using (SerializedObject data = new SerializedObject(audio))
             {
                 data.FindProperty("preset").objectReferenceValue = Preset;
-                data.FindProperty("music").stringValue = "mus_radio";
                 data.ApplyModifiedProperties();
             }
             Undo.RecordObject(audio, "Enable gameplay FMOD adapter");

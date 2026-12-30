@@ -1,0 +1,184 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acdefb0b7ac16e545a3f53f641b7f0e5, type: 3}
+  m_Name: SO_DayFlow_Day01_Step02_PF_Client_FishyBusiness_Talk_03
+  m_EditorClassIdentifier: CatOnASkateboard.TweeningStudio.Runtime::CatOnASkateboard.TweeningStudio.TweenPreset
+  schema: 1
+  Duration: 0.35000002
+  Loop: 0
+  Clock: 0
+  FramesPerSecond: 30
+  Tracks:
+  - Slot: Root
+    Channel: 0
+    Space: 0
+    Axes: 7
+    Relative: 0
+    Rotation: 0
+    Keys: []
+    Spline:
+      Points:
+      - Location: 0
+        Position: {x: 0, y: 0, z: 0}
+        Incoming: {x: 0, y: 0, z: 0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 1
+        Position: {x: -0.011043999, y: 0.0055219997, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 2
+        Position: {x: 0.0082829995, y: -0.008973249, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 3
+        Position: {x: -0.0055219997, y: -0.011043999, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 4
+        Position: {x: 0.01035375, y: 0.00759275, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 5
+        Position: {x: -0.009663499, y: 0.01173425, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 6
+        Position: {x: 0.0027609998, y: -0.0034512498, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      - Location: 7
+        Position: {x: 0, y: 0, z: 0}
+        Incoming: {x: -0, y: -0, z: -0}
+        Outgoing: {x: 0, y: 0, z: 0}
+        Interpolation: 1
+        OverrideRotation: 1
+        Rotation: {x: 0, y: 0, z: 0}
+        RotationTransition: 0
+        RotationEasing: 1
+        HasRotationValue: 1
+        OverrideScale: 1
+        Scale: {x: 1, y: 1, z: 1}
+        ScaleTransition: 0
+        ScaleEasing: 1
+        HasScaleValue: 1
+        PoseSteps: []
+      Timing:
+      - Time: 0
+        Wait: 0
+        Location: 0
+      - Time: 0.04
+        Wait: 0
+        Location: 1
+      - Time: 0.095
+        Wait: 0
+        Location: 2
+      - Time: 0.14
+        Wait: 0
+        Location: 3
+      - Time: 0.205
+        Wait: 0
+        Location: 4
+      - Time: 0.245
+        Wait: 0
+        Location: 5
+      - Time: 0.29500002
+        Wait: 0
+        Location: 6
+      - Time: 0.35000002
+        Wait: 0
+        Location: 7
+      Start: 0
+    PoseOnly: 0

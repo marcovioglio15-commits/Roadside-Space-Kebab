@@ -446,19 +446,23 @@ MonoBehaviour:
     - Flags:
       - {fileID: 11400000, guid: 18d78c779f0c889469ae7c1e595d4383, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     - Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     - Flags:
       - {fileID: 11400000, guid: a0e42af0629e8484fa131faa689723bf, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     - Flags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Count: 1
-      Optional: 1
+      Kind: 1
+    - Flags:
+      - {fileID: 11400000, guid: d63509d4bf67ed346a04321c0bc6dc1c, type: 2}
+      Count: 4
+      Kind: 2
     Magnets:
     - Name: Magnet 1
       AnyIngredient: 0
@@ -545,15 +549,22 @@ MonoBehaviour:
       RequireComplete: 1
       MinimumIngredients: 1
       Ingredients: []
+    FinishedProducts:
+    - Flags: []
+      Appearance:
+        Meshes:
+        - Path: SM_Finished_PizzaMargherita
+          PrimaryMesh: 0
+          Mesh: {fileID: 2528236585992998278, guid: a972014fdbcc5ab4fb1f06384b1df0ed, type: 3}
+          UpdateCollider: 0
+        Materials: []
+        Visibility: []
+    HideIngredients: 1
     CompletedAppearance:
-      Meshes:
-      - Path: SM_Finished_PizzaMargherita
-        PrimaryMesh: 0
-        Mesh: {fileID: 2528236585992998278, guid: a972014fdbcc5ab4fb1f06384b1df0ed, type: 3}
-        UpdateCollider: 0
+      Meshes: []
       Materials: []
       Visibility: []
-    HideIngredients: 1
+    AppearanceVariants: []
 --- !u!114 &6654021113453119442
 MonoBehaviour:
   m_ObjectHideFlags: 0

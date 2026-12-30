@@ -199,6 +199,7 @@ MonoBehaviour:
     OnExit: 0
     ResumeOnReentry: 0
     Path: 
+    Tween: {fileID: 11400000, guid: 8e185fa9d512e5249b532ac04dd6fc46, type: 2}
     StateA:
       Position: {x: 3, y: 2, z: -4.4}
       Rotation: {x: 90, y: 0, z: 0}

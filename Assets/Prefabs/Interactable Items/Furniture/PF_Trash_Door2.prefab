@@ -188,6 +188,7 @@ MonoBehaviour:
         m_Bits: 4294967295
       DrawGizmos: 1
     Path: 
+    Tween: {fileID: 11400000, guid: fdbdfa32b07b133459e7211528c6dce9, type: 2}
     StateA:
       Position: {x: -3.418533, y: 2.1685295, z: 2.4499993}
       Rotation: {x: 0, y: 0, z: 180.00034}

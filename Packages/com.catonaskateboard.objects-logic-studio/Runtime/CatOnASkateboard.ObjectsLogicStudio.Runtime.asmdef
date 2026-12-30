@@ -2,6 +2,7 @@
   "name": "CatOnASkateboard.ObjectsLogicStudio.Runtime",
   "rootNamespace": "CatOnASkateboard.ObjectsLogicStudio",
   "references": [
+    "CatOnASkateboard.TweeningStudio.Runtime",
     "CatOnASkateboard.MenuStudio.Runtime",
     "CatOnASkateboard.PlayerStudio.Runtime",
     "UnityEngine.UI",

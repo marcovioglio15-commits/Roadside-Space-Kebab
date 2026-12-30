@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c99460e8178c52f44a29ddc119173a20, type: 3}
   m_Name: SO_Plasma_Arm_Idle
   m_EditorClassIdentifier: CatOnASkateboard.PlayerStudio.Runtime::CatOnASkateboard.PlayerStudio.PlayerToolAnimationPreset
+  Tween: {fileID: 11400000, guid: eb24d54fa1487a14aa6fcb145ed6f21c, type: 2}
   Duration: 2.8
   Tracks:
   - Path: 

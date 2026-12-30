@@ -22,12 +22,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <summary>Checks whether an ingredient could belong to the recipe, even if its slot is not due yet.</summary>
         /// <param name="settings">Validated destination recipe.</param>
         /// <param name="grab">Ingredient whose identity and units may satisfy a recipe row.</param>
+        /// <param name="accidental">True to check the rows that can only join by contact.</param>
         /// <returns>True when at least one row accepts the ingredient's units and flags.</returns>
-        internal static bool Matches(AssemblyProductSettings settings, ObjectGrab grab)
+        internal static bool Matches(AssemblyProductSettings settings, ObjectGrab grab, bool accidental = false)
         {
             // Save the order check for slot selection so later ingredients can wait nearby.
             foreach (AssemblyIngredient ingredient in settings.Ingredients)
-                if (grab.Units > 0 && grab.Units <= ingredient.Count)
+                if ((ingredient.Kind == AssemblyIngredientKind.Accidental) == accidental && grab.Units > 0 && grab.Units <= ingredient.Count)
                     foreach (ObjectFlag flag in ingredient.Flags)
                         if (grab.Identity.Has(flag))
                             return true;
@@ -44,6 +45,42 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (Array.IndexOf(ingredient.Flags, flag) >= 0)
                     return ingredient;
             return null;
+        }
+
+        /// <summary>Picks a recipe flag and an optional appearance magnet for a touching ingredient.</summary>
+        /// <param name="settings">Validated recipe participating in the contact.</param>
+        /// <param name="counts">Units already assigned to recipe rows.</param>
+        /// <param name="grab">Incoming ingredient at the point of contact.</param>
+        /// <param name="magnet">Appearance magnet index, or minus one for the original look.</param>
+        /// <param name="flag">Recipe flag that receives the new ingredient's units.</param>
+        /// <returns>True when the ingredient fits in an Accidental row.</returns>
+        internal static bool TrySelectAccidental(AssemblyProductSettings settings, IReadOnlyDictionary<ObjectFlag, int> counts,
+            ObjectGrab grab, out int magnet, out ObjectFlag flag)
+        {
+            magnet = -1;
+            flag = null;
+            foreach (AssemblyIngredient row in settings.Ingredients)
+                if (row.Kind == AssemblyIngredientKind.Accidental && grab.Units > 0
+                    && grab.Units <= row.Count - AssemblyCapacity.Count(counts, row.Flags))
+                    foreach (ObjectFlag alternative in row.Flags)
+                        if (grab.Identity.Has(alternative))
+                        {
+                            flag = alternative;
+                            for (int index = 0; index < settings.Magnets.Length; index++)
+                            {
+                                AssemblyMagnet slot = settings.Magnets[index];
+                                if (!slot.AnyIngredient && Array.IndexOf(slot.Flags, flag) >= 0
+                                    && (slot.Appearance.HasChanges || slot.CompletedAppearance.HasChanges)
+                                    && (!slot.Appearance.HasChanges || slot.Appearance.CanBind(grab.Item))
+                                    && (!slot.CompletedAppearance.HasChanges || slot.CompletedAppearance.CanBind(grab.Item)))
+                                {
+                                    magnet = index;
+                                    break;
+                                }
+                            }
+                            return true;
+                        }
+            return false;
         }
 
         #endregion
@@ -74,7 +111,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                         || enforceOrder && !AssemblySlotOrder.Allows(settings.Magnets, occupied, index, insertion))
                         continue;
                     foreach (AssemblyIngredient ingredient in settings.Ingredients)
-                        if (grab.Units > 0 && grab.Units <= ingredient.Count - AssemblyCapacity.Count(counts, ingredient.Flags))
+                        if (ingredient.Kind != AssemblyIngredientKind.Accidental && grab.Units > 0
+                            && grab.Units <= ingredient.Count - AssemblyCapacity.Count(counts, ingredient.Flags))
                             foreach (ObjectFlag alternative in ingredient.Flags)
                                 if ((slot.AnyIngredient || Array.IndexOf(slot.Flags, alternative) >= 0)
                                     && grab.Identity.Has(alternative)
@@ -108,14 +146,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="magnet">Receives the chosen magnet.</param>
         /// <param name="flag">Receives the counted recipe flag.</param>
         /// <param name="enforceOrder">Whether the proposed insertion must use the next numbered slot.</param>
+        /// <param name="accidental">Whether contact already qualified this ingredient for an Accidental row.</param>
         /// <returns>True when the ingredient fits after every previously proposed insertion.</returns>
         internal bool Append(AssemblyProductSettings settings, ObjectGrab grab, int insertion, out int magnet, out ObjectFlag flag,
-            bool enforceOrder = true)
+            bool enforceOrder = true, bool accidental = false)
         {
             // Record the slot and quantity only after selection succeeds.
-            if (!TrySelect(settings, proposedCounts, proposedSlots, insertion, grab, out magnet, out flag, enforceOrder))
+            bool selected = accidental ? TrySelectAccidental(settings, proposedCounts, grab, out magnet, out flag)
+                : TrySelect(settings, proposedCounts, proposedSlots, insertion, grab, out magnet, out flag, enforceOrder);
+            if (!selected)
                 return false;
-            proposedSlots[magnet] = true;
+            if (!accidental)
+                proposedSlots[magnet] = true;
             proposedCounts.TryGetValue(flag, out int count);
             proposedCounts[flag] = count + grab.Units;
             return true;
@@ -142,7 +184,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!hasIngredients)
                 return false;
             foreach (AssemblyIngredient ingredient in settings.Ingredients)
-                if (!ingredient.Optional && AssemblyCapacity.Count(counts, ingredient.Flags) < ingredient.Count)
+                if (ingredient.Kind == AssemblyIngredientKind.Required && AssemblyCapacity.Count(counts, ingredient.Flags) < ingredient.Count)
                     return false;
             for (int index = 0; index < settings.Magnets.Length; index++)
                 if (settings.Magnets[index].Order > 0 && !occupied[index])

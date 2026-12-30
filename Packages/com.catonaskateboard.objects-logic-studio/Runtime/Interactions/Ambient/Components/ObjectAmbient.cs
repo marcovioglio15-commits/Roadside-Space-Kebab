@@ -5,7 +5,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 {
     /// <summary>Plays ambience or runs an input-driven radio on this object.</summary>
     [AddComponentMenu("Objects Logic Studio/Play Ambient")]
-    public sealed class ObjectAmbient : ObjectRequestedInteraction
+    public sealed class ObjectAmbient : ObjectRequestedInteraction, IRadioChannelSource
     {
         #region Fields
 
@@ -31,9 +31,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public override bool UsesInput => settings.Mode == AmbientMode.Radio;
         /// <summary>Sets how the player can target the radio to change station.</summary>
         public override TransferTargetSettings Target => settings.Radio.Target;
+        /// <summary>Number of configured stations in the radio's default rotation.</summary>
+        public int DefaultChannelCount => settings?.Mode == AmbientMode.Radio ? settings.Radio?.Channels?.Length ?? 0 : 0;
 
         #endregion
         #region Methods
+
+        /// <summary>Returns the station label used by Audio settings.</summary>
+        /// <param name="index">Zero-based index in playback order.</param>
+        /// <returns>The configured name, or an empty string for a missing entry.</returns>
+        public string GetDefaultChannelName(int index) =>
+            (uint)index < DefaultChannelCount ? settings.Radio.Channels[index]?.Name ?? string.Empty : string.Empty;
+
         #region Lifecycle
 
         /// <summary>Checks the settings and prepares the emitter when enabled.</summary>

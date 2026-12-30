@@ -157,6 +157,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             // Wait if another interaction has reserved the item to change its appearance.
             return !executing && !IsComplete && Available(InteractionChannels.Slice)
+                && (!settings.WeaponHitOnly || InteractionProjectileInput.Active && !InteractionProjectileInput.AreaContact
+                    && InteractionProjectileInput.Tool is { IsWeapon: true } && InteractionProjectileInput.Allows(this))
                 && !Item.IsReserved && Time.time >= nextPress && contact.Allows(Item, Colliders, settings.Contact);
         }
 

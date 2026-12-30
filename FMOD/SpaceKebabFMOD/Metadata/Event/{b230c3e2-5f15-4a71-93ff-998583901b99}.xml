@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="Event" id="{b230c3e2-5f15-4a71-93ff-998583901b99}">
+		<property name="name">
+			<value>mus_radio_custom</value>
+		</property>
+		<property name="outputFormat">
+			<value>2</value>
+		</property>
+		<relationship name="folder">
+			<destination>{6046bca2-ce22-470e-99df-280b0609fdf4}</destination>
+		</relationship>
+		<relationship name="mixer">
+			<destination>{a24f4992-af81-4d39-ac13-8067f98fd903}</destination>
+		</relationship>
+		<relationship name="masterTrack">
+			<destination>{1d5d382a-848e-44fc-b532-6218e0b1fa41}</destination>
+		</relationship>
+		<relationship name="mixerInput">
+			<destination>{5730bd05-4867-4342-9e79-4b23fca27916}</destination>
+		</relationship>
+		<relationship name="automatableProperties">
+			<destination>{4472309a-a5b9-4c3b-8933-130c801b636b}</destination>
+		</relationship>
+		<relationship name="markerTracks">
+			<destination>{4fc820d1-4fab-4786-adc2-5bfec1bdea25}</destination>
+		</relationship>
+		<relationship name="timeline">
+			<destination>{3fd4b819-ec49-4756-bc1f-5a13e6623985}</destination>
+		</relationship>
+		<relationship name="banks">
+			<destination>{88de9013-5eb6-4339-ac46-034725418c96}</destination>
+		</relationship>
+	</object>
+	<object class="EventMixer" id="{a24f4992-af81-4d39-ac13-8067f98fd903}">
+		<relationship name="masterBus">
+			<destination>{ffb7f612-f43e-4228-9159-cc32a4a6ed23}</destination>
+		</relationship>
+	</object>
+	<object class="MasterTrack" id="{1d5d382a-848e-44fc-b532-6218e0b1fa41}">
+		<relationship name="mixerGroup">
+			<destination>{ffb7f612-f43e-4228-9159-cc32a4a6ed23}</destination>
+		</relationship>
+	</object>
+	<object class="MixerInput" id="{5730bd05-4867-4342-9e79-4b23fca27916}">
+		<relationship name="effectChain">
+			<destination>{d2d7def9-53d2-4288-921e-ce17ba0621b3}</destination>
+		</relationship>
+		<relationship name="panner">
+			<destination>{15a0153f-ed62-44a8-8025-4baa7194c000}</destination>
+		</relationship>
+		<relationship name="output">
+			<destination>{17719153-f2c4-4a4e-81b8-a08a0e58c69e}</destination>
+		</relationship>
+	</object>
+	<object class="EventAutomatableProperties" id="{4472309a-a5b9-4c3b-8933-130c801b636b}" />
+	<object class="MarkerTrack" id="{4fc820d1-4fab-4786-adc2-5bfec1bdea25}" />
+	<object class="Timeline" id="{3fd4b819-ec49-4756-bc1f-5a13e6623985}" />
+	<object class="EventMixerMaster" id="{ffb7f612-f43e-4228-9159-cc32a4a6ed23}">
+		<relationship name="effectChain">
+			<destination>{f749d398-98a0-4618-afa1-accd80b3ea43}</destination>
+		</relationship>
+		<relationship name="panner">
+			<destination>{36bebf94-dedb-4d99-9af2-de7ba1098140}</destination>
+		</relationship>
+		<relationship name="mixer">
+			<destination>{a24f4992-af81-4d39-ac13-8067f98fd903}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusEffectChain" id="{d2d7def9-53d2-4288-921e-ce17ba0621b3}">
+		<relationship name="effects">
+			<destination>{0aa2e486-7cb4-4f4b-8f0f-5072f9a813e8}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusPanner" id="{15a0153f-ed62-44a8-8025-4baa7194c000}" />
+	<object class="MixerBusEffectChain" id="{f749d398-98a0-4618-afa1-accd80b3ea43}">
+		<relationship name="effects">
+			<destination>{1ab73ed9-70ed-4baa-9bfd-569d23565392}</destination>
+			<destination>{ac82bc03-f2c4-4a25-b68a-cba33a205640}</destination>
+			<destination>{69dfad84-e5ba-4676-b65a-f3eda82d13fe}</destination>
+			<destination>{a69546be-9b2e-410f-9b76-25e85711b66c}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusPanner" id="{36bebf94-dedb-4d99-9af2-de7ba1098140}" />
+	<object class="MixerBusFader" id="{0aa2e486-7cb4-4f4b-8f0f-5072f9a813e8}" />
+	<object class="MixerBusFader" id="{1ab73ed9-70ed-4baa-9bfd-569d23565392}" />
+	<object class="SpatialiserEffect" id="{ac82bc03-f2c4-4a25-b68a-cba33a205640}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="ThreeEQEffect" id="{69dfad84-e5ba-4676-b65a-f3eda82d13fe}">
+		<property name="lowGain">
+			<value>-34</value>
+		</property>
+		<property name="highGain">
+			<value>-36</value>
+		</property>
+	</object>
+	<object class="CompressorEffect" id="{a69546be-9b2e-410f-9b76-25e85711b66c}">
+		<property name="threshold">
+			<value>-5</value>
+		</property>
+		<property name="linkChannels">
+			<value>false</value>
+		</property>
+	</object>
+</objects>

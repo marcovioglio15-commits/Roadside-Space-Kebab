@@ -167,16 +167,22 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="station">Station proposing a new product.</param>
         /// <param name="ingredients">Starting ingredients in insertion order.</param>
         /// <param name="complete">True if these ingredients already complete the proposed recipe.</param>
+        /// <param name="contact">Accidental ingredient that already touched a shared participant, if any.</param>
         /// <returns>True if this recipe must wait or yield to another card.</returns>
-        internal static bool IsAmbiguous(ObjectAssemblyStation station, IReadOnlyList<ObjectGrab> ingredients, bool complete)
+        internal static bool IsAmbiguous(ObjectAssemblyStation station, IReadOnlyList<ObjectGrab> ingredients, bool complete, ObjectGrab contact = null)
         {
             // Keep recipes that could still use these pieces after an earlier magnet is filled.
             foreach (ObjectAssemblyStation other in items)
             {
                 if (other == station || !SharesChoices(station, other) || !other.CanPlan
-                    || !other.Template.CanAcceptSequence(ingredients, out bool otherComplete, enforceOrder: false))
+                    || !other.Template.CanAcceptSequence(ingredients, out bool otherComplete, enforceOrder: contact != null, contact: contact))
                     continue;
-                if (station.Settings.ProductPrefab == other.Settings.ProductPrefab || complete && otherComplete)
+                if (contact != null && complete != otherComplete)
+                {
+                    if (otherComplete)
+                        return true;
+                }
+                else if (contact != null || station.Settings.ProductPrefab == other.Settings.ProductPrefab || complete && otherComplete)
                 {
                     if (EntityId.ToULong(other.GetEntityId()) < EntityId.ToULong(station.GetEntityId()))
                         return true;

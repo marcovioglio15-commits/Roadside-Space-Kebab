@@ -2,6 +2,7 @@
   "name": "CatOnASkateboard.PlayerStudio.Runtime",
   "rootNamespace": "CatOnASkateboard.PlayerStudio",
   "references": [
+    "CatOnASkateboard.TweeningStudio.Runtime",
     "Unity.InputSystem",
     "CatOnASkateboard.AudioStudio.Runtime",
     "CatOnASkateboard.StudioIdentity.Runtime",

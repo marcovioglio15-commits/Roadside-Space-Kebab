@@ -18,6 +18,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         [Tooltip("Shared draft from the last open or save. Used to check for conflicts.")]
         [SerializeReference]
         private ObjectWorkspaceDraft opening;
+        [Tooltip("Group presets imported into this draft and waiting for Apply.")]
+        [SerializeField]
+        private List<ObjectGroupAssignment> importedGroups = new List<ObjectGroupAssignment>();
 
         #endregion
         #region State
@@ -26,6 +29,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private List<ObjectGroupInfo> groups = new List<ObjectGroupInfo>();
         private ObjectInteraction feature;
         private bool pending;
+        private ObjectInteractionPreset masterPreset;
+        private string presetStatus;
 
         #endregion
         #region Properties
@@ -61,7 +66,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             string key = session.Document.DraftKey;
             ObjectWorkspaceDraft available = state.DraftKey == key ? ObjectWorkspaceDraft.Capture(state)
                 : state.SavedDrafts.Find(draft => draft.Key == key);
-            if (available != null)
+            if (available is { Changed: true })
                 available.Restore(session.Document);
             session.Document.GroupPresets = ObjectWorkspace.Copy(state.GroupPresets);
             session.opening = ObjectWorkspaceDraft.Capture(session.Document);
@@ -84,7 +89,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             data.Update();
             feature = ObjectWorkspaceDrafts.Selected(Document);
             groups = ObjectInteractionPanel.Groups(Document, data);
-            pending = Document.PrefabChanged;
+            pending = Document.PrefabChanged || importedGroups.Count > 0;
+        }
+
+        /// <summary>Reloads saved prefab values if the branch has no pending field or preset edits.</summary>
+        internal void RefreshSource()
+        {
+            if (Document == null)
+                return;
+            if (!Document.PrefabChanged && importedGroups.Count == 0)
+            {
+                ObjectWorkspaceSession.RefreshSources(Document);
+                Document.GroupPresets = ObjectWorkspace.Copy(ObjectWorkspace.instance.GroupPresets);
+                opening = ObjectWorkspaceDraft.Capture(Document);
+            }
+            Refresh();
         }
 
         /// <summary>Releases the view and destroys the branch draft.</summary>
@@ -109,13 +128,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Draws groups that apply to the current settings and shows their preset links.</summary>
         internal void Draw()
         {
+            DrawMasterPreset();
             // Rebuild the list after drawing if a field changes which groups apply.
             EditorGUI.BeginChangeCheck();
             foreach (ObjectGroupInfo group in groups)
             {
                 if (!string.IsNullOrEmpty(ObjectGroupAvailability.Requirement(data, group, out _)))
                     continue;
-                ObjectGroupPreset preset = ObjectGroupPresetStore.Assignment(Document, group)?.Preset;
+                ObjectGroupPreset preset = importedGroups.Find(assignment => assignment.Key == group.Key)?.Preset
+                    ?? ObjectGroupPresetStore.Assignment(Document, group)?.Preset;
                 string title = preset != null ? group.Title + " · " + preset.name : group.Title;
                 if (!ObjectWorkspaceGUI.Foldout(Document, "Preset." + group.Key, title, group.Tooltip))
                     continue;
@@ -131,6 +152,86 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             ObjectInteractionActions.Draw(Document, feature);
             if (EditorGUI.EndChangeCheck())
                 Refresh();
+        }
+
+        /// <summary>Shows the compatible master picker and the actions for saving or importing a set of group presets.</summary>
+        private void DrawMasterPreset()
+        {
+            if (!ObjectWorkspaceGUI.Foldout(Document, "Interaction.MasterPreset", "Interaction Master Preset",
+                "Save or load the settings groups for this interaction type."))
+                return;
+            using StudioIndentScope indent = new StudioIndentScope();
+            ObjectPresetPicker.Draw(masterPreset, candidate => ObjectInteractionBatchPreset.Matches(candidate, feature.GetType()), chosen =>
+            {
+                masterPreset = chosen;
+                presetStatus = string.Empty;
+                EditorWindow.focusedWindow?.Repaint();
+            });
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(masterPreset == null || masterPreset.Groups == null || masterPreset.Groups.Length == 0))
+                    if (GUILayout.Button(new GUIContent("Import groups", "Copy the linked groups into the draft. Apply to save them.")))
+                        ImportMaster();
+                using (new EditorGUI.DisabledScope(HasChanges))
+                    if (GUILayout.Button(new GUIContent("Save as master", "Save the current card and its linked group presets.")))
+                        SaveMaster();
+            }
+            if (!string.IsNullOrEmpty(presetStatus))
+                EditorGUILayout.LabelField(presetStatus, EditorStyles.wordWrappedMiniLabel);
+        }
+
+        /// <summary>Saves the current card and group references to a new master asset.</summary>
+        private void SaveMaster()
+        {
+            string path = EditorUtility.SaveFilePanelInProject("Save interaction master", feature.InteractionName + " Master", "asset",
+                "Choose where to save this interaction master.");
+            if (string.IsNullOrEmpty(path))
+                return;
+            try
+            {
+                masterPreset = ObjectMasterCapture.CreateInteraction(feature, Document, groups, path);
+                presetStatus = "Interaction master saved.";
+            }
+            catch (Exception exception)
+            {
+                presetStatus = exception.Message;
+            }
+        }
+
+        /// <summary>Imports the linked sections together and restores the draft if any group cannot be applied.</summary>
+        private void ImportMaster()
+        {
+            ObjectWorkspaceDraft before = ObjectWorkspaceDraft.Capture(Document);
+            List<ObjectGroupAssignment> loaded = new List<ObjectGroupAssignment>();
+            try
+            {
+                HashSet<string> keys = new HashSet<string>();
+                foreach (ObjectGroupPreset preset in masterPreset.Groups)
+                {
+                    ObjectGroupInfo group = preset == null ? null : groups.Find(candidate => ObjectGroupPresetStore.Matches(preset, candidate));
+                    if (group == null || !keys.Add(group.Key))
+                        throw new InvalidOperationException("The master has a missing, duplicate or incompatible group.");
+                    ObjectGroupPresetStore.Import(preset, Document, group, recordUndo: false);
+                    loaded.Add(new ObjectGroupAssignment
+                    {
+                        Key = group.Key,
+                        Preset = preset,
+                        Baseline = ObjectGroupPresetStore.AssetStamp(preset)
+                    });
+                }
+                foreach (ObjectGroupAssignment assignment in loaded)
+                {
+                    importedGroups.RemoveAll(previous => previous.Key == assignment.Key);
+                    importedGroups.Add(assignment);
+                }
+                presetStatus = "Groups copied into the draft. Apply to save.";
+            }
+            catch (Exception exception)
+            {
+                before.Restore(Document);
+                presetStatus = exception.Message;
+            }
+            Refresh();
         }
 
         #endregion
@@ -165,9 +266,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     ObjectWorkspaceDraft.Capture(available).Restore(combined);
                     string[] paths = ObjectSectionChanges.Pending(Document);
                     ObjectSectionChanges.Combine(opening, Document, combined, paths);
+                    foreach (ObjectGroupAssignment assignment in importedGroups)
+                        if (!groups.Exists(group => ObjectGroupPresetStore.Matches(assignment.Preset, group))
+                            || ObjectGroupPresetStore.AssetStamp(assignment.Preset) != assignment.Baseline)
+                            throw new InvalidOperationException("A linked group preset changed or was removed. Import the master again.");
                     applied = ObjectSectionChanges.Apply(combined, available, paths, out result);
                     if (applied)
+                    {
+                        foreach (ObjectGroupAssignment assignment in importedGroups)
+                            ObjectGroupPresetStore.Assign(available, assignment.Preset.Group, assignment.Preset);
+                        importedGroups.Clear();
                         ReadOpening(available);
+                    }
                 }))
                     result = "The original interaction is no longer available.";
                 warning = result;
@@ -189,6 +299,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Restores the edited fields of this interaction from the prefab.</summary>
         internal void Reload()
         {
+            importedGroups.Clear();
+            presetStatus = string.Empty;
             // If the component is gone, clear the branch draft locally.
             if (ObjectWorkspaceDrafts.Selected(Document) == null)
             {

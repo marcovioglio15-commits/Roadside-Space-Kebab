@@ -487,11 +487,11 @@ MonoBehaviour:
     - Flags:
       - {fileID: 11400000, guid: 2233b790a01fa404e895d36caea1b63b, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     - Flags:
       - {fileID: 11400000, guid: 684aac8719ad7e34e9baa1ae40845bc0, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     Magnets:
     - Name: Magnet 1
       AnyIngredient: 0
@@ -528,14 +528,16 @@ MonoBehaviour:
         Visibility: []
       PreviewPrefab: {fileID: 6484676068278646964, guid: a7f8a1a708ab7fc4db668aa796f19a34, type: 3}
     InteractionRules: []
-    CompletedAppearance:
-      Meshes:
-      - Path: SM_Finished_FrenchFries
-        PrimaryMesh: 0
-        Mesh: {fileID: -5569008325847381597, guid: 3c6bfb167b413b549b6fd77d0ff2efba, type: 3}
-        UpdateCollider: 0
-      Materials: []
-      Visibility: []
+    FinishedProducts:
+    - Flags: []
+      Appearance:
+        Meshes:
+        - Path: SM_Finished_FrenchFries
+          PrimaryMesh: 0
+          Mesh: {fileID: -5569008325847381597, guid: 3c6bfb167b413b549b6fd77d0ff2efba, type: 3}
+          UpdateCollider: 0
+        Materials: []
+        Visibility: []
     HideIngredients: 1
 --- !u!114 &9143695460693690739
 MonoBehaviour:

@@ -225,6 +225,7 @@ namespace CatOnASkateboard.MenuStudio.Editor
             StudioFields.Draw(settings, "PreferenceKey", "Audio");
             if (settings.FindPropertyRelative("Audio").boolValue)
                 StudioFields.Draw(settings, "UseUnityAudioListener");
+                StudioFields.Draw(settings, "DefaultRadioSource");
             StudioFields.Draw(settings, "Video");
             if (settings.FindPropertyRelative("Video").boolValue)
             {
@@ -283,9 +284,13 @@ namespace CatOnASkateboard.MenuStudio.Editor
                 using StudioFieldLayout.SectionScope entryIndent = new StudioFieldLayout.SectionScope(1);
                 if (transforms)
                 {
-                    StudioVectorControls.Draw(state.FindPropertyRelative("Scale"), 0.1f, 3f);
-                    StudioVectorControls.Draw(state.FindPropertyRelative("Offset"), -100f, 100f);
-                    StudioVectorControls.Draw(state.FindPropertyRelative("Rotation"), -180f, 180f);
+                    StudioFields.Draw(state, "Tween");
+                    if (state.FindPropertyRelative("Tween").objectReferenceValue == null)
+                    {
+                        StudioVectorControls.Draw(state.FindPropertyRelative("Scale"), 0.1f, 3f);
+                        StudioVectorControls.Draw(state.FindPropertyRelative("Offset"), -100f, 100f);
+                        StudioVectorControls.Draw(state.FindPropertyRelative("Rotation"), -180f, 180f);
+                    }
                 }
                 if (clips)
                     StudioFields.Draw(state, "Clip");

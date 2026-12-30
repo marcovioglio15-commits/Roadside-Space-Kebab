@@ -10,6 +10,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         private readonly List<ObjectGrab> originals = new List<ObjectGrab>();
         private readonly List<ObjectGrab> ingredients = new List<ObjectGrab>();
+        private readonly HashSet<ObjectGrab> captured = new HashSet<ObjectGrab>();
 
         #endregion
 
@@ -56,11 +57,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 Object.Destroy(replacement.gameObject);
                 return false;
             }
+            captured.Clear();
+            foreach (ObjectGrab original in originals)
+                if (previous.OwnsAccidental(original))
+                    captured.Add(original);
             previous.ReleaseIngredientsForRevision();
-            if (!replacement.AcceptSequence(ingredients))
+            if (!replacement.AcceptSequence(ingredients, captured: captured))
             {
                 Object.Destroy(replacement.gameObject);
-                if (!previous.RestoreIngredientsAfterRevision(originals))
+                if (!previous.RestoreIngredientsAfterRevision(originals, captured))
                 {
                     previous.ReleaseTable();
                     Object.Destroy(previous.gameObject);

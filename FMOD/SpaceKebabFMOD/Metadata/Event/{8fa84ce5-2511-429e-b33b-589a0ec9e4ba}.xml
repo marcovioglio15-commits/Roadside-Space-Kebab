@@ -5,7 +5,7 @@
 			<value>sfx_ingredientcollision</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{54a11517-ed9c-46c0-8706-6568fcb6705f}</destination>
@@ -147,6 +147,7 @@
 	<object class="MixerBusEffectChain" id="{3e82e862-81b7-42ba-9871-d7d82fa86157}">
 		<relationship name="effects">
 			<destination>{7352dd99-aa29-4c8e-9dfa-7fa90f40517e}</destination>
+			<destination>{9cf4224e-042e-4f29-87e4-de2ee944ead7}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{8506cba2-dca1-4343-92e8-d795314cff58}" />
@@ -182,5 +183,10 @@
 	</object>
 	<object class="MixerBusPanner" id="{608a463c-5869-4569-b2a0-4d91c27152d4}" />
 	<object class="MixerBusFader" id="{7352dd99-aa29-4c8e-9dfa-7fa90f40517e}" />
+	<object class="SpatialiserEffect" id="{9cf4224e-042e-4f29-87e4-de2ee944ead7}">
+		<property name="distanceRolloffType">
+			<value>2</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{ea3c37b9-7336-4ba9-aaff-73494daecbdd}" />
 </objects>

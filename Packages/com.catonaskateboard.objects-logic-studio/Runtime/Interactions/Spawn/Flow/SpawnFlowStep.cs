@@ -1,5 +1,6 @@
 using System;
 using CatOnASkateboard.PlayerStudio;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
@@ -134,6 +135,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public bool Enabled;
         [Tooltip("World uses scene coordinates. Relative uses positions and angles offset from the spawn pose, with scale multipliers.")]
         public SpawnFlowSpace Space;
+        [Tooltip("Optional Tween Preset. Local Root values are read in this path's selected space.")]
+        public TweenPreset Tween;
         [Tooltip("Ease In Out slows at each pose. Linear moves at a steady speed for each segment. Continuous joins moves and still stops for waits and turns in place.")]
         public SpawnFlowInterpolation Interpolation;
         [Tooltip("Poses in play order. A first pose with zero duration sets the starting point immediately after its delay.")]
@@ -152,6 +155,46 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             warning = string.Empty;
             if (!Enabled)
                 return true;
+            if (Tween != null)
+            {
+                if (!Tween.TryValidate(out warning))
+                    return false;
+                TweenSpline poseSpline = Tween.PoseSpline(TweenPreset.Root);
+                foreach (TweenTrack track in Tween.Tracks)
+                {
+                    if (track.Slot != TweenPreset.Root || !track.PoseOnly && track.Space != TweenSpace.Local)
+                    {
+                        warning = "Day Flow paths and character tracks need local Root tween channels.";
+                        return false;
+                    }
+                    if (track.Channel == TweenChannel.Scale && poseSpline?.HasScaleOverrides != true)
+                        foreach (TweenKey key in track.Keys)
+                            if (key.Value.x <= 0f || key.Value.y <= 0f || key.Value.z <= 0f
+                                || key.InTangent != Vector3.zero || key.OutTangent != Vector3.zero)
+                            {
+                                warning = "Day Flow tween scales need positive values and zero tangents so offsets can be restored.";
+                                return false;
+                            }
+                    if (track.HasSpline)
+                        foreach (TweenSplinePoint point in track.Spline.Points)
+                        {
+                            if (point.OverrideScale && (point.Scale.x <= 0f || point.Scale.y <= 0f || point.Scale.z <= 0f))
+                            {
+                                warning = "Day Flow spline point scales need positive values so offsets can be restored.";
+                                return false;
+                            }
+                            if (point.PoseSteps == null)
+                                continue;
+                            foreach (TweenPoseStep step in point.PoseSteps)
+                                if (step.Resize && (step.Scale.x <= 0f || step.Scale.y <= 0f || step.Scale.z <= 0f))
+                                {
+                                    warning = "Day Flow stationary pose scales need positive values so offsets can be restored.";
+                                    return false;
+                                }
+                        }
+                }
+                return true;
+            }
             warning = "Add keyframes with finite poses, positive scale and times of 0 or more.";
             if (Keyframes == null || Keyframes.Length == 0 || Space is not (SpawnFlowSpace.Relative or SpawnFlowSpace.World)
                 || Interpolation is not (SpawnFlowInterpolation.EaseInOut or SpawnFlowInterpolation.Linear or SpawnFlowInterpolation.Continuous))

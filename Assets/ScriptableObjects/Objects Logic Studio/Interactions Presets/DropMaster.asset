@@ -1,0 +1,6872 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3572619484153906155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9f19798e19646fdbc813423fa216800, type: 3}
+  m_Name: "DropMaster \xB7 Physics"
+  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Editor::CatOnASkateboard.ObjectsLogicStudio.Editor.ObjectGroupPreset
+  Description: 
+  Group:
+    Title: Physics
+    Tooltip: Edit physics settings.
+    Parent: 
+    Section: Settings
+    Paths:
+    - Single.Draft.Release.OverrideBody
+    - Single.Draft.Release.Mass
+    - Single.Draft.Release.LinearDamping
+    - Single.Draft.Release.AngularDamping
+    - Single.Draft.Release.Gravity
+    - Single.Draft.Release.Constraints
+    - Single.Draft.Release.CollisionDetection
+    - Single.Draft.Release.MaxAngularSpeed
+    - Single.Draft.Release.OverrideSurface
+    - Single.Draft.Release.StaticFriction
+    - Single.Draft.Release.DynamicFriction
+    - Single.Draft.Release.Bounciness
+    - Single.Draft.Release.FrictionCombine
+    - Single.Draft.Release.BounceCombine
+    TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+    Segments:
+    - rid: 80294700683886622
+    - rid: 80294700683886623
+    - rid: 80294700683886624
+  Values:
+  - Name: OverrideBody
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Mass
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 1
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: LinearDamping
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.05000000074505806
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: AngularDamping
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.05000000074505806
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Gravity
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Constraints
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: CollisionDetection
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 2
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: MaxAngularSpeed
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 20
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: OverrideSurface
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: StaticFriction
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.5
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: DynamicFriction
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.4000000059604645
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Bounciness
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.20000000298023224
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: FrictionCombine
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: BounceCombine
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 3
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  Context: {fileID: 2764834574487326156}
+  references:
+    version: 2
+    RefIds:
+    - rid: 80294700683886622
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Release weight and drag
+        Tooltip: Weight and resistance after release.
+        Parent: Single.Draft.Release
+        Section: Release Body
+        Paths:
+        - Single.Draft.Release.OverrideBody
+        - Single.Draft.Release.Mass
+        - Single.Draft.Release.LinearDamping
+        - Single.Draft.Release.AngularDamping
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886623
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Release physics
+        Tooltip: Gravity, rotation limits and collision checks after release.
+        Parent: Single.Draft.Release
+        Section: Release Body
+        Paths:
+        - Single.Draft.Release.Gravity
+        - Single.Draft.Release.Constraints
+        - Single.Draft.Release.CollisionDetection
+        - Single.Draft.Release.MaxAngularSpeed
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886624
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Release Surface
+        Tooltip: Friction and bounce to use after release.
+        Parent: Single.Draft.Release
+        Section: Release Surface
+        Paths:
+        - Single.Draft.Release.OverrideSurface
+        - Single.Draft.Release.StaticFriction
+        - Single.Draft.Release.DynamicFriction
+        - Single.Draft.Release.Bounciness
+        - Single.Draft.Release.FrictionCombine
+        - Single.Draft.Release.BounceCombine
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+--- !u!114 &-1292419040227893446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9f19798e19646fdbc813423fa216800, type: 3}
+  m_Name: "DropMaster \xB7 Interaction"
+  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Editor::CatOnASkateboard.ObjectsLogicStudio.Editor.ObjectGroupPreset
+  Description: 
+  Group:
+    Title: Interaction
+    Tooltip: Edit interaction settings.
+    Parent: 
+    Section: Settings
+    Paths:
+    - Single.Draft.Name
+    - Single.Draft.Enabled
+    - Single.Draft.Action
+    - Single.Draft.ToolRequirement
+    TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+    Segments:
+    - rid: 80294700683886625
+    - rid: 80294700683886626
+  Values:
+  - Name: Name
+    Kind: 3
+    TypeName: string
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: Drop
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Enabled
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Action
+    Kind: 5
+    TypeName: PPtr<$InputActionReference>
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 3214988103402303364, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: UnityEngine.InputSystem.InputActionReference, Unity.InputSystem, Version=1.20.0.0, Culture=neutral, PublicKeyToken=null
+      Index: 0
+      Count: 0
+      SourceGuid: 555956dca2c71774c9ae3793f85fc02b
+      FileId: 3214988103402303364
+      Label: 
+    Children: []
+  - Name: ToolRequirement
+    Kind: -1
+    TypeName: InteractionToolRequirement
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children:
+    - rid: 80294700683886627
+    - rid: 80294700683886628
+    - rid: 80294700683886629
+  Context: {fileID: 2764834574487326156}
+  references:
+    version: 2
+    RefIds:
+    - rid: 80294700683886625
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Interaction
+        Tooltip: Name, enabled state and button for this card.
+        Parent: Single.Draft
+        Section: Interaction
+        Paths:
+        - Single.Draft.Name
+        - Single.Draft.Enabled
+        - Single.Draft.Action
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886626
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Player tool
+        Tooltip: Choose which tools can use this interaction.
+        Parent: Single.Draft
+        Section: Player tool
+        Paths:
+        - Single.Draft.ToolRequirement
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886627
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Mode
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886628
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Tool
+        Kind: 5
+        TypeName: PPtr<$PlayerTool>
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886629
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Tools
+        Kind: -1
+        TypeName: vector
+        Array: 1
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3781637e7174f6da4ee3347a2ece3eb, type: 3}
+  m_Name: DropMaster
+  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Editor::CatOnASkateboard.ObjectsLogicStudio.Editor.ObjectInteractionPreset
+  Description: 
+  Groups:
+  - {fileID: -1292419040227893446}
+  - {fileID: -3572619484153906155}
+  - {fileID: 6164626065577100741}
+  Configuration:
+    TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop, CatOnASkateboard.ObjectsLogicStudio.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    Fields:
+    - Name: m_Enabled
+      Kind: 1
+      TypeName: bool
+      Array: 0
+      Integer: 1
+      Number: 0
+      Text: 
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 0}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: 
+        Index: 0
+        Count: 0
+        SourceGuid: 
+        FileId: 0
+        Label: 
+      Children: []
+    - Name: interactionName
+      Kind: 3
+      TypeName: string
+      Array: 0
+      Integer: 0
+      Number: 0
+      Text: Drop
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 0}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: 
+        Index: 0
+        Count: 0
+        SourceGuid: 
+        FileId: 0
+        Label: 
+      Children: []
+    - Name: toolRequirement
+      Kind: -1
+      TypeName: InteractionToolRequirement
+      Array: 0
+      Integer: 0
+      Number: 0
+      Text: 
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 0}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: 
+        Index: 0
+        Count: 0
+        SourceGuid: 
+        FileId: 0
+        Label: 
+      Children:
+      - rid: 80294700683886592
+      - rid: 80294700683886593
+      - rid: 80294700683886594
+    - Name: flagChange
+      Kind: -1
+      TypeName: InteractionFlagChange
+      Array: 0
+      Integer: 0
+      Number: 0
+      Text: 
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 0}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: 
+        Index: 0
+        Count: 0
+        SourceGuid: 
+        FileId: 0
+        Label: 
+      Children:
+      - rid: 80294700683886595
+      - rid: 80294700683886596
+      - rid: 80294700683886597
+      - rid: 80294700683886598
+    - Name: visualEffect
+      Kind: -1
+      TypeName: InteractionVfxSettings
+      Array: 0
+      Integer: 0
+      Number: 0
+      Text: 
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 0}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: 
+        Index: 0
+        Count: 0
+        SourceGuid: 
+        FileId: 0
+        Label: 
+      Children:
+      - rid: 80294700683886599
+      - rid: 80294700683886600
+      - rid: 80294700683886601
+      - rid: 80294700683886602
+      - rid: 80294700683886603
+      - rid: 80294700683886604
+      - rid: 80294700683886605
+      - rid: 80294700683886606
+      - rid: 80294700683886607
+    - Name: action
+      Kind: 5
+      TypeName: PPtr<$InputActionReference>
+      Array: 0
+      Integer: 0
+      Number: 0
+      Text: 
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 3214988103402303364, guid: 555956dca2c71774c9ae3793f85fc02b, type: 3}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: UnityEngine.InputSystem.InputActionReference, Unity.InputSystem, Version=1.20.0.0, Culture=neutral, PublicKeyToken=null
+        Index: 0
+        Count: 0
+        SourceGuid: 555956dca2c71774c9ae3793f85fc02b
+        FileId: 3214988103402303364
+        Label: 
+      Children: []
+    - Name: physics
+      Kind: -1
+      TypeName: ReleaseSettings
+      Array: 0
+      Integer: 0
+      Number: 0
+      Text: 
+      Vector: {x: 0, y: 0, z: 0, w: 0}
+      IntegerVector: {x: 0, y: 0, z: 0}
+      Color: {r: 0, g: 0, b: 0, a: 0}
+      Rectangle:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      IntegerRectangle:
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+      Bounds:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+      IntegerBounds:
+        m_Position: {x: 0, y: 0, z: 0}
+        m_Size: {x: 0, y: 0, z: 0}
+      Curve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      Gradient:
+        serializedVersion: 2
+        key0: {r: 1, g: 1, b: 1, a: 1}
+        key1: {r: 1, g: 1, b: 1, a: 1}
+        key2: {r: 0, g: 0, b: 0, a: 0}
+        key3: {r: 0, g: 0, b: 0, a: 0}
+        key4: {r: 0, g: 0, b: 0, a: 0}
+        key5: {r: 0, g: 0, b: 0, a: 0}
+        key6: {r: 0, g: 0, b: 0, a: 0}
+        key7: {r: 0, g: 0, b: 0, a: 0}
+        ctime0: 0
+        ctime1: 65535
+        ctime2: 0
+        ctime3: 0
+        ctime4: 0
+        ctime5: 0
+        ctime6: 0
+        ctime7: 0
+        atime0: 0
+        atime1: 65535
+        atime2: 0
+        atime3: 0
+        atime4: 0
+        atime5: 0
+        atime6: 0
+        atime7: 0
+        m_Mode: 0
+        m_ColorSpace: -1
+        m_NumColorKeys: 2
+        m_NumAlphaKeys: 2
+      Link:
+        Asset: {fileID: 0}
+        Local: 0
+        External: 0
+        Path: 
+        TypeName: 
+        Index: 0
+        Count: 0
+        SourceGuid: 
+        FileId: 0
+        Label: 
+      Children:
+      - rid: 80294700683886608
+      - rid: 80294700683886609
+      - rid: 80294700683886610
+      - rid: 80294700683886611
+      - rid: 80294700683886612
+      - rid: 80294700683886613
+      - rid: 80294700683886614
+      - rid: 80294700683886615
+      - rid: 80294700683886616
+      - rid: 80294700683886617
+      - rid: 80294700683886618
+      - rid: 80294700683886619
+      - rid: 80294700683886620
+      - rid: 80294700683886621
+  references:
+    version: 2
+    RefIds:
+    - rid: 80294700683886592
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Mode
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886593
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Tool
+        Kind: 5
+        TypeName: PPtr<$PlayerTool>
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886594
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Tools
+        Kind: -1
+        TypeName: vector
+        Array: 1
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886595
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Enabled
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886596
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Flag
+        Kind: 5
+        TypeName: PPtr<$ObjectFlag>
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886597
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Operation
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886598
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Moment
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 1
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886599
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Enabled
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886600
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Prefab
+        Kind: 5
+        TypeName: PPtr<$GameObject>
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886601
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: AutoTiming
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886602
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Duration
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 1
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886603
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: OnContactObject
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886604
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: FollowObject
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 1
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886605
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Position
+        Kind: 9
+        TypeName: Vector3
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886606
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Rotation
+        Kind: 9
+        TypeName: Vector3
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886607
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Scale
+        Kind: 9
+        TypeName: Vector3
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 1, y: 1, z: 1, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886608
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: OverrideBody
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 1
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886609
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Mass
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 1
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886610
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: LinearDamping
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 0.05000000074505806
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886611
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: AngularDamping
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 0.05000000074505806
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886612
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Gravity
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 1
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886613
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Constraints
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886614
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: CollisionDetection
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 2
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886615
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: MaxAngularSpeed
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 20
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886616
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: OverrideSurface
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 1
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886617
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: StaticFriction
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 0.5
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886618
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: DynamicFriction
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 0.4000000059604645
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886619
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Bounciness
+        Kind: 2
+        TypeName: float
+        Array: 0
+        Integer: 0
+        Number: 0.20000000298023224
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886620
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: FrictionCombine
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886621
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: BounceCombine
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 3
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+--- !u!114 &2764834574487326156
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d77bbf856f842698755f6ed41b676f3, type: 3}
+  m_Name: "DropMaster \xB7 Preview settings"
+  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Editor::CatOnASkateboard.ObjectsLogicStudio.Editor.ObjectGroupContext
+  Values:
+  - Name: Single.Draft.Release.OverrideBody
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.Mass
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 1
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.LinearDamping
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.05000000074505806
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.AngularDamping
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.05000000074505806
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.Gravity
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.Constraints
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.CollisionDetection
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 2
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.MaxAngularSpeed
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 20
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.OverrideSurface
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.StaticFriction
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.5
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.DynamicFriction
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.4000000059604645
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.Bounciness
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 0.20000000298023224
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.FrictionCombine
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Single.Draft.Release.BounceCombine
+    Kind: 7
+    TypeName: Enum
+    Array: 0
+    Integer: 3
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  references:
+    version: 2
+    RefIds: []
+--- !u!114 &6164626065577100741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9f19798e19646fdbc813423fa216800, type: 3}
+  m_Name: "DropMaster \xB7 Feedback"
+  m_EditorClassIdentifier: CatOnASkateboard.ObjectsLogicStudio.Editor::CatOnASkateboard.ObjectsLogicStudio.Editor.ObjectGroupPreset
+  Description: 
+  Group:
+    Title: Feedback
+    Tooltip: Edit feedback settings.
+    Parent: 
+    Section: Settings
+    Paths:
+    - Single.Draft.FlagChange
+    - Single.Draft.VisualEffect.Enabled
+    - Single.Draft.VisualEffect.Prefab
+    - Single.Draft.VisualEffect.AutoTiming
+    - Single.Draft.VisualEffect.Duration
+    - Single.Draft.VisualEffect.OnContactObject
+    - Single.Draft.VisualEffect.FollowObject
+    - Single.Draft.VisualEffect.Position
+    - Single.Draft.VisualEffect.Rotation
+    - Single.Draft.VisualEffect.Scale
+    TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+    Segments:
+    - rid: 80294700683886630
+    - rid: 80294700683886631
+    - rid: 80294700683886632
+    - rid: 80294700683886633
+  Values:
+  - Name: FlagChange
+    Kind: -1
+    TypeName: InteractionFlagChange
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children:
+    - rid: 80294700683886634
+    - rid: 80294700683886635
+    - rid: 80294700683886636
+    - rid: 80294700683886637
+  - Name: Enabled
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Prefab
+    Kind: 5
+    TypeName: PPtr<$GameObject>
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: AutoTiming
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Duration
+    Kind: 2
+    TypeName: float
+    Array: 0
+    Integer: 0
+    Number: 1
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: OnContactObject
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: FollowObject
+    Kind: 1
+    TypeName: bool
+    Array: 0
+    Integer: 1
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Position
+    Kind: 9
+    TypeName: Vector3
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Rotation
+    Kind: 9
+    TypeName: Vector3
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 0, y: 0, z: 0, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  - Name: Scale
+    Kind: 9
+    TypeName: Vector3
+    Array: 0
+    Integer: 0
+    Number: 0
+    Text: 
+    Vector: {x: 1, y: 1, z: 1, w: 0}
+    IntegerVector: {x: 0, y: 0, z: 0}
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    Rectangle:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    IntegerRectangle:
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+    Bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    IntegerBounds:
+      m_Position: {x: 0, y: 0, z: 0}
+      m_Size: {x: 0, y: 0, z: 0}
+    Curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Gradient:
+      serializedVersion: 2
+      key0: {r: 1, g: 1, b: 1, a: 1}
+      key1: {r: 1, g: 1, b: 1, a: 1}
+      key2: {r: 0, g: 0, b: 0, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 65535
+      ctime2: 0
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 65535
+      atime2: 0
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 2
+      m_NumAlphaKeys: 2
+    Link:
+      Asset: {fileID: 0}
+      Local: 0
+      External: 0
+      Path: 
+      TypeName: 
+      Index: 0
+      Count: 0
+      SourceGuid: 
+      FileId: 0
+      Label: 
+    Children: []
+  Context: {fileID: 2764834574487326156}
+  references:
+    version: 2
+    RefIds:
+    - rid: 80294700683886630
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Identity Change
+        Tooltip: Change the item's flags when the card starts or completes.
+        Parent: Single.Draft.FlagChange
+        Section: Identity Change
+        Paths:
+        - Single.Draft.FlagChange
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886631
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Start effect
+        Tooltip: Effect played when the interaction starts.
+        Parent: Single.Draft.VisualEffect
+        Section: Start VFX
+        Paths:
+        - Single.Draft.VisualEffect.Enabled
+        - Single.Draft.VisualEffect.Prefab
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886632
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Effect lifetime
+        Tooltip: How long the effect stays visible.
+        Parent: Single.Draft.VisualEffect
+        Section: Start VFX
+        Paths:
+        - Single.Draft.VisualEffect.AutoTiming
+        - Single.Draft.VisualEffect.Duration
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886633
+      type: {class: ObjectGroupInfo, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Title: Effect attachment
+        Tooltip: Where the effect appears and whether it follows the object.
+        Parent: Single.Draft.VisualEffect
+        Section: Start VFX
+        Paths:
+        - Single.Draft.VisualEffect.OnContactObject
+        - Single.Draft.VisualEffect.FollowObject
+        - Single.Draft.VisualEffect.Position
+        - Single.Draft.VisualEffect.Rotation
+        - Single.Draft.VisualEffect.Scale
+        TypeName: CatOnASkateboard.ObjectsLogicStudio.ObjectDrop
+        Segments: []
+    - rid: 80294700683886634
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Enabled
+        Kind: 1
+        TypeName: bool
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886635
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Flag
+        Kind: 5
+        TypeName: PPtr<$ObjectFlag>
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886636
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Operation
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 0
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []
+    - rid: 80294700683886637
+      type: {class: ObjectPresetValue, ns: CatOnASkateboard.ObjectsLogicStudio.Editor, asm: CatOnASkateboard.ObjectsLogicStudio.Editor}
+      data:
+        Name: Moment
+        Kind: 7
+        TypeName: Enum
+        Array: 0
+        Integer: 1
+        Number: 0
+        Text: 
+        Vector: {x: 0, y: 0, z: 0, w: 0}
+        IntegerVector: {x: 0, y: 0, z: 0}
+        Color: {r: 0, g: 0, b: 0, a: 0}
+        Rectangle:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        IntegerRectangle:
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        Bounds:
+          m_Center: {x: 0, y: 0, z: 0}
+          m_Extent: {x: 0, y: 0, z: 0}
+        IntegerBounds:
+          m_Position: {x: 0, y: 0, z: 0}
+          m_Size: {x: 0, y: 0, z: 0}
+        Curve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 2
+          m_PostInfinity: 2
+          m_RotationOrder: 4
+        Gradient:
+          serializedVersion: 2
+          key0: {r: 1, g: 1, b: 1, a: 1}
+          key1: {r: 1, g: 1, b: 1, a: 1}
+          key2: {r: 0, g: 0, b: 0, a: 0}
+          key3: {r: 0, g: 0, b: 0, a: 0}
+          key4: {r: 0, g: 0, b: 0, a: 0}
+          key5: {r: 0, g: 0, b: 0, a: 0}
+          key6: {r: 0, g: 0, b: 0, a: 0}
+          key7: {r: 0, g: 0, b: 0, a: 0}
+          ctime0: 0
+          ctime1: 65535
+          ctime2: 0
+          ctime3: 0
+          ctime4: 0
+          ctime5: 0
+          ctime6: 0
+          ctime7: 0
+          atime0: 0
+          atime1: 65535
+          atime2: 0
+          atime3: 0
+          atime4: 0
+          atime5: 0
+          atime6: 0
+          atime7: 0
+          m_Mode: 0
+          m_ColorSpace: -1
+          m_NumColorKeys: 2
+          m_NumAlphaKeys: 2
+        Link:
+          Asset: {fileID: 0}
+          Local: 0
+          External: 0
+          Path: 
+          TypeName: 
+          Index: 0
+          Count: 0
+          SourceGuid: 
+          FileId: 0
+          Label: 
+        Children: []

@@ -1,3 +1,5 @@
+using CatOnASkateboard.PlayerStudio;
+using CatOnASkateboard.TweeningStudio;
 using UnityEditor;
 using UnityEngine;
 
@@ -51,6 +53,21 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             using Handles.DrawingScope scope = new Handles.DrawingScope(color);
             bool world = animation.Space == SpawnFlowSpace.World;
             Vector3 from = world ? start : Quaternion.Inverse(orientation) * (start - origin);
+            if (animation.Tween != null)
+            {
+                PlayerToolPose initial = PlayerToolPose.Identity;
+                initial.Position = from;
+                TweenSplinePose pointPose = SpawnFlowPosePlayback.CompileSpline(animation.Tween, initial.Position);
+                Vector3 point = start;
+                for (int sample = 0; sample <= 32; sample++)
+                {
+                    PlayerToolPose pose = SpawnFlowPosePlayback.SampleTween(animation.Tween, initial, animation.Tween.Duration * sample / 32f, pointPose);
+                    Vector3 next = world ? pose.Position : origin + orientation * pose.Position;
+                    Handles.DrawLine(point, next);
+                    point = next;
+                }
+                return point;
+            }
             Vector3 entryVelocity = Vector3.zero;
             Vector3 previous = start;
             for (int index = 0; index < animation.Keyframes.Length; index++)

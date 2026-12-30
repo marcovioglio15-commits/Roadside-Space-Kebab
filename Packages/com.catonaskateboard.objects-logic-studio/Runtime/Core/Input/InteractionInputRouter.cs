@@ -120,7 +120,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             InteractionButton selected = targeting;
             if (!Matches(selected, requested, includePressed))
                 selected = toolButton != targeting && Matches(toolButton, requested, includePressed)
-                    && feature.ToolRequirement is { HasExplicitTools: true } ? toolButton : null;
+                    && (feature.ToolRequirement is { HasExplicitTools: true }
+                        || InteractionProjectileInput.Active && feature is ObjectSlice { Settings: { WeaponHitOnly: true } }) ? toolButton : null;
             return selected != null && InteractionProjectileInput.Allows(feature) ? selected : null;
         }
 

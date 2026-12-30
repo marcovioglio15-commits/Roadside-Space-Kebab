@@ -75,10 +75,11 @@ namespace CatOnASkateboard.MenuStudio.Editor
             switch (name)
             {
                 case "Audio":
-                    settings.Master = MenuElements.Slider(host, tab, "Master", 120f);
-                    settings.Music = MenuElements.Slider(host, tab, "Music", 30f);
-                    settings.Sfx = MenuElements.Slider(host, tab, "SFX", -60f);
+                    settings.Master = MenuElements.Slider(host, tab, "Master", 165f);
+                    settings.Music = MenuElements.Slider(host, tab, "Music", 90f);
+                    settings.Sfx = MenuElements.Slider(host, tab, "SFX", 15f);
                     controls.AddRange(new Selectable[] { settings.Master, settings.Music, settings.Sfx });
+                    MenuRadioSettingsFactory.Create(host, settings, tab, controls);
                     break;
                 case "Video":
                     if (host.Preset.Settings.Fullscreen)

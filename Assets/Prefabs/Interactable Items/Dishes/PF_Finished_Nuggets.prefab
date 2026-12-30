@@ -487,11 +487,11 @@ MonoBehaviour:
     - Flags:
       - {fileID: 11400000, guid: 2233b790a01fa404e895d36caea1b63b, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     - Flags:
       - {fileID: 11400000, guid: 8ea79f8ddaadf97469ae5ccc95dbb6c2, type: 2}
       Count: 1
-      Optional: 0
+      Kind: 0
     Magnets:
     - Name: Magnet 1
       AnyIngredient: 0
@@ -528,14 +528,16 @@ MonoBehaviour:
         Visibility: []
       PreviewPrefab: {fileID: 8679780426785485698, guid: 6c0036d8a7f781f40b4934a8f18a8995, type: 3}
     InteractionRules: []
-    CompletedAppearance:
-      Meshes:
-      - Path: SM_Finished_Nuggets
-        PrimaryMesh: 0
-        Mesh: {fileID: -5656971877389407224, guid: 3f5e06183a7ccdd47a6301161434ea1a, type: 3}
-        UpdateCollider: 0
-      Materials: []
-      Visibility: []
+    FinishedProducts:
+    - Flags: []
+      Appearance:
+        Meshes:
+        - Path: SM_Finished_Nuggets
+          PrimaryMesh: 0
+          Mesh: {fileID: -5656971877389407224, guid: 3f5e06183a7ccdd47a6301161434ea1a, type: 3}
+          UpdateCollider: 0
+        Materials: []
+        Visibility: []
     HideIngredients: 1
 --- !u!114 &7648460400334282067
 MonoBehaviour:

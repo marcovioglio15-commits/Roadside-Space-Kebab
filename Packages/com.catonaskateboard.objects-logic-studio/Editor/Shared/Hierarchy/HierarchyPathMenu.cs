@@ -92,32 +92,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             GenericMenu menu = new GenericMenu();
             string selected = property.stringValue;
-            Transform[] branches = source.GetComponentsInChildren<Transform>(true);
-            Dictionary<string, int> occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
-            // Count paths so ambiguous names can appear as disabled choices.
-            foreach (Transform branch in branches)
-            {
-                string path = AnimationUtility.CalculateTransformPath(branch, source.transform);
-                occurrences.TryGetValue(path, out int count);
-                occurrences[path] = count + 1;
-            }
             if (all)
                 menu.AddItem(new GUIContent("All Renderers"), selected.Length == 0, StudioFieldMenu.DelayedEdit(property, current => current.stringValue = string.Empty));
-            foreach (Transform branch in branches)
-            {
-                if (!transforms && (mesh ? branch.GetComponent<MeshFilter>() == null && branch.GetComponent<SkinnedMeshRenderer>() == null
-                    : branch.GetComponent<Renderer>() == null))
-                    continue;
-                string path = AnimationUtility.CalculateTransformPath(branch, source.transform);
-                GUIContent label = new GUIContent(path.Length == 0 ? "Root" : "Hierarchy/" + path);
-                if (occurrences[path] > 1 || path.Length > 0 && source.transform.Find(path) != branch)
+            string path = string.Empty;
+            GenericMenu.MenuFunction apply = StudioFieldMenu.DelayedEdit(property,
+                current => current.stringValue = all && path.Length == 0 ? "." : path);
+            StudioHierarchyMenu.AddPaths(menu, source.transform, string.Empty, selected == "." ? string.Empty : all && selected.Length == 0
+                ? null : selected, chosen =>
                 {
-                    menu.AddDisabledItem(new GUIContent(label.text + " (ambiguous name)"));
-                    continue;
-                }
-                string route = all && path.Length == 0 ? "." : path;
-                menu.AddItem(label, selected == route, StudioFieldMenu.DelayedEdit(property, current => current.stringValue = route));
-            }
+                    path = chosen;
+                    apply();
+                }, branch => transforms || (mesh ? branch.GetComponent<MeshFilter>() != null || branch.GetComponent<SkinnedMeshRenderer>() != null
+                    : branch.GetComponent<Renderer>() != null));
             if (menu.GetItemCount() == 0)
                 menu.AddDisabledItem(new GUIContent("No compatible components"));
             menu.ShowAsContext();

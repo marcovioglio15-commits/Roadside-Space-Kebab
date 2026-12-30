@@ -26,6 +26,8 @@ namespace CatOnASkateboard.MenuStudio
         public Slider Music;
         [Tooltip("Existing SFX volume slider.")]
         public Slider Sfx;
+        [Tooltip("Radio source selector and local file scan for the Audio tab.")]
+        public MenuRadioSettings Radio;
         [Header("Video Controls")]
         [Tooltip("Existing fullscreen button label.")]
         public Text FullscreenLabel;
@@ -86,6 +88,7 @@ namespace CatOnASkateboard.MenuStudio
             Master?.SetValueWithoutNotify(draft.Master);
             Music?.SetValueWithoutNotify(draft.Music);
             Sfx?.SetValueWithoutNotify(draft.Sfx);
+            Radio?.BeginEdit();
             SelectTab(0);
             RefreshLabels();
         }
@@ -111,6 +114,7 @@ namespace CatOnASkateboard.MenuStudio
             saved = draft;
             editing = false;
             ApplyValues(saved);
+            Radio?.Apply();
             string key = Host.Preset.Settings.PreferenceKey;
             PlayerPrefs.SetFloat(key + ".Master", saved.Master);
             PlayerPrefs.SetFloat(key + ".Music", saved.Music);
@@ -206,7 +210,7 @@ namespace CatOnASkateboard.MenuStudio
         }
 
         /// <summary>Skips inactive options and reconnects shared footer buttons to the current tab.</summary>
-        private void RefreshNavigation()
+        internal void RefreshNavigation()
         {
             // Relink after VSync hides the frame-rate row or a different tab becomes active.
             if (tab >= 0 && tab < Navigation.Length)

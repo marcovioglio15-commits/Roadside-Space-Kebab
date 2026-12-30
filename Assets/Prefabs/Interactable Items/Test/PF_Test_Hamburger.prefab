@@ -158,10 +158,10 @@ MonoBehaviour:
     Ingredients:
     - Flags: []
       Count: 3
-      Optional: 0
+      Kind: 0
     - Flags: []
       Count: 1
-      Optional: 0
+      Kind: 0
     Magnets:
     - Name: Magnet 1
       AnyIngredient: 1
@@ -240,10 +240,12 @@ MonoBehaviour:
       RequireComplete: 1
       MinimumIngredients: 1
       Ingredients: []
-    CompletedAppearance:
-      Meshes: []
-      Materials: []
-      Visibility: []
+    FinishedProducts:
+    - Flags: []
+      Appearance:
+        Meshes: []
+        Materials: []
+        Visibility: []
     HideIngredients: 1
 --- !u!114 &9195871525651147916
 MonoBehaviour:

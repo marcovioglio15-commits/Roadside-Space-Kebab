@@ -1,5 +1,6 @@
 using System;
 using CatOnASkateboard.PlayerStudio;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
@@ -42,6 +43,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         [Header("Animation")]
         [Tooltip("Child to animate. Leave empty to animate the interaction root.")]
         public string Path = string.Empty;
+        [Tooltip("Optional tween with absolute Root tracks. The first and last samples become State A and State B.")]
+        public TweenPreset Tween;
         [Tooltip("First local pose.")]
         public PlayerToolPose StateA = PlayerToolPose.Identity;
         [Tooltip("Second local pose.")]
@@ -73,6 +76,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Whether this activation mode participates in player input selection.</summary>
         public bool UsesInput => Activation is TriggerAnimationActivation.Action or TriggerAnimationActivation.CenterCollider;
+        /// <summary>Time used for a complete toggle between the endpoints.</summary>
+        public float ToggleDuration => Tween != null ? Tween.Duration : Duration;
 
         #endregion
 
@@ -102,13 +107,24 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 || Source.Kind == InteractionTemplateKind.TriggerAnimation || Moment is not (InteractionMoment.Started or InteractionMoment.Completed)))
                 return false;
             warning = "Check both endpoint poses and rotation directions. Use positive scales and a duration of zero or more.";
-            if (Path == null || !StateA.IsValid() || !StateB.IsValid() || !float.IsFinite(Duration) || Duration < 0f
-                || !TransformRotation.IsValid(ForwardRotation) || !TransformRotation.IsValid(ReturnRotation))
+            if (Path == null || Tween == null && (!StateA.IsValid() || !StateB.IsValid() || !float.IsFinite(Duration) || Duration < 0f
+                || !TransformRotation.IsValid(ForwardRotation) || !TransformRotation.IsValid(ReturnRotation)))
                 return false;
+            if (Tween != null)
+            {
+                if (!Tween.TryValidate(out warning))
+                    return false;
+                foreach (TweenTrack track in Tween.Tracks)
+                    if (track.Slot != TweenPreset.Root || !track.PoseOnly && (track.Relative || track.Space == TweenSpace.Anchored))
+                    {
+                        warning = "Trigger Animation requires absolute Root tracks in local or world space.";
+                        return false;
+                    }
+            }
             warning = "Use an automatic return delay and duration of zero or more and a valid rotation direction.";
             if (AutoReturn && (!float.IsFinite(ReturnDelay) || ReturnDelay < 0f)
                 || (AutoReturn || Activation == TriggerAnimationActivation.Proximity && OnExit == TriggerAnimationExit.ReturnToStart)
-                && (!float.IsFinite(AutoReturnDuration) || AutoReturnDuration < 0f || !TransformRotation.IsValid(AutoReturnRotation)))
+                && (!float.IsFinite(AutoReturnDuration) || AutoReturnDuration < 0f || Tween == null && !TransformRotation.IsValid(AutoReturnRotation)))
                 return false;
             warning = string.Empty;
             return true;

@@ -354,7 +354,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoadsideSpaceKebab.Audio.GameplayAudio
   preset: {fileID: 11400000, guid: fa213195c9cfa734a848a2f18b7f6e1e, type: 2}
-  music: mus_radio
+  music:
 --- !u!114 &3818815276112621177
 MonoBehaviour:
   m_ObjectHideFlags: 0

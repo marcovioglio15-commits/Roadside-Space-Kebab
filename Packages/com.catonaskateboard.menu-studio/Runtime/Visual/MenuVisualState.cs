@@ -1,4 +1,5 @@
 using System;
+using CatOnASkateboard.TweeningStudio;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,6 +12,8 @@ namespace CatOnASkateboard.MenuStudio
     {
         #region Fields
         [Header("Transform")]
+        [Tooltip("Optional Tween Preset for this state. Bind Root to the existing button or its content.")]
+        public TweenPreset Tween;
         [Tooltip("Scale multiplier applied to the resting pose.")]
         public Vector3 Scale = Vector3.one;
         [Tooltip("Local position offset from the resting pose.")]

@@ -1,0 +1,11 @@
+{
+  "name": "com.catonaskateboard.tweening-studio",
+  "version": "0.1.0",
+  "displayName": "Tweening Studio",
+  "description": "Transform tween presets, playback and an isolated 2D and 3D editor.",
+  "unity": "6000.6",
+  "dependencies": {
+    "com.catonaskateboard.studio-colors": "1.0.0",
+    "com.unity.ugui": "2.6.0"
+  }
+}

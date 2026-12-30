@@ -32,6 +32,17 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             return Array.ConvertAll(group.Paths, path => ObjectPresetValue.Capture(data.FindProperty(path), root));
         }
 
+        /// <summary>Checks that a preset has fields for the exact interaction section being edited.</summary>
+        /// <param name="preset">Candidate group preset.</param>
+        /// <param name="group">Destination group, including the interaction type.</param>
+        /// <returns>True when the preset has a usable set of fields for this group.</returns>
+        internal static bool Matches(ObjectGroupPreset preset, ObjectGroupInfo group)
+        {
+            return preset != null && preset.Group?.Paths != null && group?.Paths != null && preset.Group.Key == group.Key
+                && preset.Values != null && preset.Values.Length == preset.Group.Paths.Length
+                && Array.Exists(preset.Group.Paths, path => Array.IndexOf(group.Paths, path) >= 0);
+        }
+
         /// <summary>Copies preset fields that are present in the destination group.</summary>
         /// <param name="preset">Reusable group preset.</param>
         /// <param name="state">Destination draft.</param>
@@ -42,8 +53,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         internal static void Import(ObjectGroupPreset preset, ObjectWorkspace state, ObjectGroupInfo group,
             Func<ObjectPresetLink, UnityEngine.Object> resolve = null, bool allowMissing = false, bool recordUndo = true)
         {
-            if (preset == null || preset.Group?.Paths == null || preset.Group.Key != group.Key
-                || preset.Values == null || preset.Values.Length != preset.Group.Paths.Length)
+            if (!Matches(preset, group))
                 throw new InvalidOperationException("Choose a preset for this settings group.");
             using SerializedObject data = new SerializedObject(state);
             Transform root = state.Target.Resolve()?.transform.root;

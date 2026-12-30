@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CatOnASkateboard.TweeningStudio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -71,7 +72,9 @@ namespace CatOnASkateboard.MenuStudio
             {
                 if (style.OverrideText && state.FontSize <= 0)
                     messages.Add(label + ": font sizes must be positive.");
-                if (!Finite(state.Scale) || !Finite(state.Offset) || !Finite(state.Rotation))
+                if (state.Tween != null && !TryValidateTween(state.Tween, out string warning))
+                    messages.Add(label + ": " + warning);
+                else if (state.Tween == null && (!Finite(state.Scale) || !Finite(state.Offset) || !Finite(state.Rotation)))
                     messages.Add(label + ": transform values must be finite.");
             }
             if (style.ContentMode != MenuContentMode.Image)
@@ -80,6 +83,23 @@ namespace CatOnASkateboard.MenuStudio
             foreach (MenuImageContent content in style.Images)
                 if (string.IsNullOrWhiteSpace(content.ButtonId) || !ids.Add(content.ButtonId) || content.Normal == null)
                     messages.Add(label + ": image entries need unique button IDs and a Normal sprite.");
+        }
+
+        /// <summary>Checks that a tween can drive the menu's existing motion target.</summary>
+        /// <param name="preset">Tween assigned to a button state.</param>
+        /// <param name="warning">Reason the preset would fail to bind.</param>
+        /// <returns>True when the preset drives a single local or anchored Root target.</returns>
+        internal static bool TryValidateTween(TweenPreset preset, out string warning)
+        {
+            if (!preset.TryValidate(out warning))
+                return false;
+            foreach (TweenTrack track in preset.Tracks)
+                if (track.Slot != TweenPreset.Root || !track.PoseOnly && track.Space == TweenSpace.World)
+                {
+                    warning = "Button tweens need Root tracks in local or anchored space.";
+                    return false;
+                }
+            return true;
         }
 
         /// <summary>Checks that an action override has a binding and reads the right kind of input.</summary>

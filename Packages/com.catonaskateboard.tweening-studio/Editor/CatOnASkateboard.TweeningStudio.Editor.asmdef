@@ -1,0 +1,6 @@
+{
+  "name": "CatOnASkateboard.TweeningStudio.Editor",
+  "rootNamespace": "CatOnASkateboard.TweeningStudio.Editor",
+  "references": ["CatOnASkateboard.TweeningStudio.Runtime", "CatOnASkateboard.StudioColors.Editor", "UnityEngine.UI"],
+  "includePlatforms": ["Editor"]
+}
