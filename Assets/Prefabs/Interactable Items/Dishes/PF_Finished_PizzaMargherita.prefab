@@ -486,11 +486,15 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       Order: 0
-      Position: {x: 0, y: 0.031, z: 0}
-      Rotation: {x: 0, y: 0, z: 0}
+      Position: {x: 0, y: 0.057, z: -0.161}
+      Rotation: {x: 0, y: 180, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes: []
+        Meshes:
+        - Path:
+          PrimaryMesh: 1
+          Mesh: {fileID: 6949948462692788168, guid: 096b3e33c74502f4eaf4a9cf7664e7f4, type: 3}
+          UpdateCollider: 0
         Materials: []
         Visibility: []
       CompletedAppearance:
@@ -503,11 +507,15 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: a0e42af0629e8484fa131faa689723bf, type: 2}
       Order: 0
-      Position: {x: 0, y: 0.046, z: 0}
-      Rotation: {x: 0, y: 0, z: 0}
+      Position: {x: -0.02, y: 0.057, z: -0.171}
+      Rotation: {x: 0, y: 180, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes: []
+        Meshes:
+        - Path:
+          PrimaryMesh: 1
+          Mesh: {fileID: 2176767199317833107, guid: 27dc120ac5c5f8e488079f49b3093cc3, type: 3}
+          UpdateCollider: 0
         Materials: []
         Visibility: []
       CompletedAppearance:
@@ -520,14 +528,14 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Order: 0
-      Position: {x: 0, y: 0.051, z: 0}
-      Rotation: {x: 0, y: 45, z: 0}
-      Scale: {x: 0.55, y: 0.55, z: 0.55}
+      Position: {x: -0.016, y: 0.05, z: -0.163}
+      Rotation: {x: 0, y: 0, z: 0}
+      Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path: 
+        - Path:
           PrimaryMesh: 1
-          Mesh: {fileID: 4279741042369765514, guid: d154d209501b94e4283f1267de1bfb15, type: 3}
+          Mesh: {fileID: -2070431225899691445, guid: 9123d116140e03645a265f373b2f6d3e, type: 3}
           UpdateCollider: 0
         Materials: []
         Visibility: []
@@ -535,7 +543,7 @@ MonoBehaviour:
         Meshes: []
         Materials: []
         Visibility: []
-      PreviewPrefab: {fileID: 6484676068278646964, guid: a7f8a1a708ab7fc4db668aa796f19a34, type: 3}
+      PreviewPrefab: {fileID: 1926761037992945242, guid: ab74849b39014cc468a4ec52d52c6e9d, type: 3}
     InteractionRules:
     - Target: {fileID: 4060919288793665968}
       RequireComplete: 1

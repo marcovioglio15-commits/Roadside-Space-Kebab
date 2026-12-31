@@ -16,6 +16,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             internal readonly Material[] Materials;
             internal readonly Matrix4x4 Matrix;
             internal readonly int Magnet;
+            internal readonly AssemblyFinishedMesh Part;
 
             #region Methods
             #region Setup
@@ -25,12 +26,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             /// <param name="materials">Materials to use for its submeshes.</param>
             /// <param name="matrix">Mesh transform relative to the product or guide root.</param>
             /// <param name="magnet">Magnet index, or minus one for the product itself.</param>
-            internal Entry(Mesh mesh, Material[] materials, Matrix4x4 matrix, int magnet)
+            /// <param name="part">Editable finished mesh whose transform can change while a handle is dragged.</param>
+            internal Entry(Mesh mesh, Material[] materials, Matrix4x4 matrix, int magnet, AssemblyFinishedMesh part = null)
             {
                 Mesh = mesh;
                 Materials = materials;
                 Matrix = matrix;
                 Magnet = magnet;
+                Part = part;
             }
 
             #endregion
@@ -38,6 +41,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         }
 
         private readonly List<Entry> entries = new List<Entry>();
+        private Material previewMaterial;
 
         #endregion
 
@@ -54,10 +58,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         {
             // Read meshes and materials directly so previewing a prefab cannot run its scripts.
             entries.Clear();
-            ItemAppearanceSettings look = variant >= 0 && settings.FinishedProducts != null && variant < settings.FinishedProducts.Length
-                ? settings.FinishedProducts[variant]?.Appearance : settings.DefaultAppearance;
-            Add(product, -1, false, completed ? look : null);
-            if (completed && settings.HideIngredients && look?.Meshes is { Length: > 0 })
+            AssemblyAppearanceVariant look = completed
+                ? variant >= 0 && settings.FinishedProducts != null && variant < settings.FinishedProducts.Length
+                    ? settings.FinishedProducts[variant] : settings.DefaultFinishedProduct
+                : null;
+            Add(product, -1, false, look?.Appearance);
+            AddComposition(look, -1, Matrix4x4.identity);
+            if (settings.HideIngredients && look?.HasMesh == true)
                 return;
             for (int index = 0; index < settings.Magnets.Length; index++)
                 if (settings.Magnets[index]?.PreviewPrefab != null)
@@ -73,13 +80,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             // Moving a magnet changes its draw matrix. Its cached mesh and materials can stay.
             foreach (Entry entry in entries)
             {
-                if (entry.Mesh == null || entry.Materials.Length == 0
+                if (entry.Mesh == null || entry.Part != null && !entry.Part.HasValidPose || entry.Materials.Length == 0
                     || entry.Magnet >= 0 && (entry.Magnet >= settings.Magnets.Length || !AssemblyValidation.ValidMagnet(settings.Magnets[entry.Magnet])))
                     continue;
                 Matrix4x4 matrix = Placement(entry, settings);
                 for (int submesh = 0; submesh < entry.Mesh.subMeshCount; submesh++)
                 {
                     Material material = entry.Materials[Mathf.Min(submesh, entry.Materials.Length - 1)];
+                    if (material == null && entry.Part != null)
+                        material = previewMaterial;
                     if (material != null)
                         preview.DrawMesh(entry.Mesh, matrix, material, submesh);
                 }
@@ -89,15 +98,19 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         /// <summary>Finds the bounds the preview camera should frame.</summary>
         /// <param name="settings">Current slot layout.</param>
         /// <param name="selected">Magnet index to frame, or minus one to frame the full layout.</param>
+        /// <param name="selectedPart">Optional finished mesh part to frame on its own.</param>
         /// <returns>Bounds of the requested geometry and magnet positions in product space.</returns>
-        internal Bounds Bounds(AssemblyProductSettings settings, int selected = -1)
+        internal Bounds Bounds(AssemblyProductSettings settings, int selected = -1, AssemblyFinishedMesh selectedPart = null)
         {
             // Include the empty magnet point, then fit all eight corners of each drawn mesh.
-            Bounds result = new Bounds(selected >= 0 && selected < settings.Magnets.Length && AssemblyValidation.ValidMagnet(settings.Magnets[selected])
+            Bounds result = new Bounds(selectedPart?.HasValidPose == true ? selectedPart.Position
+                : selected >= 0 && selected < settings.Magnets.Length && AssemblyValidation.ValidMagnet(settings.Magnets[selected])
                 ? settings.Magnets[selected].Position : Vector3.zero, Vector3.one * 0.1f);
             foreach (Entry entry in entries)
             {
-                if (selected >= 0 && entry.Magnet != selected || entry.Mesh == null || entry.Magnet >= 0 && (entry.Magnet >= settings.Magnets.Length || !AssemblyValidation.ValidMagnet(settings.Magnets[entry.Magnet])))
+                if (selectedPart != null && entry.Part != selectedPart || selected >= 0 && entry.Magnet != selected
+                    || entry.Mesh == null || entry.Part != null && !entry.Part.HasValidPose
+                    || entry.Magnet >= 0 && (entry.Magnet >= settings.Magnets.Length || !AssemblyValidation.ValidMagnet(settings.Magnets[entry.Magnet])))
                     continue;
                 Matrix4x4 matrix = Placement(entry, settings);
                 Bounds bounds = entry.Mesh.bounds;
@@ -105,7 +118,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     result.Encapsulate(matrix.MultiplyPoint3x4(bounds.center + Vector3.Scale(bounds.extents,
                         new Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f))));
             }
-            if (selected < 0)
+            if (selected < 0 && selectedPart == null)
                 foreach (AssemblyMagnet magnet in settings.Magnets)
                     if (AssemblyValidation.ValidMagnet(magnet))
                         result.Encapsulate(magnet.Position);
@@ -123,8 +136,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             Matrix4x4 basis = (includeRootScale ? Matrix4x4.Scale(source.transform.localScale) : Matrix4x4.identity)
                 * source.transform.worldToLocalMatrix;
             // An assembled ingredient starts with its own completed look before this recipe places it.
-            ItemAppearanceSettings guideAppearance = magnet >= 0 && source.TryGetComponent(out ObjectAssemblyProduct guide)
-                ? guide.Settings.DefaultAppearance : null;
+            AssemblyAppearanceVariant guideLook = magnet >= 0 && source.TryGetComponent(out ObjectAssemblyProduct guide)
+                ? guide.Settings.DefaultFinishedProduct : null;
+            AddComposition(guideLook, magnet, Matrix4x4.Scale(source.transform.localScale));
             Transform primaryMesh = ItemAppearanceBindings.PrimaryMesh(source.GetComponent<ObjectItem>());
             foreach (Renderer renderer in source.GetComponentsInChildren<Renderer>(true))
             {
@@ -142,12 +156,30 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                 bool visible = renderer.enabled;
                 bool isPrimary = renderer.transform == primaryMesh;
                 // Later layers can hide or show a surface the earlier layer used.
-                ApplyAppearance(guideAppearance, path, isPrimary, ref mesh, ref materials, ref visible);
+                ApplyAppearance(guideLook?.Appearance, path, isPrimary, ref mesh, ref materials, ref visible);
                 ApplyAppearance(appearance, path, isPrimary, ref mesh, ref materials, ref visible);
                 ApplyAppearance(completion, path, isPrimary, ref mesh, ref materials, ref visible);
                 if (visible && mesh != null)
                     entries.Add(new Entry(mesh, materials, basis * renderer.transform.localToWorldMatrix, magnet));
             }
+        }
+
+        /// <summary>Adds the extra meshes from a selected finished look to the preview.</summary>
+        /// <param name="look">Finished product whose parts should be displayed.</param>
+        /// <param name="magnet">Guide magnet index, or minus one for the preview product.</param>
+        /// <param name="basis">Transform inherited from the guide prefab.</param>
+        private void AddComposition(AssemblyAppearanceVariant look, int magnet, Matrix4x4 basis)
+        {
+            if (look?.MeshParts == null)
+                return;
+            foreach (AssemblyFinishedMesh part in look.MeshParts)
+                if (part?.Mesh != null)
+                {
+                    if (previewMaterial == null)
+                        previewMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Material.mat");
+                    entries.Add(new Entry(part.Mesh, part.Materials is { Length: > 0 } ? part.Materials : new[] { previewMaterial },
+                        basis, magnet, part));
+                }
         }
 
         /// <summary>Applies one appearance layer to the draw data while leaving the source prefab untouched.</summary>
@@ -183,10 +215,12 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
         private static Matrix4x4 Placement(Entry entry, AssemblyProductSettings settings)
         {
             // The product stays at the preview origin. Only guides use the magnet transform.
+            Matrix4x4 matrix = entry.Part == null ? entry.Matrix : entry.Matrix
+                * Matrix4x4.TRS(entry.Part.Position, Quaternion.Euler(entry.Part.Rotation), entry.Part.Scale);
             if (entry.Magnet < 0 || entry.Magnet >= settings.Magnets.Length)
-                return entry.Matrix;
+                return matrix;
             AssemblyMagnet magnet = settings.Magnets[entry.Magnet];
-            return Matrix4x4.TRS(magnet.Position, Quaternion.Euler(magnet.Rotation), magnet.Scale) * entry.Matrix;
+            return Matrix4x4.TRS(magnet.Position, Quaternion.Euler(magnet.Rotation), magnet.Scale) * matrix;
         }
 
         #endregion

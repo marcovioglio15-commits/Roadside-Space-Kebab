@@ -148,14 +148,18 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 // Contact checks need a usable shape owned by this table.
                 warning = "Contact assembly requires an Object Item and an enabled primitive or convex collider.";
+                ObjectItem item = GetComponent<ObjectItem>();
+                if (item == null)
+                    return false;
                 bool hasShape = false;
                 foreach (Collider shape in GetComponentsInChildren<Collider>(true))
-                    if (shape.GetComponentInParent<ObjectItem>() == Item && ContactDetection.Usable(shape, configuration.IncludeTriggers))
+                    if (shape.GetComponentInParent<ObjectItem>(true) == item
+                        && ContactDetection.Configured(shape, configuration.IncludeTriggers, transform))
                     {
                         hasShape = true;
                         break;
                     }
-                if (GetComponent<ObjectItem>() == null || !hasShape)
+                if (!hasShape)
                     return false;
             }
             warning = "Rebuild the table's inactive staging child in Object Assemble.";

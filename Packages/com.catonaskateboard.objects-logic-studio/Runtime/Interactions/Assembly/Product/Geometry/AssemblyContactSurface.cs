@@ -120,10 +120,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="triggers">Whether candidate trigger colliders can count.</param>
         /// <param name="placements">Optional offsets that put accidental ingredients on the actual mesh.</param>
         /// <param name="blocked">Optional solid-only contacts that must clear their coarse colliders.</param>
+        /// <param name="includeSolids">Whether to test the physical shapes here. The station can query them with the product's own colliders.</param>
         /// <returns>True when there is a visible mesh to use for this ingredient.</returns>
         internal bool Collect(ObjectAssemblyStation station, ref Collider[] buffer, HashSet<ObjectItem> destination,
             float tolerance, bool triggers, Dictionary<ObjectItem, AssemblyContactPlacement> placements = null,
-            Dictionary<Collider, Collider> blocked = null)
+            Dictionary<Collider, Collider> blocked = null, bool includeSolids = true)
         {
             bool visible = false;
             foreach (Surface surface in meshes)
@@ -131,15 +132,33 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (!surface.Visible)
                     continue;
                 visible = true;
-                CollectContacts(station, ref buffer, destination, tolerance, triggers, surface.Collider, surface, placements, null);
+                CollectContacts(station, ref buffer, destination, tolerance, triggers, surface.Collider, surface, this, ingredient,
+                    placements, null);
             }
             // Ordinary ingredients can begin magnet placement from a solid contact.
             // Accidental ingredients still need a position on the visible mesh.
-            if (visible)
+            if (visible && includeSolids)
                 foreach (Collider shape in solidShapes)
                     if (ContactDetection.Usable(shape, triggers))
-                        CollectContacts(station, ref buffer, destination, tolerance, triggers, shape, null, placements, blocked);
+                        CollectContacts(station, ref buffer, destination, tolerance, triggers, shape, null, this, ingredient, placements, blocked);
             return visible;
+        }
+
+        /// <summary>Finds accidental ingredients blocked by the product's own collision shell.</summary>
+        /// <param name="station">Station checking the incoming pieces.</param>
+        /// <param name="product">Product whose base colliders may stop a piece above its ingredients.</param>
+        /// <param name="buffer">Reusable overlap results.</param>
+        /// <param name="destination">Set holding pieces with real mesh contact.</param>
+        /// <param name="placements">Real mesh contacts found so far.</param>
+        /// <param name="blocked">Loose pieces that may need to fall past a product collider.</param>
+        internal static void CollectProductBlockers(ObjectAssemblyStation station, ObjectAssemblyProduct product, ref Collider[] buffer,
+            HashSet<ObjectItem> destination, Dictionary<ObjectItem, AssemblyContactPlacement> placements, Dictionary<Collider, Collider> blocked)
+        {
+            foreach (Collider shape in product.Pickup.RootColliders)
+                if (ContactDetection.Usable(shape, false))
+                    // Give falling pieces the same lead that physics gives a solid contact.
+                    CollectContacts(station, ref buffer, destination, shape.contactOffset * 2f, false, shape, null, null,
+                        product.transform, placements, blocked);
         }
 
         /// <summary>Finds candidate ingredients in bounds and verifies shape contact before adding them.</summary>
@@ -150,11 +169,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="triggers">Whether incoming triggers may count.</param>
         /// <param name="shape">Physical collider or temporary renderer collider to test.</param>
         /// <param name="surface">Renderer geometry to enable for this query, if used.</param>
+        /// <param name="support">Ingredient meshes behind a proxy collider, if the collider belongs to an ingredient.</param>
+        /// <param name="participant">Root whose own shapes should be excluded from incoming pieces.</param>
         /// <param name="placements">Optional nearest mesh contact for each accidental ingredient.</param>
         /// <param name="blocked">Pieces that touched a solid collider but found no visible surface.</param>
-        private void CollectContacts(ObjectAssemblyStation station, ref Collider[] buffer, HashSet<ObjectItem> destination,
-            float tolerance, bool triggers, Collider shape, Surface surface, Dictionary<ObjectItem, AssemblyContactPlacement> placements,
-            Dictionary<Collider, Collider> blocked)
+        private static void CollectContacts(ObjectAssemblyStation station, ref Collider[] buffer, HashSet<ObjectItem> destination,
+            float tolerance, bool triggers, Collider shape, Surface surface, AssemblyContactSurface support, Transform participant,
+            Dictionary<ObjectItem, AssemblyContactPlacement> placements, Dictionary<Collider, Collider> blocked)
         {
             Bounds bounds = surface != null ? surface.Renderer.bounds : shape.bounds;
             bounds.Expand(tolerance * 2f);
@@ -174,7 +195,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 for (int index = 0; index < count; index++)
                 {
                     Collider other = buffer[index];
-                    if (other == shape || !ContactDetection.Usable(other, triggers) || other.transform.IsChildOf(ingredient)
+                    if (other == shape || !ContactDetection.Usable(other, triggers) || other.transform.IsChildOf(participant)
                         || other is MeshCollider { convex: false } || Physics.GetIgnoreLayerCollision(layer, other.gameObject.layer)
                         || surface == null && Physics.GetIgnoreCollision(shape, other)
                         || other.GetComponentInParent<ObjectItem>() is not ObjectItem candidate || !candidate.isActiveAndEnabled
@@ -195,14 +216,14 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     if (!ContactDetection.Touches(other, shape, placements != null && surface != null ? 0.0005f : tolerance))
                         continue;
                     Vector3 offset = Vector3.zero;
-                    if (blocked != null && !TryPlaceOnMesh(other, shape, out offset))
+                    if (blocked != null && (support == null || !support.TryPlaceOnMesh(other, shape, out offset)))
                     {
                         blocked[other] = shape;
                         continue;
                     }
                     if (placements != null && (!placements.TryGetValue(candidate, out AssemblyContactPlacement existing)
                         || offset.sqrMagnitude < existing.DistanceSquared))
-                        placements[candidate] = new AssemblyContactPlacement(ingredient, candidate.transform, offset);
+                        placements[candidate] = new AssemblyContactPlacement(participant, candidate.transform, offset);
                     destination.Add(candidate);
                 }
             }

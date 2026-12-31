@@ -577,7 +577,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             bool finalized = RecipeReady && Pickup.Confirmed;
             pendingCompletion |= finalized && !IsFinalized;
             IsFinalized = finalized;
-            bool hideIngredients = completedLook.Refresh(this);
+            bool hideIngredients = completedLook.Refresh(this, out bool addedRenderers);
             // Before readiness, offer the newest optional ingredient first. Otherwise offer the newest part.
             RetrievalPart = null;
             foreach (ObjectAssemblyPart part in parts)
@@ -592,6 +592,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 if (feature == null || feature == this || feature is ObjectInteractionUnlock)
                     continue;
+                if (addedRenderers && feature is ObjectOutline outline && outline.isActiveAndEnabled)
+                    outline.Refresh();
                 bool available = IsFinalized;
                 foreach (AssemblyInteractionRule rule in settings.InteractionRules)
                     if (rule.Target == feature)

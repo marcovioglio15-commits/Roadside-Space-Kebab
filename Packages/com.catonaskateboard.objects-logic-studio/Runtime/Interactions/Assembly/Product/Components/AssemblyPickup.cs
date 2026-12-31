@@ -22,6 +22,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         internal InputActionReference Action => Owner.Settings.Charge.Action;
         /// <summary>Product and ingredient proxy colliders used to aim at the stack.</summary>
         internal Collider[] Colliders => colliders;
+        /// <summary>Product colliders present before ingredient proxies are added.</summary>
+        internal Collider[] RootColliders { get; }
         /// <summary>Whether the ready recipe can still be finalized.</summary>
         internal bool Waiting => Owner != null && Owner.RecipeReady && !Owner.IsFinalized && Owner.Item != null && !Owner.Item.IsReserved
             && Owner.Available(InteractionChannels.Assembly);
@@ -36,6 +38,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         {
             Owner = owner;
             Grab = owner.GetComponent<ObjectGrab>();
+            RootColliders = owner.GetComponentsInChildren<Collider>(true);
         }
 
         /// <summary>Clears the previous Play session's list of products.</summary>

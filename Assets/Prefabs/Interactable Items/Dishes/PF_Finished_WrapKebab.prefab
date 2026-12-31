@@ -580,13 +580,13 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Order: 0
-      Position: {x: -0.22327721, y: -0.15918358, z: -0.01479622}
+      Position: {x: 0.115775324, y: -0.15918358, z: -0.01479622}
       Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path: SM_Ingredient_FrenchFries_Cooked
-          PrimaryMesh: 0
+        - Path: 
+          PrimaryMesh: 1
           Mesh: {fileID: 2249934360715385348, guid: 12452e4141985c146bae7ce516016881, type: 3}
           UpdateCollider: 0
         Materials: []
@@ -595,7 +595,7 @@ MonoBehaviour:
         Meshes: []
         Materials: []
         Visibility: []
-      PreviewPrefab: {fileID: 6484676068278646964, guid: a7f8a1a708ab7fc4db668aa796f19a34, type: 3}
+      PreviewPrefab: {fileID: 1926761037992945242, guid: ab74849b39014cc468a4ec52d52c6e9d, type: 3}
     InteractionRules:
     - Target: {fileID: -6992635712506474423}
       RequireComplete: 1
@@ -622,6 +622,7 @@ MonoBehaviour:
           Materials:
           - {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
         Visibility: []
+      MeshParts: []
     HideIngredients: 1
     CompletedAppearance:
       Meshes: []

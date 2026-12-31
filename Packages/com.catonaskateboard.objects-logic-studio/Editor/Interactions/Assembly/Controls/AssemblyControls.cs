@@ -150,7 +150,16 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             {
                 using StudioIndentScope indent = new StudioIndentScope();
                 if (ObjectGroupScope.Allows(products))
+                {
+                    if (products.arraySize > 0 && settings.serializedObject.targetObject is ObjectWorkspace workspace
+                        && ObjectWorkspaceDrafts.Selected(workspace) is ObjectAssemblyProduct
+                        && StudioButton.Draw(new GUIContent("Finished Product Layout", "Place the finished product's mesh parts in a 3D preview.")))
+                    {
+                        settings.serializedObject.ApplyModifiedProperties();
+                        AssemblyFinishedLayoutWindow.Open(workspace);
+                    }
                     DrawFinishedProducts(products);
+                }
                 if (products.arraySize > 0)
                     HoverControls.Field(settings, nameof(AssemblyProductSettings.HideIngredients));
             }
@@ -194,6 +203,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             SerializedProperty added = products.GetArrayElementAtIndex(products.arraySize - 1);
             added.isExpanded = true;
             added.FindPropertyRelative(nameof(AssemblyAppearanceVariant.Flags)).arraySize = 0;
+            added.FindPropertyRelative(nameof(AssemblyAppearanceVariant.MeshParts)).arraySize = 0;
             SerializedProperty appearance = added.FindPropertyRelative(nameof(AssemblyAppearanceVariant.Appearance));
             appearance.FindPropertyRelative("Meshes").arraySize = 0;
             appearance.FindPropertyRelative("Materials").arraySize = 0;

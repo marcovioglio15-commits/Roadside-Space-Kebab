@@ -619,8 +619,9 @@ MonoBehaviour:
         Materials: []
         Visibility: []
       Flags:
-        Mode: 0
-        Flags: []
+        Mode: 1
+        Flags:
+        - {fileID: 11400000, guid: 07d5cb887aee2ecae4c29d5c4699157c, type: 2}
         Remove: []
 --- !u!114 &799100395981022001
 MonoBehaviour:
@@ -745,8 +746,9 @@ MonoBehaviour:
         Materials: []
         Visibility: []
       Flags:
-        Mode: 0
-        Flags: []
+        Mode: 1
+        Flags:
+        - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
         Remove: []
 --- !u!114 &799100395981022002
 MonoBehaviour:
@@ -871,8 +873,9 @@ MonoBehaviour:
         Materials: []
         Visibility: []
       Flags:
-        Mode: 0
-        Flags: []
+        Mode: 1
+        Flags:
+        - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
         Remove: []
 --- !u!114 &799100395981022003
 MonoBehaviour:
@@ -997,8 +1000,9 @@ MonoBehaviour:
         Materials: []
         Visibility: []
       Flags:
-        Mode: 0
-        Flags: []
+        Mode: 1
+        Flags:
+        - {fileID: 11400000, guid: 06632cf155821d249fe6b348dca4f5d2, type: 2}
         Remove: []
 --- !u!114 &7726128058076309200
 MonoBehaviour:

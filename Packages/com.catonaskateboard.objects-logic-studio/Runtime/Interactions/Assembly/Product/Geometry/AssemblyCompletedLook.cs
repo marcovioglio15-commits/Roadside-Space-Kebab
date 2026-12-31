@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CatOnASkateboard.StudioIdentity;
+using UnityEngine;
 
 namespace CatOnASkateboard.ObjectsLogicStudio
 {
@@ -10,7 +11,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         private readonly HashSet<ObjectFlag> flags = new HashSet<ObjectFlag>();
         private ItemAppearanceChanges[] looks;
-        private ItemAppearanceChanges applied;
+        private GameObject[] compositions;
+        private int applied = -1;
 
         #endregion
 
@@ -23,7 +25,13 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <returns>True when all appearances can be applied and restored.</returns>
         internal bool Bind(ObjectItem item, AssemblyProductSettings settings, out string warning)
         {
+            Restore();
+            if (compositions != null)
+                foreach (GameObject composition in compositions)
+                    if (composition != null)
+                        Object.Destroy(composition);
             looks = new ItemAppearanceChanges[settings.FinishedProducts.Length];
+            compositions = new GameObject[looks.Length];
             warning = string.Empty;
             for (int index = 0; index < settings.FinishedProducts.Length; index++)
                 if (!ItemAppearanceChanges.TryPrepare(item, settings.FinishedProducts[index].Appearance, out looks[index], out warning))
@@ -33,9 +41,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         /// <summary>Selects and applies a completed appearance for the ingredient flags currently on the product.</summary>
         /// <param name="product">Product whose composition is being refreshed.</param>
+        /// <param name="addedRenderers">True if a visual group was created and needs new renderer bindings.</param>
         /// <returns>True when the selected look takes the place of the ingredients' renderers.</returns>
-        internal bool Refresh(ObjectAssemblyProduct product)
+        internal bool Refresh(ObjectAssemblyProduct product, out bool addedRenderers)
         {
+            addedRenderers = false;
             if (!product.IsFinalized)
             {
                 Restore();
@@ -47,21 +57,39 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             flags.Clear();
             product.CollectIngredientFlags(flags);
             int selected = settings.FindFinishedProduct(flags);
-            ItemAppearanceChanges next = selected >= 0 ? looks[selected] : null;
-            if (applied != next)
+            if (selected < 0)
             {
                 Restore();
-                applied = next;
-                applied?.Commit();
+                return false;
             }
-            return settings.HideIngredients && selected >= 0 && settings.FinishedProducts[selected].Appearance.Meshes.Length > 0;
+            AssemblyAppearanceVariant variant = settings.FinishedProducts[selected];
+            if (applied != selected)
+            {
+                Restore();
+                applied = selected;
+                looks[selected].Commit();
+                if (variant.MeshParts.Length > 0)
+                {
+                    if (compositions[selected] == null)
+                    {
+                        compositions[selected] = AssemblyFinishedVisual.Create(product.transform, variant.MeshParts);
+                        addedRenderers = true;
+                    }
+                    compositions[selected].SetActive(true);
+                }
+            }
+            return settings.HideIngredients && variant.HasMesh;
         }
 
-        /// <summary>Restores the product's original mesh, materials and visibility.</summary>
+        /// <summary>Hides the composition and restores the original mesh, materials and visibility.</summary>
         internal void Restore()
         {
-            applied?.Restore();
-            applied = null;
+            if (applied < 0)
+                return;
+            if (compositions[applied] != null)
+                compositions[applied].SetActive(false);
+            looks[applied].Restore();
+            applied = -1;
         }
 
         #endregion
