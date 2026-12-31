@@ -76,6 +76,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
                     && draft.Target.PrefabGuid == prefabGuid && (componentId == 0 || draft.SelectedId == componentId))
                 || ObjectGroupWindow.HasPendingFor(prefabGuid, componentId)
                 || AssemblyPreviewWindow.HasPendingFor(prefabGuid, componentId)
+                || AssemblyFinishedLayoutWindow.HasPendingFor(prefabGuid, componentId)
                 || OutletLayoutWindow.HasPendingFor(prefabGuid, componentId);
         }
 

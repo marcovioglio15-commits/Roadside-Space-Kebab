@@ -97,7 +97,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public AssemblyInteractionRule[] InteractionRules = Array.Empty<AssemblyInteractionRule>();
         [Tooltip("The first entry whose flags all match wins. One entry with no flags can provide the default appearance.")]
         public AssemblyAppearanceVariant[] FinishedProducts = Array.Empty<AssemblyAppearanceVariant>();
-        [Tooltip("Hide the ingredient renderers while a completed product uses its replacement mesh.")]
+        [Tooltip("Hide the attached ingredient renderers when the selected finished look adds or replaces meshes.")]
         public bool HideIngredients = true;
         // Keep the old serialized names so Unity can also read existing JSON drafts.
         [Tooltip("Default appearance read from older recipe data.")]
@@ -113,15 +113,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
 
         #region Properties
 
-        /// <summary>Whether the default finished mesh takes the place of attached ingredient renderers.</summary>
-        public bool ReplacesIngredients => HideIngredients && DefaultAppearance?.Meshes is { Length: > 0 };
-        /// <summary>Looks up the finished appearance to use when no conditional entry matches.</summary>
-        internal ItemAppearanceSettings DefaultAppearance
+        /// <summary>Whether the default finished geometry takes the place of attached ingredient renderers.</summary>
+        public bool ReplacesIngredients => HideIngredients && DefaultFinishedProduct?.HasMesh == true;
+        /// <summary>Looks up the finished product to use when no conditional entry matches.</summary>
+        internal AssemblyAppearanceVariant DefaultFinishedProduct
         {
             get
             {
                 int index = FindFinishedProduct(null);
-                return index >= 0 ? FinishedProducts[index].Appearance : null;
+                return index >= 0 ? FinishedProducts[index] : null;
             }
         }
 

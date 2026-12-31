@@ -496,28 +496,36 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: e242a3953280d3d16228862e0a909f03, type: 2}
       Order: 0
-      Position: {x: 0, y: -0.16, z: 0}
-      Rotation: {x: 0, y: 0, z: 0}
-      Scale: {x: 0.8, y: 0.8, z: 0.8}
+      Position: {x: -0.22387427, y: -0.16266745, z: 0}
+      Rotation: {x: 0, y: 180, z: 0}
+      Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes: []
+        Meshes:
+        - Path:
+          PrimaryMesh: 1
+          Mesh: {fileID: 2004594437455162747, guid: 6bcfe1cbe99cdec4d8eb6b6f4f0c7d1e, type: 3}
+          UpdateCollider: 0
         Materials: []
         Visibility: []
       CompletedAppearance:
         Meshes: []
         Materials: []
         Visibility: []
-      PreviewPrefab: {fileID: 8331006917502743928, guid: b686d2134be718c49817c4ebdac86ca8, type: 3}
+      PreviewPrefab: {fileID: 1926761037992945242, guid: ab74849b39014cc468a4ec52d52c6e9d, type: 3}
     - Name: Magnet 3
       AnyIngredient: 0
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       Order: 0
-      Position: {x: 0.07, y: -0.155, z: 0.07}
+      Position: {x: -0.2119545, y: -0.168801, z: 0.0021627955}
       Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes: []
+        Meshes:
+        - Path: SM_Ingredient_Tomato_Slice
+          PrimaryMesh: 0
+          Mesh: {fileID: -2010745285607442822, guid: eac289a9b31839449a3650ea828da278, type: 3}
+          UpdateCollider: 0
         Materials: []
         Visibility: []
       CompletedAppearance:
@@ -530,11 +538,15 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       Order: 0
-      Position: {x: 0, y: -0.16, z: 0}
-      Rotation: {x: 0, y: 0, z: 0}
-      Scale: {x: 2, y: 1, z: 2}
+      Position: {x: -0.22775489, y: -0.1628761, z: 0.008796081}
+      Rotation: {x: 0, y: 270, z: 0}
+      Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes: []
+        Meshes:
+        - Path: SM_Ingredient_Lettuce_Slice
+          PrimaryMesh: 0
+          Mesh: {fileID: 7077585638100281841, guid: 96c6e9e593fc89644a31fd0981beb113, type: 3}
+          UpdateCollider: 0
         Materials: []
         Visibility: []
       CompletedAppearance:
@@ -547,11 +559,15 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
       Order: 0
-      Position: {x: -0.07, y: -0.155, z: -0.07}
+      Position: {x: -0.23336603, y: -0.16088983, z: -0.007029433}
       Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes: []
+        Meshes:
+        - Path: SM_Ingredient_Onion_Slice
+          PrimaryMesh: 0
+          Mesh: {fileID: -2208787595546578252, guid: dd5fd88650ec3604797a26430e24e17e, type: 3}
+          UpdateCollider: 0
         Materials: []
         Visibility: []
       CompletedAppearance:
@@ -564,14 +580,14 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Order: 0
-      Position: {x: 0, y: -0.15, z: 0}
+      Position: {x: 0.115775324, y: -0.15918358, z: -0.01479622}
       Rotation: {x: 0, y: 0, z: 0}
-      Scale: {x: 0.8, y: 0.8, z: 0.8}
+      Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
         - Path: 
           PrimaryMesh: 1
-          Mesh: {fileID: 4279741042369765514, guid: d154d209501b94e4283f1267de1bfb15, type: 3}
+          Mesh: {fileID: 2249934360715385348, guid: 12452e4141985c146bae7ce516016881, type: 3}
           UpdateCollider: 0
         Materials: []
         Visibility: []
@@ -579,7 +595,7 @@ MonoBehaviour:
         Meshes: []
         Materials: []
         Visibility: []
-      PreviewPrefab: {fileID: 6484676068278646964, guid: a7f8a1a708ab7fc4db668aa796f19a34, type: 3}
+      PreviewPrefab: {fileID: 1926761037992945242, guid: ab74849b39014cc468a4ec52d52c6e9d, type: 3}
     InteractionRules:
     - Target: {fileID: 6856799073750927014}
       RequireComplete: 1

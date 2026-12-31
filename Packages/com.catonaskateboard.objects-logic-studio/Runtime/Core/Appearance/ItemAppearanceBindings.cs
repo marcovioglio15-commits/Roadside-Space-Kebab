@@ -56,6 +56,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (!renderer.enabled || renderer is not (MeshRenderer or SkinnedMeshRenderer)
                     || renderer.GetComponentInParent<ObjectItem>(true) != item || !item.Owns(renderer.transform)
                     || renderer.GetComponentInParent<InventoryVisualInstance>(true) != null
+                    || renderer.GetComponentInParent<AssemblyFinishedVisual>(true) != null
                     || !InteractionHierarchy.ActiveWithin(renderer.transform, item.transform)
                     || renderer is MeshRenderer && renderer.GetComponent<MeshFilter>() == null)
                     continue;

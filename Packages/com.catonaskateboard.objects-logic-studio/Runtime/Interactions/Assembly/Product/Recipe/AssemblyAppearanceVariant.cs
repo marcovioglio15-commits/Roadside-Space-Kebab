@@ -14,6 +14,15 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         public ObjectFlag[] Flags = Array.Empty<ObjectFlag>();
         [Tooltip("Mesh, material and visibility changes applied when this finished product is selected.")]
         public ItemAppearanceSettings Appearance = new ItemAppearanceSettings();
+        [Tooltip("Additional mesh parts shown together in this finished product.")]
+        public AssemblyFinishedMesh[] MeshParts = Array.Empty<AssemblyFinishedMesh>();
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>Whether this look supplies geometry that can replace the visible ingredients.</summary>
+        internal bool HasMesh => MeshParts is { Length: > 0 } || Appearance?.Meshes is { Length: > 0 };
 
         #endregion
     }

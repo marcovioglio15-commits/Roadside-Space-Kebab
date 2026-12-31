@@ -173,11 +173,11 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 if (ingredient.Dock?.ContactSurface == null || !ingredient.Dock.ContactSurface.Collect(station, ref meshBuffer,
                     meshContacts, settings.ContactTolerance, settings.IncludeTriggers))
                     extensions.AddRange(ingredient.Colliders);
-            bool visible = false;
             foreach (AssemblyContactSurface surface in surfaces)
-                visible |= surface.Collect(station, ref meshBuffer, meshContacts, settings.ContactTolerance, settings.IncludeTriggers);
+                surface.Collect(station, ref meshBuffer, meshContacts, settings.ContactTolerance, settings.IncludeTriggers, includeSolids: false);
             ObjectAssemblyProduct product = station.CurrentProduct;
-            if (!visible && product != null && product.Pickup?.Colliders != null)
+            // The product's own collider can stop a piece above the station volume and the ingredient meshes.
+            if (product?.Pickup?.Colliders != null)
                 extensions.AddRange(product.Pickup.Colliders);
 
             detection.Query(station.Item, settings.ContactTolerance, settings.IncludeTriggers, contacts, extensions);
@@ -207,6 +207,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                 surface.Collect(station, ref meshBuffer, meshContacts, tolerance, false, placements, proxyContacts);
             foreach (ObjectGrab ingredient in waiting)
                 ingredient.Dock?.ContactSurface?.Collect(station, ref meshBuffer, meshContacts, tolerance, false, placements, proxyContacts);
+            if (product != null)
+                AssemblyContactSurface.CollectProductBlockers(station, product, ref meshBuffer, meshContacts, placements, proxyContacts);
             foreach (KeyValuePair<Collider, Collider> pair in proxyContacts)
                 if (pair.Key.attachedRigidbody is { isKinematic: false, useGravity: true } body
                     && pair.Key.GetComponentInParent<ObjectItem>() is ObjectItem item
@@ -262,7 +264,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             if (!ContactDetection.Usable(solid, false) || piece == solid || Physics.GetIgnoreCollision(piece, solid))
                 return;
             Bounds bounds = piece.bounds;
-            bounds.Expand(0.02f);
+            bounds.Expand(Mathf.Max(0.02f, (piece.contactOffset + solid.contactOffset) * 2f));
             if (!bounds.Intersects(solid.bounds))
                 return;
             Physics.IgnoreCollision(piece, solid, true);

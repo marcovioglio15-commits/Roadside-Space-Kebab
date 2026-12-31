@@ -159,6 +159,9 @@ namespace CatOnASkateboard.ObjectsLogicStudio.Editor
             foreach (AssemblyPreviewWindow window in Resources.FindObjectsOfTypeAll<AssemblyPreviewWindow>())
                 if (window.hasUnsavedChanges && window.Source.document == workspace)
                     return window.Source;
+            foreach (AssemblyFinishedLayoutWindow window in Resources.FindObjectsOfTypeAll<AssemblyFinishedLayoutWindow>())
+                if (window.hasUnsavedChanges && window.Source.document == workspace)
+                    return window.Source;
             foreach (OutletLayoutWindow window in Resources.FindObjectsOfTypeAll<OutletLayoutWindow>())
                 if (window.hasUnsavedChanges && window.Source.document == workspace)
                     return window.Source;

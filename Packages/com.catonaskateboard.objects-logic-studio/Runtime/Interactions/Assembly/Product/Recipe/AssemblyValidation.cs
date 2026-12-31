@@ -87,7 +87,8 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             HashSet<int> orders = new HashSet<int>();
             if (owner != null)
                 foreach (Transform child in owner.transform)
-                    if (!child.TryGetComponent(out ObjectAssemblyPart part) || part.Product == null || part.Product.gameObject != owner)
+                    if (!child.TryGetComponent<AssemblyFinishedVisual>(out _)
+                        && (!child.TryGetComponent(out ObjectAssemblyPart part) || part.Product == null || part.Product.gameObject != owner))
                         names.Add(child.name);
             foreach (AssemblyMagnet magnet in settings.Magnets)
             {
@@ -135,7 +136,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
         /// <param name="settings">Recipe with the list of finished products.</param>
         /// <param name="warning">First incomplete look, invalid flag or missing appearance binding.</param>
         /// <returns>True when all finished products can be applied.</returns>
-        private static bool ValidateFinishedProducts(GameObject owner, AssemblyProductSettings settings, out string warning)
+        internal static bool ValidateFinishedProducts(GameObject owner, AssemblyProductSettings settings, out string warning)
         {
             warning = "Configure the Finished Products list.";
             if (settings.FinishedProducts == null)
@@ -146,10 +147,20 @@ namespace CatOnASkateboard.ObjectsLogicStudio
             {
                 AssemblyAppearanceVariant variant = settings.FinishedProducts[index];
                 warning = "Set the flags and appearance lists for this entry.";
-                if (variant == null || variant.Appearance == null || !ObjectFlagRules.TryValidate(variant.Flags, true, out warning)
+                if (variant == null || variant.Appearance == null || variant.MeshParts == null
+                    || !ObjectFlagRules.TryValidate(variant.Flags, true, out warning)
                     || !variant.Appearance.TryValidate(out warning) || owner != null && !variant.Appearance.TryValidateBindings(item, out warning))
                 {
                     warning = $"Finished Product {index + 1}. {warning}";
+                    return false;
+                }
+                for (int part = 0; part < variant.MeshParts.Length; part++)
+                {
+                    AssemblyFinishedMesh mesh = variant.MeshParts[part];
+                    warning = "Assign the mesh part.";
+                    if (mesh != null && mesh.TryValidate(out warning))
+                        continue;
+                    warning = $"Finished Product {index + 1}, Mesh Part {part + 1}. {warning}";
                     return false;
                 }
                 if (variant.Flags.Length == 0)
@@ -161,7 +172,7 @@ namespace CatOnASkateboard.ObjectsLogicStudio
                     }
                     foundDefault = true;
                 }
-                else if (!variant.Appearance.HasChanges)
+                else if (!variant.Appearance.HasChanges && !variant.HasMesh)
                 {
                     warning = $"Finished Product {index + 1}. Add at least one appearance change for this flag selection.";
                     return false;
