@@ -531,14 +531,22 @@ MonoBehaviour:
     FinishedProducts:
     - Flags: []
       Appearance:
-        Meshes:
-        - Path: SM_Finished_FrenchFries
-          PrimaryMesh: 0
-          Mesh: {fileID: -5569008325847381597, guid: 3c6bfb167b413b549b6fd77d0ff2efba, type: 3}
-          UpdateCollider: 0
+        Meshes: []
         Materials: []
         Visibility: []
+      MeshParts:
+      - Mesh: {fileID: -1296526196895688443, guid: b47ecccd6a005b841839f3febfddb27f, type: 3}
+        Materials:
+        - {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+        Position: {x: 0, y: 0, z: 0}
+        Rotation: {x: 0, y: 0, z: 0}
+        Scale: {x: 1, y: 1, z: 1}
     HideIngredients: 1
+    CompletedAppearance:
+      Meshes: []
+      Materials: []
+      Visibility: []
+    AppearanceVariants: []
 --- !u!114 &9143695460693690739
 MonoBehaviour:
   m_ObjectHideFlags: 0

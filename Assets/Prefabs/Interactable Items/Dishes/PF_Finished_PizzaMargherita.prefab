@@ -486,12 +486,12 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: d3ccea3d0620aec418a2f90dce22d367, type: 2}
       Order: 0
-      Position: {x: 0, y: 0.057, z: -0.161}
+      Position: {x: 0, y: 0.031937994, z: -0.161}
       Rotation: {x: 0, y: 180, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path:
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: 6949948462692788168, guid: 096b3e33c74502f4eaf4a9cf7664e7f4, type: 3}
           UpdateCollider: 0
@@ -507,12 +507,12 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: a0e42af0629e8484fa131faa689723bf, type: 2}
       Order: 0
-      Position: {x: -0.02, y: 0.057, z: -0.171}
+      Position: {x: -0.02, y: 0.029283179, z: -0.171}
       Rotation: {x: 0, y: 180, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path:
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: 2176767199317833107, guid: 27dc120ac5c5f8e488079f49b3093cc3, type: 3}
           UpdateCollider: 0
@@ -528,12 +528,12 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Order: 0
-      Position: {x: -0.016, y: 0.05, z: -0.163}
+      Position: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path:
+        - Path: 
           PrimaryMesh: 1
           Mesh: {fileID: -2070431225899691445, guid: 9123d116140e03645a265f373b2f6d3e, type: 3}
           UpdateCollider: 0
@@ -560,13 +560,22 @@ MonoBehaviour:
     FinishedProducts:
     - Flags: []
       Appearance:
-        Meshes:
-        - Path: SM_Finished_PizzaMargherita
-          PrimaryMesh: 0
-          Mesh: {fileID: 2528236585992998278, guid: a972014fdbcc5ab4fb1f06384b1df0ed, type: 3}
-          UpdateCollider: 0
+        Meshes: []
         Materials: []
         Visibility: []
+      MeshParts:
+      - Mesh: {fileID: 3001541212843699190, guid: ff721c7959af82d47a1316de70ecf2b1, type: 3}
+        Materials:
+        - {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+        Position: {x: 0, y: 0, z: 0}
+        Rotation: {x: 0, y: 0, z: 0}
+        Scale: {x: 1, y: 1, z: 1}
+      - Mesh: {fileID: -2070431225899691445, guid: 9123d116140e03645a265f373b2f6d3e, type: 3}
+        Materials:
+        - {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
+        Position: {x: -0.031414736, y: 0.016170535, z: -0.16646826}
+        Rotation: {x: 0, y: 0, z: 0}
+        Scale: {x: 1, y: 1, z: 1}
     HideIngredients: 1
     CompletedAppearance:
       Meshes: []

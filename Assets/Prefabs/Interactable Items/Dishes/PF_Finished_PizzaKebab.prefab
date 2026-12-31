@@ -474,33 +474,36 @@ MonoBehaviour:
       - {fileID: 11400000, guid: 321ff08bcce692e42862323aa8405de2, type: 2}
       Order: 1
       Position: {x: 0, y: 0, z: 0}
-      Rotation: {x: 90, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path:
-          PrimaryMesh: 1
-          Mesh: {fileID: 4564368869480974242, guid: c3384dbbd6cac4a4a8357e335989f49c, type: 3}
+        - Path: 
+          PrimaryMesh: 0
+          Mesh: {fileID: 3001541212843699190, guid: ff721c7959af82d47a1316de70ecf2b1, type: 3}
           UpdateCollider: 0
-        Materials: []
+        Materials:
+        - Path: 
+          Materials:
+          - {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
         Visibility: []
       CompletedAppearance:
         Meshes: []
         Materials: []
         Visibility: []
-      PreviewPrefab: {fileID: 1229832333385971152, guid: 98cdb19e581558f4a9fce17f64e509c1, type: 3}
+      PreviewPrefab: {fileID: 919132149155446097, guid: ff721c7959af82d47a1316de70ecf2b1, type: 3}
     - Name: Magnet 2
       AnyIngredient: 0
       Flags:
       - {fileID: 11400000, guid: c69745f27196e29439f70f5d1d5c1ea1, type: 2}
       Order: 0
-      Position: {x: 0.007, y: 0.011, z: -0.163}
-      Rotation: {x: 0, y: 180, z: 0}
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path:
-          PrimaryMesh: 1
+        - Path: SM_Ingredient_ShawarmaSlice_Done
+          PrimaryMesh: 0
           Mesh: {fileID: 8940108204149882020, guid: 93bfe4186aea31149a4a52700ec4774e, type: 3}
           UpdateCollider: 0
         Materials: []
@@ -515,13 +518,13 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 187d0874b7515704a853f787672f5d18, type: 2}
       Order: 0
-      Position: {x: -0.062, y: 0.0085, z: -0.205}
-      Rotation: {x: 0, y: 90, z: 0}
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
         Meshes:
-        - Path:
-          PrimaryMesh: 1
+        - Path: SM_Ingredient_Lettuce_Slice
+          PrimaryMesh: 0
           Mesh: {fileID: -1795487585701807528, guid: f0a3af98b9fa4da40808ed70c91de2b6, type: 3}
           UpdateCollider: 0
         Materials: []
@@ -536,15 +539,11 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: 1b1ce060041987443a0feb8b9e18c7eb, type: 2}
       Order: 0
-      Position: {x: 0.026, y: -0.006, z: -0.15}
-      Rotation: {x: 0, y: 180, z: 0}
+      Position: {x: 0, y: 0, z: 0}
+      Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes:
-        - Path:
-          PrimaryMesh: 1
-          Mesh: {fileID: -6956966023532709895, guid: aca727f75ce98384bbbe229d30f2fcab, type: 3}
-          UpdateCollider: 0
+        Meshes: []
         Materials: []
         Visibility: []
       CompletedAppearance:
@@ -557,22 +556,21 @@ MonoBehaviour:
       Flags:
       - {fileID: 11400000, guid: e6c64d44fdffdcb4eaddfdf3645a2084, type: 2}
       Order: 0
-      Position: {x: -0.016, y: -0.008, z: -0.163}
+      Position: {x: 0, y: 0, z: 0}
       Rotation: {x: 0, y: 0, z: 0}
       Scale: {x: 1, y: 1, z: 1}
       Appearance:
-        Meshes:
-        - Path:
-          PrimaryMesh: 1
-          Mesh: {fileID: -2070431225899691445, guid: 9123d116140e03645a265f373b2f6d3e, type: 3}
-          UpdateCollider: 0
-        Materials: []
+        Meshes: []
+        Materials:
+        - Path: 
+          Materials:
+          - {fileID: 2100000, guid: 39755bccfb197e7488ad03c5943ab1fc, type: 2}
         Visibility: []
       CompletedAppearance:
         Meshes: []
         Materials: []
         Visibility: []
-      PreviewPrefab: {fileID: 1926761037992945242, guid: ab74849b39014cc468a4ec52d52c6e9d, type: 3}
+      PreviewPrefab: {fileID: 919132149155446097, guid: 9123d116140e03645a265f373b2f6d3e, type: 3}
     InteractionRules:
     - Target: {fileID: 4060919288793665968}
       RequireComplete: 1
@@ -599,6 +597,7 @@ MonoBehaviour:
           Materials:
           - {fileID: 2100000, guid: 5f08a45698d291c4aa4b9487050a8be2, type: 2}
         Visibility: []
+      MeshParts: []
     HideIngredients: 1
     CompletedAppearance:
       Meshes: []
