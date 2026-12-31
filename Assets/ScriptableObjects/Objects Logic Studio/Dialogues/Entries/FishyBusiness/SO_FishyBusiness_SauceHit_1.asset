@@ -15,7 +15,7 @@ MonoBehaviour:
   Name: SO_Shadow_Sauced
   Lines:
   - Speaker: Fishy Business
-    Text: '[tremble][crawl]*GURGLE GURGLE*[/crawl][/tremble]
+    Text: '*[shake=ShakeP]GURGLE GURGLE[/shake]*
 
       I''m not a fish stick, you invertebrate low-life!'
   TextEffects:
@@ -70,7 +70,40 @@ MonoBehaviour:
     Presets:
       Typewriter: []
       Slam: []
-      Shake: []
+      Shake:
+      - LettersPerSecond: 35
+        PunctuationPause: 0.12
+        SlamScale: 2.5
+        SlamHeight: 0.75
+        SlamDuration: 0.15
+        SlamOvershoot: 0.12
+        ShakeAmount: 0.1
+        ShakeRate: 30
+        WaveAmount: 0.1
+        WaveRate: 2
+        WaveSpacing: 0.55
+        JumpHeight: 0.26
+        JumpRate: 1.6
+        TrembleAmount: 0.17
+        TrembleRate: 7
+        GlitchAmount: 0.16
+        GlitchRate: 16
+        GhostOpacity: 0.28
+        GhostRate: 1.2
+        HighlightRadius: 0.16
+        HighlightIntensity: 0.8
+        HighlightUseCustomColor: 0
+        HighlightColor: {r: 1, g: 1, b: 1, a: 1}
+        CrawlAmount: 0.14
+        CrawlRate: 1.3
+        RainbowRate: 0.4
+        RainbowHue: 0
+        RainbowSpacing: 0.025
+        RainbowSaturation: 0.75
+        RainbowBrightness: 1
+        RotationDegrees: 15
+        PauseDuration: 0.3
+        Name: ShakeP
       Wave: []
       Jumpy: []
       Tremble: []

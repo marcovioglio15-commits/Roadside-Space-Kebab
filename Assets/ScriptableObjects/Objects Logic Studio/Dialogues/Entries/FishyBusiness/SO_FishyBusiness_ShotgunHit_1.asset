@@ -15,7 +15,7 @@ MonoBehaviour:
   Name: SO_DeathByShot
   Lines:
   - Speaker: 'Fishy Business '
-    Text: You will hear from my lawyer team!
+    Text: You will hear from my lawyer teeeaaam!
   TextEffects:
     LettersPerSecond: 35
     PunctuationPause: 0.12

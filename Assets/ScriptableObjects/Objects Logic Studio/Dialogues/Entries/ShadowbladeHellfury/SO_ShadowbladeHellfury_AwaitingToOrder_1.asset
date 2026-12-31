@@ -15,7 +15,7 @@ MonoBehaviour:
   Name: ShadowbladeHellfury_AwaitingToOrder
   Lines:
   - Speaker: Shadowblade Hellfury
-    Text: 'You clearly overestimate your abilities. Your [glitch][highlight=Purple Aura]third eye[/highlight][/glitch] has yet to open! '
+    Text: 'You clearly overestimate your abilities. Your [highlight=Purple Aura]third eye[/highlight] has yet to open! '
   TextEffects:
     LettersPerSecond: 35
     PunctuationPause: 0.12
@@ -94,10 +94,10 @@ MonoBehaviour:
         GlitchRate: 16
         GhostOpacity: 0.28
         GhostRate: 1.2
-        HighlightRadius: 0.16
-        HighlightIntensity: 0.8
+        HighlightRadius: 0.15
+        HighlightIntensity: 1
         HighlightUseCustomColor: 1
-        HighlightColor: {r: 1, g: 0, b: 0.970881, a: 1}
+        HighlightColor: {r: 0.5882353, g: 0, b: 0.5882353, a: 1}
         CrawlAmount: 0.14
         CrawlRate: 1.3
         RainbowRate: 0.4

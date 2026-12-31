@@ -15,7 +15,7 @@ MonoBehaviour:
   Name: SO_DeathByShot
   Lines:
   - Speaker: 'Shadowblade Hellfury '
-    Text: Shadowblade Hellfury is blasting off again!
+    Text: Shadowblade Hellfury is blasting off agaaaiiin!
   TextEffects:
     LettersPerSecond: 35
     PunctuationPause: 0.12
